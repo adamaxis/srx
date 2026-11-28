@@ -901,6 +901,26 @@ E.Pad = { UP = 0x0100, DOWN = 0x0200, LEFT = 0x0400, RIGHT = 0x0800, B = 0x1000,
           EDGES = 0xFF00, DPAD = 0x0F00 }
 E.MenuSound = { MOVE = 0x25, SELECT = 0x24, JACK_IN = 0x1A, DAMAGE = 0x18 }   -- 0x1A: 0xE47A jack-in [C]   -- 0x10E2E / 0x10E4E / 0x11A72 via 0x530DE [C]
 E.MatrixDeckMode = { ATTACK = 0xFF, BALANCED = 0x00, DEFENSE = 0x01 }      -- FFF0B7: A/B/C split the Matrix pool [C]
+-- The node's IC-combo byte indexes two selector bytes at ROM 0xE31A7.
+E.MatrixIcComboId = {
+    COMBO_00 = 0x00, COMBO_01 = 0x01, COMBO_02 = 0x02, COMBO_03 = 0x03,
+    COMBO_04 = 0x04, COMBO_05 = 0x05, COMBO_06 = 0x06, COMBO_07 = 0x07,
+    COMBO_08 = 0x08, COMBO_09 = 0x09, COMBO_0A = 0x0A, COMBO_0B = 0x0B,
+    COMBO_0C = 0x0C, COMBO_0D = 0x0D, COMBO_0E = 0x0E, COMBO_0F = 0x0F,
+    COMBO_10 = 0x10, COMBO_11 = 0x11, COMBO_12 = 0x12, COMBO_13 = 0x13,
+    COMBO_14 = 0x14, COMBO_15 = 0x15, COMBO_16 = 0x16, COMBO_17 = 0x17,
+    COMBO_18 = 0x18, COMBO_19 = 0x19, COMBO_1A = 0x1A,
+} -- [C] raw selector indices, ROM 0xE31A7..0xE31DC
+E.MatrixWorldEffectMode = {
+    MODE_00 = 0x00, MODE_01 = 0x01, MODE_02 = 0x02,
+    MODE_03 = 0x03, MODE_04 = 0x04, MODE_05 = 0x05,
+    MODE_06 = 0x06, MODE_07 = 0x07, MODE_08 = 0x08,
+    NO_MODE = 0xFF,
+} -- [C] selector values at ROM 0xE31A7; records at 0x1A9CE
+E.MatrixWorldModelId = {
+    MODEL_00 = 0x00, MODEL_01 = 0x01, MODEL_02 = 0x02,
+    MODEL_03 = 0x03, MODEL_04 = 0x04, MODEL_05 = 0x05,
+} -- [C] node function IDs index world-model records at ROM 0xE2EDA
 -- Signed view used by ROM branches after FFF0B7 is loaded into a signed word.
 E.MatrixModeResult = { ATTACK = -1, BALANCED = 0, DEFENSE = 1 }
 -- Native Matrix run lifecycle translated from the source run word and its
