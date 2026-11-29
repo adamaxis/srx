@@ -5,6 +5,7 @@
 #include "audio_playback.hpp"
 #include "field_map_composition.hpp"
 #include "genesis_image_compositor.hpp"
+#include "matrix_map_presenter.hpp"
 #include "shadowrun_ghidra/core/asset_catalog_conversion.hpp"
 #include "shadowrun_ghidra/core/item_catalog_conversion.hpp"
 #include "shadowrun_ghidra/core/random_conversion.hpp"
@@ -51443,6 +51444,7 @@ int main(int argc, char** argv) {
             field_matrix_gpgx_test_deck_qa_paths;
         std::optional<std::filesystem::path>
             field_matrix_traversal_entry_qa_path;
+        bool field_matrix_active_ic_mode07_qa = false;
         std::optional<std::filesystem::path>
             field_matrix_persistence_qa_path;
         std::optional<std::uint8_t> field_command_page;
@@ -52843,6 +52845,11 @@ int main(int argc, char** argv) {
                 field_smoke = true;
                 field_matrix_traversal_entry_qa_path =
                     std::filesystem::path(argv[++index]);
+            }
+            if (std::string(argv[index]) ==
+                "--field-matrix-active-ic-mode-07-qa") {
+                field_smoke = true;
+                field_matrix_active_ic_mode07_qa = true;
             }
             if (std::string(argv[index]) ==
                     "--field-matrix-persistence-qa" &&
@@ -55153,6 +55160,112 @@ int main(int argc, char** argv) {
                         field_scene.advance_frame();
                     }
                 } else {
+                    const auto sat_matches_selected_records = [](
+                        const scripting::ScriptMatrixTraversalView& view) {
+                        constexpr int kMatrixNoIcMode = 0x45; // M.NO_IC [C]
+                        constexpr int kSatOrigin = 0x80;
+                        constexpr int kTilePixels = 8;
+                        constexpr std::uint16_t kPatternBase = 0x0393U;
+                        if (view.world_effect_mode == kMatrixNoIcMode) {
+                            return view.world_effect_sprite_record_count == 0 &&
+                                view.world_effect_sprite_records.empty() &&
+                                qt_runtime::make_matrix_world_effect_sat_pieces(
+                                    view).empty();
+                        }
+                        if (view.world_effect_sprite_record_count <= 0 ||
+                            view.world_effect_sprite_records.size() !=
+                                static_cast<std::size_t>(
+                                    view.world_effect_sprite_record_count)) {
+                            std::cerr << "Matrix SAT list absent at approach "
+                                         "checkpoint: mode="
+                                      << view.world_effect_mode << " phase="
+                                      << view.world_effect_phase << " count="
+                                      << view.world_effect_sprite_record_count
+                                      << " records="
+                                      << view.world_effect_sprite_records.size()
+                                      << " list=0x" << std::hex
+                                      << view.world_effect_sprite_list_address
+                                      << std::dec << '\n';
+                            return false;
+                        }
+                        const auto pieces =
+                            qt_runtime::make_matrix_world_effect_sat_pieces(
+                                view);
+                        if (pieces.size() !=
+                            view.world_effect_sprite_records.size()) {
+                            return false;
+                        }
+                        for (std::size_t index = 0U;
+                             index < pieces.size(); ++index) {
+                            const auto& record =
+                                view.world_effect_sprite_records[index];
+                            const auto& piece = pieces[index];
+                            const auto expected_x =
+                                static_cast<std::uint16_t>(
+                                    static_cast<std::uint32_t>(
+                                        view.world_entry_camera_x +
+                                        record.x_offset) & 0xFFFFU);
+                            const auto expected_y =
+                                static_cast<std::uint16_t>(
+                                    static_cast<std::uint32_t>(
+                                        view.world_entry_camera_y +
+                                        record.y_offset) & 0xFFFFU);
+                            const auto signed_screen_coordinate =
+                                [kSatOrigin](const std::uint16_t word) {
+                                    return (word < 0x8000U
+                                                ? static_cast<int>(word)
+                                                : static_cast<int>(word) -
+                                                      0x10000) - kSatOrigin;
+                                };
+                            const auto width =
+                                (static_cast<int>(
+                                     (record.size_byte >> 2U) & 0x03U) + 1) *
+                                kTilePixels;
+                            const auto height =
+                                (static_cast<int>(record.size_byte & 0x03U) +
+                                 1) * kTilePixels;
+                            if (piece.x_word != expected_x ||
+                                piece.y_word != expected_y ||
+                                piece.size_byte != record.size_byte ||
+                                piece.link !=
+                                    static_cast<std::uint8_t>(index + 2U) ||
+                                piece.tile_attribute_word !=
+                                    static_cast<std::uint16_t>(
+                                        record.pattern_offset +
+                                        kPatternBase) ||
+                                piece.screen_bounds != QRect(
+                                    signed_screen_coordinate(expected_x),
+                                    signed_screen_coordinate(expected_y),
+                                    width, height)) {
+                                std::cerr << "Matrix SAT mismatch index="
+                                          << index << " mode="
+                                          << view.world_effect_mode << " phase="
+                                          << view.world_effect_phase
+                                          << " list=0x" << std::hex
+                                          << view.world_effect_sprite_list_address
+                                          << std::dec << " camera="
+                                          << view.world_entry_camera_x << ','
+                                          << view.world_entry_camera_y
+                                          << " record_offset="
+                                          << record.x_offset << ','
+                                          << record.y_offset << " actual="
+                                          << piece.x_word << ',' << piece.y_word
+                                          << " size="
+                                          << static_cast<int>(piece.size_byte)
+                                          << " link="
+                                          << static_cast<int>(piece.link)
+                                          << " tile=0x" << std::hex
+                                          << piece.tile_attribute_word
+                                          << std::dec << " rect="
+                                          << piece.screen_bounds.x() << ','
+                                          << piece.screen_bounds.y() << ' '
+                                          << piece.screen_bounds.width() << 'x'
+                                          << piece.screen_bounds.height() << '\n';
+                                return false;
+                            }
+                        }
+                        return true;
+                    };
                     int current_vblank = 0;
                     for (const auto& anchor : kEntryAnchors) {
                     if (current_vblank == 0) {
@@ -55196,10 +55309,11 @@ int main(int argc, char** argv) {
                             first_frame.world_entry_scale_step_x !=
                                 kFirstFrameScaleStepX ||
                             first_frame.world_entry_scale_step_y !=
-                                kFirstFrameScaleStepY) {
+                                kFirstFrameScaleStepY ||
+                            !sat_matches_selected_records(first_frame)) {
                             std::cerr << "Matrix traversal entry QA: typed ROM "
-                                         "frame snapshot differs at 0x14C186 "
-                                         "VBlank 3\n";
+                                         "frame or SAT snapshot differs at "
+                                         "0x14C186 VBlank 3\n";
                             return 3;
                         }
                     }
@@ -55214,6 +55328,14 @@ int main(int argc, char** argv) {
                             anchor.vblank) {
                         std::cerr << "Matrix traversal entry QA: Lua source "
                                      "tick did not reach VBlank "
+                                  << anchor.vblank << '\n';
+                        return 3;
+                    }
+                    if ((anchor.vblank == 120 || anchor.vblank == 239) &&
+                        !sat_matches_selected_records(
+                            *route.top_matrix_traversal_view)) {
+                        std::cerr << "Matrix traversal entry QA: SAT snapshot "
+                                     "differs at VBlank "
                                   << anchor.vblank << '\n';
                         return 3;
                     }
@@ -56198,6 +56320,372 @@ int main(int argc, char** argv) {
                                  "cleanly after the held confirm was released\n";
                     return 3;
                 }
+                if (!persistence_only) {
+                    // System 2/node 2 has IC combo 5; ROM 0xE31A7 selects
+                    // mode 6. Re-enter after the no-IC reference route so its
+                    // independent model anchors remain unchanged.
+                    if (!field_scene.open_matrix_traversal_for_dump(
+                            field_matrix_active_ic_mode07_qa ? 3U : 2U,
+                            field_matrix_active_ic_mode07_qa ? 3U : 2U,
+                            std::nullopt)) {
+                        std::cerr << "Matrix active-IC QA: route did not reopen\n";
+                        return 3;
+                    }
+                    for (int frame = 0; frame < 21; ++frame) {
+                        field_scene.advance_frame();
+                    }
+                    if (field_scene.field_menu_route_screen_for_dump() !=
+                        static_cast<std::uint16_t>(srx::MenuScreen::CYBERDECK)) {
+                        std::cerr << "Matrix active-IC QA: jack-in did not reach "
+                                     "the Cyberdeck screen\n";
+                        return 3;
+                    }
+                    tap_qa_controller_button(field_scene, 0x80U); // Start.
+                    for (int frame = 0; frame < 60; ++frame) {
+                        field_scene.advance_frame();
+                    }
+                    for (int frame = 0; frame < 3; ++frame) {
+                        field_scene.advance_frame();
+                    }
+                    route = field_scene.field_menu_route_snapshot_for_dump();
+                    if (!route.top_matrix_traversal_view.has_value()) {
+                        std::cerr << "Matrix active-IC QA: traversal snapshot "
+                                     "is absent\n";
+                        return 3;
+                    }
+                    const auto& active_view =
+                        *route.top_matrix_traversal_view;
+                    constexpr int kMode06 = 0x06;
+                    constexpr int kMode07 = 0x07;
+                    const auto expected_active_ic_mode =
+                        field_matrix_active_ic_mode07_qa ? kMode07 : kMode06;
+                    constexpr std::array<std::uint32_t, 4U> kActiveIcFrames{
+                        0x0E8B88U, 0x0E8D9AU, 0x0E8FACU, 0x0E91BEU};
+                    constexpr int kSatOrigin = 0x80;
+                    constexpr int kExpectedCameraX = 0x011E;
+                    constexpr int kExpectedCameraY = 0x00E4;
+                    constexpr int kExpectedOffsetX = -13;
+                    constexpr int kExpectedOffsetY = -14;
+                    constexpr std::uint8_t kSatSize = 0x0FU;
+                    constexpr std::uint8_t kFirstSatLink = 2U;
+                    constexpr std::uint16_t kPatternBase = 0x0393U;
+                    constexpr std::uint16_t kExpectedSatX = 0x0111U;
+                    constexpr std::uint16_t kExpectedSatY = 0x00D6U;
+                    const auto wrapped_word = [](const int value) {
+                        return static_cast<std::uint16_t>(
+                            static_cast<std::uint32_t>(value) & 0xFFFFU);
+                    };
+                    const auto expected_first_sat_x =
+                        field_matrix_active_ic_mode07_qa
+                            ? wrapped_word(active_view.world_entry_camera_x +
+                                           kExpectedOffsetX)
+                            : kExpectedSatX;
+                    const auto expected_first_sat_y =
+                        field_matrix_active_ic_mode07_qa
+                            ? wrapped_word(active_view.world_entry_camera_y +
+                                           kExpectedOffsetY)
+                            : kExpectedSatY;
+                    const auto pieces =
+                        qt_runtime::make_matrix_world_effect_sat_pieces(
+                            active_view);
+                    if (active_view.world_entry_sequence_vblanks != 3 ||
+                        (!field_matrix_active_ic_mode07_qa &&
+                         (active_view.world_entry_camera_x != kExpectedCameraX ||
+                          active_view.world_entry_camera_y != kExpectedCameraY)) ||
+                        active_view.world_effect_mode != expected_active_ic_mode ||
+                        std::find(kActiveIcFrames.begin(), kActiveIcFrames.end(),
+                                  active_view.world_effect_sprite_frame_address) ==
+                            kActiveIcFrames.end() ||
+                        active_view.world_effect_sprite_record_count != 1 ||
+                        active_view.world_effect_sprite_records.size() != 1U ||
+                        active_view.world_effect_sprite_records[0].address !=
+                            active_view.world_effect_sprite_list_address ||
+                        active_view.world_effect_sprite_records[0].x_offset !=
+                            kExpectedOffsetX ||
+                        active_view.world_effect_sprite_records[0].y_offset !=
+                            kExpectedOffsetY ||
+                        active_view.world_effect_sprite_records[0].size_byte !=
+                            kSatSize ||
+                        active_view.world_effect_sprite_records[0]
+                                .pattern_offset != 0U ||
+                        active_view.world_effect_sprite_list_address !=
+                            0x0E8B90U +
+                                (active_view.world_effect_sprite_frame_address -
+                                 0x0E8B88U) ||
+                        pieces.size() != 1U ||
+                        pieces[0].x_word != expected_first_sat_x ||
+                        pieces[0].y_word != expected_first_sat_y ||
+                        pieces[0].size_byte != kSatSize ||
+                        pieces[0].link != kFirstSatLink ||
+                        pieces[0].tile_attribute_word != kPatternBase ||
+                        pieces[0].screen_bounds != QRect(
+                            static_cast<int>(expected_first_sat_x) - kSatOrigin,
+                            static_cast<int>(expected_first_sat_y) - kSatOrigin,
+                            32, 32)) {
+                        std::cerr << "Matrix active-IC QA: first-frame "
+                                     "SAT differs from ROM record 0x0E8B90\n";
+                        return 3;
+                    }
+                    const auto active_image =
+                        capture("matrix-active-ic-mode-06-vblank-3");
+                    const QImage no_ic_image(QString::fromStdString(
+                        (output / "matrix-entry-frame-4730.bmp").string()));
+                    int changed_sprite_pixels = 0;
+                    if (complete_frame(active_image) &&
+                        no_ic_image.size() == QSize(kSceneWidth, kSceneHeight)) {
+                        for (int y = pieces[0].screen_bounds.top();
+                             y <= pieces[0].screen_bounds.bottom(); ++y) {
+                            for (int x = pieces[0].screen_bounds.left();
+                                 x <= pieces[0].screen_bounds.right(); ++x) {
+                                changed_sprite_pixels += static_cast<int>(
+                                    active_image.pixelColor(x, y) !=
+                                    no_ic_image.pixelColor(x, y));
+                            }
+                        }
+                    }
+                    if (changed_sprite_pixels == 0) {
+                        std::cerr << "Matrix active-IC QA: mode-6 SAT region "
+                                     "did not change the rendered frame\n";
+                        return 3;
+                    }
+
+                    for (int vblank = 3; vblank < 120; ++vblank) {
+                        field_scene.advance_frame();
+                    }
+                    route = field_scene.field_menu_route_snapshot_for_dump();
+                    if (!route.top_matrix_traversal_view.has_value()) {
+                        std::cerr << "Matrix active-IC QA: mid-approach view "
+                                     "is absent\n";
+                        return 3;
+                    }
+                    const auto& active_mid_view =
+                        *route.top_matrix_traversal_view;
+                    const auto mid_pieces =
+                        qt_runtime::make_matrix_world_effect_sat_pieces(
+                            active_mid_view);
+                    const auto expected_mid_x = wrapped_word(
+                        active_mid_view.world_entry_camera_x +
+                        kExpectedOffsetX);
+                    const auto expected_mid_y = wrapped_word(
+                        active_mid_view.world_entry_camera_y +
+                        kExpectedOffsetY);
+                    const auto screen_coordinate = [kSatOrigin](
+                        const std::uint16_t coordinate) {
+                        const auto signed_word = coordinate < 0x8000U
+                            ? static_cast<int>(coordinate)
+                            : static_cast<int>(coordinate) - 0x10000;
+                        return signed_word - kSatOrigin;
+                    };
+                    constexpr int kTilePixels = 8;
+                    const auto expected_mid_bounds = QRect(
+                        screen_coordinate(expected_mid_x),
+                        screen_coordinate(expected_mid_y),
+                        ((static_cast<int>(kSatSize >> 2U) & 3) + 1) *
+                            kTilePixels,
+                        ((static_cast<int>(kSatSize) & 3) + 1) *
+                            kTilePixels);
+                    if (active_mid_view.world_entry_sequence_vblanks != 120 ||
+                        active_mid_view.world_effect_mode !=
+                            expected_active_ic_mode ||
+                        std::find(kActiveIcFrames.begin(), kActiveIcFrames.end(),
+                                  active_mid_view.world_effect_sprite_frame_address) ==
+                            kActiveIcFrames.end() ||
+                        active_mid_view.world_effect_sprite_records.size() != 1U ||
+                        active_mid_view.world_effect_sprite_records[0].x_offset !=
+                            kExpectedOffsetX ||
+                        active_mid_view.world_effect_sprite_records[0].y_offset !=
+                            kExpectedOffsetY ||
+                        active_mid_view.world_effect_sprite_records[0].size_byte !=
+                            kSatSize ||
+                        active_mid_view.world_effect_sprite_records[0]
+                                .pattern_offset != 0U ||
+                        active_mid_view.world_effect_sprite_list_address !=
+                            0x0E8B90U +
+                                (active_mid_view.world_effect_sprite_frame_address -
+                                 0x0E8B88U) ||
+                        mid_pieces.size() != 1U ||
+                        mid_pieces[0].x_word != expected_mid_x ||
+                        mid_pieces[0].y_word != expected_mid_y ||
+                        mid_pieces[0].size_byte != kSatSize ||
+                        mid_pieces[0].link != kFirstSatLink ||
+                        mid_pieces[0].tile_attribute_word != kPatternBase ||
+                        mid_pieces[0].screen_bounds != expected_mid_bounds) {
+                        std::cerr << "Matrix active-IC QA: mode-6 mid-approach "
+                                     "SAT differs from ROM record 0x0E8B90\n";
+                        return 3;
+                    }
+                    const auto active_mid_image =
+                        capture("matrix-active-ic-mode-06-vblank-120");
+                    const QImage no_ic_mid_image(QString::fromStdString(
+                        (output / "matrix-entry-frame-4770.bmp").string()));
+                    int changed_mid_sprite_pixels = 0;
+                    if (complete_frame(active_mid_image) &&
+                        no_ic_mid_image.size() == QSize(kSceneWidth,
+                                                        kSceneHeight)) {
+                        for (int y = mid_pieces[0].screen_bounds.top();
+                             y <= mid_pieces[0].screen_bounds.bottom(); ++y) {
+                            for (int x = mid_pieces[0].screen_bounds.left();
+                                 x <= mid_pieces[0].screen_bounds.right(); ++x) {
+                                changed_mid_sprite_pixels += static_cast<int>(
+                                    active_mid_image.pixelColor(x, y) !=
+                                    no_ic_mid_image.pixelColor(x, y));
+                            }
+                        }
+                    }
+                    if (changed_mid_sprite_pixels == 0) {
+                        std::cerr << "Matrix active-IC QA: mode-6 mid-approach "
+                                     "SAT region did not change rendered frame\n";
+                        return 3;
+                    }
+
+                    for (int vblank = 120; vblank < 239; ++vblank) {
+                        field_scene.advance_frame();
+                    }
+                    route = field_scene.field_menu_route_snapshot_for_dump();
+                    if (!route.top_matrix_traversal_view.has_value()) {
+                        std::cerr << "Matrix active-IC QA: close-up view is absent\n";
+                        return 3;
+                    }
+                    const auto& active_closeup_view =
+                        *route.top_matrix_traversal_view;
+                    const auto closeup_pieces =
+                        qt_runtime::make_matrix_world_effect_sat_pieces(
+                            active_closeup_view);
+                    const auto closeup_x = wrapped_word(
+                        active_closeup_view.world_entry_camera_x +
+                        kExpectedOffsetX);
+                    const auto closeup_y = wrapped_word(
+                        active_closeup_view.world_entry_camera_y +
+                        kExpectedOffsetY);
+                    const auto closeup_bounds = QRect(
+                        screen_coordinate(closeup_x),
+                        screen_coordinate(closeup_y),
+                        ((static_cast<int>(kSatSize >> 2U) & 3) + 1) *
+                            kTilePixels,
+                        ((static_cast<int>(kSatSize) & 3) + 1) *
+                            kTilePixels);
+                    if (active_closeup_view.world_entry_sequence_vblanks != 239 ||
+                        active_closeup_view.world_effect_mode !=
+                            expected_active_ic_mode ||
+                        std::find(kActiveIcFrames.begin(), kActiveIcFrames.end(),
+                                  active_closeup_view.world_effect_sprite_frame_address) ==
+                            kActiveIcFrames.end() ||
+                        active_closeup_view.world_effect_sprite_record_count != 1 ||
+                        active_closeup_view.world_effect_sprite_records.size() != 1U ||
+                        active_closeup_view.world_effect_sprite_records[0].address !=
+                            active_closeup_view.world_effect_sprite_list_address ||
+                        active_closeup_view.world_effect_sprite_records[0].x_offset !=
+                            kExpectedOffsetX ||
+                        active_closeup_view.world_effect_sprite_records[0].y_offset !=
+                            kExpectedOffsetY ||
+                        active_closeup_view.world_effect_sprite_records[0].size_byte !=
+                            kSatSize ||
+                        active_closeup_view.world_effect_sprite_records[0]
+                                .pattern_offset != 0U ||
+                        active_closeup_view.world_effect_sprite_list_address !=
+                            0x0E8B90U +
+                                (active_closeup_view.world_effect_sprite_frame_address -
+                                 0x0E8B88U) ||
+                        closeup_pieces.size() != 1U ||
+                        closeup_pieces[0].x_word != closeup_x ||
+                        closeup_pieces[0].y_word != closeup_y ||
+                        closeup_pieces[0].size_byte != kSatSize ||
+                        closeup_pieces[0].link != kFirstSatLink ||
+                        closeup_pieces[0].tile_attribute_word != kPatternBase ||
+                        closeup_pieces[0].screen_bounds != closeup_bounds) {
+                        std::cerr << "Matrix active-IC QA: mode-6 close-up SAT "
+                                     "differs from ROM record 0x0E8B90\n";
+                        return 3;
+                    }
+                    const auto active_closeup_image =
+                        capture("matrix-active-ic-mode-06-vblank-239");
+                    const QImage no_ic_closeup_image(QString::fromStdString(
+                        (output / "matrix-entry-frame-4830.bmp").string()));
+                    int changed_closeup_sprite_pixels = 0;
+                    const auto visible_closeup_bounds =
+                        closeup_pieces[0].screen_bounds.intersected(
+                            QRect(0, 0, kSceneWidth, kSceneHeight));
+                    if (complete_frame(active_closeup_image) &&
+                        no_ic_closeup_image.size() ==
+                            QSize(kSceneWidth, kSceneHeight)) {
+                        for (int y = visible_closeup_bounds.top();
+                             y <= visible_closeup_bounds.bottom(); ++y) {
+                            for (int x = visible_closeup_bounds.left();
+                                 x <= visible_closeup_bounds.right(); ++x) {
+                                changed_closeup_sprite_pixels += static_cast<int>(
+                                    active_closeup_image.pixelColor(x, y) !=
+                                    no_ic_closeup_image.pixelColor(x, y));
+                            }
+                        }
+                    }
+                    if (changed_closeup_sprite_pixels == 0) {
+                        std::cerr << "Matrix active-IC QA: mode-6 close-up SAT "
+                                     "region did not change rendered frame\n";
+                        return 3;
+                    }
+
+                    // 0x1ADE6 stops servicing 0x1AA40 when the approach
+                    // completes; 0x54662 then holds the node-action screen.
+                    // Check its first later defense-screen VBlank keeps the
+                    // selected ROM SAT sprite visible without advancing it.
+                    field_scene.advance_frame();
+                    route = field_scene.field_menu_route_snapshot_for_dump();
+                    if (!route.top_matrix_traversal_view.has_value()) {
+                        std::cerr << "Matrix active-IC QA: later defense view "
+                                     "is absent\n";
+                        return 3;
+                    }
+                    const auto& active_later_view =
+                        *route.top_matrix_traversal_view;
+                    const auto later_pieces =
+                        qt_runtime::make_matrix_world_effect_sat_pieces(
+                            active_later_view);
+                    if (active_later_view.world_entry_sequence_vblanks != 239 ||
+                        active_later_view.world_effect_mode !=
+                            expected_active_ic_mode ||
+                        active_later_view.world_effect_phase !=
+                            active_closeup_view.world_effect_phase ||
+                        active_later_view.world_effect_sprite_frame_address !=
+                            active_closeup_view.world_effect_sprite_frame_address ||
+                        active_later_view.world_effect_sprite_list_address !=
+                            active_closeup_view.world_effect_sprite_list_address ||
+                        active_later_view.world_effect_sprite_records.size() !=
+                            1U ||
+                        later_pieces.size() != 1U ||
+                        later_pieces[0].x_word != closeup_x ||
+                        later_pieces[0].y_word != closeup_y ||
+                        later_pieces[0].size_byte != kSatSize ||
+                        later_pieces[0].link != kFirstSatLink ||
+                        later_pieces[0].tile_attribute_word != kPatternBase ||
+                        later_pieces[0].screen_bounds != closeup_bounds) {
+                        std::cerr << "Matrix active-IC QA: later defense SAT "
+                                     "differs from held ROM record 0x0E8B90\n";
+                        return 3;
+                    }
+                    const auto active_later_image = capture(
+                        "matrix-active-ic-mode-" +
+                        std::to_string(expected_active_ic_mode) +
+                        "-later-defense");
+                    int changed_later_sprite_pixels = 0;
+                    if (complete_frame(active_later_image) &&
+                        no_ic_closeup_image.size() ==
+                            QSize(kSceneWidth, kSceneHeight)) {
+                        for (int y = visible_closeup_bounds.top();
+                             y <= visible_closeup_bounds.bottom(); ++y) {
+                            for (int x = visible_closeup_bounds.left();
+                                 x <= visible_closeup_bounds.right(); ++x) {
+                                changed_later_sprite_pixels += static_cast<int>(
+                                    active_later_image.pixelColor(x, y) !=
+                                    no_ic_closeup_image.pixelColor(x, y));
+                            }
+                        }
+                    }
+                    if (changed_later_sprite_pixels == 0) {
+                        std::cerr << "Matrix active-IC QA: later defense SAT "
+                                     "region is empty or unchanged\n";
+                        return 3;
+                    }
+                }
                 std::cout << "field_matrix_traversal_entry_qa=passed "
                           << "system=2 node=2 setup_vblanks=61 "
                           << "entry_vblanks=239 publications=56 "
@@ -56222,7 +56710,10 @@ int main(int argc, char** argv) {
                           << "medic_action=verified "
                           << "degrade_action=verified "
                           << "transition_art=verified "
-                          << "world_effect_gate_negative=verified\n";
+                          << "world_effect_gate_negative=verified "
+                          << (field_matrix_active_ic_mode07_qa
+                                  ? "active_ic_mode07_vblank3_120_239=verified\n"
+                                  : "active_ic_mode06_vblank3_120_239=verified\n");
                 if (longplay_reference_missing) {
                     std::cout << "SKIP: longplay reference frames absent; "
                                  "runtime checks passed\n";
@@ -58573,6 +59064,107 @@ int main(int argc, char** argv) {
                              "traversal-hud-frame.png").string())));
                 const auto& traversal_view =
                     *traversal_route.top_matrix_traversal_view;
+                constexpr int kMatrixNoIcWorldEffectMode = 0x45; // M.NO_IC [C]
+                const bool no_ic_effect_layer =
+                    traversal_view.world_effect_mode ==
+                    kMatrixNoIcWorldEffectMode;
+                const bool expected_no_ic_empty_list = no_ic_effect_layer &&
+                    traversal_view.world_effect_sprite_record_count == 0 &&
+                    traversal_view.world_effect_sprite_records.empty() &&
+                    traversal_view.world_effect_sprite_frame_address == 0U &&
+                    traversal_view.world_effect_sprite_list_address == 0U;
+                const bool missing_active_ic_records = !no_ic_effect_layer &&
+                    (traversal_view.world_effect_sprite_record_count <= 0 ||
+                     traversal_view.world_effect_sprite_records.size() !=
+                         static_cast<std::size_t>(
+                             traversal_view.world_effect_sprite_record_count));
+                if ((!no_ic_effect_layer && missing_active_ic_records) ||
+                    (no_ic_effect_layer && !expected_no_ic_empty_list)) {
+                    std::cerr << "Matrix traversal QA: selected ROM sprite list "
+                                 "was not carried into the typed draw snapshot; "
+                              << "system="
+                              << traversal_route.top_matrix_system_id.value_or(-1)
+                              << " node="
+                              << traversal_route.top_matrix_node.value_or(-1)
+                              << " mode=" << traversal_view.world_effect_mode
+                              << " phase=" << traversal_view.world_effect_phase
+                              << " frame=0x" << std::hex
+                              << traversal_view.world_effect_sprite_frame_address
+                              << " list=0x"
+                              << traversal_view.world_effect_sprite_list_address
+                              << std::dec << " count="
+                              << traversal_view.world_effect_sprite_record_count
+                              << " records="
+                              << traversal_view.world_effect_sprite_records.size()
+                              << '\n';
+                    return 3;
+                }
+                constexpr int kMatrixSatOrigin = 0x80;
+                constexpr int kMatrixSatTilePixels = 8;
+                constexpr std::uint16_t kMatrixPatternBase = 0x0393U;
+                const auto sat_pieces =
+                    qt_runtime::make_matrix_world_effect_sat_pieces(
+                        traversal_view);
+                const auto sat_matches_rom_records = [&]() {
+                    if (sat_pieces.size() !=
+                        traversal_view.world_effect_sprite_records.size()) {
+                        return false;
+                    }
+                    for (std::size_t index = 0U;
+                         index < sat_pieces.size(); ++index) {
+                        const auto& record =
+                            traversal_view.world_effect_sprite_records[index];
+                        const auto& piece = sat_pieces[index];
+                        const auto expected_x_word =
+                            static_cast<std::uint16_t>(
+                                static_cast<std::uint32_t>(
+                                    traversal_view.world_entry_camera_x +
+                                    record.x_offset) & 0xFFFFU);
+                        const auto expected_y_word =
+                            static_cast<std::uint16_t>(
+                                static_cast<std::uint32_t>(
+                                    traversal_view.world_entry_camera_y +
+                                    record.y_offset) & 0xFFFFU);
+                        const auto expected_width =
+                            ((static_cast<int>(record.size_byte >> 2U) & 3) +
+                             1) * kMatrixSatTilePixels;
+                        const auto expected_height =
+                            ((static_cast<int>(record.size_byte) & 3) + 1) *
+                            kMatrixSatTilePixels;
+                        const auto expected_screen_x =
+                            (expected_x_word < 0x8000U
+                                 ? static_cast<int>(expected_x_word)
+                                 : static_cast<int>(expected_x_word) - 0x10000) -
+                            kMatrixSatOrigin;
+                        const auto expected_screen_y =
+                            (expected_y_word < 0x8000U
+                                 ? static_cast<int>(expected_y_word)
+                                 : static_cast<int>(expected_y_word) - 0x10000) -
+                            kMatrixSatOrigin;
+                        const auto expected_link =
+                            static_cast<std::uint8_t>(index + 2U);
+                        const auto expected_tile_attribute =
+                            static_cast<std::uint16_t>(
+                                record.pattern_offset + kMatrixPatternBase);
+                        if (piece.x_word != expected_x_word ||
+                            piece.y_word != expected_y_word ||
+                            piece.size_byte != record.size_byte ||
+                            piece.link != expected_link ||
+                            piece.tile_attribute_word !=
+                                expected_tile_attribute ||
+                            piece.screen_bounds != QRect(
+                                expected_screen_x, expected_screen_y,
+                                expected_width, expected_height)) {
+                            return false;
+                        }
+                    }
+                    return true;
+                };
+                if (!sat_matches_rom_records()) {
+                    std::cerr << "Matrix traversal QA: SAT words do not match "
+                                 "the selected ROM sprite records\n";
+                    return 3;
+                }
                 const auto model_id = static_cast<std::size_t>(
                     traversal_view.world_model_id);
                 const auto model_asset =
@@ -58591,13 +59183,12 @@ int main(int argc, char** argv) {
                 std::size_t model_clear_exact_pixels = 0U;
                 if (!model_asset.isNull()) {
                     for (int y = 0; y < model_asset.height(); ++y) {
-                        // This route deliberately includes an active ROM
-                        // world-effect sprite over the model center. Check
-                        // only the unobscured top and bottom bands here; the
+                        // This route selects system 0/node 0, whose ROM record
+                        // has no IC sprite layer. Check the top and bottom
+                        // model bands here; the
                         // full traversal capture is inspected separately.
-                        // The active sprite touches two pixels at the edge of
-                        // those bands, so retain a four-pixel raster tolerance
-                        // while requiring over 99 percent of the model pixels.
+                        // Retain the source-backed raster tolerance while
+                        // requiring over 99 percent of the model pixels.
                         const bool clear_model_band = y < 15 || y >= 46;
                         if (!clear_model_band) continue;
                         for (int x = 0; x < model_asset.width(); ++x) {

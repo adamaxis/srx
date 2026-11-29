@@ -10,6 +10,8 @@ local cases = {
       expected_mode = E.MatrixWorldEffectMode.MODE_02 }, -- IC combo 0x02
     { system_id = 0, node_id = 3,
       expected_mode = E.MatrixWorldEffectMode.MODE_06 }, -- IC combo 0x05
+    { system_id = 3, node_id = 3,
+      expected_mode = E.MatrixWorldEffectMode.MODE_07 }, -- IC combo 0x06
     { system_id = 2, node_id = 1,
       expected_mode = E.MatrixWorldEffectMode.MODE_03 }, -- IC combo 0x17
     { system_id = 5, node_id = 8,
@@ -154,4 +156,4 @@ assert(not screen.world_entry_pending and
            final_source_frame.scale_step_y,
        "0x54662 handoff follows the completed ROM entry stream")
 
-print("matrix_node_approach_logic_tests: 4 IC routes follow ROM sprite frames; node entry reaches 0x54662")
+print("matrix_node_approach_logic_tests: 5 IC routes follow ROM sprite frames; node entry reaches 0x54662")

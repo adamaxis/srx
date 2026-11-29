@@ -16,6 +16,9 @@ namespace {
 
 constexpr int kScreenWidth = 320;
 constexpr int kScreenHeight = 224;
+constexpr int kVdpSpriteCoordinateOrigin = 0x80;
+constexpr int kVdpSpriteTilePixels = 8;
+constexpr std::uint16_t kMatrixWorldEffectPatternBase = 0x0393U;
 constexpr int kMapColumns = 14;
 constexpr int kCellOriginX = 64;
 constexpr int kCellOriginY = 24;
@@ -24,6 +27,41 @@ constexpr int kMapLabelStrideY = 32;
 constexpr std::size_t kCellCount = 140U;
 constexpr std::uint16_t kFirstMapPattern = 0x00BFU;
 constexpr std::uint16_t kLastMapPattern = 0x00D8U;
+
+MatrixWorldEffectSatPiece make_matrix_world_effect_sat_piece(
+    const scripting::ScriptMatrixTraversalView& view,
+    const scripting::ScriptMatrixTraversalView::WorldEffectSpriteRecord& record,
+    const std::uint8_t link) {
+    const auto wrapped_word = [](const int value) {
+        return static_cast<std::uint16_t>(
+            static_cast<std::uint32_t>(value) & 0xFFFFU);
+    };
+    const auto screen_coordinate = [](const std::uint16_t sat_word) {
+        const auto signed_word = sat_word < 0x8000U
+            ? static_cast<int>(sat_word)
+            : static_cast<int>(sat_word) - 0x10000;
+        return signed_word - kVdpSpriteCoordinateOrigin;
+    };
+    const auto sat_x = wrapped_word(view.world_entry_camera_x +
+                                    record.x_offset);
+    const auto sat_y = wrapped_word(view.world_entry_camera_y +
+                                    record.y_offset);
+    const auto width =
+        (static_cast<int>((record.size_byte >> 2U) & 0x03U) + 1) *
+        kVdpSpriteTilePixels;
+    const auto height =
+        (static_cast<int>(record.size_byte & 0x03U) + 1) *
+        kVdpSpriteTilePixels;
+    return MatrixWorldEffectSatPiece{
+        sat_x,
+        sat_y,
+        record.size_byte,
+        link,
+        static_cast<std::uint16_t>(record.pattern_offset +
+                                   kMatrixWorldEffectPatternBase),
+        QRect(screen_coordinate(sat_x), screen_coordinate(sat_y), width,
+              height)};
+}
 
 void draw_map_labels(QPainter& painter,
                      const QImage& font,
@@ -103,6 +141,20 @@ void draw_map_cells(
 }
 
 } // namespace
+
+std::vector<MatrixWorldEffectSatPiece> make_matrix_world_effect_sat_pieces(
+    const scripting::ScriptMatrixTraversalView& view) {
+    std::vector<MatrixWorldEffectSatPiece> pieces;
+    pieces.reserve(view.world_effect_sprite_records.size());
+    for (std::size_t index = 0U;
+         index < view.world_effect_sprite_records.size(); ++index) {
+        // 0x268E6 seeds D5 with 2 and advances once for each SAT entry.
+        const auto link = static_cast<std::uint8_t>(index + 2U);
+        pieces.push_back(make_matrix_world_effect_sat_piece(
+            view, view.world_effect_sprite_records[index], link));
+    }
+    return pieces;
+}
 
 bool paint_matrix_system_map(
     QPainter& painter,
@@ -228,9 +280,21 @@ bool paint_matrix_traversal_view(
     }
     if (world_effect != nullptr &&
         world_effect->size() == QSize(kScreenWidth, kScreenHeight)) {
-        // 0x1AA40 appends this selected sprite list over the current world
-        // object; the runner remains a separate, later sprite layer.
-        painter.drawImage(QPoint(0, 0), *world_effect);
+        if (view.world_effect_mode >= 0 &&
+            !view.world_effect_sprite_records.empty()) {
+            // 0x268E6 writes SAT entries in list order: FFDD28/FFDD2A plus
+            // each signed record offset, SAT size bits, and pattern word
+            // rebased by 0x393. The extracted frame supplies the pixels;
+            // source and destination rectangles select only each SAT piece.
+            for (const auto& piece :
+                 make_matrix_world_effect_sat_pieces(view)) {
+                painter.drawImage(piece.screen_bounds, *world_effect,
+                                  piece.screen_bounds);
+            }
+        } else {
+            // The 0x1AA10 fallback has no selected source sprite list.
+            painter.drawImage(QPoint(0, 0), *world_effect);
+        }
     }
 
     // The compact 239-VBlank entry finishes on FFDF8C figure phase four.

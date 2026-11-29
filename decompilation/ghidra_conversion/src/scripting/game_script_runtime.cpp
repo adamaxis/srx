@@ -4088,6 +4088,82 @@ struct GameScriptRuntime::Impl {
                        ? std::optional<int>(static_cast<int>(value))
                        : std::nullopt;
         };
+        const auto read_world_effect_sprite_records = [lua](
+            const int table_index, const char* name)
+            -> std::optional<std::vector<
+                ScriptMatrixTraversalView::WorldEffectSpriteRecord>> {
+            using SpriteRecord =
+                ScriptMatrixTraversalView::WorldEffectSpriteRecord;
+            const auto read_record_integer = [lua](
+                const int record_index, const char* field)
+                -> std::optional<lua_Integer> {
+                lua_getfield(lua, record_index, field);
+                const bool is_integer = lua_isinteger(lua, -1) != 0;
+                const auto value = lua_tointeger(lua, -1);
+                lua_pop(lua, 1);
+                return is_integer ? std::optional<lua_Integer>(value)
+                                  : std::nullopt;
+            };
+
+            lua_getfield(lua, table_index, name);
+            if (!lua_istable(lua, -1)) {
+                lua_pop(lua, 1);
+                return std::nullopt;
+            }
+            const auto records_index = lua_absindex(lua, -1);
+            const auto count = static_cast<std::size_t>(
+                lua_rawlen(lua, records_index));
+            if (count > 8U) {
+                lua_pop(lua, 1);
+                return std::nullopt;
+            }
+
+            std::vector<SpriteRecord> records;
+            records.reserve(count);
+            for (std::size_t index = 0U; index < count; ++index) {
+                lua_rawgeti(lua, records_index,
+                            static_cast<lua_Integer>(index + 1U));
+                if (!lua_istable(lua, -1)) {
+                    lua_pop(lua, 2);
+                    return std::nullopt;
+                }
+                const auto record_index = lua_absindex(lua, -1);
+                const auto address =
+                    read_record_integer(record_index, "address");
+                const auto x_offset =
+                    read_record_integer(record_index, "x_offset");
+                const auto y_offset =
+                    read_record_integer(record_index, "y_offset");
+                const auto size_byte =
+                    read_record_integer(record_index, "sprite_byte");
+                const auto pattern_offset =
+                    read_record_integer(record_index, "pattern_offset");
+                if (!address.has_value() || *address < 0 ||
+                    *address > 0x1FFFFF || !x_offset.has_value() ||
+                    *x_offset < std::numeric_limits<std::int16_t>::min() ||
+                    *x_offset > std::numeric_limits<std::int16_t>::max() ||
+                    !y_offset.has_value() ||
+                    *y_offset < std::numeric_limits<std::int16_t>::min() ||
+                    *y_offset > std::numeric_limits<std::int16_t>::max() ||
+                    !size_byte.has_value() || *size_byte < 0 ||
+                    *size_byte > std::numeric_limits<std::uint8_t>::max() ||
+                    !pattern_offset.has_value() || *pattern_offset < 0 ||
+                    *pattern_offset >
+                        std::numeric_limits<std::uint16_t>::max()) {
+                    lua_pop(lua, 2);
+                    return std::nullopt;
+                }
+                records.push_back(SpriteRecord{
+                    static_cast<std::uint32_t>(*address),
+                    static_cast<std::int16_t>(*x_offset),
+                    static_cast<std::int16_t>(*y_offset),
+                    static_cast<std::uint8_t>(*size_byte),
+                    static_cast<std::uint16_t>(*pattern_offset)});
+                lua_pop(lua, 1);
+            }
+            lua_pop(lua, 1);
+            return records;
+        };
         const auto read_optional_alias = [&read_optional](
                                              const int table_index,
                                              const char* primary,
@@ -4672,6 +4748,9 @@ struct GameScriptRuntime::Impl {
                     const auto world_effect_sprite_record_count =
                         read_optional(view_index,
                                       "world_effect_sprite_record_count");
+                    const auto world_effect_sprite_records =
+                        read_world_effect_sprite_records(
+                            view_index, "world_effect_sprite_records");
                     const auto action_mode =
                         read_optional(view_index, "action_mode");
                     const auto analyze_effect_phase =
@@ -4807,6 +4886,10 @@ struct GameScriptRuntime::Impl {
                         world_effect_sprite_record_count.has_value() &&
                         *world_effect_sprite_record_count >= 0 &&
                         *world_effect_sprite_record_count <= 8 &&
+                        world_effect_sprite_records.has_value() &&
+                        world_effect_sprite_records->size() ==
+                            static_cast<std::size_t>(
+                                *world_effect_sprite_record_count) &&
                         action_mode.has_value() && *action_mode >= -1 &&
                         *action_mode <= 1 &&
                         analyze_effect_phase.has_value() &&
@@ -4902,6 +4985,8 @@ struct GameScriptRuntime::Impl {
                                 *world_effect_sprite_list_address);
                         view.world_effect_sprite_record_count =
                             *world_effect_sprite_record_count;
+                        view.world_effect_sprite_records =
+                            std::move(*world_effect_sprite_records);
                         view.action_mode = *action_mode;
                         view.analyze_effect_phase = *analyze_effect_phase;
                         view.analyze_runner_phase = *analyze_runner_phase;

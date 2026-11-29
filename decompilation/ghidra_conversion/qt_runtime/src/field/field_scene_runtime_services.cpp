@@ -700,7 +700,8 @@ bool FieldSceneRuntime::seed_cyberdeck_pull_plug_reference_for_dump() {
 }
 
 bool FieldSceneRuntime::open_matrix_traversal_for_dump(
-    const std::uint8_t system_id, const std::uint8_t node_id) {
+    const std::uint8_t system_id, const std::uint8_t node_id,
+    const std::optional<std::uint8_t> node_ic_condition) {
     if (!ready_ || system_id > 24U || !seed_cyberspace_access_for_dump()) {
         return false;
     }
@@ -723,7 +724,9 @@ bool FieldSceneRuntime::open_matrix_traversal_for_dump(
     scripting::ScriptMenuRouteStartArguments arguments{};
     arguments.matrix_system_id = system_id;
     arguments.matrix_node_id = node_id;
-    arguments.matrix_node_ic_condition = 0U;
+    // Keep the historical depleted-node fixture by default; active-IC QA can
+    // pass nullopt to exercise the node's ROM condition unchanged.
+    arguments.matrix_node_ic_condition = node_ic_condition;
     // The Section 21 capture is a previously explored node. ROM FFFB30 keeps
     // its rank across the 0x181F8 direct Matrix entry, so seed rank 4 before
     // the entry animation rather than deriving it from the test traversal.

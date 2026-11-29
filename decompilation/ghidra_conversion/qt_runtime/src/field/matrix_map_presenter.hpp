@@ -4,11 +4,25 @@
 
 #include <QImage>
 #include <QPainter>
+#include <QRect>
 
 #include <array>
+#include <cstdint>
 #include <vector>
 
 namespace shadowrun::ghidra_conversion::qt_runtime {
+
+struct MatrixWorldEffectSatPiece {
+    std::uint16_t x_word = 0U;
+    std::uint16_t y_word = 0U;
+    std::uint8_t size_byte = 0U;
+    std::uint8_t link = 0U;
+    std::uint16_t tile_attribute_word = 0U;
+    QRect screen_bounds;
+};
+
+std::vector<MatrixWorldEffectSatPiece> make_matrix_world_effect_sat_pieces(
+    const scripting::ScriptMatrixTraversalView& view);
 
 bool paint_matrix_system_map(
     QPainter& painter,
