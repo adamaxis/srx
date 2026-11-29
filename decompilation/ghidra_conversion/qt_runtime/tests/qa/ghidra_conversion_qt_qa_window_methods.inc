@@ -4324,6 +4324,61 @@
             return 3;
         }
 
+        // The skip must leave no intro audio behind. ROM 0x59CFE runs two
+        // 0x53126 fades (each ends with op 0x16 stop-all, 0x52FA0) before
+        // play_music 0x0F; nothing from the opening is restarted. Intro
+        // audio is only the 0x10/0x11/0x12 page songs and the 0x5C/0x5D
+        // logo sequences; the ROM's audio table has no separate voice or
+        // narration stream.
+        constexpr std::array<std::uint16_t, 5> kIntroOwnedAudioIds{
+            static_cast<std::uint16_t>(srx::MusicId::INTRO_PAGE_1),  // 0x10
+            static_cast<std::uint16_t>(srx::MusicId::INTRO_PAGE_2),  // 0x11
+            static_cast<std::uint16_t>(srx::MusicId::INTRO_PAGE_3),  // 0x12
+            static_cast<std::uint16_t>(srx::SoundId::SEGA_LOGO_SHOCK),  // 0x5C
+            static_cast<std::uint16_t>(
+                srx::SoundId::SHADOWRUN_LOGO_REVEAL),  // 0x5D
+        };
+        const auto is_intro_owned = [&kIntroOwnedAudioIds](
+                                        const std::uint16_t id) {
+            return std::find(kIntroOwnedAudioIds.begin(),
+                             kIntroOwnedAudioIds.end(),
+                             id) != kIntroOwnedAudioIds.end();
+        };
+        for (auto event = audio_begin; event != audio_events.end(); ++event) {
+            if (event->op != AudioOp::start) {
+                continue;
+            }
+            if (is_intro_owned(event->id) ||
+                (event < field_music && event->id != kFieldProfileSongId)) {
+                std::cerr << "opening Start-skip QA: resource " << event->id
+                          << " started at mixer frame " << event->frame
+                          << " after the Start edge\n";
+                return 3;
+            }
+        }
+        for (const auto id : kIntroOwnedAudioIds) {
+            if (audio_playback_->mixer().playing(id)) {
+                std::cerr << "opening Start-skip QA: intro resource " << id
+                          << " is still playing at Stoker's arrival\n";
+                return 3;
+            }
+        }
+        // After the second fade's stop-all, only the key-off release tail
+        // may sound until 0x0F starts; the rendered PCM must then be silent.
+        constexpr std::uint64_t kReleaseTailFrames =
+            (kAudioReleaseSamples + kAudioSamplesPerFrame - 1U) /
+            kAudioSamplesPerFrame;
+        for (auto frame = second_fade_end + kReleaseTailFrames;
+             frame < field_music->frame && frame < frame_peaks.size();
+             ++frame) {
+            if (frame_peaks[frame] != 0) {
+                std::cerr << "opening Start-skip QA: rendered audio peak "
+                          << frame_peaks[frame] << " at mixer frame " << frame
+                          << " between the skip's stop-all and 0x0F\n";
+                return 3;
+            }
+        }
+
         const auto& arrival = field_scene_runtime_.dialogue_panel();
         const auto field_arrival_position =
             field_scene_runtime_.field_entity_world_position();
