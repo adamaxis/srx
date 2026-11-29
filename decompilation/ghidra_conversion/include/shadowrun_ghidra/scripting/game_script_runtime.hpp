@@ -693,6 +693,10 @@ struct ScriptMatrixTraversalView {
     // and 0x45 suppresses this world-effect layer.
     int world_effect_mode = 0x45;
     int world_effect_phase = 0;
+    // Lua resolves the ROM frame table before publishing this draw snapshot.
+    std::uint32_t world_effect_sprite_frame_address = 0;
+    std::uint32_t world_effect_sprite_list_address = 0;
+    int world_effect_sprite_record_count = 0;
     // ROM 0x199D6 copies C/A/B confirmation into FFF0B7 (-1/0/1).
     int action_mode = 0;
       // Analyze's FFE00C countdown selects one of four paired ring layers;
@@ -706,6 +710,15 @@ struct ScriptMatrixTraversalView {
     int world_entry_sequence_vblanks = 0;
     int world_entry_sequence_duration = 0;
     int world_entry_published_frame = 0;
+    // Lua publishes the current ROM camera and resampler input words.
+    int world_entry_camera_x = 0;
+    int world_entry_camera_y = 0;
+    int world_entry_screen_x = 0;
+    int world_entry_screen_y = 0;
+    int world_entry_horizontal_samples = 0;
+    int world_entry_vertical_samples = 0;
+    int world_entry_scale_step_x = 0;
+    int world_entry_scale_step_y = 0;
     int model_canvas_x = 0;
     int model_canvas_y = 0;
     int model_canvas_width = 0;

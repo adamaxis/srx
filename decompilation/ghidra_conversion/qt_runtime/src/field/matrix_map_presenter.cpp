@@ -220,7 +220,9 @@ bool paint_matrix_traversal_view(
                    static_cast<int>(world_effect_modes.size())) {
         const auto mode = static_cast<std::size_t>(view.world_effect_mode);
         const auto phase = static_cast<std::size_t>(view.world_effect_phase);
-        if (phase < world_effect_modes[mode].size()) {
+        if (view.world_effect_sprite_list_address != 0U &&
+            view.world_effect_sprite_record_count > 0 &&
+            phase < world_effect_modes[mode].size()) {
             world_effect = &world_effect_modes[mode][phase];
         }
     }

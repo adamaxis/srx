@@ -4663,6 +4663,15 @@ struct GameScriptRuntime::Impl {
                         read_optional(view_index, "world_effect_mode");
                     const auto world_effect_phase =
                         read_optional(view_index, "world_effect_phase");
+                    const auto world_effect_sprite_frame_address =
+                        read_optional(view_index,
+                                      "world_effect_sprite_frame_address");
+                    const auto world_effect_sprite_list_address =
+                        read_optional(view_index,
+                                      "world_effect_sprite_list_address");
+                    const auto world_effect_sprite_record_count =
+                        read_optional(view_index,
+                                      "world_effect_sprite_record_count");
                     const auto action_mode =
                         read_optional(view_index, "action_mode");
                     const auto analyze_effect_phase =
@@ -4683,6 +4692,24 @@ struct GameScriptRuntime::Impl {
                     const auto world_entry_published_frame =
                         read_optional(view_index,
                                       "world_entry_published_frame");
+                    const auto world_entry_camera_x =
+                        read_optional(view_index, "world_entry_camera_x");
+                    const auto world_entry_camera_y =
+                        read_optional(view_index, "world_entry_camera_y");
+                    const auto world_entry_screen_x =
+                        read_optional(view_index, "world_entry_screen_x");
+                    const auto world_entry_screen_y =
+                        read_optional(view_index, "world_entry_screen_y");
+                    const auto world_entry_horizontal_samples =
+                        read_optional(view_index,
+                                      "world_entry_horizontal_samples");
+                    const auto world_entry_vertical_samples =
+                        read_optional(view_index,
+                                      "world_entry_vertical_samples");
+                    const auto world_entry_scale_step_x =
+                        read_optional(view_index, "world_entry_scale_step_x");
+                    const auto world_entry_scale_step_y =
+                        read_optional(view_index, "world_entry_scale_step_y");
                     const auto model_canvas_x =
                         read_optional(view_index, "model_canvas_x");
                     const auto model_canvas_y =
@@ -4771,6 +4798,15 @@ struct GameScriptRuntime::Impl {
                         world_effect_phase.has_value() &&
                         *world_effect_phase >= 0 &&
                         *world_effect_phase <= 27 &&
+                        world_effect_sprite_frame_address.has_value() &&
+                        *world_effect_sprite_frame_address >= 0 &&
+                        *world_effect_sprite_frame_address <= 0x1FFFFF &&
+                        world_effect_sprite_list_address.has_value() &&
+                        *world_effect_sprite_list_address >= 0 &&
+                        *world_effect_sprite_list_address <= 0x1FFFFF &&
+                        world_effect_sprite_record_count.has_value() &&
+                        *world_effect_sprite_record_count >= 0 &&
+                        *world_effect_sprite_record_count <= 8 &&
                         action_mode.has_value() && *action_mode >= -1 &&
                         *action_mode <= 1 &&
                         analyze_effect_phase.has_value() &&
@@ -4794,6 +4830,30 @@ struct GameScriptRuntime::Impl {
                         world_entry_published_frame.has_value() &&
                         *world_entry_published_frame >= 0 &&
                         *world_entry_published_frame <= 56 &&
+                        world_entry_camera_x.has_value() &&
+                        *world_entry_camera_x >= 0 &&
+                        *world_entry_camera_x <= 0x1FF &&
+                        world_entry_camera_y.has_value() &&
+                        *world_entry_camera_y >= 0 &&
+                        *world_entry_camera_y <= 0x1FF &&
+                        world_entry_screen_x.has_value() &&
+                        *world_entry_screen_x >= 0 &&
+                        *world_entry_screen_x < 320 &&
+                        world_entry_screen_y.has_value() &&
+                        *world_entry_screen_y >= 0 &&
+                        *world_entry_screen_y < 224 &&
+                        world_entry_horizontal_samples.has_value() &&
+                        *world_entry_horizontal_samples >= 0 &&
+                        *world_entry_horizontal_samples <= 0xFFFF &&
+                        world_entry_vertical_samples.has_value() &&
+                        *world_entry_vertical_samples >= 0 &&
+                        *world_entry_vertical_samples <= 0xFFFF &&
+                        world_entry_scale_step_x.has_value() &&
+                        *world_entry_scale_step_x >= 0 &&
+                        *world_entry_scale_step_x <= 0xFFFF &&
+                        world_entry_scale_step_y.has_value() &&
+                        *world_entry_scale_step_y >= 0 &&
+                        *world_entry_scale_step_y <= 0xFFFF &&
                         model_canvas_x.has_value() &&
                         *model_canvas_x >= 0 && *model_canvas_x < 320 &&
                         model_canvas_y.has_value() &&
@@ -4834,6 +4894,14 @@ struct GameScriptRuntime::Impl {
                         view.palette_theme = *palette_theme;
                         view.world_effect_mode = *world_effect_mode;
                         view.world_effect_phase = *world_effect_phase;
+                        view.world_effect_sprite_frame_address =
+                            static_cast<std::uint32_t>(
+                                *world_effect_sprite_frame_address);
+                        view.world_effect_sprite_list_address =
+                            static_cast<std::uint32_t>(
+                                *world_effect_sprite_list_address);
+                        view.world_effect_sprite_record_count =
+                            *world_effect_sprite_record_count;
                         view.action_mode = *action_mode;
                         view.analyze_effect_phase = *analyze_effect_phase;
                         view.analyze_runner_phase = *analyze_runner_phase;
@@ -4846,6 +4914,18 @@ struct GameScriptRuntime::Impl {
                             *world_entry_sequence_duration;
                         view.world_entry_published_frame =
                             *world_entry_published_frame;
+                        view.world_entry_camera_x = *world_entry_camera_x;
+                        view.world_entry_camera_y = *world_entry_camera_y;
+                        view.world_entry_screen_x = *world_entry_screen_x;
+                        view.world_entry_screen_y = *world_entry_screen_y;
+                        view.world_entry_horizontal_samples =
+                            *world_entry_horizontal_samples;
+                        view.world_entry_vertical_samples =
+                            *world_entry_vertical_samples;
+                        view.world_entry_scale_step_x =
+                            *world_entry_scale_step_x;
+                        view.world_entry_scale_step_y =
+                            *world_entry_scale_step_y;
                         view.model_canvas_x = *model_canvas_x;
                         view.model_canvas_y = *model_canvas_y;
                         view.model_canvas_width = *model_canvas_width;

@@ -134,19 +134,48 @@ local command_cursor = qa.stream_address + 1
 local delay_cursor = qa.delay_address
 local rendered_frames, camera_commands = 0, 0
 local delays = {}
+local elapsed_vblanks = 0
+local camera_x, camera_y = 0x11E, 0xE4
+local horizontal_samples, vertical_samples = 0, 0
+local previous_horizontal_samples, previous_vertical_samples = 0, 0
+assert(#qa.frames == expected_frames, "compact entry frame-state count")
 while rendered_frames < expected_frames do
     local first = byte_at(command_cursor)
     if first >= 0x80 then
         camera_commands = camera_commands + 1 -- 0x26814 consumes one correction byte.
+        camera_x = camera_x - ((first >> 4) & 0x07)
+        camera_y = camera_y - (first & 0x07)
         command_cursor = command_cursor + 1
+        elapsed_vblanks = elapsed_vblanks + 1 -- 0x26838 resumes with D5=0.
     else
         local second = byte_at(command_cursor + 1)
+        horizontal_samples = horizontal_samples + (first >> 4)
         command_cursor = command_cursor + 2
         if second == 0 then
-            delays[#delays + 1] = byte_at(delay_cursor) -- 0x2684A consumes this delay.
+            local delay = byte_at(delay_cursor) -- 0x2684A consumes this delay.
+            delays[#delays + 1] = delay
             delay_cursor = delay_cursor + 1
+            elapsed_vblanks = elapsed_vblanks + delay + 1
         else
+            elapsed_vblanks = elapsed_vblanks + 3 -- 0x267F0 + 0x2685E.
+            vertical_samples = vertical_samples + (second & 0x0F)
             rendered_frames = rendered_frames + 1
+            local frame = assert(qa.frames[rendered_frames],
+                "decoded compact frame " .. rendered_frames)
+            assert(frame.index == rendered_frames and
+                   frame.vblank == elapsed_vblanks and
+                   frame.camera_x == camera_x and frame.camera_y == camera_y and
+                   frame.screen_x == camera_x - 0x80 and
+                   frame.screen_y == camera_y - 0x80 and
+                   frame.horizontal_samples == horizontal_samples and
+                   frame.vertical_samples == vertical_samples and
+                   frame.scale_step_x ==
+                       horizontal_samples - previous_horizontal_samples and
+                   frame.scale_step_y ==
+                       vertical_samples - previous_vertical_samples,
+                   "ROM compact frame-state values at frame " .. rendered_frames)
+            previous_horizontal_samples = horizontal_samples
+            previous_vertical_samples = vertical_samples
         end
     end
 end
@@ -165,5 +194,11 @@ end
 local duration_vblanks = rendered_frames * 3 + camera_commands + extra_waits
 assert(duration_vblanks == 239 and duration_vblanks == qa.duration_vblanks,
     "QA System 2/node 2 compact approach lasts exactly 239 VBlanks")
+assert(elapsed_vblanks == duration_vblanks and
+       qa.frames[#qa.frames].camera_x == 0x10C and
+       qa.frames[#qa.frames].camera_y == 0x0CF and
+       qa.frames[#qa.frames].horizontal_samples == 84 and
+       qa.frames[#qa.frames].vertical_samples == 410,
+       "compact entry ends on ROM camera and resampler inputs")
 
 print("matrix_node_approach_tests: 27 selectors, 9 modes, QA entry 239 VBlanks passed")

@@ -35,6 +35,8 @@ for t in menu_tests menu_b_policy_tests pocket_secretary_options_tests shop_rout
 done
 run "matrix_node_approach_tests" \
   "decompilation/gameplay/tests_lua/matrix_node_approach_tests.lua"
+run "matrix_node_approach_logic_tests" \
+  "decompilation/gameplay/tests_lua/matrix_node_approach_logic_tests.lua"
 run "field_events_tests" "decompilation/gameplay/tests_lua/field_events_tests.lua"
 run "tarislar_tomb_ending_tests" \
   "decompilation/gameplay/tests_lua/tarislar_tomb_ending_tests.lua"

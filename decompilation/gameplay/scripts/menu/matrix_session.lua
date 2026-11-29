@@ -8,6 +8,7 @@ local Movement = require("menu.rules.matrix_move")
 local FILE_CLASSES = require("data.matrix_file_classes")
 local HUD = require("data.matrix_hud_labels")
 local WORLD_EFFECT_MODES = require("data.matrix_world_effect_modes")
+local NODE_APPROACH = require("data.matrix_node_approach")
 local WORLD_EFFECT_REACTION_DELTAS = WORLD_EFFECT_MODES.reaction_deltas
 local WORLD_ENTRY = require("data.matrix_entry_profiles")
 
@@ -467,12 +468,24 @@ function M.begin_world_entry(state, world_effect_gate_negative)
     local profile_id = node.function_id == 0 and "primary" or "compact"
     local profile = WORLD_ENTRY[profile_id]
     if type(profile) ~= "table" then return false end
+    local source_frames = profile_id == "compact" and
+        NODE_APPROACH.qa_compact_entry.frames or nil
+    local first_source_frame = source_frames and source_frames[1] or nil
     state.world_entry = {
         profile_id = profile_id,
         phase = "setup",
         setup_vblanks = 0,
         sequence_vblanks = 0,
         published_frame = 0,
+        source_frames = source_frames,
+        camera_x = first_source_frame and first_source_frame.camera_x or 0,
+        camera_y = first_source_frame and first_source_frame.camera_y or 0,
+        screen_x = first_source_frame and first_source_frame.screen_x or 0,
+        screen_y = first_source_frame and first_source_frame.screen_y or 0,
+        horizontal_samples = 0,
+        vertical_samples = 0,
+        scale_step_x = 0,
+        scale_step_y = 0,
     }
     -- 0x1ADE6 initializes and stores the selected effect record before the
     -- entry sequence. 0x54662 raises the node's knowledge rank only after
@@ -503,10 +516,30 @@ function M.advance_world_entry(state)
 
     entry.sequence_vblanks = math.min(
         profile.duration_vblanks, entry.sequence_vblanks + 1)
-    while entry.published_frame < #profile.published_at_vblank and
-          profile.published_at_vblank[entry.published_frame + 1] <=
-              entry.sequence_vblanks do
-        entry.published_frame = entry.published_frame + 1
+    if type(entry.source_frames) == "table" then
+        while entry.published_frame < #entry.source_frames and
+              entry.source_frames[entry.published_frame + 1].vblank <=
+                  entry.sequence_vblanks do
+            entry.published_frame = entry.published_frame + 1
+            local source_frame = entry.source_frames[entry.published_frame]
+            entry.camera_x = source_frame.camera_x
+            entry.camera_y = source_frame.camera_y
+            -- 0x268E6 places the first local-(0,0) packet at camera minus
+            -- the Genesis 128-pixel SAT bias. Scale-step values are the
+            -- frame's increments to FFE1A2/FFE1A4, not output pixel sizes.
+            entry.screen_x = source_frame.screen_x
+            entry.screen_y = source_frame.screen_y
+            entry.horizontal_samples = source_frame.horizontal_samples
+            entry.vertical_samples = source_frame.vertical_samples
+            entry.scale_step_x = source_frame.scale_step_x
+            entry.scale_step_y = source_frame.scale_step_y
+        end
+    else
+        while entry.published_frame < #profile.published_at_vblank and
+              profile.published_at_vblank[entry.published_frame + 1] <=
+                  entry.sequence_vblanks do
+            entry.published_frame = entry.published_frame + 1
+        end
     end
     if entry.sequence_vblanks >= profile.duration_vblanks then
         entry.phase = "settled"
@@ -858,6 +891,9 @@ function M.traversal_view(state, active_program_label,
     local entry_phase = entry and entry.phase == "setup" and 0 or
                         entry and entry.phase == "motion" and 1 or 2
     local model_canvas = model_canvas_for_entry(state, entry)
+    local effect_mode_frames = NODE_APPROACH.effect_modes[effect_animation.mode]
+    local effect_frame = effect_mode_frames and
+        effect_mode_frames.frames[effect_animation.phase + 1] or nil
 
     local ice_label, ice_rating_label, ice_rating_column = "", "", 0
     local second_ice_label, second_ice_rating_label = "", ""
@@ -903,6 +939,12 @@ function M.traversal_view(state, active_program_label,
                         status.palette_theme or 0,
         world_effect_mode = effect_animation.mode,
         world_effect_phase = effect_animation.phase,
+        world_effect_sprite_frame_address = effect_frame and
+                                             effect_frame.address or 0,
+        world_effect_sprite_list_address = effect_frame and
+                                           effect_frame.sprite_list_address or 0,
+        world_effect_sprite_record_count = effect_frame and
+                                           #effect_frame.sprite_records or 0,
         action_mode = state.mode or E.MatrixModeResult.BALANCED,
         world_entry_phase = entry_phase,
         world_entry_setup_vblanks = entry and entry.setup_vblanks or 0,
@@ -911,6 +953,16 @@ function M.traversal_view(state, active_program_label,
         world_entry_sequence_duration = entry_profile and
                                         entry_profile.duration_vblanks or 0,
         world_entry_published_frame = entry and entry.published_frame or 0,
+        world_entry_camera_x = entry and entry.camera_x or 0,
+        world_entry_camera_y = entry and entry.camera_y or 0,
+        world_entry_screen_x = entry and entry.screen_x or 0,
+        world_entry_screen_y = entry and entry.screen_y or 0,
+        world_entry_horizontal_samples = entry and
+                                        entry.horizontal_samples or 0,
+        world_entry_vertical_samples = entry and
+                                      entry.vertical_samples or 0,
+        world_entry_scale_step_x = entry and entry.scale_step_x or 0,
+        world_entry_scale_step_y = entry and entry.scale_step_y or 0,
         analyze_effect_phase = state.analyze_transition and
                                state.analyze_transition.ring_phase or -1,
         analyze_runner_phase = state.analyze_transition and

@@ -1,0 +1,146 @@
+package.path = "decompilation/gameplay/scripts/?.lua;decompilation/gameplay/scripts/?/init.lua;" .. package.path
+
+local E = require("enums")
+local Approach = require("data.matrix_node_approach")
+local MatrixSession = require("menu.matrix_session")
+local MatrixNodeAction = require("menu.screens.matrix_node_action")
+
+local cases = {
+    { system_id = 0, node_id = 1,
+      expected_mode = E.MatrixWorldEffectMode.MODE_02 }, -- IC combo 0x02
+    { system_id = 0, node_id = 3,
+      expected_mode = E.MatrixWorldEffectMode.MODE_06 }, -- IC combo 0x05
+    { system_id = 2, node_id = 1,
+      expected_mode = E.MatrixWorldEffectMode.MODE_03 }, -- IC combo 0x17
+    { system_id = 5, node_id = 8,
+      expected_mode = E.MatrixWorldEffectMode.MODE_08 }, -- IC combo 0x04
+}
+local seen_modes = {}
+
+local function assert_effect_snapshot(state, label)
+    local node = MatrixSession.current_node(state)
+    local view = MatrixSession.traversal_view(state)
+    local selector = assert(Approach.ic_combos[node.ic_code],
+        label .. " IC combo has no ROM selector")
+    assert(view.world_effect_mode == selector.normal_mode,
+        label .. " selector chooses the ROM effect mode")
+    local mode = assert(Approach.effect_modes[view.world_effect_mode],
+        label .. " selected effect mode has no ROM frame list")
+    local frame = assert(mode.frames[view.world_effect_phase + 1],
+        label .. " selected phase is covered by the ROM frame list")
+    assert(view.world_model_id == node.function_id,
+        label .. " world model id follows the current ROM node")
+    assert(view.world_effect_sprite_frame_address == frame.address and
+           view.world_effect_sprite_list_address == frame.sprite_list_address and
+           view.world_effect_sprite_record_count == #frame.sprite_records,
+        label .. " snapshot points at the selected ROM sprite records")
+end
+
+for _, case in ipairs(cases) do
+    local label = string.format("system %d node %d", case.system_id, case.node_id)
+    local started, state = MatrixSession.begin(
+        case.system_id, false, case.node_id, nil, true, 4)
+    assert(started and state, label .. " loads from the ROM-derived catalog")
+    local node = MatrixSession.current_node(state)
+    assert(node and Approach.ic_combos[node.ic_code], label .. " has an IC combo")
+    assert(MatrixSession.begin_world_entry(state, true), label .. " begins entry")
+    assert(state.world_effect_animation.mode == case.expected_mode,
+        label .. " covers its expected ROM effect family")
+    seen_modes[state.world_effect_animation.mode] = true
+    assert_effect_snapshot(state, label .. " initial")
+
+    -- Drive the actual setup -> motion progression; compare every resulting
+    -- effect phase to the extracted list selected by the live node record.
+    for tick = 1, 8 do
+        local phase_before = state.world_entry.phase
+        assert(MatrixSession.advance_world_entry(state), label .. " advances entry")
+        if phase_before == "motion" and state.world_entry.phase == "motion" then
+            MatrixSession.advance_world_effect_frame(state)
+        end
+        assert_effect_snapshot(state, label .. " tick " .. tick)
+    end
+    while state.world_entry.phase == "setup" do
+        assert(MatrixSession.advance_world_entry(state),
+            label .. " completes ROM setup")
+    end
+    for frame_index = 1, 4 do
+        local expected = Approach.qa_compact_entry.frames[frame_index]
+        while state.world_entry.sequence_vblanks < expected.vblank do
+            local phase_before = state.world_entry.phase
+            assert(MatrixSession.advance_world_entry(state),
+                label .. " advances to ROM frame " .. frame_index)
+            if phase_before == "motion" and
+               state.world_entry.phase == "motion" then
+                MatrixSession.advance_world_effect_frame(state)
+            end
+        end
+        local view = MatrixSession.traversal_view(state)
+        assert(view.world_entry_published_frame == frame_index and
+               view.world_entry_sequence_vblanks == expected.vblank and
+               view.world_entry_camera_x == expected.camera_x and
+               view.world_entry_camera_y == expected.camera_y and
+               view.world_entry_screen_x == expected.screen_x and
+               view.world_entry_screen_y == expected.screen_y and
+               view.world_entry_horizontal_samples ==
+                   expected.horizontal_samples and
+               view.world_entry_vertical_samples == expected.vertical_samples,
+               label .. " publishes ROM screen/resampler state at frame " ..
+                   frame_index)
+        assert(view.world_entry_scale_step_x == expected.scale_step_x and
+               view.world_entry_scale_step_y == expected.scale_step_y,
+               label .. " publishes ROM approach state at frame " .. frame_index)
+    end
+    MatrixSession.finish(state)
+end
+
+local distinct_modes = 0
+for _ in pairs(seen_modes) do distinct_modes = distinct_modes + 1 end
+assert(distinct_modes >= 4, "fixtures exercise at least four ROM IC effect modes")
+
+-- Enter through the production node-action lifecycle. ROM 0x54662 begins
+-- only after the setup loop and selected world-entry stream return.
+local started, handoff_state = MatrixSession.begin(2, false, 1, nil, true, 0)
+assert(started and handoff_state, "handoff uses a ROM catalog node")
+local screen = MatrixNodeAction.new({
+    matrix_state = handoff_state,
+    traversal_view = true,
+})
+local context = {
+    game = {
+        world_effect_gate_negative = function() return true end,
+        deck_record = function() return { active = {}, ratings = {} } end,
+        deck_slots = function() return {} end,
+    },
+    redraw = function() end,
+}
+MatrixNodeAction.enter(screen, context)
+assert(screen.world_entry_pending, "node-action waits for world entry")
+local compact_entry = Approach.qa_compact_entry
+assert(handoff_state.world_entry.profile_id == "compact" and
+       compact_entry.duration_vblanks == 239,
+       "ROM compact stream selects 239 motion ticks")
+for _ = 1, Approach.qa_compact_entry.duration_vblanks + 61 do
+    MatrixNodeAction.input(screen, 0, context)
+end
+local final_view = MatrixSession.traversal_view(handoff_state)
+local final_source_frame = compact_entry.frames[#compact_entry.frames]
+assert(not screen.world_entry_pending and
+       handoff_state.world_entry.phase == "settled" and
+       handoff_state.world_entry.sequence_vblanks == compact_entry.duration_vblanks and
+       MatrixSession.current_node_analysis_level(handoff_state) == 4 and
+       final_view.world_entry_published_frame == final_source_frame.index and
+       final_view.world_entry_camera_x == final_source_frame.camera_x and
+       final_view.world_entry_camera_y == final_source_frame.camera_y and
+       final_view.world_entry_screen_x == final_source_frame.screen_x and
+       final_view.world_entry_screen_y == final_source_frame.screen_y and
+       final_view.world_entry_horizontal_samples ==
+           final_source_frame.horizontal_samples and
+       final_view.world_entry_vertical_samples ==
+           final_source_frame.vertical_samples and
+       final_view.world_entry_scale_step_x ==
+           final_source_frame.scale_step_x and
+       final_view.world_entry_scale_step_y ==
+           final_source_frame.scale_step_y,
+       "0x54662 handoff follows the completed ROM entry stream")
+
+print("matrix_node_approach_logic_tests: 4 IC routes follow ROM sprite frames; node entry reaches 0x54662")

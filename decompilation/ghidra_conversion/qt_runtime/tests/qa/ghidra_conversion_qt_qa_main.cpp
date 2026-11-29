@@ -55155,6 +55155,54 @@ int main(int argc, char** argv) {
                 } else {
                     int current_vblank = 0;
                     for (const auto& anchor : kEntryAnchors) {
+                    if (current_vblank == 0) {
+                        // ROM stream 0x14C186 publishes its first compact
+                        // frame at VBlank 3 (camera 0x11E/0xE4, samples 1/1).
+                        for (; current_vblank < 3; ++current_vblank) {
+                            field_scene.advance_frame();
+                        }
+                        route = field_scene.field_menu_route_snapshot_for_dump();
+                        constexpr int kFirstFrameIndex = 1;
+                        constexpr int kFirstFrameCameraX = 0x11E;
+                        constexpr int kFirstFrameCameraY = 0x0E4;
+                        constexpr int kFirstFrameScreenX = 158;
+                        constexpr int kFirstFrameScreenY = 100;
+                        constexpr int kFirstFrameSampleX = 1;
+                        constexpr int kFirstFrameSampleY = 1;
+                        constexpr int kFirstFrameScaleStepX = 1;
+                        constexpr int kFirstFrameScaleStepY = 1;
+                        if (!route.top_matrix_traversal_view.has_value()) {
+                            std::cerr << "Matrix traversal entry QA: typed ROM "
+                                         "frame snapshot is absent\n";
+                            return 3;
+                        }
+                        const auto& first_frame =
+                            *route.top_matrix_traversal_view;
+                        if (first_frame.world_entry_published_frame !=
+                                kFirstFrameIndex ||
+                            first_frame.world_entry_sequence_vblanks != 3 ||
+                            first_frame.world_entry_camera_x !=
+                                kFirstFrameCameraX ||
+                            first_frame.world_entry_camera_y !=
+                                kFirstFrameCameraY ||
+                            first_frame.world_entry_screen_x !=
+                                kFirstFrameScreenX ||
+                            first_frame.world_entry_screen_y !=
+                                kFirstFrameScreenY ||
+                            first_frame.world_entry_horizontal_samples !=
+                                kFirstFrameSampleX ||
+                            first_frame.world_entry_vertical_samples !=
+                                kFirstFrameSampleY ||
+                            first_frame.world_entry_scale_step_x !=
+                                kFirstFrameScaleStepX ||
+                            first_frame.world_entry_scale_step_y !=
+                                kFirstFrameScaleStepY) {
+                            std::cerr << "Matrix traversal entry QA: typed ROM "
+                                         "frame snapshot differs at 0x14C186 "
+                                         "VBlank 3\n";
+                            return 3;
+                        }
+                    }
                     while (current_vblank < anchor.vblank) {
                         field_scene.advance_frame();
                         ++current_vblank;
