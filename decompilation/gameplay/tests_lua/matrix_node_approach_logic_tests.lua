@@ -34,6 +34,17 @@ local function assert_effect_snapshot(state, label)
            view.world_effect_sprite_list_address == frame.sprite_list_address and
            view.world_effect_sprite_record_count == #frame.sprite_records,
         label .. " snapshot points at the selected ROM sprite records")
+    assert(#view.world_effect_sprite_records == #frame.sprite_records,
+        label .. " snapshot publishes every selected ROM sprite record")
+    for index, record in ipairs(frame.sprite_records) do
+        local published = view.world_effect_sprite_records[index]
+        assert(published.address == record.address and
+               published.x_offset == record.x_offset and
+               published.y_offset == record.y_offset and
+               published.sprite_byte == record.sprite_byte and
+               published.pattern_offset == record.pattern_offset,
+            label .. " publishes ROM sprite record " .. index)
+    end
 end
 
 for _, case in ipairs(cases) do

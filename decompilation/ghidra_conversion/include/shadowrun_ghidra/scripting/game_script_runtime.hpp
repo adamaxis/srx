@@ -684,6 +684,13 @@ struct ScriptMatrixNodeStatusView {
 };
 
 struct ScriptMatrixTraversalView {
+    struct WorldEffectSpriteRecord {
+        std::uint32_t address = 0U;
+        std::int16_t x_offset = 0;
+        std::int16_t y_offset = 0;
+        std::uint8_t size_byte = 0U;
+        std::uint16_t pattern_offset = 0U;
+    };
     ScriptMatrixWorldModelId world_model_id =
         ScriptMatrixWorldModelId::system_access_network;
     // ROM 0x19DF2 selects palette row 0 for an unknown node and rows 1..4
@@ -697,6 +704,7 @@ struct ScriptMatrixTraversalView {
     std::uint32_t world_effect_sprite_frame_address = 0;
     std::uint32_t world_effect_sprite_list_address = 0;
     int world_effect_sprite_record_count = 0;
+    std::vector<WorldEffectSpriteRecord> world_effect_sprite_records;
     // ROM 0x199D6 copies C/A/B confirmation into FFF0B7 (-1/0/1).
     int action_mode = 0;
       // Analyze's FFE00C countdown selects one of four paired ring layers;

@@ -945,6 +945,8 @@ function M.traversal_view(state, active_program_label,
                                            effect_frame.sprite_list_address or 0,
         world_effect_sprite_record_count = effect_frame and
                                            #effect_frame.sprite_records or 0,
+        world_effect_sprite_records = effect_frame and
+                                      effect_frame.sprite_records or {},
         action_mode = state.mode or E.MatrixModeResult.BALANCED,
         world_entry_phase = entry_phase,
         world_entry_setup_vblanks = entry and entry.setup_vblanks or 0,
