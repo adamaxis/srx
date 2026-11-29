@@ -291,6 +291,26 @@ inline int set_heat_level_for_setup(lua_State* state) {
     return 1;
 }
 
+// Setup-only: select the Pocket Secretary B-button option ("rom" or
+// "always_cancel") the player can persist in the live build. The QA process
+// drops the QSettings persistence callback first so a route never changes the
+// host's stored option for later runs.
+inline int set_menu_b_policy_for_setup(lua_State* state) {
+    auto* host = context(state);
+    std::size_t length = 0U;
+    const auto* text = luaL_checklstring(state, 1, &length);
+    const std::string_view policy(text, length);
+    if (policy != "rom" && policy != "always_cancel") {
+        lua_pushboolean(state, 0);
+        lua_pushliteral(state, "menu B policy must be rom or always_cancel");
+        return 2;
+    }
+    host->runtime->set_menu_b_policy_changed_callback({});
+    host->runtime->set_menu_b_policy(std::string(policy));
+    lua_pushboolean(state, host->runtime->menu_b_policy() == policy);
+    return 1;
+}
+
 inline int set_story_fact_for_setup(lua_State* state) {
     auto* host = context(state);
     lua_Integer bit = 0;
@@ -1864,6 +1884,8 @@ inline int run_walkthrough_qa(
                       prepare_ito_combat_for_setup);
     add_host_function(state, host, "set_heat_level_for_setup",
                       set_heat_level_for_setup);
+    add_host_function(state, host, "set_menu_b_policy_for_setup",
+                      set_menu_b_policy_for_setup);
     add_host_function(state, host, "set_story_fact_for_setup",
                       set_story_fact_for_setup);
     add_host_function(state, host, "set_runner_reputation_for_setup",

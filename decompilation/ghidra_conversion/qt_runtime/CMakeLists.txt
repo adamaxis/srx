@@ -784,6 +784,18 @@ set_tests_properties(shadowrun_beat_w1_stoker_bill
     PROPERTIES LABELS "walkthrough" TIMEOUT 180
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
 
+# Stoker's debt prompt without 250 nuyen (0x213FA -> 0x213E2 referral) and
+# the port-only B-always-cancel option both return to the field; the runner
+# then enters the Jump House with real input.
+add_test(NAME shadowrun_beat_w1_stoker_debt_insufficient
+    COMMAND shadowrun_ghidra_conversion_qt_qa
+        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --walkthrough beat_w1_stoker_debt_insufficient
+        "${CMAKE_CURRENT_BINARY_DIR}/beat-w1-stoker-debt-insufficient")
+set_tests_properties(shadowrun_beat_w1_stoker_debt_insufficient
+    PROPERTIES LABELS "walkthrough" TIMEOUT 180
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
+
 add_test(NAME shadowrun_beat_w1_stoker_arrival
     COMMAND shadowrun_ghidra_conversion_qt_qa
         --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"

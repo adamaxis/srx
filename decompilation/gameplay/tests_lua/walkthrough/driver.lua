@@ -223,6 +223,7 @@ local function load_route(segment)
         w3 = "walkthrough.route_w3",
         beat_w3_scene11_exit = "walkthrough.route_beat_w3_scene11_exit",
         beat_w1_stoker_bill = "walkthrough.route_beat_w1_stoker_bill",
+        beat_w1_stoker_debt_insufficient = "walkthrough.route_beat_w1_stoker_debt_insufficient",
         beat_w1_stoker_arrival = "walkthrough.route_beat_w1_stoker_arrival",
         beat_w1_puyallup_to_redmond_taxi = "walkthrough.route_beat_w1_puyallup_to_redmond_taxi",
         beat_w1_redmond_to_puyallup_taxi = "walkthrough.route_beat_w1_redmond_to_puyallup_taxi",
