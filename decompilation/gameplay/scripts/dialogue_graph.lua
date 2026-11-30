@@ -775,11 +775,11 @@ function DialogueGraph.run(graph_id, registered_actions, invocation_context)
             if node.promptTextKey ~= nil then
                 return game.ui.prompt_text_key(
                     node.menuId, node.promptTextKey, choice_ids,
-                    speaker_id, text_profile)
+                    speaker_id, text_profile, node.cancelNext ~= nil)
             end
             return game.ui.menu(
                 node.menuId, choice_ids, speaker_id, text_profile,
-                node.noSelectionNext ~= nil)
+                node.noSelectionNext ~= nil, node.cancelNext ~= nil)
         end,
     }
     local session = Session.new(catalog, evaluator, actions, host)

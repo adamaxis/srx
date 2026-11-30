@@ -106,10 +106,16 @@ end
 -- transition distinguishes a root cancel from a one-level child return; the
 -- screen module supplies only its ROM-mode action.
 function Route.external_input_disposition(screen, events, policy_code,
-                                          stack_depth, choices_present)
+                                          stack_depth, choices_present,
+                                          has_cancel_next)
     require("menu.field_init")
     local policy = policy_code == E.MenuBPolicyCode.ALWAYS_CANCEL
         and BPolicy.ALWAYS_CANCEL or BPolicy.ROM
+    if policy == BPolicy.ALWAYS_CANCEL and
+       screen == S.DIALOGUE_BUTTON_CHOICES and has_cancel_next == false and
+       (events & E.Pad.B) ~= 0 then
+        return { T.NONE, E.MenuInputAction.IGNORE }
+    end
     local ctx = { game = { menu_b_policy = policy } }
     local has_choices = choices_present ~= false and choices_present ~= 0
     local result = Route.dispatch_screen_input(

@@ -108,6 +108,60 @@ do
           "unknown config value defaults to ROM")
 end
 
+do
+    local no_cancel = Route.external_input_disposition(
+        S.DIALOGUE_BUTTON_CHOICES, P.B,
+        E.MenuBPolicyCode.ALWAYS_CANCEL, 2, 1, false)
+    check(no_cancel[1] == T.NONE and
+          no_cancel[2] == E.MenuInputAction.IGNORE,
+          "ALWAYS_CANCEL ignores B when an A/B/C node has no cancelNext")
+
+    local has_cancel = Route.external_input_disposition(
+        S.DIALOGUE_BUTTON_CHOICES, P.B,
+        E.MenuBPolicyCode.ALWAYS_CANCEL, 2, 1, true)
+    check(has_cancel[1] == T.POP and
+          has_cancel[2] == E.MenuInputAction.MENU_CANCEL,
+          "ALWAYS_CANCEL follows B when an A/B/C node declares cancelNext")
+end
+
+-- Exercise the policy guard against every authored A/B/C conversation node.
+do
+    local Json = require("json")
+    local paths = assert(io.popen(
+        "find decompilation/gameplay/dialogue/conversations -type f " ..
+        "-name '*.json' -print | sort"))
+    local abc_nodes = 0
+    for path in paths:lines() do
+        local file = assert(io.open(path, "rb"))
+        local catalog = Json.decode(file:read("*a"))
+        file:close()
+        for graph_id, graph in pairs(catalog.graphs or {}) do
+            for node_id, node in pairs(graph.nodes or {}) do
+                if node.type == "choice" and
+                   node.inputContract == "buttons_abc" then
+                    abc_nodes = abc_nodes + 1
+                    local has_cancel_next = node.cancelNext ~= nil
+                    local disposition = Route.external_input_disposition(
+                        S.DIALOGUE_BUTTON_CHOICES, P.B,
+                        E.MenuBPolicyCode.ALWAYS_CANCEL, 2,
+                        #node.choices > 0, has_cancel_next)
+                    if not has_cancel_next then
+                        check(disposition[1] == T.NONE and
+                              disposition[2] == E.MenuInputAction.IGNORE,
+                              path .. ":" .. graph_id .. ":" .. node_id ..
+                              " ignores B before next_node_missing")
+                    end
+                end
+            end
+        end
+    end
+    local ok, reason, code = paths:close()
+    check(ok ~= nil, "conversation inventory command: " .. tostring(reason) ..
+          " " .. tostring(code))
+    check(abc_nodes > 0, "conversation corpus contains A/B/C choice nodes")
+    io.write(string.format("A/B/C conversation nodes checked: %d\n", abc_nodes))
+end
+
 io.write(string.format("menu B policy tests: %d/%d passed across %d screens\n",
                        checks - failures, checks, #ids))
 os.exit(failures == 0 and 0 or 1)

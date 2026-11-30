@@ -6724,6 +6724,15 @@ struct GameScriptRuntime::Impl {
             }
             menu.allow_no_selection = lua_toboolean(lua, 5) != 0;
         }
+        if (lua_gettop(lua) >= 6) {
+            if (lua_type(lua, 6) != LUA_TBOOLEAN) {
+                self->bridge_failure =
+                    "game.ui.menu optional cancel-edge flag must be boolean";
+                lua_pushnil(lua);
+                return 1;
+            }
+            menu.has_cancel_next = lua_toboolean(lua, 6) != 0;
+        }
         if (!read_string(lua, 1, menu_id) ||
             !valid_identifier(menu_id) ||
             !valid_identifier(text_profile) ||
@@ -6827,6 +6836,15 @@ struct GameScriptRuntime::Impl {
                 "game.ui.prompt_text_key optional text profile must be an identifier";
             lua_pushnil(lua);
             return 1;
+        }
+        if (lua_gettop(lua) >= 6) {
+            if (lua_type(lua, 6) != LUA_TBOOLEAN) {
+                self->bridge_failure =
+                    "game.ui.prompt_text_key optional cancel-edge flag must be boolean";
+                lua_pushnil(lua);
+                return 1;
+            }
+            menu.has_cancel_next = lua_toboolean(lua, 6) != 0;
         }
         if (!read_string(lua, 1, menu_id) ||
             !valid_identifier(menu_id) ||

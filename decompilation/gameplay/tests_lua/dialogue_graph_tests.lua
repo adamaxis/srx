@@ -154,6 +154,7 @@ local document = {
             prompt = {
                 type = "choice", menuId = "test_inline_menu",
                 promptTextKey = "test.inline_prompt.text",
+                cancelNext = "done",
                 speakerId = "inline_prompt_speaker",
                 textProfile = "test.inline_prompt_profile",
                 inputContract = "buttons_abc",
@@ -441,13 +442,15 @@ game = {
     state = {},
     ui = {
         prompt_text_key = function(menu_id, text_key, choice_ids,
-                                   speaker_id, text_profile)
+                                   speaker_id, text_profile,
+                                   has_cancel_next)
             inline_prompt_call = {
                 menu_id = menu_id,
                 text_key = text_key,
                 choices = choice_ids,
                 speaker_id = speaker_id,
                 text_profile = text_profile,
+                has_cancel_next = has_cancel_next,
             }
             return "take_room"
         end,
@@ -473,7 +476,8 @@ assert(outcome.type == "continue_in_place" and
        inline_prompt_call.text_key == "test.inline_prompt.text" and
        inline_prompt_call.choices[1] == "take_room" and
        inline_prompt_call.speaker_id == "inline_prompt_speaker" and
-       inline_prompt_call.text_profile == "test.inline_prompt_profile")
+       inline_prompt_call.text_profile == "test.inline_prompt_profile" and
+       inline_prompt_call.has_cancel_next == true)
 outcome = DialogueGraph.run("test.invocation_presentation", nil, {
     presentation = {
         speakerId = "shared_harlequin",

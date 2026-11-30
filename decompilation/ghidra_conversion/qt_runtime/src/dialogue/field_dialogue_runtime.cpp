@@ -1122,7 +1122,8 @@ FieldDialogueAdvanceResult FieldDialogueRuntime::advance_controller_events(
             "menu.route", "external_input_disposition",
             {routed_value(screen), static_cast<std::int64_t>(event_word),
              menu_b_policy_ == "always_cancel" ? 1 : 0,
-             depth, active_script_menu_->choices.empty() ? 0 : 1});
+             depth, active_script_menu_->choices.empty() ? 0 : 1,
+             active_script_menu_->has_cancel_next ? 1 : 0});
         if (!routed.has_value() || routed->size() != 2U ||
             routed->at(0U) < 0 || routed->at(0U) > 5 ||
             routed->at(1U) < routed_value(RoutedMenuInputAction::ignore) ||

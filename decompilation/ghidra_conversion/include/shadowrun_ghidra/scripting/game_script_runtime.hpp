@@ -151,6 +151,7 @@ struct ScriptMenuDefinition {
     std::size_t selected_index = 0U;
     std::size_t button_choice_limit = kRomDialogueButtonChoices;
     bool allow_no_selection = false;
+    bool has_cancel_next = false;
 };
 
 // The live field-menu route is stored in the same Lua state as gameplay
