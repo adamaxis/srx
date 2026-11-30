@@ -41527,7 +41527,14 @@ int run_field_wylie_gala_inn_qa(
                      "same-map Hotel status service\n";
         return 3;
     }
-    for (int frame = 0; frame < 3; ++frame) {
+    if (!finish_field_building_scene_transition(field_scene)) {
+        std::cerr << "Wylie's Gala Inn QA: building transition did not finish "
+                     "before Hotel status timing capture\n";
+        return 3;
+    }
+    // ROM 0xEF08 draws the status page, then 0xF312 waits through 0x0BD2;
+    // emulator timing shows its first visible text at the fourth VBlank.
+    for (int frame = 0; frame < 4; ++frame) {
         field_scene.advance_frame();
     }
     const auto hotel_status = render();
@@ -41536,7 +41543,17 @@ int run_field_wylie_gala_inn_qa(
         hotel_status.size() != QSize(kSceneWidth, kSceneHeight) ||
         !image_has_green_ink(hotel_status, 24, 72, 240, 24)) {
         std::cerr << "Wylie's Gala Inn QA: Hotel status page did not render "
-                     "its source text in a full 320x224 frame\n";
+                     "its source text in a full 320x224 frame"
+                  << " (interaction_transition="
+                  << field_scene.field_interaction_transition_active_for_dump()
+                  << ", building_transition="
+                  << field_scene.building_scene_transition_active_for_dump()
+                  << ", blank="
+                  << field_scene.menu_display_blank_active_for_dump()
+                  << ", scene="
+                  << static_cast<unsigned>(
+                         field_scene.field_scene_reference_for_dump())
+                  << ")\n";
         return 3;
     }
 
@@ -41863,7 +41880,14 @@ int run_field_council_island_inn_qa(
                                      "payment did not enter same-map Hotel status\n";
                         return 3;
                     }
-                    for (int frame = 0; frame < 3; ++frame) {
+                    if (!finish_field_building_scene_transition(field_scene)) {
+                        std::cerr << "Council Island Inn QA: building transition "
+                                     "did not finish before Hotel status timing capture\n";
+                        return 3;
+                    }
+                    // ROM 0xEF08 draws status before its 0xF312/0x0BD2 wait;
+                    // the status text is visible after four VBlanks.
+                    for (int frame = 0; frame < 4; ++frame) {
                         field_scene.advance_frame();
                     }
                     const auto status = render();
@@ -65724,8 +65748,9 @@ int main(int argc, char** argv) {
                     return 3;
                 }
                 mark_route("hotel-status", "A");
-                // Lua Hotel.presentation(): the frame and sidebar show first;
-                // the status text follows the 0xC0C2 font decode [C].
+                // ROM 0xCF44/0xCFFE prepares the page and font before
+                // 0xCF48/0xEF08 renders status; 0xF312 waits via 0x0BD2.
+                // Emulator capture shows text at the fourth VBlank [C].
                 auto status_frame_only =
                     capture(output / "status-frame-only" / "actual.bmp");
                 if (status_frame_only.isNull() ||
@@ -65733,7 +65758,7 @@ int main(int argc, char** argv) {
                     std::cerr << "field Hotel QA: status text appeared before the source font decode\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 3; ++frame) {
+                for (int frame = 0; frame < 4; ++frame) {
                     advance_field_frame();
                 }
                 auto status = capture(output / "status" / "actual.bmp");
@@ -67571,10 +67596,10 @@ int main(int argc, char** argv) {
                 // fixed at 205 frames. The walk before it depends on the
                 // runner step (30 units since f6b950a9, ROM 0xBEC2), so the
                 // hold is checked relative to the contact frame. The three
-                // Hotel page-staging waits above add 3 + 3 + 3 frames and
+                // Hotel page-staging waits above add 4 + 3 + 3 frames and
                 // the Karma Screen black load adds 14 more, and the checkout
                 // door return holds input for 131 frames after the confirm.
-                constexpr std::uint32_t kHotelFramesAfterContact = 359U;
+                constexpr std::uint32_t kHotelFramesAfterContact = 360U;
                 if (route_frame != collision_frame + kHotelFramesAfterContact ||
                     returned_field_frame_30.isNull() ||
                     returned_field_frame_30 != field_only_frame_30) {
