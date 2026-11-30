@@ -3,6 +3,10 @@
 #include "../../src/field/field_scene_runtime.hpp"
 
 #include <QByteArray>
+#include <QColor>
+#include <QImage>
+#include <QPainter>
+#include <QRect>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -308,6 +312,34 @@ inline int set_menu_b_policy_for_setup(lua_State* state) {
     host->runtime->set_menu_b_policy_changed_callback({});
     host->runtime->set_menu_b_policy(std::string(policy));
     lua_pushboolean(state, host->runtime->menu_b_policy() == policy);
+    return 1;
+}
+
+// Paints the current field frame exactly as the window does and counts the
+// lit pixels inside the dialogue text well. DialoguePanelPresenter clears
+// that well, QRect(88, 16, 216, 120) (the Plane-A wells 0x1F5A8 fills with
+// the blank tile), to black before drawing the page glyphs, so a panel whose
+// text actually rendered has ink there and a blank broken window has none.
+inline int dialogue_text_ink(lua_State* state) {
+    auto* host = context(state);
+    constexpr int kFrameWidth = 320;
+    constexpr int kFrameHeight = 224;
+    const QRect text_well(88, 16, 216, 120);
+    QImage frame(kFrameWidth, kFrameHeight, QImage::Format_RGB32);
+    frame.fill(Qt::black);
+    {
+        QPainter painter(&frame);
+        host->runtime->paint(painter);
+    }
+    lua_Integer ink = 0;
+    for (int y = text_well.top(); y <= text_well.bottom(); ++y) {
+        for (int x = text_well.left(); x <= text_well.right(); ++x) {
+            if ((frame.pixel(x, y) & 0x00FFFFFFU) != 0U) {
+                ++ink;
+            }
+        }
+    }
+    lua_pushinteger(state, ink);
     return 1;
 }
 
@@ -1886,6 +1918,7 @@ inline int run_walkthrough_qa(
                       set_heat_level_for_setup);
     add_host_function(state, host, "set_menu_b_policy_for_setup",
                       set_menu_b_policy_for_setup);
+    add_host_function(state, host, "dialogue_text_ink", dialogue_text_ink);
     add_host_function(state, host, "set_story_fact_for_setup",
                       set_story_fact_for_setup);
     add_host_function(state, host, "set_runner_reputation_for_setup",

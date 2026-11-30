@@ -20,7 +20,7 @@
           "type": "choice",
           "menuId": "manager",
           "inputContract": "buttons_abc",
-          "cancelNext": "stay_on_map",
+          "cancelNext": "farewell",
           "choices": [
             { "id": "crash", "next": "room" },
             { "id": "leave", "next": "farewell" },
@@ -31,7 +31,7 @@
           "type": "choice",
           "menuId": "room",
           "inputContract": "buttons_abc",
-          "cancelNext": "stay_on_map",
+          "cancelNext": "farewell",
           "choices": [
             { "id": "pay", "next": "pay_room" },
             { "id": "leave", "next": "farewell" }
@@ -63,7 +63,7 @@
           "type": "choice",
           "menuId": "debt",
           "inputContract": "buttons_abc",
-          "cancelNext": "stay_on_map",
+          "cancelNext": "farewell",
           "choices": [
             { "id": "debt-payment", "next": "pay_debt" },
             { "id": "jump-house", "next": "prepare_referral" }
@@ -150,7 +150,7 @@
           "type": "choice",
           "menuId": "arrival_manager",
           "inputContract": "buttons_abc",
-          "cancelNext": "stay_on_map",
+          "cancelNext": "farewell",
           "choices": [
             { "id": "crash", "next": "room" },
             { "id": "leave", "next": "farewell" }
@@ -160,7 +160,7 @@
           "type": "choice",
           "menuId": "room",
           "inputContract": "buttons_abc",
-          "cancelNext": "stay_on_map",
+          "cancelNext": "farewell",
           "choices": [
             { "id": "pay", "next": "pay_room" },
             { "id": "leave", "next": "farewell" }
