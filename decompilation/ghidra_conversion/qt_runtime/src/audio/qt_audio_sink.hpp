@@ -27,6 +27,8 @@ public:
     ~QtAudioSink() override;
     bool ok() const { return device_ != nullptr; }
     void submit(const std::int16_t* stereo, std::size_t frames) override;
+    // Op 0x16: drop the PcmQueue backlog and the device's buffered PCM.
+    void discard_queued() override;
     std::uint64_t dropped_frames() const { return dropped_; }
 
 private:
@@ -42,6 +44,7 @@ private:
     std::unique_ptr<QAudioSink> sink_;
     QIODevice* device_ = nullptr;
     std::uint64_t dropped_ = 0U;
+    bool reported_buffer_ = false;
     PcmQueue queue_{kAudioSamplesPerFrame * 4U * 8U};
 };
 

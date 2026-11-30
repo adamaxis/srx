@@ -53,6 +53,12 @@ public:
     // False: the mixer advances voice positions without decoding or mixing.
     virtual bool wants_pcm() const { return true; }
     virtual void submit(const std::int16_t* stereo, std::size_t frames) = 0;
+    // GEMS op 0x16 (0x52FA0) keys every channel off at once on the chips.
+    // A host output that buffers PCM ahead of the listener must drop what it
+    // still holds from before the stop, or the stopped song keeps sounding
+    // for the length of that backlog. Called before the first frame rendered
+    // after the stop is submitted; that frame (the release tail) is kept.
+    virtual void discard_queued() {}
 };
 
 // Headless: discards samples. The mixer still advances deterministically.
@@ -138,6 +144,7 @@ private:
     std::uint64_t start_counter_ = 0U;
     std::uint8_t attenuation_ = 0U;
     bool render_pcm_ = true;
+    bool discard_sink_backlog_ = false; // set by stop_all, consumed by advance_frame
     std::vector<AudioEvent> events_;
 };
 

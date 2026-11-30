@@ -6,6 +6,9 @@
 #include <QIODevice>
 #include <QMediaDevices>
 #include <QObject>
+#include <QtGlobal>
+
+#include <iostream>
 
 namespace shadowrun::ghidra_conversion::qt_runtime {
 
@@ -65,6 +68,21 @@ void QtAudioSink::follow_default_device() {
     open_default_device();
 }
 
+void QtAudioSink::discard_queued() {
+    queue_.clear();
+    if (sink_ == nullptr || device_ == nullptr) {
+        return;
+    }
+    // QAudioSink::reset() drops everything the backend still buffers; push
+    // mode then needs a fresh start() for its write device.
+    sink_->reset();
+    device_ = sink_->start();
+    if (device_ == nullptr) {
+        close_device();
+        open_default_device();
+    }
+}
+
 void QtAudioSink::submit(const std::int16_t* stereo, const std::size_t frames) {
     follow_default_device();
     if (device_ == nullptr) {
@@ -75,6 +93,14 @@ void QtAudioSink::submit(const std::int16_t* stereo, const std::size_t frames) {
     const auto before = queue_.dropped_bytes();
     queue_.push(reinterpret_cast<const char*>(stereo), frames * 4U);
     dropped_ += (queue_.dropped_bytes() - before) / 4U;
+    if (!reported_buffer_ && qEnvironmentVariableIsSet("SRX_AUDIO_EVENT_LOG")) {
+        // The backend may not honour setBufferSize(); record what it chose so
+        // a live log shows how much PCM can sit ahead of the listener.
+        reported_buffer_ = true;
+        std::cerr << "audio.sink buffer_bytes=" << sink_->bufferSize()
+                  << " requested_bytes=" << kAudioSamplesPerFrame * 4U * 4U
+                  << " device=" << device_id_.toStdString() << '\n';
+    }
     const auto free_bytes = sink_->bytesFree();
     if (free_bytes <= 0) {
         return;

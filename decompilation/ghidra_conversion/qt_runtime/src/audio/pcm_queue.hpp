@@ -59,6 +59,11 @@ public:
         return written;
     }
 
+    // Drops every queued byte without counting it as an overflow drop. Used
+    // when the driver's stop-all (op 0x16) silences the chips: PCM rendered
+    // before that stop must not keep playing out of the host backlog.
+    void clear() { bytes_.clear(); }
+
     std::size_t pending_bytes() const { return bytes_.size(); }
     std::uint64_t dropped_bytes() const { return dropped_bytes_; }
 

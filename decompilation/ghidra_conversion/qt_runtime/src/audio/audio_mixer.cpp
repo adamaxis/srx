@@ -176,6 +176,7 @@ void AudioMixer::stop(const std::uint16_t id) {
 
 void AudioMixer::stop_all() {
     events_.push_back({frame_, AudioOp::stop_all, 0U});
+    discard_sink_backlog_ = true;
     release(music_);
     for (auto& voice : sfx_) {
         release(voice);
@@ -233,6 +234,9 @@ void AudioMixer::advance_frame(AudioSink* sink) {
         advance_voice(voice, kAudioSamplesPerFrame, target);
     }
     if (sink != nullptr) {
+        if (discard_sink_backlog_) {
+            sink->discard_queued();
+        }
         std::array<std::int16_t, kAudioSamplesPerFrame * 2U> out{};
         if (want_pcm) {
             const auto level = std::min<std::int32_t>(attenuation_,
@@ -246,6 +250,7 @@ void AudioMixer::advance_frame(AudioSink* sink) {
         }
         sink->submit(out.data(), kAudioSamplesPerFrame);
     }
+    discard_sink_backlog_ = false;
     ++frame_;
 }
 

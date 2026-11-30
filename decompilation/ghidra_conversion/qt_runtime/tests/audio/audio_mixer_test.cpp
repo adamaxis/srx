@@ -14,6 +14,9 @@
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <optional>
+#include <cstdlib>
+#include <utility>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -536,6 +539,103 @@ int main() {
         }
         check(audio_frames_ordered,
               "Start-skip live audio preserves every PCM frame in order");
+    }
+
+    // Op 0x16 (0x52FA0) must silence what the listener hears, not only the
+    // mixer. Model the live QtAudioSink path (PcmQueue in front of a device
+    // that buffers PCM ahead of playback) with a backend that ignored the
+    // four-frame setBufferSize() hint and holds two seconds, then skip the
+    // 60 s intro page 3 song with the ROM's 0x53126 fade. Nothing rendered
+    // before the stop may reach the speaker after it.
+    {
+        constexpr std::uint16_t kIntroPage3MusicId = 0x12U; // MusicId.INTRO_PAGE_3
+        constexpr std::size_t kFrameBytes = kAudioSamplesPerFrame * 4U;
+        constexpr std::size_t kLargeDeviceBufferFrames = 120U; // 2 s
+        constexpr std::size_t kPcmQueueFrames = 8U;            // QtAudioSink cap
+        constexpr int kIntroFramesBeforeSkip = 300;
+
+        class BufferedDeviceSink final : public AudioSink {
+        public:
+            void submit(const std::int16_t* stereo, std::size_t frames) override {
+                tags.push_back(next_frame++);
+                queue.push(reinterpret_cast<const char*>(stereo), frames * 4U);
+                const auto free_frames = kLargeDeviceBufferFrames - device.size();
+                queue.flush(free_frames * kFrameBytes,
+                            [this](const char* data, std::size_t n) {
+                                for (std::size_t at = 0U; at < n; at += kFrameBytes) {
+                                    std::int32_t peak = 0;
+                                    const auto* pcm = reinterpret_cast<const std::int16_t*>(data + at);
+                                    for (std::size_t i = 0U; i < kAudioSamplesPerFrame * 2U; ++i) {
+                                        peak = std::max<std::int32_t>(peak, std::abs(static_cast<std::int32_t>(pcm[i])));
+                                    }
+                                    device.push_back({tags.front(), peak});
+                                    tags.pop_front();
+                                }
+                                return static_cast<long long>(n);
+                            });
+            }
+            void discard_queued() override {
+                queue.clear();
+                tags.clear();
+                device.clear();
+            }
+            // The speaker plays one buffered frame per game frame.
+            std::optional<std::pair<std::uint64_t, std::int32_t>> play_one() {
+                if (device.empty()) return std::nullopt;
+                auto frame = device.front();
+                device.pop_front();
+                return frame;
+            }
+            PcmQueue queue{kFrameBytes * kPcmQueueFrames, 4U};
+            std::deque<std::uint64_t> tags;
+            std::deque<std::pair<std::uint64_t, std::int32_t>> device;
+            std::uint64_t next_frame = 0U;
+        };
+
+        AudioMixer mixer(bank, true);
+        GemsCommandLayer gems(mixer);
+        BufferedDeviceSink sink;
+        gems.play_music(kIntroPage3MusicId);
+        // A host stall lets the backend absorb a burst of catch-up frames
+        // before the speaker starts draining at real time.
+        for (int frame = 0; frame < kIntroFramesBeforeSkip; ++frame) {
+            gems.advance_frame(&sink);
+            if (frame >= static_cast<int>(kLargeDeviceBufferFrames)) {
+                (void)sink.play_one();
+            }
+        }
+        check(sink.device.size() > kPcmQueueFrames,
+              "buffered-device model holds intro PCM ahead of the speaker");
+        gems.fade_out(); // ROM 0x53126 on Start
+        std::optional<std::uint64_t> stop_frame;
+        std::vector<std::pair<std::uint64_t, std::int32_t>> heard_after_stop;
+        for (int frame = 0; frame < 120; ++frame) {
+            const auto before = mixer.events().size();
+            const bool stopped = stop_frame.has_value();
+            gems.advance_frame(&sink);
+            // The speaker drains this game frame's slot; the op 0x16 that
+            // follows the render takes effect from the next game frame on.
+            const auto played = sink.play_one();
+            if (stopped && played) heard_after_stop.push_back(*played);
+            for (auto i = before; i < mixer.events().size() && !stop_frame; ++i) {
+                if (mixer.events()[i].op == AudioOp::stop_all) {
+                    stop_frame = sink.next_frame;
+                }
+            }
+        }
+        check(stop_frame.has_value(), "0x53126 fade issued op 0x16");
+        check(!mixer.playing(kIntroPage3MusicId),
+              "intro page 3 voice is released by the fade's op 0x16");
+        bool no_pre_stop_pcm = true;
+        std::int32_t loudest_after_tail = 0;
+        for (const auto& [frame, peak] : heard_after_stop) {
+            if (frame < *stop_frame) no_pre_stop_pcm = false;
+            if (frame >= *stop_frame + 2U) loudest_after_tail = std::max(loudest_after_tail, peak);
+        }
+        check(no_pre_stop_pcm,
+              "intro PCM buffered before op 0x16 kept playing after the stop");
+        check(loudest_after_tail == 0,
+              "speaker output is silent once the op 0x16 release tail ends");
     }
 
     if (failures != 0) {
