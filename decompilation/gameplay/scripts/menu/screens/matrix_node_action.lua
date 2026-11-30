@@ -7,6 +7,7 @@ local NodeActions = require("menu.rules.node_actions")
 local MatrixText = require("menu.rules.matrix_text")
 local MatrixRules = require("menu.rules.matrix")
 local MatrixCombat = require("menu.rules.matrix_combat")
+local MatrixIcScheduler = require("menu.rules.matrix_ic_scheduler")
 local DeckRules = require("menu.rules.deck")
 local MatrixPrograms = require("menu.rules.matrix_programs")
 local MatrixRunCatalog = require("data.matrix_run_catalog")
@@ -110,6 +111,17 @@ local function update_deck_view(st, ctx)
         and MatrixSession.program_status_label(active_slot.phase) or ""
 end
 
+local function ic_scheduler_for(state)
+    local scheduler = state.ic_scheduler
+    if type(scheduler) ~= "table" or
+       scheduler.node_id ~= state.current_node then
+        scheduler = MatrixIcScheduler.new()
+        scheduler.node_id = state.current_node
+        state.ic_scheduler = scheduler
+    end
+    return scheduler
+end
+
 local function start_combat_program(st, events, ctx, program)
     local state = st.matrix_state
     if state.phase ~= "node" or (events & CONFIRM) == 0 then return false end
@@ -199,6 +211,7 @@ local function start_combat_program(st, events, ctx, program)
         MatrixSession.commit_world_state(game, world)
     end
     visual.phase = result_state
+    MatrixIcScheduler.program_result(ic_scheduler_for(state))
     game.deck_commit(record, slots)
     update_deck_view(st, ctx)
     refresh(st)
@@ -249,6 +262,7 @@ local function start_medic(st, events, ctx)
         end)
     record.persona_condition = deck.persona
     visual.phase = result.state or 7
+    MatrixIcScheduler.program_result(ic_scheduler_for(state))
     game.deck_commit(record, slots)
     update_deck_view(st, ctx)
     refresh(st)
@@ -310,6 +324,7 @@ local function start_analyze(st, events, ctx)
     if result.fail then
         visual.phase = 7
         DeckRules.unload(record, slots, slot_index)
+        MatrixIcScheduler.program_result(ic_scheduler_for(state))
         game.deck_commit(record, slots)
         update_deck_view(st, ctx)
         refresh(st)
@@ -319,6 +334,7 @@ local function start_analyze(st, events, ctx)
 
     MatrixSession.merge_current_node_analysis_level(
         state, result.analysis_level)
+    MatrixIcScheduler.program_result(ic_scheduler_for(state))
     MatrixSession.commit_map_knowledge(game, state)
     MatrixSession.begin_analyze_transition(
         state, slot_index, result.net > 0 and 6 or 10)
@@ -343,6 +359,110 @@ local function advance_analyze(st, ctx)
     end
     refresh(st)
     ctx.redraw(R.FULL)
+    return true
+end
+
+local function advance_ic_turn(st, ctx)
+    local state = st.matrix_state
+    local scheduler = ic_scheduler_for(state)
+    if not scheduler.combat_started then return false end
+    local node = MatrixSession.current_node(state)
+    if not node or state.phase ~= "node" then return false end
+    if not MatrixIcScheduler.tick(scheduler, node, state.alert) then
+        return false
+    end
+
+    local ic_type = MatrixRules.ic_type(
+        node, state.alert, state.world_effect_gate_negative,
+        MatrixSession.current_node_discovered(state))
+    if ic_type == MatrixRules.NO_IC or ic_type == MatrixRules.UNSEEN then
+        MatrixIcScheduler.stop_combat(scheduler)
+        return true
+    end
+
+    local kind = MatrixCombat.ic_kind(ic_type, state.alert)
+    local game = ctx.game
+    local record = game.deck_record()
+    local slots = game.deck_slots()
+    local party = game.party()
+    local runner = party and party[game.active_slot()]
+    if type(record) ~= "table" or type(slots) ~= "table" or
+       type(runner) ~= "table" or type(game.roll_successes) ~= "function" then
+        return false
+    end
+
+    local persona = record.persona or {}
+    local deck = {
+        mpcp = record.mpcp or 0,
+        hardening = record.hardening or 0,
+        response = record.response or 0,
+        bod = persona[0] or 0,
+        evasion = persona[1] or 0,
+        masking = persona[2] or 0,
+        sensor = persona[3] or 0,
+        persona = record.persona_condition or 0,
+        ratings = record.ratings or {},
+    }
+    local attributes = runner.attributes or {}
+    local skills = runner.skills or {}
+    local decker = {
+        d81c = ((attributes.quickness or 0) +
+                (attributes.intelligence or 0)) // 2,
+        computer = skills.computer or 0,
+        physical = runner.physical or 0,
+    }
+    local world = MatrixSession.world_state(game)
+    world.karma_counter = world.karma_counter or 0
+    world.passive_ic_counter = world.passive_ic_counter or 0
+    local action_state = {
+        alert = state.alert,
+        mode = state.mode,
+        smoke = state.smoke or 0,
+        mirrors = state.mirrors or 0,
+        shield = scheduler.shield or 0,
+        karma_counter = world.karma_counter,
+        passive = world.passive_ic_counter,
+        overload_armed = state.overload_armed,
+        trace_on = scheduler.trace_on == true,
+        trace_left = scheduler.trace_left or 0,
+    }
+    local function roll(dice, target)
+        return game.roll_successes(dice, target)
+    end
+
+    if kind == "passive" then
+        local result = MatrixCombat.passive_step(
+            deck, decker, node, action_state, roll)
+        world.passive_ic_counter = action_state.passive
+        state.alert = action_state.alert
+        if type(result) == "table" and not result.reencounter then
+            MatrixIcScheduler.stop_combat(scheduler)
+        end
+    elseif kind == "attack" then
+        MatrixCombat.ic_attack(deck, decker, node, action_state, roll)
+        record.persona_condition = deck.persona
+        if runner.physical ~= decker.physical then
+            runner.physical = decker.physical
+            if type(game.commit_party) == "function" then
+                game.commit_party(party)
+            end
+        end
+        game.deck_commit(record, slots)
+        MatrixIcScheduler.begin_action(scheduler)
+    elseif kind == "trace" then
+        local trace_state = MatrixCombat.trace_step(
+            deck, node, action_state, roll)
+        scheduler.trace_on = action_state.trace_on
+        scheduler.trace_left = action_state.trace_left
+        if trace_state ~= "none" then
+            MatrixIcScheduler.begin_action(scheduler)
+        end
+    end
+
+    scheduler.last_action_kind = kind
+    scheduler.last_ic_type = ic_type
+    world.karma_counter = action_state.karma_counter
+    MatrixSession.commit_world_state(game, world)
     return true
 end
 
@@ -449,6 +569,7 @@ function M.enter(st, ctx)
     if not MatrixSession.is_online(st.matrix_state) then
         return { transition = T.POP, result = {} }
     end
+    ic_scheduler_for(st.matrix_state)
     if st.traversal_view then
         -- 0x1745E: stop-all at 0x1752C, then play_music(MATRIX) at 0x17656
         -- replaces the field song for the Matrix world.
@@ -657,6 +778,10 @@ function M.input(st, events, ctx)
     local game = ctx.game
     if not MatrixSession.is_online(state) then
         return { transition = T.POP, result = {} }
+    end
+    if advance_ic_turn(st, ctx) then
+        refresh(st)
+        ctx.redraw(R.FULL)
     end
     if st.traversal_view and st.world_entry_pending then
         local entry_phase = state.world_entry and state.world_entry.phase

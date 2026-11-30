@@ -901,6 +901,18 @@ E.Pad = { UP = 0x0100, DOWN = 0x0200, LEFT = 0x0400, RIGHT = 0x0800, B = 0x1000,
           EDGES = 0xFF00, DPAD = 0x0F00 }
 E.MenuSound = { MOVE = 0x25, SELECT = 0x24, JACK_IN = 0x1A, DAMAGE = 0x18 }   -- 0x1A: 0xE47A jack-in [C]   -- 0x10E2E / 0x10E4E / 0x11A72 via 0x530DE [C]
 E.MatrixDeckMode = { ATTACK = 0xFF, BALANCED = 0x00, DEFENSE = 0x01 }      -- FFF0B7: A/B/C split the Matrix pool [C]
+E.MatrixIcAlertBonus = {
+    NONE = 0, PASSIVE = 1, ACTIVE = 2,
+} -- 0x17E78 interval bonus by FFF0A0 alert [C]
+E.MatrixIcSchedulerValue = {
+    BASE_INTERVAL_UNITS = 0x1B,
+    FRAMES_PER_INTERVAL_UNIT = 20,
+    ACTIVE_ACTION_FRAMES = 77,
+} -- 0x1B and x20 from 0x17E78; 77-frame active FFE076 span from ROM r5 [C]
+E.MatrixIcActionPhase = {
+    IDLE = 0, IC_FLASH = 1, PROJECTILE = 2, DAMAGE = 3,
+    MISS_RETURN = 4, HIT_POSE = 5,
+} -- FFE076 action phases: 0 idle, 1..5 active (0x1A396 gate) [C]
 -- The node's IC-combo byte indexes two selector bytes at ROM 0xE31A7.
 E.MatrixIcComboId = {
     COMBO_00 = 0x00, COMBO_01 = 0x01, COMBO_02 = 0x02, COMBO_03 = 0x03,

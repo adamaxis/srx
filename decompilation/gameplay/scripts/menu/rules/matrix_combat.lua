@@ -5,6 +5,7 @@
 -- st (Matrix RAM: alert FFF0A0, mode FFF0B7, mirrors FFE169, smoke FFE16A, shield FFF0D2, karma_counter FFF0CE,
 -- passive FFF0A3, trace_on FFF0E6, trace_left FFF0E7). roll(dice, tn) = 0xDBA successes (RNG stays in C++).
 local MX = require("menu.rules.matrix")
+local E = require("enums")
 local M = {}
 M.PROGRAM = { ATTACK = 0, SLOW = 1, DEGRADE = 2 }
 M.RESULT = { FAIL = 7, BLOCKED = 8, SUCCESS = 9 }
@@ -100,8 +101,16 @@ function M.ic_kind(code, alert)
     elseif code < 21 then return "passive" end
     return "attack"
 end
--- IC action interval 0x17E78: (0x1B - (reaction + alert bonus)) * 20 frames (gated by FFDF84 and FFE076 == 0, 0x1A396).
-function M.ic_interval(node, alert) return (0x1B - (node.ic_reaction + (alert < 0 and 0 or alert == 0 and 1 or 2))) * 20 end
+-- IC action interval 0x17E78; the counter advances only after FFDF84 is set
+-- and while FFE076 == IDLE (0x1A396).
+function M.ic_interval(node, alert)
+    local alert_bonus = alert < 0 and E.MatrixIcAlertBonus.NONE or
+        alert == 0 and E.MatrixIcAlertBonus.PASSIVE or
+        E.MatrixIcAlertBonus.ACTIVE
+    return (E.MatrixIcSchedulerValue.BASE_INTERVAL_UNITS -
+            (node.ic_reaction + alert_bonus)) *
+           E.MatrixIcSchedulerValue.FRAMES_PER_INTERVAL_UNIT
+end
 
 -- Passive IC 0x56116 (FFF0A3: 0 idle, <0 probing, >0 reset). Returns "none" | "probe" | resolved table.
 function M.passive_step(deck, decker, node, st, roll)
