@@ -4263,6 +4263,117 @@ int main() {
                       << best_bottom_band_error << " full_frame=320x224\n";
         }
         }
+
+        traversal_view.world_effect_mode = -1;
+        traversal_view.world_effect_phase = 0;
+        traversal_view.analyze_runner_phase = -1;
+        traversal_view.analyze_effect_phase = -1;
+        traversal_view.persona_condition = 6;
+        traversal_view.ic_projectile_x = 160;
+        traversal_view.ic_projectile_y = 120;
+        const auto render_ic_phase = [&] (
+            const shadowrun::ghidra_conversion::scripting::
+                ScriptMatrixIcActionPhase phase,
+            const std::string& artifact_name) {
+            traversal_view.ic_action_phase = phase;
+            QImage rendered(320, 224, QImage::Format_ARGB32);
+            rendered.fill(QColor(0, 0, 0));
+            QPainter painter(&rendered);
+            const auto painted = paint_matrix_traversal_view(
+                painter, traversal_backgrounds, world_models,
+                world_effect_modes, world_effect_fallback,
+                load_traversal_image("traversal-hud-frame.png"),
+                load_traversal_image(
+                    "traversal-runner-world-sequence-phase-4.png"),
+                load_traversal_image("traversal-runner-action-phase-0.png"),
+                load_traversal_image("traversal-runner-action-raised.png"),
+                load_traversal_image("traversal-runner-idle.png"),
+                analyze_rings, map_font, program_icons,
+                load_traversal_image("cyberdeck-program-icon-empty.bmp"),
+                slot_status_images, active_alert_snapshot);
+            painter.end();
+            const auto path =
+                std::filesystem::path(SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
+                ("ic-" + artifact_name + ".bmp");
+            const auto saved = rendered.save(QString::fromStdString(path.string()));
+            check(painted && saved,
+                  "IC phase produces a headless traversal capture",
+                  failures);
+            return rendered;
+        };
+        const auto ic_idle = render_ic_phase(
+            shadowrun::ghidra_conversion::scripting::
+                ScriptMatrixIcActionPhase::idle, "idle");
+        const auto ic_flash = render_ic_phase(
+            shadowrun::ghidra_conversion::scripting::
+                ScriptMatrixIcActionPhase::ic_flash, "flash");
+        bool found_flash_pixel = false;
+        const auto& fallback = world_effect_fallback[0];
+        for (int y = 0; y < fallback.height() && !found_flash_pixel; ++y) {
+            for (int x = 0; x < fallback.width(); ++x) {
+                if (fallback.pixelColor(x, y).alpha() > 0 &&
+                    ic_flash.pixelColor(x, y) == QColor(255, 255, 255)) {
+                    found_flash_pixel = true;
+                    break;
+                }
+            }
+        }
+        check(found_flash_pixel,
+              "IC phase 1 flashes the active Matrix sprite layer white",
+              failures);
+        const auto ic_projectile = render_ic_phase(
+            shadowrun::ghidra_conversion::scripting::
+                ScriptMatrixIcActionPhase::projectile, "projectile");
+        check(ic_projectile.pixelColor(159, 120) == QColor(152, 224, 255),
+              "IC phase 2 draws the projectile at the published position",
+              failures);
+        const auto ic_hit_pose = render_ic_phase(
+            shadowrun::ghidra_conversion::scripting::
+                ScriptMatrixIcActionPhase::hit_pose, "hit-pose");
+        std::size_t hit_pose_pixels = 0U;
+        for (int y = 109; y < 181; ++y) {
+            for (int x = 131; x < 190; ++x) {
+                if (ic_hit_pose.pixelColor(x, y) !=
+                    ic_idle.pixelColor(x, y)) {
+                    ++hit_pose_pixels;
+                }
+            }
+        }
+        check(hit_pose_pixels > 0U,
+              "IC phase 5 changes the persona pose within the ROM bounds",
+              failures);
+        check(ic_projectile.pixelColor(41, 191) == QColor(48, 208, 232),
+              "persona HUD meter reflects the live condition value",
+              failures);
+        traversal_view.persona_dump_phase =
+            shadowrun::ghidra_conversion::scripting::
+                ScriptMatrixPersonaDumpPhase::static_noise;
+        traversal_view.persona_dump_frame = 17;
+        const auto dump_static = render_ic_phase(
+            shadowrun::ghidra_conversion::scripting::
+                ScriptMatrixIcActionPhase::idle, "dump-static-noise");
+        std::size_t static_noise_pixels = 0U;
+        for (int y = 0; y < 224; ++y) {
+            for (int x = 0; x < 320; ++x) {
+                if (dump_static.pixelColor(x, y) !=
+                    ic_idle.pixelColor(x, y)) {
+                    ++static_noise_pixels;
+                }
+            }
+        }
+        check(static_noise_pixels > 0U,
+              "persona dump presents static noise over the traversal view",
+              failures);
+        traversal_view.persona_dump_phase =
+            shadowrun::ghidra_conversion::scripting::
+                ScriptMatrixPersonaDumpPhase::black;
+        traversal_view.persona_dump_frame = 0;
+        const auto dump_black = render_ic_phase(
+            shadowrun::ghidra_conversion::scripting::
+                ScriptMatrixIcActionPhase::idle, "dump-black");
+        check(dump_black.pixelColor(160, 112) == QColor(0, 0, 0),
+              "persona dump holds a fully black traversal frame",
+              failures);
     }
 #endif
 

@@ -2,7 +2,9 @@
 
 #include "enums.hpp"
 
+#include <QColor>
 #include <QPoint>
+#include <QPolygon>
 #include <QRect>
 #include <QSize>
 
@@ -278,6 +280,17 @@ bool paint_matrix_traversal_view(
             world_effect = &world_effect_modes[mode][phase];
         }
     }
+    QImage flashed_world_effect;
+    const bool ic_flash = view.ic_action_phase ==
+        scripting::ScriptMatrixIcActionPhase::ic_flash;
+    if (world_effect != nullptr && ic_flash) {
+        flashed_world_effect = world_effect->convertToFormat(
+            QImage::Format_ARGB32_Premultiplied);
+        QPainter flash_painter(&flashed_world_effect);
+        flash_painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+        flash_painter.fillRect(flashed_world_effect.rect(), Qt::white);
+        world_effect = &flashed_world_effect;
+    }
     if (world_effect != nullptr &&
         world_effect->size() == QSize(kScreenWidth, kScreenHeight)) {
         if (view.world_effect_mode >= 0 &&
@@ -314,6 +327,22 @@ bool paint_matrix_traversal_view(
     }
     painter.drawImage(QPoint(0, 0), *runner_layer);
 
+    if (view.ic_action_phase ==
+            scripting::ScriptMatrixIcActionPhase::projectile &&
+        view.ic_projectile_y > 0) {
+        const auto x = view.ic_projectile_x;
+        const auto y = view.ic_projectile_y;
+        const QPolygon bolt{{x - 2, y - 8}, {x + 2, y - 3},
+                            {x + 1, y - 1}, {x + 4, y + 4},
+                            {x - 1, y + 8}, {x - 1, y + 2},
+                            {x - 4, y + 1}};
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(48, 120, 255));
+        painter.drawPolygon(bolt);
+        painter.setBrush(QColor(152, 224, 255));
+        painter.drawRect(QRect(x - 1, y - 3, 2, 6));
+    }
+
     // Analyze's two ring lists are appended after Behavior A's runner lists
     // by the 0x1BEBA/0x1C136 path. Keep them as separately extracted images
     // and select only while Lua owns an active source-timed transition.
@@ -325,6 +354,15 @@ bool paint_matrix_traversal_view(
         if (rings.size() == QSize(kScreenWidth, kScreenHeight)) {
             painter.drawImage(QPoint(0, 0), rings);
         }
+    }
+
+    if (view.ic_action_phase ==
+            scripting::ScriptMatrixIcActionPhase::hit_pose &&
+        analyze_runner_phase_0.size() == QSize(kScreenWidth, kScreenHeight)) {
+        // The available extracted behavior-A pose supplies the same pal-3
+        // persona sprite layer while the dedicated 0x2D4 hit-pose list is
+        // still represented by the ROM phase in the traversal snapshot.
+        painter.drawImage(QPoint(0, 0), analyze_runner_phase_0);
     }
 
     // The field-mode background contains the source footer and runner
@@ -393,6 +431,42 @@ bool paint_matrix_traversal_view(
                   view.second_ice_rating_label);
     }
     draw_text(32, 32, view.alert_label);
+    // FFFBCA is the persona condition. The ten source condition units are
+    // reflected as a live meter beside the lower-left persona portrait.
+    const QRect persona_meter(40, 190, 32, 6);
+    painter.fillRect(persona_meter, QColor(0, 12, 24));
+    for (int unit = 0; unit < 10; ++unit) {
+        if (unit >= view.persona_condition) break;
+        const auto color = view.persona_condition <= 3
+            ? QColor(232, 48, 56) : QColor(48, 208, 232);
+        painter.fillRect(QRect(persona_meter.x() + 1 + unit * 3,
+                               persona_meter.y() + 1, 2, 4), color);
+    }
+    if (view.persona_dump_phase ==
+        scripting::ScriptMatrixPersonaDumpPhase::static_noise) {
+        QImage noise(kScreenWidth, kScreenHeight,
+                     QImage::Format_ARGB32_Premultiplied);
+        std::uint32_t seed = 0x1B302U ^
+            static_cast<std::uint32_t>(view.persona_dump_frame);
+        for (int y = 0; y < noise.height(); ++y) {
+            auto* line = reinterpret_cast<QRgb*>(noise.scanLine(y));
+            for (int x = 0; x < noise.width(); ++x) {
+                seed = seed * 0x41C64E6DU + 0x3039U;
+                const auto sample = static_cast<std::uint8_t>(seed >> 24U);
+                if (sample > 0xF0U) {
+                    line[x] = qRgba(220, 236, 255, 208);
+                } else if (sample < 0x10U) {
+                    line[x] = qRgba(8, 16, 36, 176);
+                } else {
+                    line[x] = qRgba(0, 0, 0, 0);
+                }
+            }
+        }
+        painter.drawImage(QPoint(0, 0), noise);
+    } else if (view.persona_dump_phase ==
+               scripting::ScriptMatrixPersonaDumpPhase::black) {
+        painter.fillRect(QRect(0, 0, kScreenWidth, kScreenHeight), Qt::black);
+    }
     painter.restore();
     return true;
 }

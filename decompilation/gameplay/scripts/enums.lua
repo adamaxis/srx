@@ -909,6 +909,17 @@ E.MatrixIcSchedulerValue = {
     FRAMES_PER_INTERVAL_UNIT = 20,
     ACTIVE_ACTION_FRAMES = 77,
 } -- 0x1B and x20 from 0x17E78; 77-frame active FFE076 span from ROM r5 [C]
+E.MatrixIcPhaseFrames = {
+    IC_FLASH = 30, PROJECTILE = 30, DAMAGE = 8,
+    MISS_RETURN = 16, HIT_POSE = 16,
+} -- FFE076 phase durations: 0x56324 / 0x563CC and Matrix sheets 04/04b [C]
+E.MatrixIcVisualPosition = {
+    PROJECTILE_X = 160, PROJECTILE_START_Y = 73,
+    PROJECTILE_END_Y = 145,
+} -- Matrix IC gem and persona anchors from 04b capture [C]
+E.MatrixIcDumpPhase = { NONE = 0, STATIC_NOISE = 1, BLACK = 2 }
+E.MatrixIcDumpFrames = { STATIC_NOISE = 62, BLACK = 140 }
+-- 0x1AF3E enters 0x1B302; the capture shows ~62 static frames and 140 black.
 E.MatrixIcActionPhase = {
     IDLE = 0, IC_FLASH = 1, PROJECTILE = 2, DAMAGE = 3,
     MISS_RETURN = 4, HIT_POSE = 5,

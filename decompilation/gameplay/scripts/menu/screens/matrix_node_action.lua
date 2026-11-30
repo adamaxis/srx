@@ -91,6 +91,9 @@ local function update_deck_view(st, ctx)
     local record = ctx.game.deck_record()
     local slots = ctx.game.deck_slots()
     if type(record) ~= "table" or type(slots) ~= "table" then return end
+    if type(record.persona_condition) == "number" then
+        st.matrix_state.persona_condition = record.persona_condition
+    end
     st.program_ratings = record.ratings
     st.active_programs = record.active
     local slot_status = {}
@@ -362,12 +365,62 @@ local function advance_analyze(st, ctx)
     return true
 end
 
+local function resolve_pending_ic_attack(st, scheduler)
+    local pending = scheduler.pending_attack
+    local event = MatrixCombat.ic_attack(
+        pending.deck, pending.decker, pending.node, pending.action_state,
+        function(dice, target)
+            return pending.game.roll_successes(dice, target)
+        end)
+    pending.record.persona_condition = pending.deck.persona
+    pending.record.mpcp = pending.deck.mpcp
+    pending.record.response = pending.deck.response
+    if pending.runner.physical ~= pending.decker.physical then
+        pending.runner.physical = pending.decker.physical
+        if type(pending.game.commit_party) == "function" then
+            pending.game.commit_party(pending.party)
+        end
+    end
+    pending.game.deck_commit(pending.record, pending.slots)
+    pending.action_state.shield = pending.action_state.shield or 0
+    scheduler.shield = pending.action_state.shield
+    pending.world.karma_counter = pending.action_state.karma_counter
+    MatrixSession.commit_world_state(pending.game, pending.world)
+    st.matrix_state.persona_condition = pending.deck.persona
+    scheduler.crash_pending = MatrixCombat.crashed(
+        pending.deck, pending.decker)
+    local hit = not event.miss and not event.dodged
+    return hit, event
+end
+
 local function advance_ic_turn(st, ctx)
     local state = st.matrix_state
     local scheduler = ic_scheduler_for(state)
     if not scheduler.combat_started then return false end
     local node = MatrixSession.current_node(state)
     if not node or state.phase ~= "node" then return false end
+
+    if scheduler.pending_attack then
+        local active, _, phase_changed =
+            MatrixIcScheduler.advance_attack_animation(
+                scheduler, function()
+                    return resolve_pending_ic_attack(st, scheduler)
+                end)
+        if not active then
+            scheduler.pending_attack = nil
+            if scheduler.crash_pending then
+                scheduler.crash_pending = false
+                st.matrix_dump = {
+                    phase = E.MatrixIcDumpPhase.STATIC_NOISE,
+                    frames = E.MatrixIcDumpFrames.STATIC_NOISE,
+                    frame = 0,
+                }
+                state.persona_dump = st.matrix_dump
+            end
+        end
+        return active or phase_changed, active or st.matrix_dump ~= nil
+    end
+
     if not MatrixIcScheduler.tick(scheduler, node, state.alert) then
         return false
     end
@@ -439,16 +492,12 @@ local function advance_ic_turn(st, ctx)
             MatrixIcScheduler.stop_combat(scheduler)
         end
     elseif kind == "attack" then
-        MatrixCombat.ic_attack(deck, decker, node, action_state, roll)
-        record.persona_condition = deck.persona
-        if runner.physical ~= decker.physical then
-            runner.physical = decker.physical
-            if type(game.commit_party) == "function" then
-                game.commit_party(party)
-            end
-        end
-        game.deck_commit(record, slots)
-        MatrixIcScheduler.begin_action(scheduler)
+        scheduler.pending_attack = {
+            game = game, record = record, slots = slots, party = party,
+            runner = runner, deck = deck, decker = decker, node = node,
+            action_state = action_state, world = world,
+        }
+        MatrixIcScheduler.begin_attack_animation(scheduler)
     elseif kind == "trace" then
         local trace_state = MatrixCombat.trace_step(
             deck, node, action_state, roll)
@@ -463,7 +512,7 @@ local function advance_ic_turn(st, ctx)
     scheduler.last_ic_type = ic_type
     world.karma_counter = action_state.karma_counter
     MatrixSession.commit_world_state(game, world)
-    return true
+    return true, kind == "attack"
 end
 
 local function service_program_loading(st, ctx)
@@ -773,16 +822,51 @@ local function advance_matrix_transition(st, ctx)
     return nil
 end
 
+local function advance_persona_dump(st, ctx)
+    local dump = st.matrix_dump
+    dump.frame = dump.frame + 1
+    dump.frames = dump.frames - 1
+    if dump.frames > 0 then
+        st.matrix_state.persona_dump = dump
+        refresh(st)
+        ctx.redraw(R.FULL)
+        return
+    end
+    if dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE then
+        dump.phase = E.MatrixIcDumpPhase.BLACK
+        dump.frames = E.MatrixIcDumpFrames.BLACK
+        dump.frame = 0
+        st.matrix_state.persona_dump = dump
+        refresh(st)
+        ctx.redraw(R.FULL)
+        return
+    end
+    MatrixSession.finish(st.matrix_state)
+    return {
+        transition = T.EXIT,
+        result = {
+            matrix_crash = true,
+            matrix_dump_complete = true,
+            matrix_logout_transition_complete = true,
+        },
+    }
+end
+
 function M.input(st, events, ctx)
     local state = st.matrix_state
     local game = ctx.game
     if not MatrixSession.is_online(state) then
         return { transition = T.POP, result = {} }
     end
-    if advance_ic_turn(st, ctx) then
+    if st.matrix_dump then
+        return advance_persona_dump(st, ctx)
+    end
+    local ic_changed, ic_locked = advance_ic_turn(st, ctx)
+    if ic_changed then
         refresh(st)
         ctx.redraw(R.FULL)
     end
+    if ic_locked then return end
     if st.traversal_view and st.world_entry_pending then
         local entry_phase = state.world_entry and state.world_entry.phase
         if MatrixSession.advance_world_entry(state) then

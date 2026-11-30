@@ -61,11 +61,56 @@ assert(IcScheduler.tick(passive, node, MatrixRules.PASSIVE),
 assert(passive.action_phase == IcScheduler.IDLE_PHASE,
     "passive IC probe does not start an animation phase")
 
-local function make_cpu_node(alert, roll)
+local function verify_attack_phase_timeline(hit, boundaries, final_frame)
+    local action = IcScheduler.new()
+    IcScheduler.begin_attack_animation(action)
+    local seen = {}
+    local resolver_frame
+    for frame = 1, final_frame do
+        local active, phase, changed = IcScheduler.advance_attack_animation(
+            action, function()
+                resolver_frame = frame
+                return hit, { test_hit = hit }
+            end)
+        if changed then seen[#seen + 1] = { frame = frame, phase = phase } end
+        if frame < 60 then
+            assert(action.attack_event == nil,
+                   "IC attack is not resolved before the projectile completes")
+        end
+        assert(active == (frame < final_frame),
+               "IC animation active state matches its final frame")
+    end
+    assert(#seen == #boundaries,
+           "IC animation has the expected number of phase boundaries")
+    for index, boundary in ipairs(boundaries) do
+        assert(seen[index].frame == boundary.frame and
+               seen[index].phase == boundary.phase,
+               "IC phase boundary " .. index .. " matches ROM timing")
+    end
+    assert(action.action_phase == IcScheduler.IDLE_PHASE and
+           action.action_frames_remaining == 0,
+           "IC animation returns to idle on its terminal frame")
+    assert(resolver_frame == 60,
+           "IC attack resolves exactly when the projectile ends")
+end
+
+verify_attack_phase_timeline(true, {
+    { frame = 30, phase = E.MatrixIcActionPhase.PROJECTILE },
+    { frame = 60, phase = E.MatrixIcActionPhase.DAMAGE },
+    { frame = 68, phase = E.MatrixIcActionPhase.HIT_POSE },
+    { frame = 84, phase = E.MatrixIcActionPhase.IDLE },
+}, 84)
+verify_attack_phase_timeline(false, {
+    { frame = 30, phase = E.MatrixIcActionPhase.PROJECTILE },
+    { frame = 60, phase = E.MatrixIcActionPhase.MISS_RETURN },
+    { frame = 76, phase = E.MatrixIcActionPhase.IDLE },
+}, 76)
+
+local function make_cpu_node(alert, roll, persona_condition)
     local record = {
         mpcp = 6, hardening = 2, response = 1,
         persona = { [0] = 4, [1] = 4, [2] = 4, [3] = 4 },
-        persona_condition = 10,
+        persona_condition = persona_condition or 10,
         ratings = { [0] = 5 },
         active = { [0] = MatrixCombat.PROGRAM.ATTACK },
     }
@@ -108,35 +153,146 @@ local function make_cpu_node(alert, roll)
     local ctx = { game = game, redraw = function() end }
     MatrixNodeAction.enter(screen, ctx)
     assert(state.alert == alert, "Matrix entry preserves the requested fixture alert")
-    return screen, state, ctx
+    return screen, state, ctx, record
 end
 
-local active_screen, active_state, active_context = make_cpu_node(
-    MatrixRules.ACTIVE, function() return 0 end)
-for _ = 1, 400 do MatrixNodeAction.input(active_screen, 0, active_context) end
-assert(not active_state.ic_scheduler.combat_started and
-       (active_state.ic_scheduler.actions_started or 0) == 0,
+local miss_rolls, miss_roll_index = { 0, 1, 2 }, 0
+local miss_screen, miss_state, miss_context, miss_record = make_cpu_node(
+    MatrixRules.ACTIVE, function()
+        miss_roll_index = miss_roll_index + 1
+        return miss_rolls[miss_roll_index] or 0
+    end)
+for _ = 1, 400 do MatrixNodeAction.input(miss_screen, 0, miss_context) end
+assert(not miss_state.ic_scheduler.combat_started and
+       (miss_state.ic_scheduler.actions_started or 0) == 0,
        "production CPU node remains idle before the first program result")
-MatrixNodeAction.input(active_screen, E.Pad.A, active_context)
-assert(active_state.ic_scheduler.combat_started,
+MatrixNodeAction.input(miss_screen, E.Pad.A, miss_context)
+assert(miss_state.ic_scheduler.combat_started,
        "production program result arms the IC scheduler")
 for frame = 1, 199 do
-    MatrixNodeAction.input(active_screen, 0, active_context)
-    assert((active_state.ic_scheduler.actions_started or 0) == 0,
+    MatrixNodeAction.input(miss_screen, 0, miss_context)
+    assert((miss_state.ic_scheduler.actions_started or 0) == 0,
            "production IC waits before active frame " .. frame)
 end
-MatrixNodeAction.input(active_screen, 0, active_context)
-assert(active_state.ic_scheduler.actions_started == 1 and
-       active_state.ic_scheduler.last_action_kind == "attack",
+MatrixNodeAction.input(miss_screen, 0, miss_context)
+assert(miss_state.ic_scheduler.actions_started == 1 and
+       miss_state.ic_scheduler.last_action_kind == "attack" and
+       miss_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IC_FLASH,
        "production active IC starts on frame 200 after the program result")
-for frame = 1, 276 do
-    MatrixNodeAction.input(active_screen, 0, active_context)
-    assert(active_state.ic_scheduler.actions_started == 1,
-           "production next IC turn waits through cadence frame " .. frame)
+for frame = 1, 59 do
+    MatrixNodeAction.input(miss_screen, 0, miss_context)
+    assert(miss_record.persona_condition == 10,
+           "miss path leaves persona unchanged before phase 3 frame " .. frame)
 end
-MatrixNodeAction.input(active_screen, 0, active_context)
-assert(active_state.ic_scheduler.actions_started == 2,
-       "production active IC starts again exactly 277 frames later")
+MatrixNodeAction.input(miss_screen, 0, miss_context)
+assert(miss_record.persona_condition == 10 and
+       miss_state.ic_scheduler.attack_event.dodged and
+       miss_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.MISS_RETURN,
+       "production evasion sets the miss branch at +60 without persona damage")
+for _ = 61, 76 do MatrixNodeAction.input(miss_screen, 0, miss_context) end
+assert(miss_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IDLE,
+       "production miss animation returns to idle at +76")
+for frame = 1, 199 do
+    MatrixNodeAction.input(miss_screen, 0, miss_context)
+    assert(miss_state.ic_scheduler.actions_started == 1,
+           "production next miss turn waits through interval frame " .. frame)
+end
+MatrixNodeAction.input(miss_screen, 0, miss_context)
+assert(miss_state.ic_scheduler.actions_started == 2,
+       "production miss cadence repeats after 76 animation and 200 idle frames")
+
+local hit_rolls = { 0, 6, 0, 4, 0 }
+local hit_roll_index = 0
+local hit_screen, hit_state, hit_context, hit_record = make_cpu_node(
+    MatrixRules.ACTIVE, function()
+        hit_roll_index = hit_roll_index + 1
+        return hit_rolls[hit_roll_index] or 0
+    end)
+MatrixNodeAction.input(hit_screen, E.Pad.A, hit_context)
+for _ = 1, 200 do MatrixNodeAction.input(hit_screen, 0, hit_context) end
+assert(hit_state.ic_scheduler.actions_started == 1,
+       "production hit fixture begins its first IC turn at +200")
+local hit_view = MatrixSession.traversal_view(hit_state)
+assert(hit_view.ic_action_phase == E.MatrixIcActionPhase.IC_FLASH and
+       hit_view.persona_condition == 10,
+       "traversal view publishes the IC flash and intact persona")
+for frame = 1, 30 do
+    MatrixNodeAction.input(hit_screen, 0, hit_context)
+    assert(hit_record.persona_condition == 10,
+           "production hit leaves persona unchanged during flash frame " .. frame)
+end
+hit_view = MatrixSession.traversal_view(hit_state)
+assert(hit_view.ic_action_phase == E.MatrixIcActionPhase.PROJECTILE and
+       hit_view.ic_projectile_x == 160 and hit_view.ic_projectile_y == 73,
+       "traversal view publishes projectile at the IC gem on phase-2 entry")
+for _ = 1, 15 do MatrixNodeAction.input(hit_screen, 0, hit_context) end
+hit_view = MatrixSession.traversal_view(hit_state)
+assert(hit_view.ic_action_phase == E.MatrixIcActionPhase.PROJECTILE and
+       hit_view.ic_projectile_y > 73 and hit_view.ic_projectile_y < 145,
+       "traversal view advances projectile toward the persona")
+for _ = 46, 59 do MatrixNodeAction.input(hit_screen, 0, hit_context) end
+MatrixNodeAction.input(hit_screen, 0, hit_context)
+assert(hit_record.persona_condition == 6 and
+       hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.DAMAGE,
+       "production IC applies 10-to-6 damage on phase-3 frame +60")
+hit_view = MatrixSession.traversal_view(hit_state)
+assert(hit_view.ic_action_phase == E.MatrixIcActionPhase.DAMAGE and
+       hit_view.persona_condition == 6,
+       "traversal view publishes persona health on the phase-3 frame")
+for _ = 61, 68 do MatrixNodeAction.input(hit_screen, 0, hit_context) end
+assert(hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.HIT_POSE,
+       "production hit pose starts at +68")
+for _ = 69, 84 do MatrixNodeAction.input(hit_screen, 0, hit_context) end
+assert(hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IDLE,
+       "production hit animation returns to idle at +84")
+for _ = 1, 199 do MatrixNodeAction.input(hit_screen, 0, hit_context) end
+assert(hit_state.ic_scheduler.actions_started == 1,
+       "production hit interval waits after the 84-frame animation")
+MatrixNodeAction.input(hit_screen, 0, hit_context)
+assert(hit_state.ic_scheduler.actions_started == 2,
+       "production hit cadence waits exactly 200 idle frames")
+for _ = 1, 60 do MatrixNodeAction.input(hit_screen, 0, hit_context) end
+assert(hit_record.persona_condition == 4 and
+       hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.DAMAGE,
+       "production second Killer hit drops persona from 6 to 4 on phase 3")
+
+local dump_rolls, dump_roll_index = { 0, 6, 0 }, 0
+local dump_screen, dump_state, dump_context, dump_record = make_cpu_node(
+    MatrixRules.ACTIVE, function()
+        dump_roll_index = dump_roll_index + 1
+        return dump_rolls[dump_roll_index] or 0
+    end, 4)
+MatrixNodeAction.input(dump_screen, E.Pad.A, dump_context)
+for _ = 1, 200 do MatrixNodeAction.input(dump_screen, 0, dump_context) end
+for _ = 1, 60 do MatrixNodeAction.input(dump_screen, 0, dump_context) end
+assert(dump_record.persona_condition == 0 and
+       dump_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.DAMAGE,
+       "production persona zero is reached on phase 3")
+for _ = 61, 84 do MatrixNodeAction.input(dump_screen, 0, dump_context) end
+assert(dump_state.persona_dump and
+       dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE and
+       dump_state.persona_dump.frame == 0,
+       "persona zero begins the static-noise dump after the hit pose")
+for frame = 1, 61 do
+    MatrixNodeAction.input(dump_screen, 0, dump_context)
+    assert(dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE and
+           dump_state.persona_dump.frame == frame,
+           "static-noise dump frame " .. frame .. " remains visible")
+end
+MatrixNodeAction.input(dump_screen, 0, dump_context)
+assert(dump_state.persona_dump.phase == E.MatrixIcDumpPhase.BLACK and
+       dump_state.persona_dump.frame == 0,
+       "62 static-noise frames transition to the black dump")
+for frame = 1, 139 do
+    MatrixNodeAction.input(dump_screen, 0, dump_context)
+    assert(dump_state.persona_dump.phase == E.MatrixIcDumpPhase.BLACK and
+           dump_state.persona_dump.frame == frame,
+           "black dump frame " .. frame .. " stays in Matrix")
+end
+local dump_exit = MatrixNodeAction.input(dump_screen, 0, dump_context)
+assert(dump_exit and dump_exit.transition == E.MenuTransition.EXIT and
+       dump_exit.result.matrix_crash and dump_exit.result.matrix_dump_complete,
+       "persona dump leaves Matrix after 140 black frames")
 
 local passive_rolls = 0
 local passive_screen, passive_state, passive_context = make_cpu_node(
@@ -156,4 +312,4 @@ assert(passive_state.alert == MatrixRules.ACTIVE and
        passive_state.ic_scheduler.action_phase == IcScheduler.IDLE_PHASE,
        "production Barrier probe raises alert without animation")
 
-print("matrix_ic_scheduler_tests: production CPU IC starts at 200f, repeats at 277f; passive Barrier raises alert without animation")
+print("matrix_ic_scheduler_tests: production hit/miss phases, phase-3 damage, passive alert, and persona dump pass")

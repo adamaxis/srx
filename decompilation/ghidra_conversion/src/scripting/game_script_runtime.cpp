@@ -4753,6 +4753,20 @@ struct GameScriptRuntime::Impl {
                             view_index, "world_effect_sprite_records");
                     const auto action_mode =
                         read_optional(view_index, "action_mode");
+                    const auto ic_action_phase =
+                        read_optional(view_index, "ic_action_phase");
+                    const auto ic_action_phase_frame =
+                        read_optional(view_index, "ic_action_phase_frame");
+                    const auto ic_projectile_x =
+                        read_optional(view_index, "ic_projectile_x");
+                    const auto ic_projectile_y =
+                        read_optional(view_index, "ic_projectile_y");
+                    const auto persona_condition =
+                        read_optional(view_index, "persona_condition");
+                    const auto persona_dump_phase =
+                        read_optional(view_index, "persona_dump_phase");
+                    const auto persona_dump_frame =
+                        read_optional(view_index, "persona_dump_frame");
                     const auto analyze_effect_phase =
                         read_optional(view_index, "analyze_effect_phase");
                     const auto analyze_runner_phase =
@@ -4892,6 +4906,24 @@ struct GameScriptRuntime::Impl {
                                 *world_effect_sprite_record_count) &&
                         action_mode.has_value() && *action_mode >= -1 &&
                         *action_mode <= 1 &&
+                        ic_action_phase.has_value() &&
+                        *ic_action_phase >= 0 && *ic_action_phase <= 5 &&
+                        ic_action_phase_frame.has_value() &&
+                        *ic_action_phase_frame >= 0 &&
+                        *ic_action_phase_frame <= 29 &&
+                        ic_projectile_x.has_value() &&
+                        *ic_projectile_x >= 0 && *ic_projectile_x < 320 &&
+                        ic_projectile_y.has_value() &&
+                        *ic_projectile_y >= 0 && *ic_projectile_y < 224 &&
+                        persona_condition.has_value() &&
+                        *persona_condition >= 0 &&
+                        *persona_condition <= 10 &&
+                        persona_dump_phase.has_value() &&
+                        *persona_dump_phase >= 0 &&
+                        *persona_dump_phase <= 2 &&
+                        persona_dump_frame.has_value() &&
+                        *persona_dump_frame >= 0 &&
+                        *persona_dump_frame < 140 &&
                         analyze_effect_phase.has_value() &&
                         *analyze_effect_phase >= -1 &&
                         *analyze_effect_phase <= 3 &&
@@ -4988,6 +5020,18 @@ struct GameScriptRuntime::Impl {
                         view.world_effect_sprite_records =
                             std::move(*world_effect_sprite_records);
                         view.action_mode = *action_mode;
+                        view.ic_action_phase =
+                            static_cast<ScriptMatrixIcActionPhase>(
+                                *ic_action_phase);
+                        view.ic_action_phase_frame =
+                            *ic_action_phase_frame;
+                        view.ic_projectile_x = *ic_projectile_x;
+                        view.ic_projectile_y = *ic_projectile_y;
+                        view.persona_condition = *persona_condition;
+                        view.persona_dump_phase =
+                            static_cast<ScriptMatrixPersonaDumpPhase>(
+                                *persona_dump_phase);
+                        view.persona_dump_frame = *persona_dump_frame;
                         view.analyze_effect_phase = *analyze_effect_phase;
                         view.analyze_runner_phase = *analyze_runner_phase;
                         view.world_entry_phase = *world_entry_phase;

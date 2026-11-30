@@ -884,6 +884,26 @@ function M.traversal_view(state, active_program_label,
     local node = M.current_node(state)
     local status = M.node_status(state)
     if not node or not status then return nil end
+    local ic_scheduler = state.ic_scheduler or {}
+    local ic_action_phase = ic_scheduler.action_phase or
+                            E.MatrixIcActionPhase.IDLE
+    local ic_action_phase_frame = ic_scheduler.action_phase_frame or 0
+    local persona_dump = state.persona_dump
+    local persona_dump_phase = persona_dump and persona_dump.phase or
+                               E.MatrixIcDumpPhase.NONE
+    local persona_dump_frame = persona_dump and persona_dump.frame or 0
+    local ic_projectile_x, ic_projectile_y = 0, 0
+    if ic_action_phase == E.MatrixIcActionPhase.PROJECTILE then
+        local position = E.MatrixIcVisualPosition
+        local projectile_frames = E.MatrixIcPhaseFrames.PROJECTILE
+        local frame = math.min(ic_action_phase_frame,
+                               projectile_frames - 1)
+        local travel = position.PROJECTILE_END_Y -
+                       position.PROJECTILE_START_Y
+        ic_projectile_x = position.PROJECTILE_X
+        ic_projectile_y = position.PROJECTILE_START_Y +
+                          (travel * frame) // (projectile_frames - 1)
+    end
     local effect_animation = world_effect_animation(
         state, node, M.current_node_discovered(state))
     local entry = state.world_entry
@@ -947,6 +967,13 @@ function M.traversal_view(state, active_program_label,
                                            #effect_frame.sprite_records or 0,
         world_effect_sprite_records = effect_frame and
                                       effect_frame.sprite_records or {},
+        ic_action_phase = ic_action_phase,
+        ic_action_phase_frame = ic_action_phase_frame,
+        ic_projectile_x = ic_projectile_x,
+        ic_projectile_y = ic_projectile_y,
+        persona_condition = state.persona_condition or 10,
+        persona_dump_phase = persona_dump_phase,
+        persona_dump_frame = persona_dump_frame,
         action_mode = state.mode or E.MatrixModeResult.BALANCED,
         world_entry_phase = entry_phase,
         world_entry_setup_vblanks = entry and entry.setup_vblanks or 0,

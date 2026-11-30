@@ -684,6 +684,21 @@ struct ScriptMatrixNodeStatusView {
         ScriptMatrixWorldModelId::system_access_network;
 };
 
+enum class ScriptMatrixIcActionPhase : int {
+    idle = 0,
+    ic_flash = 1,
+    projectile = 2,
+    damage = 3,
+    miss_return = 4,
+    hit_pose = 5,
+};
+
+enum class ScriptMatrixPersonaDumpPhase : int {
+    none = 0,
+    static_noise = 1,
+    black = 2,
+};
+
 struct ScriptMatrixTraversalView {
     struct WorldEffectSpriteRecord {
         std::uint32_t address = 0U;
@@ -708,6 +723,17 @@ struct ScriptMatrixTraversalView {
     std::vector<WorldEffectSpriteRecord> world_effect_sprite_records;
     // ROM 0x199D6 copies C/A/B confirmation into FFF0B7 (-1/0/1).
     int action_mode = 0;
+    // Lua publishes the FFE076 IC attack pose and the ROM-timed projectile
+    // center; the presenter draws the current persona condition from FFFBCA.
+    ScriptMatrixIcActionPhase ic_action_phase =
+        ScriptMatrixIcActionPhase::idle;
+    int ic_action_phase_frame = 0;
+    int ic_projectile_x = 0;
+    int ic_projectile_y = 0;
+    int persona_condition = 10;
+    ScriptMatrixPersonaDumpPhase persona_dump_phase =
+        ScriptMatrixPersonaDumpPhase::none;
+    int persona_dump_frame = 0;
       // Analyze's FFE00C countdown selects one of four paired ring layers;
       // the attached behavior-A runner changes pose after five service calls.
       int analyze_effect_phase = -1;

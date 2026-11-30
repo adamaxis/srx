@@ -61,4 +61,58 @@ function M.begin_action(state)
         E.MatrixIcSchedulerValue.ACTIVE_ACTION_FRAMES
 end
 
+-- ROM FFE076's attack animation branches after the projectile: a hit runs
+-- the damage and persona-pose phases; a miss runs the shorter return phase.
+function M.begin_attack_animation(state)
+    state.action_phase = E.MatrixIcActionPhase.IC_FLASH
+    state.action_frames_remaining = E.MatrixIcPhaseFrames.IC_FLASH
+    state.action_phase_frame = 0
+    state.attack_hit = nil
+end
+
+-- Advance one VBlank and return (active, phase, phase_changed). The phase-3
+-- boundary invokes the caller's resolver to apply IC damage on that frame.
+function M.advance_attack_animation(state, resolve_attack)
+    local phase = state.action_phase
+    if phase == E.MatrixIcActionPhase.IDLE then
+        return false, phase, false
+    end
+
+    state.action_frames_remaining = state.action_frames_remaining - 1
+    if state.action_frames_remaining > 0 then
+        state.action_phase_frame = state.action_phase_frame + 1
+        return true, phase, false
+    end
+
+    if phase == E.MatrixIcActionPhase.IC_FLASH then
+        state.action_phase = E.MatrixIcActionPhase.PROJECTILE
+        state.action_frames_remaining = E.MatrixIcPhaseFrames.PROJECTILE
+        state.action_phase_frame = 0
+    elseif phase == E.MatrixIcActionPhase.PROJECTILE then
+        local hit, event = resolve_attack()
+        state.attack_event = event
+        state.attack_hit = hit == true
+        if state.attack_hit then
+            state.action_phase = E.MatrixIcActionPhase.DAMAGE
+            state.action_frames_remaining = E.MatrixIcPhaseFrames.DAMAGE
+        else
+            state.action_phase = E.MatrixIcActionPhase.MISS_RETURN
+            state.action_frames_remaining = E.MatrixIcPhaseFrames.MISS_RETURN
+        end
+        state.action_phase_frame = 0
+    elseif phase == E.MatrixIcActionPhase.DAMAGE then
+        state.action_phase = E.MatrixIcActionPhase.HIT_POSE
+        state.action_frames_remaining = E.MatrixIcPhaseFrames.HIT_POSE
+        state.action_phase_frame = 0
+    else
+        state.action_phase = E.MatrixIcActionPhase.IDLE
+        state.action_frames_remaining = 0
+        state.action_phase_frame = 0
+        state.attack_hit = nil
+        state.attack_event = nil
+    end
+    return state.action_phase ~= E.MatrixIcActionPhase.IDLE,
+           state.action_phase, true
+end
+
 return M
