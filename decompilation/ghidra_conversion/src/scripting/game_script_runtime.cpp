@@ -4088,6 +4088,15 @@ struct GameScriptRuntime::Impl {
                        ? std::optional<int>(static_cast<int>(value))
                        : std::nullopt;
         };
+        const auto read_optional_bool = [lua](const int table_index,
+                                              const char* name)
+            -> std::optional<bool> {
+            lua_getfield(lua, table_index, name);
+            const bool is_boolean = lua_isboolean(lua, -1) != 0;
+            const bool value = lua_toboolean(lua, -1) != 0;
+            lua_pop(lua, 1);
+            return is_boolean ? std::optional<bool>(value) : std::nullopt;
+        };
         const auto read_world_effect_sprite_records = [lua](
             const int table_index, const char* name)
             -> std::optional<std::vector<
@@ -4767,6 +4776,16 @@ struct GameScriptRuntime::Impl {
                         read_optional(view_index, "persona_dump_phase");
                     const auto persona_dump_frame =
                         read_optional(view_index, "persona_dump_frame");
+                    const auto program_refresh_stage =
+                        read_optional(view_index, "program_refresh_stage");
+                    const auto program_attack_frame =
+                        read_optional(view_index, "program_attack_frame");
+                    const auto program_attack_arm_raised =
+                        read_optional_bool(view_index,
+                                           "program_attack_arm_raised");
+                    const auto program_attack_beam_step =
+                        read_optional(view_index,
+                                      "program_attack_beam_step");
                     const auto analyze_effect_phase =
                         read_optional(view_index, "analyze_effect_phase");
                     const auto analyze_runner_phase =
@@ -4924,6 +4943,16 @@ struct GameScriptRuntime::Impl {
                         persona_dump_frame.has_value() &&
                         *persona_dump_frame >= 0 &&
                         *persona_dump_frame < 140 &&
+                        program_refresh_stage.has_value() &&
+                        *program_refresh_stage >= -1 &&
+                        *program_refresh_stage <= 12 &&
+                        program_attack_frame.has_value() &&
+                        *program_attack_frame >= -1 &&
+                        *program_attack_frame <= 62 &&
+                        program_attack_arm_raised.has_value() &&
+                        program_attack_beam_step.has_value() &&
+                        *program_attack_beam_step >= -1 &&
+                        *program_attack_beam_step <= 11 &&
                         analyze_effect_phase.has_value() &&
                         *analyze_effect_phase >= -1 &&
                         *analyze_effect_phase <= 3 &&
@@ -5032,6 +5061,12 @@ struct GameScriptRuntime::Impl {
                             static_cast<ScriptMatrixPersonaDumpPhase>(
                                 *persona_dump_phase);
                         view.persona_dump_frame = *persona_dump_frame;
+                        view.program_refresh_stage = *program_refresh_stage;
+                        view.program_attack_frame = *program_attack_frame;
+                        view.program_attack_arm_raised =
+                            *program_attack_arm_raised;
+                        view.program_attack_beam_step =
+                            *program_attack_beam_step;
                         view.analyze_effect_phase = *analyze_effect_phase;
                         view.analyze_runner_phase = *analyze_runner_phase;
                         view.world_entry_phase = *world_entry_phase;

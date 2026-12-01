@@ -901,6 +901,26 @@ E.Pad = { UP = 0x0100, DOWN = 0x0200, LEFT = 0x0400, RIGHT = 0x0800, B = 0x1000,
           EDGES = 0xFF00, DPAD = 0x0F00 }
 E.MenuSound = { MOVE = 0x25, SELECT = 0x24, JACK_IN = 0x1A, DAMAGE = 0x18 }   -- 0x1A: 0xE47A jack-in [C]   -- 0x10E2E / 0x10E4E / 0x11A72 via 0x530DE [C]
 E.MatrixDeckMode = { ATTACK = 0xFF, BALANCED = 0x00, DEFENSE = 0x01 }      -- FFF0B7: A/B/C split the Matrix pool [C]
+E.MatrixProgramStatus = {
+    LOADING = 0, READY = 1, SCANNING = 2, ATTACKING = 3, MASKING = 4,
+    RUNNING = 5, SUCCESS = 6, FAILURE = 7, EVADED = 8, HIT = 9,
+    RESISTED = 10, NOT_IN_COMBAT = 11, SYNTAX_ERROR = 12, NO_ALERT = 13,
+    PASSIVE_ALERT = 14, ACTIVE_ALERT = 15,
+} -- FFF0E8 label selector; status 3 is “Attacking...” [C 0x1B734]
+E.MatrixProgramTiming = {
+    INACTIVE_FRAME = -1,
+    RESULT_FRAMES = 63,
+} -- 0x19976 result update after 0x0BD2 waits [C]
+E.MatrixProgramAnimation = {
+    ARM_START_FRAME = 2,
+    BEAM_START_FRAME = 16,
+    BEAM_STEP_FRAMES = 4,
+    BEAM_STEP_COUNT = 12,
+    NO_BEAM = -1,
+}
+E.MatrixProgramRefresh = {
+    NONE = -1, FIRST_STAGE_FRAMES = 8, READY_STAGE = 12,
+} -- FFF0E4 refresh counter: first update at 0x17EEE; stop at 12 [C]
 E.MatrixIcAlertBonus = {
     NONE = 0, PASSIVE = 1, ACTIVE = 2,
 } -- 0x17E78 interval bonus by FFF0A0 alert [C]

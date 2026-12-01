@@ -106,7 +106,7 @@ verify_attack_phase_timeline(false, {
     { frame = 76, phase = E.MatrixIcActionPhase.IDLE },
 }, 76)
 
-local function make_cpu_node(alert, roll, persona_condition)
+local function make_cpu_node(alert, roll, persona_condition, d81c)
     local record = {
         mpcp = 6, hardening = 2, response = 1,
         persona = { [0] = 4, [1] = 4, [2] = 4, [3] = 4 },
@@ -116,7 +116,7 @@ local function make_cpu_node(alert, roll, persona_condition)
     }
     local slots = { [0] = { status = DeckRules.READY, phase = 1 } }
     local runner = {
-        attributes = { quickness = 6, intelligence = 6 },
+        attributes = { quickness = d81c or 6, intelligence = d81c or 6 },
         skills = { computer = 6 }, physical = 10, karma = 0,
     }
     local party = { [0] = runner }
@@ -156,6 +156,82 @@ local function make_cpu_node(alert, roll, persona_condition)
     return screen, state, ctx, record
 end
 
+local attack_roll_calls = 0
+local fire_screen, fire_state, fire_context = make_cpu_node(
+    MatrixRules.ACTIVE, function()
+        attack_roll_calls = attack_roll_calls + 1
+        return 6
+    end, nil, 1)
+fire_screen.traversal_view = true
+MatrixNodeAction.input(fire_screen, E.Pad.A, fire_context)
+assert(fire_screen.active_program_status_label == "Attacking... " and
+       attack_roll_calls == 0 and fire_state.program_refresh.stage == 0 and
+       fire_state.program_refresh.interval == 18 and
+       fire_screen.matrix_traversal_view.program_attack_frame == 0 and
+       not fire_screen.matrix_traversal_view.program_attack_arm_raised and
+       fire_screen.matrix_traversal_view.program_attack_beam_step ==
+           E.MatrixProgramAnimation.NO_BEAM,
+       "Attack fire starts status/result delay and the ROM Response-1 refresh clock")
+for frame = 1, 62 do
+    MatrixNodeAction.input(fire_screen, 0, fire_context)
+    local expected_stage = frame < E.MatrixProgramRefresh.FIRST_STAGE_FRAMES
+        and 0 or 1 + ((frame - E.MatrixProgramRefresh.FIRST_STAGE_FRAMES) //
+                      fire_state.program_refresh.interval)
+    local expected_arm =
+        frame >= E.MatrixProgramAnimation.ARM_START_FRAME
+    local expected_beam = E.MatrixProgramAnimation.NO_BEAM
+    if frame >= E.MatrixProgramAnimation.BEAM_START_FRAME then
+        expected_beam = math.min(
+            (frame - E.MatrixProgramAnimation.BEAM_START_FRAME) //
+                E.MatrixProgramAnimation.BEAM_STEP_FRAMES,
+            E.MatrixProgramAnimation.BEAM_STEP_COUNT - 1)
+    end
+    assert(attack_roll_calls == 0 and
+           fire_screen.active_program_status_label == "Attacking... " and
+           fire_state.program_refresh.stage == expected_stage and
+           fire_screen.matrix_traversal_view.program_attack_frame == frame and
+           fire_screen.matrix_traversal_view.program_attack_arm_raised ==
+               expected_arm and
+           fire_screen.matrix_traversal_view.program_attack_beam_step ==
+               expected_beam,
+           "Attack/refresh boundary is correct at fire frame " .. (frame + 1))
+end
+MatrixNodeAction.input(fire_screen, 0, fire_context)
+assert(attack_roll_calls > 0 and
+       fire_screen.matrix_traversal_view.program_attack_frame ==
+           E.MatrixProgramTiming.INACTIVE_FRAME and
+       fire_screen.matrix_traversal_view.program_attack_beam_step ==
+           E.MatrixProgramAnimation.NO_BEAM,
+       "Attack resolves only on fire frame 63")
+local first_attack_result_label = fire_screen.active_program_status_label
+for _ = 64, 120 do MatrixNodeAction.input(fire_screen, 0, fire_context) end
+local refresh_view = MatrixSession.traversal_view(
+    fire_state, "Attack-5", first_attack_result_label)
+assert(refresh_view.program_refresh_stage == 7,
+       "Matrix traversal publishes the current refresh bar stage at fire+120")
+local rolls_before_gated_press = attack_roll_calls
+MatrixNodeAction.input(fire_screen, E.Pad.A, fire_context)
+assert(attack_roll_calls == rolls_before_gated_press and
+       fire_screen.pending_combat_program == nil and
+       fire_screen.active_program_status_label == first_attack_result_label,
+       "early Attack re-fire is consumed while refresh is below stage 12")
+for _ = 122, 205 do MatrixNodeAction.input(fire_screen, 0, fire_context) end
+assert(fire_state.program_refresh.stage == 11,
+       "Response-1 refresh remains gated immediately before stage 12")
+MatrixNodeAction.input(fire_screen, E.Pad.A, fire_context)
+assert(fire_screen.pending_combat_program ~= nil and
+       fire_screen.active_program_status_label == "Attacking... " and
+       fire_state.program_refresh.stage == 0,
+       "Attack becomes available when the refresh clock reaches stage 12")
+for _ = 1, E.MatrixProgramTiming.RESULT_FRAMES - 1 do
+    MatrixNodeAction.input(fire_screen, 0, fire_context)
+    assert(attack_roll_calls == rolls_before_gated_press,
+           "second Attack remains unresolved through frame 62")
+end
+MatrixNodeAction.input(fire_screen, 0, fire_context)
+assert(attack_roll_calls > rolls_before_gated_press,
+       "second Attack resolves on frame 63 after the refresh gate")
+
 local miss_rolls, miss_roll_index = { 0, 1, 2 }, 0
 local miss_screen, miss_state, miss_context, miss_record = make_cpu_node(
     MatrixRules.ACTIVE, function()
@@ -167,6 +243,9 @@ assert(not miss_state.ic_scheduler.combat_started and
        (miss_state.ic_scheduler.actions_started or 0) == 0,
        "production CPU node remains idle before the first program result")
 MatrixNodeAction.input(miss_screen, E.Pad.A, miss_context)
+for _ = 1, E.MatrixProgramTiming.RESULT_FRAMES do
+    MatrixNodeAction.input(miss_screen, 0, miss_context)
+end
 assert(miss_state.ic_scheduler.combat_started,
        "production program result arms the IC scheduler")
 for frame = 1, 199 do
@@ -209,6 +288,9 @@ local hit_screen, hit_state, hit_context, hit_record = make_cpu_node(
         return hit_rolls[hit_roll_index] or 0
     end)
 MatrixNodeAction.input(hit_screen, E.Pad.A, hit_context)
+for _ = 1, E.MatrixProgramTiming.RESULT_FRAMES do
+    MatrixNodeAction.input(hit_screen, 0, hit_context)
+end
 for _ = 1, 200 do MatrixNodeAction.input(hit_screen, 0, hit_context) end
 assert(hit_state.ic_scheduler.actions_started == 1,
        "production hit fixture begins its first IC turn at +200")
@@ -263,6 +345,9 @@ local dump_screen, dump_state, dump_context, dump_record = make_cpu_node(
         return dump_rolls[dump_roll_index] or 0
     end, 4)
 MatrixNodeAction.input(dump_screen, E.Pad.A, dump_context)
+for _ = 1, E.MatrixProgramTiming.RESULT_FRAMES do
+    MatrixNodeAction.input(dump_screen, 0, dump_context)
+end
 for _ = 1, 200 do MatrixNodeAction.input(dump_screen, 0, dump_context) end
 for _ = 1, 60 do MatrixNodeAction.input(dump_screen, 0, dump_context) end
 assert(dump_record.persona_condition == 0 and
@@ -302,6 +387,9 @@ local passive_screen, passive_state, passive_context = make_cpu_node(
         return 0
     end)
 MatrixNodeAction.input(passive_screen, E.Pad.A, passive_context)
+for _ = 1, E.MatrixProgramTiming.RESULT_FRAMES do
+    MatrixNodeAction.input(passive_screen, 0, passive_context)
+end
 for _ = 1, 220 do MatrixNodeAction.input(passive_screen, 0, passive_context) end
 assert(passive_state.ic_scheduler.last_action_kind == "passive" and
        passive_state.ic_scheduler.action_phase == IcScheduler.IDLE_PHASE and

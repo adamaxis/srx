@@ -3,6 +3,7 @@
 -- FFF0A0 = system alert: 0xFF none, 0 passive, 1 active (texts 0xE3074 + (a+1)*0xE: No / Passive / Active Alert).
 -- FFF0B0 = jacked in: FF only between 0x17410 and 0x17422 (around the Matrix session 0x1745E); deck menus opened
 --   from the Pocket Secretary see 0 (Pull the plug and Show Map/Retreat are inert) [C].
+local E = require("enums")
 local M = {}
 M.NONE, M.PASSIVE, M.ACTIVE = -1, 0, 1
 -- The Matrix exit used by overload (0x1989A), Crash System (0x54B34), and
@@ -259,4 +260,26 @@ M.LOGOUT_FADE_FRAMES, M.LOGOUT_FRAMES, M.LOGOUT_SOUND = 10, 14 + 6 + 11 + 6 + 6 
 --   +0x09 Evasion / +0x0A Masking / +0x0B Sensor: TNs of IC opposed rolls (0x56050.., 0x56148, 0x5659C..0x565B2);
 --   Sensor also in the node detect test (Int + Computer + Sensor)/3 vs rand(10)+1 (0x54D64).
 function M.matrix_delay(response, d81c) return (0x1D - (6 + 4 * response + d81c)) & 0xFF end
+
+function M.new_program_refresh(response, d81c)
+    return {
+        stage = 0,
+        timer = E.MatrixProgramRefresh.FIRST_STAGE_FRAMES,
+        interval = M.matrix_delay(response, d81c),
+        elapsed_frames = 0,
+    }
+end
+
+function M.advance_program_refresh(refresh)
+    if type(refresh) ~= "table" or
+       refresh.stage >= E.MatrixProgramRefresh.READY_STAGE then
+        return false
+    end
+    refresh.elapsed_frames = refresh.elapsed_frames + 1
+    refresh.timer = refresh.timer - 1
+    if refresh.timer > 0 then return false end
+    refresh.stage = refresh.stage + 1
+    refresh.timer = refresh.interval
+    return true
+end
 return M

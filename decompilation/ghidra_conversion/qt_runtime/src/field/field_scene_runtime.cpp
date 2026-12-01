@@ -8142,6 +8142,35 @@ bool FieldSceneRuntime::load_command_overview_assets(
             matrix_traversal_world_effect_fallback_)) {
         return false;
     }
+    constexpr std::array<const char*, 2> kAttackBeamTableNames{{
+        "1c926", "1c956",
+    }};
+    for (std::size_t table = 0U;
+         table < kAttackBeamTableNames.size(); ++table) {
+        for (std::size_t phase = 0U;
+             phase < matrix_traversal_attack_beam_tables_[table].size();
+             ++phase) {
+            const auto alias =
+                "cyberspace.matrix.traversal.attack.beam.table." +
+                std::string(kAttackBeamTableNames[table]) + ".phase." +
+                std::to_string(phase);
+            const auto record = std::find_if(
+                catalog.records.begin(), catalog.records.end(),
+                [&alias](const auto& candidate) {
+                    return candidate.alias == alias;
+                });
+            if (record == catalog.records.end()) {
+                continue;
+            }
+            auto& image = matrix_traversal_attack_beam_tables_[table][phase];
+            if (!load_image(catalog, alias, image) ||
+                image.size() != QSize(320, 224)) {
+                failure_ = "Matrix program-attack beam phase is invalid: " +
+                           alias;
+                return false;
+            }
+        }
+    }
     for (std::size_t phase = 0U;
          phase < matrix_cyberdeck_backgrounds_.size(); ++phase) {
         const auto suffix = phase == 0U
@@ -19320,7 +19349,11 @@ void FieldSceneRuntime::paint_command_overview(QPainter& painter) const {
                 matrix_traversal_runner_action_phase_0_,
                 matrix_traversal_runner_action_phase_1_,
                 matrix_traversal_runner_idle_,
-                matrix_traversal_analyze_rings_, matrix_map_font_,
+                matrix_traversal_analyze_rings_,
+                matrix_traversal_attack_beam_tables_[
+                    static_cast<std::size_t>(
+                        MatrixProgramAttackBeamTable::table_1c926)],
+                matrix_map_font_,
                 matrix_cyberdeck_program_icons_,
                 matrix_cyberdeck_empty_program_icon_,
                 matrix_cyberdeck_footer_slot_status_, routed_menu)) {

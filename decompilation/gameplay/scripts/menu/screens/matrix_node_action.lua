@@ -73,7 +73,10 @@ local function refresh(st)
     if st.traversal_view then
         st.matrix_traversal_view = MatrixSession.traversal_view(
             state, st.active_program_label,
-            st.active_program_status_label)
+            st.active_program_status_label,
+            st.pending_combat_program and
+                st.pending_combat_program.frames or
+                E.MatrixProgramTiming.INACTIVE_FRAME)
     end
     st.labels = {}
     local actions = MatrixSession.node_actions(state)
@@ -125,6 +128,62 @@ local function ic_scheduler_for(state)
     return scheduler
 end
 
+local function resolve_combat_program(st, pending, ctx)
+    local game = pending.game
+    local world = pending.world
+    local party = pending.party
+    local combat_state = pending.combat_state
+    local net, result_state = MatrixCombat.run_program(
+        pending.deck, pending.decker, pending.node, combat_state,
+        pending.program, function(dice, target)
+            return game.roll_successes(dice, target)
+        end)
+    if net > 0 then
+        if pending.program == MatrixCombat.PROGRAM.ATTACK then
+            MatrixCombat.attack(pending.node, combat_state, net, party)
+        elseif pending.program == MatrixCombat.PROGRAM.SLOW then
+            MatrixCombat.slow(pending.deck, pending.node, combat_state, net,
+                              party)
+        else
+            MatrixCombat.degrade(pending.node, net)
+        end
+    end
+    if world then
+        world.karma_counter = combat_state.karma_counter
+        if net > 0 then world.passive_ic_counter = combat_state.passive end
+        local party_karma_changed = false
+        for member_index = 0, 2 do
+            local member = party[member_index]
+            if member and pending.party_karma[member_index] ~= member.karma then
+                party_karma_changed = true
+                break
+            end
+        end
+        if party_karma_changed and type(game.commit_party) == "function" then
+            game.commit_party(party)
+        end
+        MatrixSession.commit_world_state(game, world)
+    end
+    pending.visual.phase = result_state
+    MatrixIcScheduler.program_result(ic_scheduler_for(st.matrix_state))
+    game.deck_commit(pending.record, pending.slots)
+    st.pending_combat_program = nil
+    update_deck_view(st, ctx)
+    refresh(st)
+    ctx.redraw(R.FULL)
+end
+
+local function advance_combat_program(st, ctx)
+    local pending = st.pending_combat_program
+    pending.frames = pending.frames + 1
+    if pending.frames >= E.MatrixProgramTiming.RESULT_FRAMES then
+        resolve_combat_program(st, pending, ctx)
+    else
+        refresh(st)
+        ctx.redraw(R.FULL)
+    end
+end
+
 local function start_combat_program(st, events, ctx, program)
     local state = st.matrix_state
     if state.phase ~= "node" or (events & CONFIRM) == 0 then return false end
@@ -142,6 +201,11 @@ local function start_combat_program(st, events, ctx, program)
        type(visual) ~= "table" or (visual.status or 0) < DeckRules.READY or
        not ((visual.phase or 0) == 1 or (visual.phase or 0) >= 6) then
         return false
+    end
+    local program_refresh = state.program_refresh
+    if program_refresh and
+       program_refresh.stage < E.MatrixProgramRefresh.READY_STAGE then
+        return true
     end
 
     local party = game.party()
@@ -181,40 +245,24 @@ local function start_combat_program(st, events, ctx, program)
         karma_counter = world and world.karma_counter or 0,
         passive = world and world.passive_ic_counter or 0,
     }
-    local net, result_state = MatrixCombat.run_program(
-        deck, decker, node, combat_state, program,
-        function(dice, target)
-            return game.roll_successes(dice, target)
-        end)
-    if net > 0 then
-        if program == MatrixCombat.PROGRAM.ATTACK then
-            MatrixCombat.attack(node, combat_state, net, party)
-        elseif program == MatrixCombat.PROGRAM.SLOW then
-            MatrixCombat.slow(deck, node, combat_state, net, party)
-        else
-            MatrixCombat.degrade(node, net)
-        end
-    end
-    if world then
-        world.karma_counter = combat_state.karma_counter
-        if net > 0 then
-            world.passive_ic_counter = combat_state.passive
-        end
-        local party_karma_changed = false
-        for member_index = 0, 2 do
-            local member = party[member_index]
-            if member and party_karma[member_index] ~= member.karma then
-                party_karma_changed = true
-                break
-            end
-        end
-        if party_karma_changed and type(game.commit_party) == "function" then
-            game.commit_party(party)
-        end
-        MatrixSession.commit_world_state(game, world)
-    end
-    visual.phase = result_state
-    MatrixIcScheduler.program_result(ic_scheduler_for(state))
+    st.pending_combat_program = {
+        frames = 0,
+        game = game,
+        record = record,
+        slots = slots,
+        visual = visual,
+        program = program,
+        deck = deck,
+        decker = decker,
+        node = node,
+        combat_state = combat_state,
+        party = party,
+        party_karma = party_karma,
+        world = world,
+    }
+    state.program_refresh = MatrixRules.new_program_refresh(
+        deck.response, decker.d81c)
+    visual.phase = E.MatrixProgramStatus.ATTACKING
     game.deck_commit(record, slots)
     update_deck_view(st, ctx)
     refresh(st)
@@ -860,6 +908,14 @@ function M.input(st, events, ctx)
     end
     if st.matrix_dump then
         return advance_persona_dump(st, ctx)
+    end
+    if MatrixRules.advance_program_refresh(state.program_refresh) then
+        refresh(st)
+        ctx.redraw(R.FULL)
+    end
+    if st.pending_combat_program then
+        advance_combat_program(st, ctx)
+        return
     end
     local ic_changed, ic_locked = advance_ic_turn(st, ctx)
     if ic_changed then

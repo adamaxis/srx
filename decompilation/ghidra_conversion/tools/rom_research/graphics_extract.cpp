@@ -5228,6 +5228,124 @@ shadowrun::graphics::RgbaImage compose_matrix_traversal_idle_runner(
         rom, 0x1C34AU, 0U, 0x1C344U, 0U, "descriptor-E idle runner");
 }
 
+shadowrun::graphics::RgbaImage compose_matrix_program_attack_beam_phase(
+    const std::vector<std::uint8_t>& rom,
+    const std::size_t pointer_table,
+    const std::size_t phase) {
+    // 0x1C866 indexes either 0x1C926 or 0x1C956 and passes the selected
+    // eight-byte SAT records to 0x1378. The beam patterns are part of the
+    // separate 0xD646A upload at VRAM $8160 (tile $40B), not the runner bank.
+    constexpr std::array<std::size_t, 2> kPointerTables{{
+        0x1C926U, 0x1C956U,
+    }};
+    constexpr std::size_t kPhaseCount = 12U;
+    constexpr std::size_t kPatternSource = 0xD646AU;
+    constexpr std::size_t kPatternFirstTile = 0x040BU;
+    constexpr std::size_t kTilesPerRow = 16U;
+    constexpr std::size_t kFrameWidth = 320U;
+    constexpr std::size_t kFrameHeight = 224U;
+    constexpr int kBaseX = 0x010C - 128;
+    constexpr int kBaseY = 0x0102 - 128;
+    if (std::find(kPointerTables.begin(), kPointerTables.end(),
+                  pointer_table) == kPointerTables.end() ||
+        phase >= kPhaseCount || pointer_table > rom.size() ||
+        kPhaseCount > (rom.size() - pointer_table) / 4U) {
+        throw std::out_of_range("Matrix Attack beam table phase is invalid");
+    }
+
+    const auto pattern_bytes =
+        shadowrun::graphics::decode_genesis_resource_stream(
+            rom, kPatternSource);
+    if (pattern_bytes.empty() || pattern_bytes.size() % 32U != 0U) {
+        throw std::runtime_error("Matrix Attack beam pattern bank is invalid");
+    }
+    const auto tile_count = pattern_bytes.size() / 32U;
+    const auto atlas = shadowrun::graphics::decode_tile_atlas(
+        pattern_bytes, 0U, tile_count,
+        shadowrun::graphics::read_genesis_palette(rom, 0x0E2E5AU),
+        kTilesPerRow, 0U);
+    shadowrun::graphics::RgbaImage image{
+        static_cast<std::uint16_t>(kFrameWidth),
+        static_cast<std::uint16_t>(kFrameHeight),
+        std::vector<shadowrun::native::Rgba8>(
+            kFrameWidth * kFrameHeight,
+            shadowrun::native::Rgba8{0U, 0U, 0U, 0U}),
+    };
+
+    auto record = static_cast<std::size_t>(read_big_endian_long(
+        rom, pointer_table + phase * 4U));
+    bool terminated = false;
+    for (std::size_t sprite = 0U; sprite < 32U; ++sprite) {
+        if (record > rom.size() || rom.size() - record < 8U) {
+            throw std::runtime_error("Matrix Attack beam SAT list is truncated");
+        }
+        const auto x_offset = static_cast<std::int16_t>(
+            read_big_endian_word(rom, record));
+        if (x_offset == std::numeric_limits<std::int16_t>::min()) {
+            terminated = true;
+            break;
+        }
+        const auto y_offset = static_cast<std::int16_t>(
+            read_big_endian_word(rom, record + 2U));
+        const auto size_word = read_big_endian_word(rom, record + 4U);
+        const auto attributes = read_big_endian_word(rom, record + 6U);
+        if ((size_word & 0xFF00U) != 0U ||
+            (attributes & 0xF000U) != 0x8000U) {
+            throw std::runtime_error("Matrix Attack beam SAT record is invalid");
+        }
+        const auto first_tile = static_cast<std::size_t>(attributes & 0x07FFU);
+        if (first_tile < kPatternFirstTile) {
+            throw std::runtime_error(
+                "Matrix Attack beam sprite precedes its pattern bank");
+        }
+        const auto width_tiles = static_cast<std::size_t>(
+            ((size_word >> 2U) & 0x03U) + 1U);
+        const auto height_tiles = static_cast<std::size_t>(
+            (size_word & 0x03U) + 1U);
+        const auto tile_offset = first_tile - kPatternFirstTile;
+        const auto sprite_tile_count = width_tiles * height_tiles;
+        if (tile_offset > tile_count ||
+            sprite_tile_count > tile_count - tile_offset) {
+            throw std::runtime_error(
+                "Matrix Attack beam sprite exceeds its pattern bank");
+        }
+        const auto sprite_width = width_tiles * 8U;
+        const auto sprite_height = height_tiles * 8U;
+        const bool flip_x = (attributes & 0x0800U) != 0U;
+        const bool flip_y = (attributes & 0x1000U) != 0U;
+        for (std::size_t y = 0U; y < sprite_height; ++y) {
+            for (std::size_t x = 0U; x < sprite_width; ++x) {
+                const auto source_x = flip_x ? sprite_width - 1U - x : x;
+                const auto source_y = flip_y ? sprite_height - 1U - y : y;
+                const auto tile = tile_offset +
+                    (source_x / 8U) * height_tiles + source_y / 8U;
+                const auto atlas_x = (tile % kTilesPerRow) * 8U +
+                                     source_x % 8U;
+                const auto atlas_y = (tile / kTilesPerRow) * 8U +
+                                     source_y % 8U;
+                const auto pixel = atlas.pixels[
+                    atlas_y * atlas.width + atlas_x];
+                const auto target_x = kBaseX + x_offset +
+                                      static_cast<int>(x);
+                const auto target_y = kBaseY + y_offset +
+                                      static_cast<int>(y);
+                if (pixel.alpha == 0U || target_x < 0 || target_y < 0 ||
+                    target_x >= static_cast<int>(kFrameWidth) ||
+                    target_y >= static_cast<int>(kFrameHeight)) {
+                    continue;
+                }
+                image.pixels[static_cast<std::size_t>(target_y) * kFrameWidth +
+                             static_cast<std::size_t>(target_x)] = pixel;
+            }
+        }
+        record += 8U;
+    }
+    if (!terminated) {
+        throw std::runtime_error("Matrix Attack beam SAT list has no terminator");
+    }
+    return image;
+}
+
 shadowrun::graphics::RgbaImage compose_matrix_traversal_world_sequence_runner(
     const std::vector<std::uint8_t>& rom) {
     // 0x1D280 starts the FFDF8C entry sequence with phase 0 / countdown 4.
@@ -7540,6 +7658,30 @@ void extract_all_assets(const std::vector<std::uint8_t>& rom,
         "0x1C33A/0x1C330 lists use 0xDA038 tile 0x11B and 0xDAAB8 tile "
         "0x16F; origin FF158E/FF1590; palette line 3 at 0xE2E9A",
         false, manifest, written, missing, blank);
+    constexpr std::array<std::size_t, 2> kAttackBeamPointerTables{{
+        0x1C926U, 0x1C956U,
+    }};
+    constexpr std::array<const char*, 2> kAttackBeamTableNames{{
+        "1c926", "1c956",
+    }};
+    for (std::size_t table = 0U;
+         table < kAttackBeamPointerTables.size(); ++table) {
+        for (std::size_t phase = 0U; phase < 12U; ++phase) {
+            write_catalog_asset(
+                root,
+                "cyberspace/matrix/traversal-attack-beam-table-" +
+                    std::string(kAttackBeamTableNames[table]) + "-phase-" +
+                    std::to_string(phase) + ".png",
+                compose_matrix_program_attack_beam_phase(
+                    rom, kAttackBeamPointerTables[table], phase),
+                "sprite",
+                "0x1C866 phase " + std::to_string(phase) + " from table 0x" +
+                    kAttackBeamTableNames[table] +
+                    "; 0x1759A uploads 0xD646A at VRAM $8160/tile $40B; "
+                    "origin ($10C,$102), D6=0x2000, CRAM line 1 at 0xE2E5A",
+                false, manifest, written, missing, blank);
+        }
+    }
     const auto matrix_action_pattern_bytes =
         shadowrun::graphics::decode_genesis_resource_stream(rom, 0xDAAB8U);
     if (matrix_action_pattern_bytes.empty() ||
@@ -12781,6 +12923,41 @@ int main(int argc, char** argv) {
             return 1;
         }
     }
+    if (argc == 4 &&
+        std::string(argv[3]) == "--matrix-attack-beam-assets") {
+        try {
+            const auto rom = read_file(argv[1]);
+            constexpr std::array<std::size_t, 2> kPointerTables{{
+                0x1C926U, 0x1C956U,
+            }};
+            constexpr std::array<const char*, 2> kTableNames{{
+                "1c926", "1c956",
+            }};
+            const auto root = std::filesystem::path(argv[2]) /
+                              "cyberspace" / "matrix";
+            std::filesystem::create_directories(root);
+            for (std::size_t table = 0U; table < kPointerTables.size();
+                 ++table) {
+                for (std::size_t phase = 0U; phase < 12U; ++phase) {
+                    const auto path = root /
+                        (std::string("traversal-attack-beam-table-") +
+                         kTableNames[table] + "-phase-" +
+                         std::to_string(phase) + ".png");
+                    write_png32(
+                        path.string(),
+                        compose_matrix_program_attack_beam_phase(
+                            rom, kPointerTables[table], phase));
+                }
+            }
+            std::cout << "24 Matrix Attack beam frames extracted from "
+                         "0xD646A and pointer tables 0x1C926/0x1C956 to "
+                      << root.string() << '\n';
+            return 0;
+        } catch (const std::exception& error) {
+            std::cerr << "error: " << error.what() << "\n";
+            return 1;
+        }
+    }
     if (argc == 4 && std::string(argv[3]) == "--matrix-field-atlases") {
         try {
             const auto rom = read_file(argv[1]);
@@ -14555,6 +14732,8 @@ int main(int argc, char** argv) {
                      "--matrix-field-atlases\n";
         std::cerr << "       shadowrun_graphics_extract <rom.bin> <out-dir> "
                      "--matrix-world-models\n";
+        std::cerr << "       shadowrun_graphics_extract <rom.bin> <asset-dir> "
+                     "--matrix-attack-beam-assets\n";
         std::cerr << "       shadowrun_graphics_extract <rom.bin> <out-dir> "
                      "--scene-5bd2c-sprite-lists\n";
         std::cerr << "       shadowrun_graphics_extract <rom.bin> <out-dir> "

@@ -636,6 +636,25 @@ add_test(NAME shadowrun_ghidra_run_actor_defeat
 add_executable(shadowrun_gameplay_script_menu_route_test
     ../tests/gameplay_script_menu_route_conversion_test.cpp
     src/field/matrix_map_presenter.cpp)
+set(SHADOWRUN_MATRIX_ATTACK_BEAM_TEST_ASSET_DIR
+    "${CMAKE_CURRENT_BINARY_DIR}/matrix-attack-beam-test-assets")
+set(SHADOWRUN_MATRIX_ATTACK_BEAM_TEST_ASSET_STAMP
+    "${SHADOWRUN_MATRIX_ATTACK_BEAM_TEST_ASSET_DIR}/extracted.stamp")
+add_custom_command(
+    OUTPUT "${SHADOWRUN_MATRIX_ATTACK_BEAM_TEST_ASSET_STAMP}"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory
+            "${SHADOWRUN_MATRIX_ATTACK_BEAM_TEST_ASSET_DIR}"
+    COMMAND "$<TARGET_FILE:shadowrun_graphics_extract>"
+            "${SHADOWRUN_US_ROM}"
+            "${SHADOWRUN_MATRIX_ATTACK_BEAM_TEST_ASSET_DIR}"
+            --matrix-attack-beam-assets
+    COMMAND "${CMAKE_COMMAND}" -E touch
+            "${SHADOWRUN_MATRIX_ATTACK_BEAM_TEST_ASSET_STAMP}"
+    DEPENDS shadowrun_graphics_extract "${SHADOWRUN_US_ROM}"
+    COMMENT "Extracting ROM Matrix Attack beam frames for presenter QA"
+    VERBATIM)
+add_custom_target(shadowrun_matrix_attack_beam_test_assets
+    DEPENDS "${SHADOWRUN_MATRIX_ATTACK_BEAM_TEST_ASSET_STAMP}")
 target_include_directories(shadowrun_gameplay_script_menu_route_test
     PRIVATE
         ${SHADOWRUN_GHIDRA_QT_RUNTIME_INCLUDE_DIRS}
@@ -646,9 +665,12 @@ set_target_properties(shadowrun_gameplay_script_menu_route_test PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}")
 target_link_libraries(shadowrun_gameplay_script_menu_route_test
     PRIVATE shadowrun_gameplay_script_runtime Qt6::Gui)
+add_dependencies(shadowrun_gameplay_script_menu_route_test
+    shadowrun_matrix_attack_beam_test_assets)
 target_compile_definitions(shadowrun_gameplay_script_menu_route_test PRIVATE
     SHADOWRUN_GAMEPLAY_SCRIPT_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/scripts"
     SHADOWRUN_MATRIX_MAP_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    SHADOWRUN_MATRIX_ATTACK_BEAM_ASSET_ROOT="${SHADOWRUN_MATRIX_ATTACK_BEAM_TEST_ASSET_DIR}/cyberspace/matrix"
     SHADOWRUN_MATRIX_MAP_ARTIFACT_DIR="${CMAKE_CURRENT_BINARY_DIR}/matrix-map-route-qa"
     SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR="${CMAKE_CURRENT_BINARY_DIR}/matrix-node-action-route-qa"
     SHADOWRUN_MATRIX_CYBER_INFO_ARTIFACT_DIR="${CMAKE_CURRENT_BINARY_DIR}/matrix-cyber-info-qa"

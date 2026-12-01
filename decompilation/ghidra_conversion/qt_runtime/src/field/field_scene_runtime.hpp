@@ -2946,6 +2946,7 @@ private:
     std::array<std::array<QImage, 5>, 6> matrix_world_models_{};
     std::array<std::vector<QImage>, 9> matrix_traversal_world_effect_modes_{};
     std::vector<QImage> matrix_traversal_world_effect_fallback_;
+    std::array<std::array<QImage, 12>, 2> matrix_traversal_attack_beam_tables_{};
     QImage matrix_traversal_hud_frame_;
     QImage matrix_traversal_runner_entry_pose_;
     QImage matrix_traversal_runner_action_phase_0_;

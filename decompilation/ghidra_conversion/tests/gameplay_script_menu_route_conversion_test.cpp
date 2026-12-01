@@ -390,6 +390,28 @@ int main() {
 
     int failures = 0;
     [[maybe_unused]] bool longplay_reference_missing = false;
+    using shadowrun::ghidra_conversion::qt_runtime::
+        MatrixProgramAttackBeamTable;
+    using shadowrun::ghidra_conversion::qt_runtime::
+        select_matrix_program_attack_beam_table;
+    check(select_matrix_program_attack_beam_table(0x011FU, false) ==
+              MatrixProgramAttackBeamTable::table_1c956 &&
+              select_matrix_program_attack_beam_table(0x0120U, false) ==
+                  MatrixProgramAttackBeamTable::table_1c926 &&
+              select_matrix_program_attack_beam_table(0x011FU, true) ==
+                  MatrixProgramAttackBeamTable::table_1c926 &&
+              select_matrix_program_attack_beam_table(0x0120U, true) ==
+                  MatrixProgramAttackBeamTable::table_1c956 &&
+              select_matrix_program_attack_beam_table(0x010CU, false) ==
+                  MatrixProgramAttackBeamTable::table_1c956 &&
+              select_matrix_program_attack_beam_table(0x0134U, false) ==
+                  MatrixProgramAttackBeamTable::table_1c926 &&
+              select_matrix_program_attack_beam_table(0x010CU, true) ==
+                  MatrixProgramAttackBeamTable::table_1c926 &&
+              select_matrix_program_attack_beam_table(0x0134U, true) ==
+                  MatrixProgramAttackBeamTable::table_1c956,
+          "ROM 0x1C8D2 selects the attack-beam SAT table from the origin threshold and side flag",
+          failures);
     verify_cyberdeck_file_value_bridge(failures);
 #ifdef SHADOWRUN_MATRIX_MAP_QT_TEST
     verify_matrix_datastore_field_projection(failures);
@@ -4097,6 +4119,38 @@ int main() {
                 "traversal-analyze-ring-phase-" +
                 std::to_string(phase) + ".png");
         }
+        std::array<QImage, 12> attack_beam_frames{};
+        const auto load_attack_beam_frame = [](const int phase) {
+            const auto path =
+                std::filesystem::path(SHADOWRUN_MATRIX_ATTACK_BEAM_ASSET_ROOT) /
+                ("traversal-attack-beam-table-1c926-phase-" +
+                 std::to_string(phase) + ".png");
+            return QImage(QString::fromStdString(path.string()));
+        };
+        for (std::size_t phase = 0U; phase < attack_beam_frames.size(); ++phase) {
+            attack_beam_frames[phase] =
+                load_attack_beam_frame(static_cast<int>(phase));
+            const auto message = "ROM Attack beam phase " +
+                std::to_string(phase) +
+                " loads as a full VDP screen layer";
+            check(attack_beam_frames[phase].size() == QSize(320, 224),
+                  message.c_str(), failures);
+        }
+        const auto has_visible_rom_beam_pixel = [](
+            const QImage& beam, const QImage& rendered) {
+            for (int y = 0; y < beam.height(); ++y) {
+                for (int x = 0; x < beam.width(); ++x) {
+                    const auto expected = beam.pixelColor(x, y);
+                    if (expected.alpha() == 255 &&
+                        (expected.red() != 0 || expected.green() != 0 ||
+                         expected.blue() != 0) &&
+                        rendered.pixelColor(x, y) == expected) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        };
         std::array<QImage, 16> program_icons{};
         for (std::size_t program = 0; program < program_icons.size();
              ++program) {
@@ -4138,6 +4192,73 @@ int main() {
         active_alert_snapshot.top_matrix_deck_program_slot_status =
             std::array<std::uint8_t, 5>{{6, 6, 0, 0, 0}};
 
+        auto attack_beam_snapshot = active_alert_snapshot;
+        attack_beam_snapshot.top_matrix_traversal_view->program_attack_frame =
+            16;
+        attack_beam_snapshot.top_matrix_traversal_view->
+            program_attack_beam_step = 0;
+        QImage rendered_attack_beam(320, 224, QImage::Format_ARGB32);
+        rendered_attack_beam.fill(Qt::black);
+        QPainter attack_beam_painter(&rendered_attack_beam);
+        const auto attack_beam_painted = paint_matrix_traversal_view(
+            attack_beam_painter, traversal_backgrounds, world_models,
+            world_effect_modes, world_effect_fallback,
+            load_traversal_image("traversal-hud-frame.png"),
+            load_traversal_image(
+                "traversal-runner-world-sequence-phase-4.png"),
+            load_traversal_image("traversal-runner-action-phase-0.png"),
+            load_traversal_image("traversal-runner-action-raised.png"),
+            load_traversal_image("traversal-runner-idle.png"),
+            analyze_rings, attack_beam_frames, map_font, program_icons,
+            load_traversal_image("cyberdeck-program-icon-empty.bmp"),
+            slot_status_images, attack_beam_snapshot);
+        attack_beam_painter.end();
+        check(attack_beam_painted &&
+                  has_visible_rom_beam_pixel(attack_beam_frames[0],
+                                             rendered_attack_beam),
+              "program Attack draws the ROM 0x1C866 phase-0 beam layer",
+              failures);
+
+        auto refresh_snapshot = active_alert_snapshot;
+        auto& refresh_view =
+            *refresh_snapshot.top_matrix_traversal_view;
+        refresh_view.program_attack_frame = -1;
+        refresh_view.program_attack_beam_step = -1;
+        refresh_view.program_refresh_stage = 7;
+        refresh_view.active_program_status_label = "8 Evaded";
+        QImage rendered_refresh(320, 224, QImage::Format_ARGB32);
+        rendered_refresh.fill(Qt::black);
+        QPainter refresh_painter(&rendered_refresh);
+        const auto refresh_painted = paint_matrix_traversal_view(
+            refresh_painter, traversal_backgrounds, world_models,
+            world_effect_modes, world_effect_fallback,
+            load_traversal_image("traversal-hud-frame.png"),
+            load_traversal_image(
+                "traversal-runner-world-sequence-phase-4.png"),
+            load_traversal_image("traversal-runner-action-phase-0.png"),
+            load_traversal_image("traversal-runner-action-raised.png"),
+            load_traversal_image("traversal-runner-idle.png"),
+            analyze_rings, attack_beam_frames, map_font, program_icons,
+            load_traversal_image("cyberdeck-program-icon-empty.bmp"),
+            slot_status_images, refresh_snapshot);
+        refresh_painter.end();
+        const auto refresh_bar_color = map_font.pixelColor(17, 24);
+        bool refresh_label_visible = false;
+        for (int y = 24; y < 32; ++y) {
+            for (int x = 24; x < 66; ++x) {
+                refresh_label_visible |=
+                    rendered_refresh.pixelColor(x, y) !=
+                    rendered_attack_beam.pixelColor(x, y);
+            }
+        }
+        check(refresh_painted &&
+                  refresh_label_visible &&
+                  rendered_refresh.pixelColor(72, 24) == refresh_bar_color &&
+                  rendered_refresh.pixelColor(73, 25) == refresh_bar_color &&
+                  rendered_refresh.pixelColor(104, 25) == Qt::black,
+              "Refresh stage 7 draws its label and partial bar at x72,y24",
+              failures);
+
         const auto independent_alert_path =
             std::filesystem::weakly_canonical(
                 std::filesystem::path(SHADOWRUN_MATRIX_MAP_ASSET_ROOT))
@@ -4168,7 +4289,7 @@ int main() {
                 load_traversal_image("traversal-runner-action-phase-0.png"),
                 load_traversal_image("traversal-runner-action-raised.png"),
                 load_traversal_image("traversal-runner-idle.png"),
-                analyze_rings, map_font, program_icons,
+                analyze_rings, attack_beam_frames, map_font, program_icons,
                 load_traversal_image("cyberdeck-program-icon-empty.bmp"),
                 slot_status_images, active_alert_snapshot);
             traversal_painter.end();
@@ -4288,7 +4409,7 @@ int main() {
                 load_traversal_image("traversal-runner-action-phase-0.png"),
                 load_traversal_image("traversal-runner-action-raised.png"),
                 load_traversal_image("traversal-runner-idle.png"),
-                analyze_rings, map_font, program_icons,
+                analyze_rings, attack_beam_frames, map_font, program_icons,
                 load_traversal_image("cyberdeck-program-icon-empty.bmp"),
                 slot_status_images, active_alert_snapshot);
             painter.end();
@@ -4304,6 +4425,85 @@ int main() {
         const auto ic_idle = render_ic_phase(
             shadowrun::ghidra_conversion::scripting::
                 ScriptMatrixIcActionPhase::idle, "idle");
+        traversal_view.active_program_label = "Attack-1";
+        traversal_view.active_program_status_label = "Attacking...";
+        constexpr int kAttackCaptureFrame = 30;
+        constexpr int kAttackBeamFirstFrame = 16;
+        constexpr int kAttackBeamPhaseFrames = 4;
+        constexpr int kAttackBeamCapturePhase =
+            (kAttackCaptureFrame - kAttackBeamFirstFrame) /
+            kAttackBeamPhaseFrames;
+        traversal_view.program_attack_frame = kAttackCaptureFrame;
+        traversal_view.program_attack_arm_raised = true;
+        traversal_view.program_attack_beam_step = kAttackBeamCapturePhase;
+        const auto attacking_frame_30 = render_ic_phase(
+            shadowrun::ghidra_conversion::scripting::
+                ScriptMatrixIcActionPhase::idle, "attacking-frame-30");
+        std::size_t attacking_status_changed_pixels = 0U;
+        for (int y = 16; y < 24; ++y) {
+            for (int x = 32; x < 120; ++x) {
+                if (attacking_frame_30.pixelColor(x, y) !=
+                    ic_idle.pixelColor(x, y)) {
+                    ++attacking_status_changed_pixels;
+                }
+            }
+        }
+        check(attacking_status_changed_pixels > 0U,
+              "frame-30 traversal capture renders the Attacking status",
+              failures);
+        check(has_visible_rom_beam_pixel(attack_beam_frames[3],
+                                         attacking_frame_30),
+              "fire+30 capture draws the ROM Attack beam phase",
+              failures);
+        traversal_view.program_attack_arm_raised = true;
+        traversal_view.program_attack_frame = 2;
+        traversal_view.program_attack_beam_step = -1;
+        const auto attack_arm_frame = render_ic_phase(
+            shadowrun::ghidra_conversion::scripting::
+                ScriptMatrixIcActionPhase::idle, "attack-arm-frame-2");
+        std::size_t attack_arm_changed_pixels = 0U;
+        for (int y = 96; y < 192; ++y) {
+            for (int x = 80; x < 240; ++x) {
+                if (attack_arm_frame.pixelColor(x, y) !=
+                    ic_idle.pixelColor(x, y)) {
+                    ++attack_arm_changed_pixels;
+                }
+            }
+        }
+        check(attack_arm_changed_pixels > 0U,
+              "Attack frame 2 renders the ROM raised-arm pose",
+              failures);
+        traversal_view.program_attack_arm_raised = false;
+        traversal_view.program_attack_frame = -1;
+        traversal_view.program_attack_beam_step = -1;
+        traversal_view.program_refresh_stage = 7;
+        traversal_view.active_program_status_label = "8 Evaded";
+        const auto refresh_stage_7 = render_ic_phase(
+            shadowrun::ghidra_conversion::scripting::
+                ScriptMatrixIcActionPhase::idle, "refresh-stage-7");
+        std::size_t refresh_label_changed_pixels = 0U;
+        std::size_t refresh_bar_green_pixels = 0U;
+        const QColor refresh_green(36, 219, 36);
+        for (int y = 24; y < 32; ++y) {
+            for (int x = 24; x < 66; ++x) {
+                if (refresh_stage_7.pixelColor(x, y) !=
+                    ic_idle.pixelColor(x, y)) {
+                    ++refresh_label_changed_pixels;
+                }
+            }
+            for (int x = 72; x < 128; ++x) {
+                if (refresh_stage_7.pixelColor(x, y) == refresh_green) {
+                    ++refresh_bar_green_pixels;
+                }
+            }
+        }
+        check(refresh_label_changed_pixels > 0U &&
+                  refresh_bar_green_pixels > 0U &&
+                  refresh_stage_7.pixelColor(72, 24) == refresh_green,
+              "refresh stage 7 draws its label and seven-cell bar at ROM coordinates",
+              failures);
+        traversal_view.program_refresh_stage = -1;
+        traversal_view.active_program_status_label = "Ready...     ";
         const auto ic_flash = render_ic_phase(
             shadowrun::ghidra_conversion::scripting::
                 ScriptMatrixIcActionPhase::ic_flash, "flash");

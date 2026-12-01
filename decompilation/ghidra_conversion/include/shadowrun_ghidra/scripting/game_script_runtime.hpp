@@ -773,6 +773,12 @@ struct ScriptMatrixTraversalView {
     std::string alert_label;
     std::string active_program_label;
     std::string active_program_status_label;
+    // Lua publishes frames 0..62 while a program is firing; -1 is inactive.
+    int program_attack_frame = -1;
+    bool program_attack_arm_raised = false;
+    int program_attack_beam_step = -1;
+    // Lua publishes FFF0E4; -1 means the refresh display has not started.
+    int program_refresh_stage = -1;
 };
 
 enum class ScriptMatrixRunInfoKind : std::uint8_t {

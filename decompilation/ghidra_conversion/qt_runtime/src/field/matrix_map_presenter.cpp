@@ -18,6 +18,12 @@ namespace {
 
 constexpr int kScreenWidth = 320;
 constexpr int kScreenHeight = 224;
+constexpr int kMatrixProgramRefreshLabelX = 24;
+constexpr int kMatrixProgramRefreshBarX = 72;
+constexpr int kMatrixProgramRefreshY = 24;
+constexpr int kMatrixProgramRefreshBarWidth = 56;
+constexpr int kMatrixProgramRefreshMaxStage = 12;
+constexpr std::uint16_t kMatrixAttackBeamTableOriginThreshold = 0x0120U;
 constexpr int kVdpSpriteCoordinateOrigin = 0x80;
 constexpr int kVdpSpriteTilePixels = 8;
 constexpr std::uint16_t kMatrixWorldEffectPatternBase = 0x0393U;
@@ -144,6 +150,17 @@ void draw_map_cells(
 
 } // namespace
 
+MatrixProgramAttackBeamTable select_matrix_program_attack_beam_table(
+    const std::uint16_t beam_origin_x, const bool alternate_side_flag) {
+    const bool origin_is_left_of_threshold =
+        beam_origin_x < kMatrixAttackBeamTableOriginThreshold;
+    const bool use_1c956 = alternate_side_flag
+        ? !origin_is_left_of_threshold
+        : origin_is_left_of_threshold;
+    return use_1c956 ? MatrixProgramAttackBeamTable::table_1c956
+                     : MatrixProgramAttackBeamTable::table_1c926;
+}
+
 std::vector<MatrixWorldEffectSatPiece> make_matrix_world_effect_sat_pieces(
     const scripting::ScriptMatrixTraversalView& view) {
     std::vector<MatrixWorldEffectSatPiece> pieces;
@@ -198,6 +215,7 @@ bool paint_matrix_traversal_view(
     const QImage& analyze_runner_phase_1,
     const QImage& analyze_runner_idle,
     const std::array<QImage, 4>& analyze_rings,
+    const std::array<QImage, 12>& program_attack_beam_table,
     const QImage& font,
     const std::array<QImage, 16>& program_icons,
     const QImage& empty_program_icon,
@@ -310,11 +328,27 @@ bool paint_matrix_traversal_view(
         }
     }
 
+    // 0x1C866 selects one of the 12 SAT lists and sends its 0x493..0x4AF
+    // patterns through 0x1378. The current reference Attack uses pointer
+    // table 0x1C926; the other table is retained separately for its selector.
+    if (view.program_attack_beam_step >= 0 &&
+        static_cast<std::size_t>(view.program_attack_beam_step) <
+            program_attack_beam_table.size()) {
+        const auto& beam = program_attack_beam_table[
+            static_cast<std::size_t>(view.program_attack_beam_step)];
+        if (beam.size() == QSize(kScreenWidth, kScreenHeight)) {
+            painter.drawImage(QPoint(0, 0), beam);
+        }
+    }
+
     // The compact 239-VBlank entry finishes on FFDF8C figure phase four.
     // This extracted 320x224 host layer preserves the four independently
     // selected ROM sprite groups at their source screen coordinates.
     const QImage* runner_layer = &runner;
-    if (view.analyze_runner_phase == 2 &&
+    if (view.program_attack_arm_raised &&
+        analyze_runner_phase_1.size() == QSize(kScreenWidth, kScreenHeight)) {
+        runner_layer = &analyze_runner_phase_1;
+    } else if (view.analyze_runner_phase == 2 &&
         analyze_runner_idle.size() == QSize(kScreenWidth, kScreenHeight)) {
         runner_layer = &analyze_runner_idle;
     } else if (view.analyze_runner_phase == 0 &&
@@ -415,6 +449,36 @@ bool paint_matrix_traversal_view(
     if (!view.active_program_label.empty()) {
         draw_text(24, 8, view.active_program_label);
         draw_text(32, 16, view.active_program_status_label);
+    }
+    if (view.program_refresh_stage >= 0 &&
+        view.program_refresh_stage <= kMatrixProgramRefreshMaxStage) {
+        const std::string label = "Refresh";
+        for (std::size_t index = 0U; index < label.size(); ++index) {
+            const auto glyph = static_cast<int>(
+                static_cast<unsigned char>(label[index]) - 0x20U);
+            const QRect source((glyph % 16) * 8, (glyph / 16) * 8, 8, 8);
+            painter.drawImage(
+                QRect(kMatrixProgramRefreshLabelX +
+                          static_cast<int>(index) * 6,
+                      kMatrixProgramRefreshY, 6, 8),
+                font, source);
+        }
+        // 0x17F3C draws the seven-cell, 56x8 bar after the five-cell label.
+        // Use the extracted Matrix HUD font color from palette line 3 (0xE2E9A).
+        const QColor refresh_color = font.pixelColor(17, 24);
+        const QRect bar(kMatrixProgramRefreshBarX, kMatrixProgramRefreshY,
+                        kMatrixProgramRefreshBarWidth, 8);
+        painter.setPen(refresh_color);
+        painter.setBrush(Qt::NoBrush);
+        painter.drawRect(bar.adjusted(0, 0, -1, -1));
+        const QRect bar_interior = bar.adjusted(1, 1, -1, -1);
+        painter.fillRect(bar_interior, Qt::black);
+        const auto filled_width =
+            (bar_interior.width() * view.program_refresh_stage) /
+            kMatrixProgramRefreshMaxStage;
+        painter.fillRect(QRect(bar_interior.x(), bar_interior.y(),
+                               filled_width, bar_interior.height()),
+                         refresh_color);
     }
     draw_text(192, 8, view.function_label);
     draw_text(224, 8, view.alert_band_label);

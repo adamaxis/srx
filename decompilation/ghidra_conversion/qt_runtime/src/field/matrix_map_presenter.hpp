@@ -21,6 +21,14 @@ struct MatrixWorldEffectSatPiece {
     QRect screen_bounds;
 };
 
+enum class MatrixProgramAttackBeamTable : std::uint8_t {
+    table_1c926,
+    table_1c956,
+};
+
+MatrixProgramAttackBeamTable select_matrix_program_attack_beam_table(
+    std::uint16_t beam_origin_x, bool alternate_side_flag);
+
 std::vector<MatrixWorldEffectSatPiece> make_matrix_world_effect_sat_pieces(
     const scripting::ScriptMatrixTraversalView& view);
 
@@ -43,6 +51,7 @@ bool paint_matrix_traversal_view(
     const QImage& analyze_runner_phase_1,
     const QImage& analyze_runner_idle,
     const std::array<QImage, 4>& analyze_rings,
+    const std::array<QImage, 12>& program_attack_beam_table,
     const QImage& font,
     const std::array<QImage, 16>& program_icons,
     const QImage& empty_program_icon,

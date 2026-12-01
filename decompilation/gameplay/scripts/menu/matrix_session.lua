@@ -880,7 +880,8 @@ function M.node_status(state)
 end
 
 function M.traversal_view(state, active_program_label,
-                          active_program_status_label)
+                          active_program_status_label,
+                          program_attack_frame)
     local node = M.current_node(state)
     local status = M.node_status(state)
     if not node or not status then return nil end
@@ -914,6 +915,19 @@ function M.traversal_view(state, active_program_label,
     local effect_mode_frames = NODE_APPROACH.effect_modes[effect_animation.mode]
     local effect_frame = effect_mode_frames and
         effect_mode_frames.frames[effect_animation.phase + 1] or nil
+    local attack_frame = program_attack_frame or
+                         E.MatrixProgramTiming.INACTIVE_FRAME
+    local attack_arm_raised =
+        attack_frame >= E.MatrixProgramAnimation.ARM_START_FRAME and
+        attack_frame < E.MatrixProgramTiming.RESULT_FRAMES
+    local attack_beam_step = E.MatrixProgramAnimation.NO_BEAM
+    if attack_frame >= E.MatrixProgramAnimation.BEAM_START_FRAME and
+       attack_frame < E.MatrixProgramTiming.RESULT_FRAMES then
+        attack_beam_step = math.min(
+            (attack_frame - E.MatrixProgramAnimation.BEAM_START_FRAME) //
+                E.MatrixProgramAnimation.BEAM_STEP_FRAMES,
+            E.MatrixProgramAnimation.BEAM_STEP_COUNT - 1)
+    end
 
     local ice_label, ice_rating_label, ice_rating_column = "", "", 0
     local second_ice_label, second_ice_rating_label = "", ""
@@ -1017,6 +1031,11 @@ function M.traversal_view(state, active_program_label,
         alert_label = HUD.alert_states[(state.alert or -1) + 1] or "",
         active_program_label = active_program_label or "",
         active_program_status_label = active_program_status_label or "",
+        program_attack_frame = attack_frame,
+        program_attack_arm_raised = attack_arm_raised,
+        program_attack_beam_step = attack_beam_step,
+        program_refresh_stage = state.program_refresh and
+            state.program_refresh.stage or E.MatrixProgramRefresh.NONE,
     }
 end
 

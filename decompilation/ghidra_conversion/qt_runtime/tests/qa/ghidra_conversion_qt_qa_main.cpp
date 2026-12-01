@@ -55859,6 +55859,19 @@ int main(int argc, char** argv) {
                     return 3;
                 }
                 tap_qa_controller_button(field_scene, 0x40U); // A: Degrade
+                // Combat programs stay on "Attacking..." until fire+63
+                // (0x19976 / MatrixProgramTiming.RESULT_FRAMES).
+                route = field_scene.field_menu_route_snapshot_for_dump();
+                if (!route.top_matrix_traversal_view.has_value() ||
+                    route.top_matrix_traversal_view
+                            ->active_program_status_label != "Attacking... ") {
+                    std::cerr << "Matrix Degrade QA: A did not start the "
+                                 "63-frame Attacking run\n";
+                    return 3;
+                }
+                for (int fire_frame = 0; fire_frame < 63; ++fire_frame) {
+                    field_scene.advance_frame();
+                }
                 route = field_scene.field_menu_route_snapshot_for_dump();
                 const auto degrade_result_image =
                     capture("matrix-degrade-action-result");
