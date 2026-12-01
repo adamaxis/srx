@@ -70,7 +70,9 @@ local function refresh(st)
     st.title = MatrixSession.node_name(state, state.current_node)
     st.text = MatrixSession.node_summary(state)
     st.matrix_node_status = MatrixSession.node_status(state)
-    if st.traversal_view then
+    if st.traversal_view and
+       (st.world_entry_pending or
+        MatrixSession.current_node_has_live_ic(state)) then
         st.matrix_traversal_view = MatrixSession.traversal_view(
             state, st.active_program_label,
             st.active_program_status_label,
@@ -638,7 +640,9 @@ function M.new(args)
     return { matrix_state = args.matrix_state or MatrixSession.current_state(),
              system_id = args.system_id,
              node_id = args.node_id,
+             previous_node_id = args.previous_node_id,
              node_ic_condition = args.node_ic_condition,
+             node_analysis_level = args.node_analysis_level,
              return_to_field = args.return_to_field == true,
              traversal_view = args.traversal_view == true,
              row = 0, title = "Matrix", text = "", labels = {} }
@@ -655,8 +659,9 @@ function M.enter(st, ctx)
             local started, matrix_state = MatrixSession.begin(
                 st.system_id, world.field and world.field.alarm,
                 st.node_id, st.node_ic_condition,
-                world_effect_gate_negative(ctx.game), nil,
-                nil, world.map_knowledge)
+                world_effect_gate_negative(ctx.game),
+                st.node_analysis_level, world.map_knowledge,
+                st.previous_node_id)
             if started then
                 st.matrix_state = matrix_state
                 MatrixSession.commit_map_knowledge(ctx.game, matrix_state)
@@ -681,8 +686,10 @@ function M.enter(st, ctx)
         end
     end
     -- ROM 0x54662 exposes full node detail after 0x1ADE6's entry sequence.
-    MatrixSession.set_current_node_analysis_level(st.matrix_state, 4)
-    MatrixSession.commit_map_knowledge(ctx.game, st.matrix_state)
+    if st.node_analysis_level == nil then
+        MatrixSession.set_current_node_analysis_level(st.matrix_state, 4)
+        MatrixSession.commit_map_knowledge(ctx.game, st.matrix_state)
+    end
     if st.traversal_view then
         update_deck_view(st, ctx)
     end
@@ -1013,6 +1020,36 @@ function M.input(st, events, ctx)
     if events & P.START ~= 0 then return open_deck(st, ctx) end
 
     if state.phase == "node" then
+        if MatrixSession.current_node_has_live_ic(state) then
+            -- The combat loop accepts program-slot changes and A/B/C programs
+            -- only while this node still has live IC. Node-menu actions are
+            -- handled below after the IC has been defeated or is absent.
+            if events & (P.LEFT | P.RIGHT) ~= 0 then
+                local record = game.deck_record()
+                local slots = game.deck_slots()
+                if type(record) ~= "table" or
+                   type(record.active) ~= "table" or
+                   type(slots) ~= "table" then
+                    return
+                end
+                if MatrixSession.step_program_slot(
+                        state, events & P.RIGHT ~= 0,
+                        record.active, slots) then
+                    game.deck_commit(record, slots)
+                    update_deck_view(st, ctx)
+                    refresh(st)
+                    ctx.redraw(R.FULL)
+                end
+                return
+            end
+            if start_attack(st, events, ctx) then return end
+            if start_slow(st, events, ctx) then return end
+            if start_degrade(st, events, ctx) then return end
+            if start_medic(st, events, ctx) then return end
+            if start_analyze(st, events, ctx) then return end
+            return
+        end
+
         local action_count = #MatrixSession.node_actions(state)
         if action_count > 0 and events & P.UP ~= 0 then
             st.row = (st.row - 1) % action_count
@@ -1023,27 +1060,6 @@ function M.input(st, events, ctx)
             ctx.redraw(R.SUBMENU)
             return
         end
-        if events & (P.LEFT | P.RIGHT) ~= 0 then
-            local record = game.deck_record()
-            local slots = game.deck_slots()
-            if type(record) ~= "table" or type(record.active) ~= "table" or
-               type(slots) ~= "table" then
-                return
-            end
-            if MatrixSession.step_program_slot(
-                    state, events & P.RIGHT ~= 0, record.active, slots) then
-                game.deck_commit(record, slots)
-                update_deck_view(st, ctx)
-                refresh(st)
-                ctx.redraw(R.FULL)
-            end
-            return
-        end
-        if start_attack(st, events, ctx) then return end
-        if start_slow(st, events, ctx) then return end
-        if start_degrade(st, events, ctx) then return end
-        if start_medic(st, events, ctx) then return end
-        if start_analyze(st, events, ctx) then return end
         if events & CONFIRM ~= 0 then
             local action = MatrixSession.node_actions(state)[st.row + 1]
             if action and (action.id == "enter_system" or

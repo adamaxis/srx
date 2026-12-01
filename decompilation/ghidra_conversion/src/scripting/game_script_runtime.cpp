@@ -17707,6 +17707,10 @@ bool GameScriptRuntime::open_menu_route(
         lua_pushinteger(state, *start_arguments.matrix_node_id);
         lua_setfield(state, -2, "node_id");
     }
+    if (start_arguments.matrix_previous_node_id.has_value()) {
+        lua_pushinteger(state, *start_arguments.matrix_previous_node_id);
+        lua_setfield(state, -2, "previous_node_id");
+    }
     if (start_arguments.matrix_node_ic_condition.has_value()) {
         lua_pushinteger(state,
                         *start_arguments.matrix_node_ic_condition);

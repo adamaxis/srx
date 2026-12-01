@@ -8,6 +8,22 @@ local MatrixNodeAction = require("menu.screens.matrix_node_action")
 local MatrixCombat = require("menu.rules.matrix_combat")
 local DeckRules = require("menu.rules.deck")
 
+local ic_presence_probe = {
+    current_node = 0,
+    nodes = {
+        [0] = { ic_condition = 1,
+               ic_code = E.MatrixIcComboId.COMBO_0E },
+    },
+}
+assert(MatrixSession.current_node_has_live_ic(ic_presence_probe),
+       "a valid positive-condition IC keeps the combat view live")
+ic_presence_probe.nodes[0].ic_condition = 0
+assert(not MatrixSession.current_node_has_live_ic(ic_presence_probe),
+       "a depleted IC no longer keeps the combat view live")
+ic_presence_probe.nodes[0].ic_condition = 0x80
+assert(not MatrixSession.current_node_has_live_ic(ic_presence_probe),
+       "a signed-inactive IC condition no longer keeps the combat view live")
+
 local node = { ic_reaction = 15 }
 local scheduler = IcScheduler.new()
 
@@ -157,12 +173,33 @@ local function make_cpu_node(alert, roll, persona_condition, d81c)
 end
 
 local attack_roll_calls = 0
+local no_ic_screen, no_ic_state, no_ic_context = make_cpu_node(
+    MatrixRules.ACTIVE, function() return 6 end, nil, 1)
+no_ic_state.nodes[4].ic_condition = 0
+assert(not MatrixSession.current_node_has_live_ic(no_ic_state),
+       "depleted IC selects the node-menu input path")
+no_ic_screen.traversal_view = true
+MatrixNodeAction.child_returned(
+    no_ic_screen, {}, { matrix_resumed = true }, no_ic_context)
+assert(no_ic_screen.matrix_traversal_view == nil and
+       #no_ic_screen.labels > 0,
+       "a settled no-IC traversal publishes the node-menu panel, not combat view")
+MatrixNodeAction.input(no_ic_screen, E.Pad.A, no_ic_context)
+assert(no_ic_screen.pending_combat_program == nil and
+       no_ic_screen.active_program_status_label ~= "Attacking... ",
+       "A at a no-IC node cannot fire the slotted Attack program")
+
 local fire_screen, fire_state, fire_context = make_cpu_node(
     MatrixRules.ACTIVE, function()
         attack_roll_calls = attack_roll_calls + 1
         return 6
     end, nil, 1)
 fire_screen.traversal_view = true
+local live_node_action_row = fire_screen.row
+MatrixNodeAction.input(fire_screen, E.Pad.DOWN, fire_context)
+assert(fire_screen.row == live_node_action_row and
+       fire_screen.pending_combat_program == nil,
+       "live IC combat input does not navigate node-menu actions")
 MatrixNodeAction.input(fire_screen, E.Pad.A, fire_context)
 assert(fire_screen.active_program_status_label == "Attacking... " and
        attack_roll_calls == 0 and fire_state.program_refresh.stage == 0 and

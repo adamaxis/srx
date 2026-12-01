@@ -93,12 +93,19 @@ local function layered(code, alert) return alert > 0 and code >= 7 and code < 0x
 -- [C] 0x19B40 selects IC type. The native model supplies whether this node
 -- has been discovered, not the source's packed per-node analysis value.
 -- world_effect_gate_negative comes from FFDF84 < 0; alert remains independent.
-function M.ic_type(node, alert, world_effect_gate_negative, node_discovered)
+function M.has_live_ic(node)
+    if not node then return false end
     local code = node.ic_code
-    if node.ic_condition <= 0 or node.ic_condition >= 0x80 or
-       type(code) ~= "number" or code < 0 or code > 26 then
+    return node.ic_condition > 0 and node.ic_condition < 0x80 and
+           type(code) == "number" and code >= 0 and code <= 26 and
+           M.IC_TABLE[code] ~= nil
+end
+
+function M.ic_type(node, alert, world_effect_gate_negative, node_discovered)
+    if not M.has_live_ic(node) then
         return M.NO_IC
     end -- signed BLE/BMI guards at 0x19B58/0x19B64; table ends after code 26.
+    local code = node.ic_code
     if not world_effect_gate_negative and not node_discovered then
         return M.UNSEEN
     end

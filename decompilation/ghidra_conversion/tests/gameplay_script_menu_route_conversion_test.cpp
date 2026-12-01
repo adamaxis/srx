@@ -36,6 +36,7 @@ using shadowrun::ghidra_conversion::scripting::ScriptNotebookBoundary;
 using shadowrun::ghidra_conversion::scripting::ScriptNotebookFacts;
 using shadowrun::ghidra_conversion::scripting::ScriptCyberdeckRecord;
 using shadowrun::ghidra_conversion::scripting::ScriptCyberdeckProgramSlot;
+using shadowrun::ghidra_conversion::scripting::ScriptCyberdeckProgramId;
 using shadowrun::ghidra_conversion::scripting::ScriptMenuRouteGame;
 using shadowrun::ghidra_conversion::scripting::ScriptMenuPartyMember;
 using shadowrun::ghidra_conversion::scripting::ScriptMenuRouteBindings;
@@ -96,6 +97,8 @@ constexpr std::uint16_t kDebugPickSystem = 28U;
 constexpr std::uint16_t kDeckMap = 34U;
 constexpr std::uint16_t kMatrixNodeAction = 37U;
 constexpr std::uint16_t kMatrixEntry = 38U;
+constexpr std::uint16_t kPadDown = 0x0200U;
+constexpr std::uint16_t kPadConfirm = 0x4000U;
 constexpr std::uint16_t kMatrixSearch = 39U;
 constexpr std::uint16_t kDeckCyberInfo = 32U;
 constexpr std::uint16_t kTaxiSelector = 40U;
@@ -383,11 +386,13 @@ void verify_matrix_datastore_field_projection(int& failures) {
 
 } // namespace
 
-int main() {
+int main(const int argc, char** argv) {
 #ifndef SHADOWRUN_GAMEPLAY_SCRIPT_ROOT
 #error SHADOWRUN_GAMEPLAY_SCRIPT_ROOT must point at gameplay/scripts
 #endif
 
+    const bool node_menu_render_only =
+        argc == 2 && std::string_view(argv[1]) == "--matrix-node-menu-render";
     int failures = 0;
     [[maybe_unused]] bool longplay_reference_missing = false;
     using shadowrun::ghidra_conversion::qt_runtime::
@@ -1611,43 +1616,69 @@ int main() {
           "jack-in enters the source Cyberdeck and keeps an off-target objective inactive",
           failures);
     runtime.close_menu_route();
+    runtime = GameScriptRuntime{};
+    const bool matrix_action_package_loaded = runtime.load_package(
+        std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
+    check(matrix_action_package_loaded,
+          "reload gameplay Lua for an independent no-IC Matrix fixture",
+          failures);
+    runtime.set_menu_route_bindings(matrix_visual_bindings);
     ScriptMenuRouteStartArguments node_route_arguments{};
     node_route_arguments.matrix_system_id = 0U;
+    node_route_arguments.matrix_node_id = 4U;
+    node_route_arguments.matrix_previous_node_id = 0U;
+    node_route_arguments.matrix_node_ic_condition = 0U;
+    node_route_arguments.matrix_node_analysis_level = 0U;
     const bool node_route_opened =
         runtime.open_menu_route(kMatrixNodeAction, node_route_arguments);
-    check(node_route_opened,
-          "open the separately tested Matrix node-action route", failures);
     route = runtime.menu_route_snapshot();
-    check(route.top_screen == kMatrixNodeAction &&
-              route.top_option_labels == std::vector<std::string>{"Enter System"} &&
-              route.top_matrix_state_present && route.top_matrix_node == 0 &&
+    if (!node_route_opened || route.top_matrix_previous_node != 0 ||
+        !route.top_matrix_node_status.has_value()) {
+        std::cerr << "no-IC CPU route diagnostic: opened="
+                  << node_route_opened << " failure=\"" << runtime.failure()
+                  << "\" screen=" << route.top_screen
+                  << " system=" << route.top_matrix_system_id.value_or(-1)
+                  << " node=" << route.top_matrix_node.value_or(-1)
+                  << " previous="
+                  << route.top_matrix_previous_node.value_or(-1)
+                  << " title=\"" << route.top_title << "\" phase=\""
+                  << route.top_matrix_phase << "\" options="
+                  << route.top_option_labels.size() << '\n';
+    }
+    check(node_route_opened && route.top_screen == kMatrixNodeAction &&
+              route.top_option_labels == std::vector<std::string>{
+                  "Go To Node", "Cancel Alert", "Crash System"} &&
+              route.top_matrix_state_present && route.top_matrix_node == 4 &&
+              route.top_matrix_previous_node == 0 &&
               route.top_matrix_phase == "node" &&
+              !route.top_matrix_traversal_view.has_value() &&
               route.top_matrix_world_effect_gate_negative ==
                   std::optional<bool>{false},
-          "the controlled node-action route receives the active Lua Matrix state",
+          "the no-IC CPU fixture opens the Lua node-action menu",
           failures);
     check(matrix_world_state.map_knowledge.has_value() &&
-              matrix_world_state.map_knowledge->rows[6][7].analysis_level == 4U &&
+              matrix_world_state.map_knowledge->rows[4][7].analysis_level == 0U &&
+              matrix_world_state.map_knowledge->rows[6][7].analysis_level == 2U &&
               matrix_world_state.map_knowledge->rows[6][7].security_color ==
                   shadowrun::ghidra_conversion::scripting::ScriptMatrixSecurityColor::blue,
-          "node-action entry updates analysis knowledge and preserves the named security color",
+          "CPU entry records analysis without changing SAN knowledge or color",
           failures);
-    runtime.advance_menu_route(0x4000U); // Select Enter System.
-    route = runtime.menu_route_snapshot();
-    check(route.top_screen == kMatrixNodeAction &&
-              route.top_title == "Enter System" &&
-              route.top_matrix_phase == "link_select" &&
-              route.top_matrix_pending_action == "enter_system",
-          "Enter System selects links without moving immediately", failures);
-    runtime.advance_menu_route(0x4000U); // Confirm first ROM link.
-    route = runtime.menu_route_snapshot();
-    check(route.top_matrix_node == 4 && route.top_title == "CPU" &&
-              route.top_matrix_phase == "node" &&
-              route.top_matrix_pending_action.empty() &&
-              route.top_option_labels == std::vector<std::string>{
-                  "Go To Node", "Cancel Alert", "Crash System"},
-          "link confirmation enters the source CPU node and its action list",
-          failures);
+    if (route.top_matrix_node_status.has_value()) {
+        const auto& node_status = *route.top_matrix_node_status;
+        if (!node_status.file_class_label.empty() ||
+            node_status.alert_band_label != "  ???  " ||
+            node_status.action_difficulty != -1 ||
+            node_status.world_model_id !=
+                shadowrun::ghidra_conversion::scripting::
+                    ScriptMatrixWorldModelId::central_processing_unit) {
+            std::cerr << "no-IC CPU status diagnostic: class=\""
+                      << node_status.file_class_label
+                      << "\" band=\"" << node_status.alert_band_label
+                      << "\" difficulty=" << node_status.action_difficulty
+                      << " model=" << static_cast<int>(node_status.world_model_id)
+                      << '\n';
+        }
+    }
     check(route.top_matrix_node_status.has_value() &&
               route.top_matrix_node_status->file_class_label.empty() &&
               route.top_matrix_node_status->alert_band_label == "  ???  " &&
@@ -1691,7 +1722,7 @@ int main() {
         node_cursor_for(route), route);
     node_painter.end();
     check(node_painted,
-          "live Lua node-action state reaches the Qt panel presenter", failures);
+          "no-IC Lua node-action state reaches the Qt panel presenter", failures);
     bool node_stale_pixel = false;
     for (int y = 0; y < node_actual.height(); ++y) {
         for (int x = 0; x < node_actual.width(); ++x) {
@@ -1754,6 +1785,128 @@ int main() {
     std::filesystem::create_directories(node_artifact.parent_path());
     check(node_actual.save(QString::fromStdString(node_artifact.string()), "BMP"),
           "write live Matrix node-entry-screen.bmp artifact", failures);
+    if (node_menu_render_only) {
+        constexpr auto kAttackProgram = ScriptCyberdeckProgramId::attack;
+        const auto attack_program_id = static_cast<std::int8_t>(kAttackProgram);
+        matrix_deck.active_programs[0] = attack_program_id;
+        matrix_deck.ratings[static_cast<std::size_t>(kAttackProgram)] = 4U;
+
+        GameScriptRuntime san_runtime;
+        const bool san_package_loaded = san_runtime.load_package(
+            std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
+        check(san_package_loaded,
+              "load gameplay Lua for the SAN no-IC input fixture", failures);
+        san_runtime.set_menu_route_bindings(matrix_visual_bindings);
+        ScriptMenuRouteStartArguments san_arguments{};
+        san_arguments.matrix_system_id = 0U;
+        san_arguments.matrix_node_id = 0U;
+        san_arguments.matrix_node_ic_condition = 0U;
+        san_arguments.matrix_node_analysis_level = 0U;
+        const bool san_opened = san_package_loaded && san_runtime.open_menu_route(
+            kMatrixNodeAction, san_arguments);
+        auto san_route = san_runtime.menu_route_snapshot();
+        check(san_opened && san_route.top_matrix_node == 0 &&
+                  san_route.top_matrix_phase == "node" &&
+                  san_route.top_option_labels ==
+                      std::vector<std::string>{"Enter System"} &&
+                  san_route.top_row == 0,
+              "no-IC SAN opens with Enter System selected", failures);
+        check(matrix_deck.active_programs[0] == attack_program_id,
+              "SAN fixture keeps Attack loaded in the active program slot",
+              failures);
+
+        QImage san_actual(320, 224, QImage::Format_ARGB32);
+        san_actual.fill(QColor(255, 0, 255));
+        const auto san_background = node_background_for(san_route);
+        QPainter san_painter(&san_actual);
+        const bool san_painted = paint_matrix_node_action_panel(
+            san_painter, node_font, san_background,
+            node_cursor_for(san_route), san_route);
+        san_painter.end();
+        check(san_painted,
+              "no-IC SAN node menu reaches the Qt panel presenter", failures);
+        bool san_enter_system_text_at_rom_row = false;
+        for (int y = 104; y < 114; ++y) {
+            for (int x = 120; x < 224; ++x) {
+                san_enter_system_text_at_rom_row =
+                    san_enter_system_text_at_rom_row ||
+                    san_actual.pixelColor(x, y) == QColor(36, 219, 36);
+            }
+        }
+        bool san_cursor_at_rom_row = false;
+        for (int y = 104; y < 112; ++y) {
+            for (int x = 96; x < 104; ++x) {
+                san_cursor_at_rom_row = san_cursor_at_rom_row ||
+                    san_actual.pixelColor(x, y) !=
+                        san_background.pixelColor(x, y);
+            }
+        }
+        check(san_enter_system_text_at_rom_row && san_cursor_at_rom_row,
+              "SAN renders the selected Enter System row and cursor at ROM coordinates",
+              failures);
+        const auto san_artifact = std::filesystem::path(
+            SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
+            "san-enter-system-no-ic.bmp";
+        check(san_actual.save(QString::fromStdString(san_artifact.string()),
+                              "BMP"),
+              "write SAN no-IC node menu capture", failures);
+
+        const auto san_gate_count_before = action_rolls.size();
+        const auto san_deck_commits_before = matrix_deck_commits;
+        const auto attack_phase_before = matrix_deck_slots[0].phase;
+        forced_roll_successes = 2;
+        san_runtime.advance_menu_route(kPadConfirm);
+        san_route = san_runtime.menu_route_snapshot();
+        check(san_route.top_matrix_phase == "link_select" &&
+                  san_route.top_matrix_pending_action == "enter_system",
+              "A selects Enter System while an Attack program is slotted",
+              failures);
+        check(action_rolls.size() == san_gate_count_before + 1U &&
+                  matrix_deck_commits == san_deck_commits_before &&
+                  matrix_deck_slots[0].phase == attack_phase_before,
+              "SAN Enter System uses its action gate without firing Attack",
+              failures);
+
+        GameScriptRuntime live_ic_runtime;
+        const bool live_ic_package_loaded = live_ic_runtime.load_package(
+            std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
+        check(live_ic_package_loaded,
+              "load gameplay Lua for the live-IC input fixture", failures);
+        live_ic_runtime.set_menu_route_bindings(matrix_visual_bindings);
+        ScriptMenuRouteStartArguments live_ic_arguments{};
+        live_ic_arguments.matrix_system_id = 0U;
+        live_ic_arguments.matrix_node_id = 4U;
+        live_ic_arguments.matrix_previous_node_id = 0U;
+        live_ic_arguments.matrix_node_ic_condition = 1U;
+        live_ic_arguments.matrix_node_analysis_level = 0U;
+        const bool live_ic_opened = live_ic_package_loaded &&
+            live_ic_runtime.open_menu_route(kMatrixNodeAction,
+                                            live_ic_arguments);
+        auto live_ic_route = live_ic_runtime.menu_route_snapshot();
+        check(live_ic_opened && live_ic_route.top_matrix_node == 4 &&
+                  live_ic_route.top_matrix_phase == "node",
+              "live-IC CPU opens in the combat node phase", failures);
+        const auto live_ic_gate_count_before = action_rolls.size();
+        const auto live_ic_deck_commits_before = matrix_deck_commits;
+        const auto live_ic_attack_phase_before = matrix_deck_slots[0].phase;
+        live_ic_runtime.advance_menu_route(kPadDown);
+        live_ic_route = live_ic_runtime.menu_route_snapshot();
+        check(live_ic_route.top_matrix_phase == "node" &&
+                  live_ic_route.top_matrix_pending_action.empty() &&
+                  live_ic_route.top_row == 0 &&
+                  action_rolls.size() == live_ic_gate_count_before,
+              "live IC ignores node-menu cursor input", failures);
+        live_ic_runtime.advance_menu_route(kPadConfirm);
+        live_ic_route = live_ic_runtime.menu_route_snapshot();
+        check(live_ic_route.top_matrix_phase == "node" &&
+                  live_ic_route.top_matrix_pending_action.empty() &&
+                  action_rolls.size() == live_ic_gate_count_before &&
+                  matrix_deck_commits == live_ic_deck_commits_before + 1 &&
+                  matrix_deck_slots[0].phase != live_ic_attack_phase_before,
+              "live-IC A fires the slotted Attack program without entering a node action",
+              failures);
+        return failures == 0 ? 0 : 1;
+    }
 
     // Longplay Section 21 frame 004620 shows the System 2, node 1 Datastore
     // after its details are known: Dead Projects / Green-3. The original
@@ -1839,6 +1992,16 @@ int main() {
               "write full-frame System 2 Datastore Matrix capture", failures);
     }
 #endif
+    runtime.close_menu_route();
+    runtime = GameScriptRuntime{};
+    const bool matrix_action_package_reloaded = runtime.load_package(
+        std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
+    check(matrix_action_package_reloaded,
+          "reload gameplay Lua after the no-IC CPU render fixture", failures);
+    runtime.set_menu_route_bindings(matrix_visual_bindings);
+    check(matrix_action_package_reloaded &&
+              runtime.open_menu_route(kMatrixNodeAction, node_route_arguments),
+          "open an independent no-IC CPU route for action coverage", failures);
     forced_roll_successes = 0;
     runtime.advance_menu_route(0x0200U); // Cancel Alert.
     runtime.advance_menu_route(0x4000U);
@@ -2050,6 +2213,18 @@ int main() {
     runtime.advance_menu_route(0x4000U); // CPU Go To Node again.
     check(runtime.menu_route_snapshot().top_title == "Go To Node",
           "CPU action gate remains usable after Lockout returns", failures);
+    if (action_rolls.size() != 7U) {
+        const auto gate_route = runtime.menu_route_snapshot();
+        std::cerr << "Matrix gate diagnostic: rolls=" << action_rolls.size()
+                  << " screen=" << gate_route.top_screen
+                  << " title=\"" << gate_route.top_title << "\" node="
+                  << gate_route.top_matrix_node.value_or(-1)
+                  << " previous="
+                  << gate_route.top_matrix_previous_node.value_or(-1)
+                  << " row=" << gate_route.top_row.value_or(-1)
+                  << " failure=\""
+                  << runtime.failure() << "\"\n";
+    }
     check(action_rolls.size() == 7U,
           "all seven wired Matrix action attempts use the shared ROM gate",
           failures);

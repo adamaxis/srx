@@ -167,7 +167,8 @@ end
 function M.begin(system_id, field_alarm, initial_node_id,
                  initial_node_ic_condition,
                  initial_world_effect_gate_negative,
-                 initial_node_analysis_level, initial_map_knowledge)
+                 initial_node_analysis_level, initial_map_knowledge,
+                 initial_previous_node_id)
     local source = Systems[system_id]
     if type(source) ~= "table" then return false end
 
@@ -202,6 +203,12 @@ function M.begin(system_id, field_alarm, initial_node_id,
         initial_node_analysis_level > 4) then
         return false
     end
+    if initial_previous_node_id ~= nil and
+       (type(initial_previous_node_id) ~= "number" or
+        initial_previous_node_id % 1 ~= 0 or
+        nodes[initial_previous_node_id] == nil) then
+        return false
+    end
     local selected_node_id = initial_node_id or 0
     local selected_node = nodes[selected_node_id]
     local map_knowledge = copy_map_knowledge(
@@ -219,7 +226,7 @@ function M.begin(system_id, field_alarm, initial_node_id,
         -- world service moves this cursor horizontally before the A/B/C
         -- program action service runs.
         selected_program_slot = 0,
-        previous_node = -1,
+        previous_node = initial_previous_node_id or -1,
         link_cursor = 0,
         phase = "node",
         -- ROM 0x1817E clears FFF0B7 before entering the Matrix loop. This
@@ -328,6 +335,10 @@ function M.current_node(state)
     state = state or M.active
     if not state then return nil end
     return state.nodes[state.current_node]
+end
+
+function M.current_node_has_live_ic(state)
+    return Rules.has_live_ic(M.current_node(state))
 end
 
 function M.alert(state)

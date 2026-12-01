@@ -653,6 +653,8 @@ struct ScriptMenuRouteStartArguments {
     std::optional<std::uint8_t> matrix_system_id;
     // Optional source-node seed used by deterministic full-frame QA starts.
     std::optional<std::uint8_t> matrix_node_id;
+    // Optional prior node for a progressed Matrix QA snapshot.
+    std::optional<std::uint8_t> matrix_previous_node_id;
     // Optional current IC condition for a progressed Matrix snapshot.
     std::optional<std::uint8_t> matrix_node_ic_condition;
     // Optional semantic analysis level for a progressed Matrix QA snapshot.

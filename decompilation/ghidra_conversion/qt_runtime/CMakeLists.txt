@@ -677,6 +677,9 @@ target_compile_definitions(shadowrun_gameplay_script_menu_route_test PRIVATE
     SHADOWRUN_MATRIX_MAP_QT_TEST=1)
 add_test(NAME shadowrun_ghidra_gameplay_script_menu_route
          COMMAND shadowrun_gameplay_script_menu_route_test)
+add_test(NAME shadowrun_matrix_node_menu_render
+         COMMAND shadowrun_gameplay_script_menu_route_test
+                 --matrix-node-menu-render)
 # Exit 77 means every render check passed but the untracked longplay
 # reference frame ("video analysis/...") is not present on this machine.
 set_tests_properties(shadowrun_ghidra_gameplay_script_menu_route PROPERTIES
