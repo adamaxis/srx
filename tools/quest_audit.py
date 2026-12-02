@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ROM = Path("/workspace/shadowrun/rom.bin")
-DEFAULT_DISASM = ROOT / "decompilation/export/disassembly.s"
+DEFAULT_DISASM = ROOT / "research/export/disassembly.s"
 DEFAULT_OUT = ROOT / "out"
 FLAG_WORDS = {0xFFFC1C, 0xFFFC1E, 0xFFFC22, 0xFFFC26, 0xFFFC27,
               0xFFFC2C, 0xFFFC30, 0xFFFC34, 0xFFFC38}

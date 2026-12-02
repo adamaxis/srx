@@ -17,11 +17,11 @@ from typing import Iterable
 
 
 ROOT = Path(__file__).resolve().parents[3]
-STATUS_PATH = Path("decompilation/docs/ghidra/decompiled-function-status.tsv")
-FUNCTIONS_PATH = Path("decompilation/export/functions.tsv")
-MAP_PATH = Path("decompilation/docs/ghidra/rom-coverage-map.tsv")
-BASELINE_PATH = Path("decompilation/docs/ghidra/rom-coverage-baseline.txt")
-REPORT_PATH = Path("decompilation/docs/ghidra/rom-coverage.md")
+STATUS_PATH = Path("research/docs/ghidra/decompiled-function-status.tsv")
+FUNCTIONS_PATH = Path("research/export/functions.tsv")
+MAP_PATH = Path("research/docs/ghidra/rom-coverage-map.tsv")
+BASELINE_PATH = Path("research/docs/ghidra/rom-coverage-baseline.txt")
+REPORT_PATH = Path("research/docs/ghidra/rom-coverage.md")
 
 MAP_HEADER = ["rom_entry", "mapping_kind", "implementation", "evidence"]
 REFERENCE_PATH = re.compile(

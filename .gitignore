@@ -32,7 +32,7 @@
 # Python caches and standalone viewer output.
 **/__pycache__/
 **/*.py[cod]
-/decompilation/ghidra_conversion/tools/map_entity_viewer/dist/
+/research/tools/map_entity_viewer/dist/
 
 # Local Visual Studio state and databases.
 **/.vs/
@@ -83,7 +83,7 @@
 
 # Per-machine research utilities and gameplay-video analysis are kept outside
 # normal source control.
-/decompilation/ghidra_conversion/tools/rom_research/ffmpeg/
+/research/tools/rom_research/ffmpeg/
 /video analysis/
 /archive/handoffs/deepseek.txt
 /Shadow Run (U) *.zip
@@ -100,6 +100,6 @@
 !/.vscode/settings.json
 !/.vscode/tasks.json
 
-grok_bot/
+/grok_bot/
 
 decompilation/ghidra_conversion/jump-house-visual-audit/

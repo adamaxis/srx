@@ -24,8 +24,8 @@
 ## One concrete item per work cycle
 1. **Discover:** verify the highest-priority current failure from the user's queue,
    tests or playtesting. Start with the explicit assignment. Consult only relevant
-   entries in `decompilation/docs/handoffs/playtest_2026-11-01.md` and
-   `decompilation/docs/handoffs/grok_progress_notes.md`. Old notes/status counts
+   entries in `research/docs/handoffs/playtest_2026-11-01.md` and
+   `research/docs/handoffs/grok_progress_notes.md`. Old notes/status counts
    are leads, not facts. If no known failure remains within scope, timebox a narrow
    ROM-versus-port gap analysis and choose one demonstrable missing behavior.
    Do not turn discovery into a documentation audit or invent new scope.
@@ -131,7 +131,7 @@ on screen), never for code structure. Every change, by Luna or anyone else:
 - Use `E.*` from `decompilation/gameplay/scripts/enums.lua`; do not hand-edit
   generated enum headers. Reuse shared dialogue, effects and animation mechanisms.
 - US ROM: `decompilation/input/shadowrun_genesis_us.bin`; cross-check Ghidra and
-  `decompilation/export/disassembly.s`. Tag behavioral findings `[C]` only with
+  `research/export/disassembly.s`. Tag behavioral findings `[C]` only with
   inspected code/data or viewed independent evidence; otherwise `[H]`. Cite
   addresses or recording/frame/pixel evidence. Never invent source facts.
 - Recover behavior into native typed systems, not a 68000 interpreter, runtime

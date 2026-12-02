@@ -1,4 +1,4 @@
--- Extracted by decompilation/tools/rom_research/dump_matrix_node_approach.py.
+-- Extracted by research/tools/rom_research/dump_matrix_node_approach.py.
 -- ROM byte addresses are file offsets in the 2 MiB US ROM.
 local E = require("enums")
 

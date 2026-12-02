@@ -91,7 +91,7 @@ class RomCoverageB2OwnerTest(unittest.TestCase):
             "0x5D996", "0x121FA0", "0x122420",
             "0x172CDC",
         }
-        triage_path = ROOT / "decompilation/docs/ghidra/rom-coverage-triage.tsv"
+        triage_path = ROOT / "research/docs/ghidra/rom-coverage-triage.tsv"
         rows = rom_coverage.read_tsv(triage_path)
         triage_addresses = {
             rom_coverage.normalize_address(row["rom_entry"]): row
@@ -106,7 +106,7 @@ class RomCoverageB2OwnerTest(unittest.TestCase):
             if row["classification"] == "missing bug"
         }
         self.assertEqual(missing_bug_addresses, set())
-        unported_path = ROOT / "decompilation/docs/ghidra/rom-coverage-unported.txt"
+        unported_path = ROOT / "research/docs/ghidra/rom-coverage-unported.txt"
         unported = {
             line.strip()
             for line in unported_path.read_text(encoding="utf-8").splitlines()

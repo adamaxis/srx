@@ -14,5 +14,5 @@ build/conversion/qt/release/shadowrun_ghidra_conversion_qt.exe --assets ../asset
 ```
 
 The retired native port was removed; git history keeps it. The asset importer's
-sources live in `decompilation/ghidra_conversion/asset_import/`.
+sources live in `research/asset_import/`.
 Gameplay video and numbered frame analysis remain in `video analysis/`.

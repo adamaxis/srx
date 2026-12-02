@@ -675,7 +675,7 @@ target_compile_definitions(shadowrun_gameplay_script_menu_route_test PRIVATE
     SHADOWRUN_MATRIX_MAP_ARTIFACT_DIR="${CMAKE_CURRENT_BINARY_DIR}/matrix-map-route-qa"
     SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR="${CMAKE_CURRENT_BINARY_DIR}/matrix-node-action-route-qa"
     SHADOWRUN_MATRIX_CYBER_INFO_ARTIFACT_DIR="${CMAKE_CURRENT_BINARY_DIR}/matrix-cyber-info-qa"
-    SHADOWRUN_MATRIX_FLOW_REFERENCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../docs/ghidra/visual-audits/references/matrix-flow"
+    SHADOWRUN_MATRIX_FLOW_REFERENCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../../research/docs/ghidra/visual-audits/references/matrix-flow"
     SHADOWRUN_MATRIX_MAP_QT_TEST=1)
 add_test(NAME shadowrun_ghidra_gameplay_script_menu_route
          COMMAND shadowrun_gameplay_script_menu_route_test)
@@ -1925,7 +1925,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_sega_shock_qa
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_sega_logo_reveal_qa
                  --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
                  --sega-logo-reveal-qa
-                 "${CMAKE_CURRENT_SOURCE_DIR}/../../docs/ghidra/visual-audits/references/boot-sega-logo"
+                 "${CMAKE_CURRENT_SOURCE_DIR}/../../../research/docs/ghidra/visual-audits/references/boot-sega-logo"
                  "${CMAKE_CURRENT_BINARY_DIR}/sega-logo-reveal-qa")
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_action_qa

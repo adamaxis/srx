@@ -11,7 +11,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[3]
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
-REPORT = ROOT / "decompilation/docs/ghidra/b3-outside-range-triage.md"
+REPORT = ROOT / "research/docs/ghidra/b3-outside-range-triage.md"
 sys.path.insert(0, str(TOOLS))
 
 import rom_reachability as reachability  # noqa: E402

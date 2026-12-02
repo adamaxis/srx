@@ -160,19 +160,18 @@ if(SRX_CAPSTONE_IMPORT_RESULT EQUAL 0)
                      --check)
 endif()
 
-# Offline extraction helper for the source records consumed by the converted
-# startup/session code. It is intentionally not linked into the Qt frontend or
-# any native runtime target.
-add_executable(shadowrun_ghidra_startup_record_extract
-    tools/extract_startup_record_assets.cpp
-)
-
-# The complete asset importer is an explicit offline step. Its decoder support
-# is compiled from asset_import/ (relocated from the retired native port), and none of these
-# targets are linked into the Qt game executable.
+# Research tools, the Ghidra export and notes live in research/. Only the asset
+# extractor (needed by SRX_AUTO_EXTRACT_ASSETS) builds by default; none of it
+# links into the game. SRX_RESEARCH=ON adds the offline research tools.
+option(SRX_RESEARCH "Also build the offline ROM research tools in research/" OFF)
+set(SRX_RESEARCH_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../research")
+if(SRX_RESEARCH)
+    add_executable(shadowrun_ghidra_startup_record_extract
+        "${SRX_RESEARCH_ROOT}/tools/extract_startup_record_assets.cpp")
+endif()
 find_package(ZLIB REQUIRED)
 set(SHADOWRUN_ARCHIVED_ASSET_SOURCE_ROOT
-    "${CMAKE_CURRENT_SOURCE_DIR}/asset_import")
+    "${SRX_RESEARCH_ROOT}/asset_import")
 add_library(shadowrun_ghidra_asset_import_support STATIC
     "${SHADOWRUN_ARCHIVED_ASSET_SOURCE_ROOT}/src/title_intro/boot.cpp"
     "${SHADOWRUN_ARCHIVED_ASSET_SOURCE_ROOT}/src/core/compression.cpp"
@@ -205,8 +204,8 @@ target_link_libraries(shadowrun_ghidra_asset_import
     PUBLIC shadowrun_ghidra_asset_import_support ZLIB::ZLIB)
 
 add_executable(shadowrun_graphics_extract
-    tools/rom_research/graphics_extract.cpp
-    tools/rom_research/field_mode_profile_import.cpp)
+    "${SRX_RESEARCH_ROOT}/tools/rom_research/graphics_extract.cpp"
+    "${SRX_RESEARCH_ROOT}/tools/rom_research/field_mode_profile_import.cpp")
 target_include_directories(shadowrun_graphics_extract PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/qt_runtime/src/srx_refactor")
 target_link_libraries(shadowrun_graphics_extract PRIVATE
@@ -220,8 +219,8 @@ add_test(NAME shadowrun_graphics_extract_aircraft_tail_rotor
                  "${CMAKE_CURRENT_SOURCE_DIR}/../assets")
 
 add_executable(shadowrun_genesis_1728_sprite_test
-    tools/rom_research/tests/field_mode_profile_import_test.cpp
-    tools/rom_research/field_mode_profile_import.cpp)
+    "${SRX_RESEARCH_ROOT}/tools/rom_research/tests/field_mode_profile_import_test.cpp"
+    "${SRX_RESEARCH_ROOT}/tools/rom_research/field_mode_profile_import.cpp")
 target_link_libraries(shadowrun_genesis_1728_sprite_test PRIVATE
     shadowrun_ghidra_asset_import)
 add_test(NAME shadowrun_genesis_1728_sprite

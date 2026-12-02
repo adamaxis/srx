@@ -473,7 +473,7 @@ int main(const int argc, char** argv) {
     // ROM record 0xF4EF4 supplies the 14-row Tarislar City Inn page below,
     // the longest dialogue page (256 characters); prompt 0x11B5A0 supplies
     // the hostile Sinsearach page with three visible A/B/C choices. The panel
-    // instruction paths are in decompilation/export/disassembly.s at 0x10984,
+    // instruction paths are in research/export/disassembly.s at 0x10984,
     // 0x1F3C4, and 0x1F5A8; 0xF4EF4 and 0x11B5A0 are dialogue data records.
     {
         // ROM 0x1F3C4 renders the text through palette line 1. GPGX frame

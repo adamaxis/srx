@@ -220,7 +220,7 @@ Luna goals should be sized to one numbered step (for 4 and 5, one module or one 
 
 ## 10. Deletions that need the owner's explicit yes
 
-1. Removing `decompilation/export/` (911 decompiled .cpp, disassembly), `tools/rom_research`, `decompilation/docs/ghidra` and the three `*-visual-audit` directories from the main tree. Phase 1 only moves them. Deleting means removing them from the repo after the move, or splitting them into a separate repo.
+1. Removing `research/export/` (911 decompiled .cpp, disassembly), `tools/rom_research`, `research/docs/ghidra` and the three `*-visual-audit` directories from the main tree. Phase 1 only moves them. Deleting means removing them from the repo after the move, or splitting them into a separate repo.
 2. Orphan files: `gameplay/parked/*`, `rom_analyzer.cpp`, `visual_dump.cpp`, `audio_extract_main.cpp`, `audio_extract.hpp`, `srx_refactor/records.hpp` and `weapons.hpp`. The list is in `cpp_not_in_any_target.txt`.
 3. The 583 dead functions and the objects with no live code (`word_transfer_conversion.cpp`, `action_detail_conversion.cpp` and similar), with their tests.
 4. The 121 `*_conversion.cpp` modules and 142 conversion tests, as each is replaced.

@@ -28,11 +28,11 @@ except ImportError as error:  # pragma: no cover - exercised in the CLI error pa
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_ROM = ROOT / "decompilation/input/shadowrun_genesis_us.bin"
-DEFAULT_FUNCTIONS = ROOT / "decompilation/export/functions.tsv"
-DEFAULT_STATUS = ROOT / "decompilation/docs/ghidra/decompiled-function-status.tsv"
-DEFAULT_CALL_SITES = ROOT / "decompilation/export/call-sites.tsv"
-DEFAULT_DISASSEMBLY = ROOT / "decompilation/export/disassembly.s"
-DEFAULT_REPORT = ROOT / "decompilation/docs/ghidra/rom-byte-reachability.md"
+DEFAULT_FUNCTIONS = ROOT / "research/export/functions.tsv"
+DEFAULT_STATUS = ROOT / "research/docs/ghidra/decompiled-function-status.tsv"
+DEFAULT_CALL_SITES = ROOT / "research/export/call-sites.tsv"
+DEFAULT_DISASSEMBLY = ROOT / "research/export/disassembly.s"
+DEFAULT_REPORT = ROOT / "research/docs/ghidra/rom-byte-reachability.md"
 VECTOR_TABLE_END = 0x100
 
 BRANCHES = {
@@ -1185,7 +1185,7 @@ def build_report(analysis: Analysis) -> str:
         f"| Invalid/out-of-ROM control-flow targets | {len(analysis.bad_targets):,} |",
         f"| Vector/branch targets that Capstone could not decode | {len(analysis.decode_failures):,} |",
         "",
-        "Known-function byte totals use the sum of exact `entry` and `size` values in `decompilation/export/functions.tsv`; reached bytes are counted within each function extent. The current inventory totals `111,098` bytes. The status ledger contains entry addresses but no sizes; for ledger-only entries, only the decoded entry instruction is masked as known. No body length is inferred for those rows.",
+        "Known-function byte totals use the sum of exact `entry` and `size` values in `research/export/functions.tsv`; reached bytes are counted within each function extent. The current inventory totals `111,098` bytes. The status ledger contains entry addresses but no sizes; for ledger-only entries, only the decoded entry instruction is masked as known. No body length is inferred for those rows.",
         "",
         "## Known functions with no reached bytes",
         "",
