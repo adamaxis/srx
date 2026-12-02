@@ -938,6 +938,13 @@ E.MatrixIcVisualPosition = {
     PROJECTILE_X = 160, PROJECTILE_START_Y = 73,
     PROJECTILE_END_Y = 145,
 } -- Matrix IC gem and persona anchors from 04b capture [C]
+-- 0x549F6 writes the node-menu ALERT footer colour (CRAM word at FFD8FC)
+-- from FFF0A0: negative = no alert, zero = passive, positive = active [C].
+E.MatrixAlertFooterColor = {
+    NO_ALERT = 0x00C0,      -- 0x54A0A: green
+    PASSIVE_ALERT = 0x00CC, -- 0x54A12: yellow
+    ACTIVE_ALERT = 0x000C,  -- 0x54A1A: red
+}
 E.MatrixIcDumpPhase = { NONE = 0, STATIC_NOISE = 1, BLACK = 2 }
 E.MatrixIcDumpFrames = { STATIC_NOISE = 62, BLACK = 140 }
 -- 0x1AF3E enters 0x1B302; the capture shows ~62 static frames and 140 black.

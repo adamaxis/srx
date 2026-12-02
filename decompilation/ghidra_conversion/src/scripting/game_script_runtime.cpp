@@ -4730,6 +4730,35 @@ struct GameScriptRuntime::Impl {
                         status.world_model_id =
                             static_cast<ScriptMatrixWorldModelId>(
                                 *world_model_id);
+                        lua_getfield(state, status_index, "menu_rows");
+                        if (lua_istable(state, -1)) {
+                            const auto rows_index = lua_absindex(state, -1);
+                            const auto row_count = lua_rawlen(state, rows_index);
+                            constexpr std::size_t kMaxNodeMenuRows = 16U;
+                            for (std::size_t row = 0U;
+                                 row < row_count && row < kMaxNodeMenuRows;
+                                 ++row) {
+                                lua_rawgeti(state, rows_index,
+                                            static_cast<lua_Integer>(row + 1U));
+                                std::string value;
+                                (void)read_string_allow_empty(state, -1, value);
+                                status.menu_rows.push_back(std::move(value));
+                                lua_pop(state, 1);
+                            }
+                        }
+                        lua_pop(state, 1);
+                        lua_getfield(state, status_index, "divider_text");
+                        (void)read_string_allow_empty(state, -1,
+                                                      status.divider_text);
+                        lua_pop(state, 1);
+                        const auto alert_footer_color =
+                            read_optional(status_index, "alert_footer_color");
+                        if (alert_footer_color.has_value() &&
+                            *alert_footer_color >= 0 &&
+                            *alert_footer_color <= 0x0EEE) {
+                            status.alert_footer_color =
+                                static_cast<std::uint16_t>(*alert_footer_color);
+                        }
                         menu_route_state.top_matrix_node_status =
                             std::move(status);
                     }

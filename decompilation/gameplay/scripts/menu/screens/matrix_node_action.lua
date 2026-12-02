@@ -71,7 +71,7 @@ local function refresh(st)
     st.text = MatrixSession.node_summary(state)
     st.matrix_node_status = MatrixSession.node_status(state)
     if st.traversal_view and
-       (st.world_entry_pending or
+       (st.world_entry_pending or st.arrival_view_frames or
         MatrixSession.current_node_has_live_ic(state)) then
         st.matrix_traversal_view = MatrixSession.traversal_view(
             state, st.active_program_label,
@@ -941,6 +941,13 @@ function M.input(st, events, ctx)
                 st.world_entry_pending = false
                 MatrixSession.set_current_node_analysis_level(state, 4)
                 MatrixSession.commit_map_knowledge(game, state)
+                -- The sequence's final VBlank still shows the 3D node
+                -- (longplay frame 4830 = VBlank 239; rom_map f800-f851 keep
+                -- the world view until black). Hold that view for its
+                -- frame before the 0x54662 node menu replaces it.
+                if not MatrixSession.current_node_has_live_ic(state) then
+                    st.arrival_view_frames = 1
+                end
                 -- 0x1ADE6 enters 0x54662 only after the world sequence ends;
                 -- the node-action loop draws its node, then probes 0x54A8E.
                 rebuild_node_view(st, ctx)
@@ -951,6 +958,14 @@ function M.input(st, events, ctx)
             return
         end
         st.world_entry_pending = false
+    end
+    if st.arrival_view_frames then
+        st.arrival_view_frames = st.arrival_view_frames - 1
+        if st.arrival_view_frames > 0 then return end
+        st.arrival_view_frames = nil
+        refresh(st)
+        ctx.redraw(R.FULL)
+        return
     end
     if service_program_loading(st, ctx) then
         update_deck_view(st, ctx)

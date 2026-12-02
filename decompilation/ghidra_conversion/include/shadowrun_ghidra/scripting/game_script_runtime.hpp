@@ -684,6 +684,12 @@ struct ScriptMatrixNodeStatusView {
     int palette_theme = 1;
     ScriptMatrixWorldModelId world_model_id =
         ScriptMatrixWorldModelId::system_access_network;
+    // ROM 0x1664D8 node-menu stream rows (title and options, 0x80-separated)
+    // and the 0x166696 divider, both published by Lua with source padding.
+    std::vector<std::string> menu_rows;
+    std::string divider_text;
+    // 0x549F6 ALERT footer CRAM word; nullopt keeps the extracted art colour.
+    std::optional<std::uint16_t> alert_footer_color;
 };
 
 enum class ScriptMatrixIcActionPhase : int {

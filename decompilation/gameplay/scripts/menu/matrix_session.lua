@@ -7,6 +7,7 @@ local Rules = require("menu.rules.matrix")
 local Movement = require("menu.rules.matrix_move")
 local FILE_CLASSES = require("data.matrix_file_classes")
 local HUD = require("data.matrix_hud_labels")
+local NODE_MENU = require("data.matrix_node_menu")
 local WORLD_EFFECT_MODES = require("data.matrix_world_effect_modes")
 local NODE_APPROACH = require("data.matrix_node_approach")
 local WORLD_EFFECT_REACTION_DELTAS = WORLD_EFFECT_MODES.reaction_deltas
@@ -887,7 +888,19 @@ function M.node_status(state)
         -- ROM 0x17858 indexes the E2EDA records with the current node's first
         -- FF1100 byte, exposed by the Lua topology as function_id.
         world_model_id = node.function_id,
+        -- 0x54802 draws the whole 0x1664D8 stream (title plus options);
+        -- 0x54816 adds the divider and 0x549F6 colours the ALERT footer.
+        menu_rows = NODE_MENU.streams[node.function_id] or {},
+        divider_text = NODE_MENU.divider,
+        alert_footer_color = M.alert_footer_color(state),
     }
+end
+
+function M.alert_footer_color(state)
+    local alert = state and state.alert or Rules.NONE
+    if alert < 0 then return E.MatrixAlertFooterColor.NO_ALERT end
+    if alert == 0 then return E.MatrixAlertFooterColor.PASSIVE_ALERT end
+    return E.MatrixAlertFooterColor.ACTIVE_ALERT
 end
 
 function M.traversal_view(state, active_program_label,

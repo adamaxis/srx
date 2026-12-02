@@ -55608,8 +55608,81 @@ int main(int argc, char** argv) {
                     return 3;
                 }
 
-                tap_qa_controller_button(field_scene, 0x08U); // Right: Analyze
+                // ROM 0x1ADE6 hands a no-IC node to the 0x54662 node menu
+                // after its final world frame: the 3D view is replaced and
+                // the 0x54838 loop only serves Up/Down/A/B/C/Start, so
+                // Left/Right cannot select a program there. Check that, then
+                // re-enter this node with its ROM IC alive (combo 5): the
+                // program checks below need the 0x1AE84 combat loop.
+                field_scene.advance_frame();
                 route = field_scene.field_menu_route_snapshot_for_dump();
+                if (route.top_matrix_traversal_view.has_value() ||
+                    !route.top_matrix_node_status.has_value() ||
+                    route.top_option_labels !=
+                        std::vector<std::string>{"Leave Node"}) {
+                    std::cerr << "Matrix traversal entry QA: the no-IC SPU "
+                                 "did not hand over to the 0x54662 node menu\n";
+                    return 3;
+                }
+                tap_qa_controller_button(field_scene, 0x08U); // Right
+                route = field_scene.field_menu_route_snapshot_for_dump();
+                if (route.top_matrix_traversal_view.has_value() ||
+                    route.top_row != std::optional<int>{0}) {
+                    std::cerr << "Matrix traversal entry QA: Right changed the "
+                                 "no-IC node menu\n";
+                    return 3;
+                }
+                // Programs run on a separate runtime that enters the same
+                // System 2/node 2 with its ROM IC (combo 5) alive, so the
+                // no-IC node menu above stays open for the logout checks.
+                std::vector<std::uint16_t> program_audio_events;
+                std::vector<std::uint16_t> program_audio_stops;
+                qt_runtime::FieldSceneRuntime program_scene(
+                    [](const std::string_view) {},
+                    [&program_audio_events](const std::uint16_t event) {
+                        program_audio_events.push_back(event);
+                    },
+                    [&program_audio_stops](const std::uint16_t resource) {
+                        program_audio_stops.push_back(resource);
+                    });
+                if (!program_scene.bootstrap(smoke_state) ||
+                    !program_scene.open_matrix_traversal_for_dump(
+                        2U, 2U, std::nullopt)) {
+                    std::cerr << "Matrix Analyze QA: live-IC route did not "
+                                 "open\n";
+                    return 3;
+                }
+                const auto program_capture = [&program_scene, &output](
+                                                 const std::string_view name) {
+                    const auto image = render_qa_field(program_scene);
+                    return image.size() == QSize(kSceneWidth, kSceneHeight) &&
+                           save_qa_image(output,
+                                         std::string(name) + ".bmp", image)
+                        ? image
+                        : QImage{};
+                };
+                for (int frame = 0; frame < 21; ++frame) {
+                    program_scene.advance_frame();
+                }
+                tap_qa_controller_button(program_scene, 0x80U); // Start
+                route = program_scene.field_menu_route_snapshot_for_dump();
+                for (int frame = 0;
+                     frame < 400 &&
+                     (!route.top_matrix_traversal_view.has_value() ||
+                      route.top_matrix_traversal_view->world_entry_phase != 2);
+                     ++frame) {
+                    program_scene.advance_frame();
+                    route = program_scene.field_menu_route_snapshot_for_dump();
+                }
+                if (!route.top_matrix_traversal_view.has_value() ||
+                    route.top_matrix_traversal_view->world_entry_phase != 2) {
+                    std::cerr << "Matrix Analyze QA: live-IC entry did not "
+                                 "settle in the combat view\n";
+                    return 3;
+                }
+
+                tap_qa_controller_button(program_scene, 0x08U); // Right: Analyze
+                route = program_scene.field_menu_route_snapshot_for_dump();
                 if (!route.top_matrix_traversal_view.has_value() ||
                     route.top_matrix_traversal_view
                             ->active_program_label != "Analyze-2" ||
@@ -55617,15 +55690,25 @@ int main(int argc, char** argv) {
                             ->active_program_status_label !=
                         "Ready...     ") {
                     std::cerr << "Matrix Analyze QA: right input did not "
-                                 "select the loaded Analyze-2 slot\n";
+                                 "select the loaded Analyze-2 slot; view="
+                              << route.top_matrix_traversal_view.has_value()
+                              << " program=\""
+                              << (route.top_matrix_traversal_view.has_value()
+                                      ? route.top_matrix_traversal_view
+                                            ->active_program_label
+                                      : std::string())
+                              << "\" node="
+                              << route.top_matrix_node.value_or(-1)
+                              << " options=" << route.top_option_labels.size()
+                              << '\n';
                     return 3;
                 }
                 // Freeze the shared source RNG at the Analyze action edge so
                 // this visual route exercises a repeatable result branch.
                 // The test still runs the ordinary ROM-shaped dice service.
-                field_scene.set_source_random_seed_for_dump(1U);
-                tap_qa_controller_button(field_scene, 0x40U); // A: Analyze
-                route = field_scene.field_menu_route_snapshot_for_dump();
+                program_scene.set_source_random_seed_for_dump(1U);
+                tap_qa_controller_button(program_scene, 0x40U); // A: Analyze
+                route = program_scene.field_menu_route_snapshot_for_dump();
                 if (!route.top_matrix_traversal_view.has_value() ||
                     route.top_matrix_traversal_view
                             ->analyze_effect_phase != 3 ||
@@ -55639,9 +55722,9 @@ int main(int argc, char** argv) {
                     return 3;
                 }
                 for (int frame = 0; frame < 16; ++frame) {
-                    field_scene.advance_frame();
+                    program_scene.advance_frame();
                 }
-                route = field_scene.field_menu_route_snapshot_for_dump();
+                route = program_scene.field_menu_route_snapshot_for_dump();
                 if (!route.top_matrix_traversal_view.has_value() ||
                     route.top_matrix_traversal_view
                             ->analyze_effect_phase != 3 ||
@@ -55663,7 +55746,7 @@ int main(int argc, char** argv) {
                     return 3;
                 }
                 const auto analyze_action_image =
-                    capture("matrix-analyze-action-phase-3");
+                    program_capture("matrix-analyze-action-phase-3");
                 const QImage analyze_rings =
                     convert_legacy_expanded_genesis_image_to_gpgx_rgb565(
                         QImage(QString::fromStdString(
@@ -55751,9 +55834,9 @@ int main(int argc, char** argv) {
                     return 3;
                 }
                 for (int frame = 0; frame < 42; ++frame) {
-                    field_scene.advance_frame();
+                    program_scene.advance_frame();
                 }
-                route = field_scene.field_menu_route_snapshot_for_dump();
+                route = program_scene.field_menu_route_snapshot_for_dump();
                 if (!route.top_matrix_traversal_view.has_value() ||
                     route.top_matrix_traversal_view
                             ->analyze_effect_phase != 0 ||
@@ -55766,10 +55849,10 @@ int main(int argc, char** argv) {
                                  "remain active through source tick 60\n";
                     return 3;
                 }
-                field_scene.advance_frame();
-                route = field_scene.field_menu_route_snapshot_for_dump();
+                program_scene.advance_frame();
+                route = program_scene.field_menu_route_snapshot_for_dump();
                 const auto analyze_complete_image =
-                    capture("matrix-analyze-action-complete");
+                    program_capture("matrix-analyze-action-complete");
                 if (!route.top_matrix_traversal_view.has_value() ||
                     route.top_matrix_traversal_view
                             ->analyze_effect_phase != -1 ||
@@ -55820,8 +55903,8 @@ int main(int argc, char** argv) {
                               << 'x' << analyze_complete_image.height() << '\n';
                     return 3;
                 }
-                tap_qa_controller_button(field_scene, 0x04U); // Left: Medic
-                route = field_scene.field_menu_route_snapshot_for_dump();
+                tap_qa_controller_button(program_scene, 0x04U); // Left: Medic
+                route = program_scene.field_menu_route_snapshot_for_dump();
                 if (!route.top_matrix_traversal_view.has_value() ||
                     route.top_matrix_traversal_view
                             ->active_program_label != "Medic-1" ||
@@ -55831,10 +55914,10 @@ int main(int argc, char** argv) {
                                  "the loaded Medic-1 slot\n";
                     return 3;
                 }
-                tap_qa_controller_button(field_scene, 0x40U); // A: Medic
-                route = field_scene.field_menu_route_snapshot_for_dump();
+                tap_qa_controller_button(program_scene, 0x40U); // A: Medic
+                route = program_scene.field_menu_route_snapshot_for_dump();
                 const auto medic_result_image =
-                    capture("matrix-medic-action-result");
+                    program_capture("matrix-medic-action-result");
                 const bool medic_result_published =
                     route.top_matrix_traversal_view.has_value() &&
                     route.top_matrix_traversal_view
@@ -55853,15 +55936,15 @@ int main(int argc, char** argv) {
                                  "320x224 Matrix frame\n";
                     return 3;
                 }
-                if (!field_scene.seed_matrix_degrade_action_for_dump()) {
+                if (!program_scene.seed_matrix_degrade_action_for_dump()) {
                     std::cerr << "Matrix Degrade QA: could not seed a loaded "
                                  "Degrade-3 program in the active slot\n";
                     return 3;
                 }
-                tap_qa_controller_button(field_scene, 0x40U); // A: Degrade
+                tap_qa_controller_button(program_scene, 0x40U); // A: Degrade
                 // Combat programs stay on "Attacking..." until fire+63
                 // (0x19976 / MatrixProgramTiming.RESULT_FRAMES).
-                route = field_scene.field_menu_route_snapshot_for_dump();
+                route = program_scene.field_menu_route_snapshot_for_dump();
                 if (!route.top_matrix_traversal_view.has_value() ||
                     route.top_matrix_traversal_view
                             ->active_program_status_label != "Attacking... ") {
@@ -55870,11 +55953,11 @@ int main(int argc, char** argv) {
                     return 3;
                 }
                 for (int fire_frame = 0; fire_frame < 63; ++fire_frame) {
-                    field_scene.advance_frame();
+                    program_scene.advance_frame();
                 }
-                route = field_scene.field_menu_route_snapshot_for_dump();
+                route = program_scene.field_menu_route_snapshot_for_dump();
                 const auto degrade_result_image =
-                    capture("matrix-degrade-action-result");
+                    program_capture("matrix-degrade-action-result");
                 const auto degrade_result_status = route.top_matrix_traversal_view
                     ? route.top_matrix_traversal_view
                           ->active_program_status_label

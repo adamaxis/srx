@@ -132,6 +132,10 @@ void check(const bool condition, const char* message, int& failures) {
     }
 }
 
+void check(const bool condition, const std::string& message, int& failures) {
+    check(condition, message.c_str(), failures);
+}
+
 ScriptPersistentValue persistent_integer(const std::int64_t value) {
     ScriptPersistentValue result;
     result.value = value;
@@ -1746,8 +1750,10 @@ int main(const int argc, char** argv) {
         }
         return false;
     };
+    // 0x1664D8's CPU stream starts "    Central" at $C418, so its first
+    // glyph is four cells right of the stream origin (x=128).
     const bool hidden_node_status_matches_rom_rows =
-        has_green_text(96, 64, 120, 72) &&
+        has_green_text(128, 64, 216, 72) &&
         !has_green_text(104, 56, 232, 64) &&
         has_green_text(120, 80, 176, 88) &&
         has_green_text(176, 80, 192, 88);
@@ -1905,6 +1911,111 @@ int main(const int argc, char** argv) {
                   matrix_deck_slots[0].phase != live_ic_attack_phase_before,
               "live-IC A fires the slotted Attack program without entering a node action",
               failures);
+
+        // ROM 0x54662 node menus against Genesis Plus GX captures of the
+        // same System 0 nodes (Test Deck route, Pick System 00). Pixels are
+        // compared as 3-bit CRAM levels (v / 32 maps both the asset scale
+        // level*255/7 and the emulator's RGB565 scale to the same level).
+        const std::filesystem::path flow_references(
+            SHADOWRUN_MATRIX_FLOW_REFERENCE_DIR);
+        struct RomNodeMenuFixture {
+            const char* name;
+            const char* reference;
+            std::uint8_t node;
+            bool alarm;
+            std::vector<std::string> options;
+        };
+        const std::array<RomNodeMenuFixture, 4> rom_node_menus{{
+            {"SAN", "rom_map_f00001_san_node_menu.png", 0U, false,
+             {"Enter System"}},
+            {"IOP", "rom_map_f00860_iop_node_menu.png", 6U, false,
+             {"Leave Node", "Lockout"}},
+            {"CPU", "rom_ds1_f00001_cpu_node_menu.png", 4U, true,
+             {"Go To Node", "Cancel Alert", "Crash System"}},
+            {"DS", "rom_ds2_f00001_ds_node_menu.png", 5U, true,
+             {"Leave Node", "Transfer Data", "Erase"}},
+        }};
+        const auto cram_level_image = [](const QImage& image) {
+            std::vector<int> levels;
+            const auto rgb = image.convertToFormat(QImage::Format_RGB32);
+            levels.reserve(static_cast<std::size_t>(320 * 224 * 3));
+            for (int y = 0; y < 224; ++y) {
+                for (int x = 0; x < 320; ++x) {
+                    const auto pixel = rgb.pixel(x, y);
+                    levels.push_back(qRed(pixel) / 32);
+                    levels.push_back(qGreen(pixel) / 32);
+                    levels.push_back(qBlue(pixel) / 32);
+                }
+            }
+            return levels;
+        };
+        for (const auto& fixture : rom_node_menus) {
+            const QImage reference(QString::fromStdString(
+                (flow_references / fixture.reference).string()));
+            check(reference.size() == QSize(320, 224),
+                  std::string("load ROM ") + fixture.name +
+                      " node-menu capture",
+                  failures);
+            if (reference.size() != QSize(320, 224)) continue;
+            matrix_world_state.field.alarm = fixture.alarm;
+            GameScriptRuntime rom_runtime;
+            const bool rom_loaded = rom_runtime.load_package(
+                std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
+            rom_runtime.set_menu_route_bindings(matrix_visual_bindings);
+            ScriptMenuRouteStartArguments rom_arguments{};
+            rom_arguments.matrix_system_id = 0U;
+            rom_arguments.matrix_node_id = fixture.node;
+            rom_arguments.matrix_node_ic_condition = 0U;
+            // 0x54662 ORs analysis level 4 into FFFB30 before drawing.
+            rom_arguments.matrix_node_analysis_level = 4U;
+            const bool rom_opened = rom_loaded &&
+                rom_runtime.open_menu_route(kMatrixNodeAction, rom_arguments);
+            const auto rom_route = rom_runtime.menu_route_snapshot();
+            check(rom_opened && rom_route.top_matrix_node == fixture.node &&
+                      rom_route.top_option_labels == fixture.options &&
+                      rom_route.top_matrix_node_status.has_value() &&
+                      !rom_route.top_matrix_traversal_view.has_value(),
+                  std::string("no-IC ") + fixture.name +
+                      " opens the ROM node menu without the 3D view",
+                  failures);
+            if (!rom_route.top_matrix_node_status.has_value()) continue;
+            QImage rom_actual(320, 224, QImage::Format_ARGB32);
+            rom_actual.fill(QColor(255, 0, 255));
+            QPainter rom_painter(&rom_actual);
+            const bool rom_painted = paint_matrix_node_action_panel(
+                rom_painter, node_font, node_background_for(rom_route),
+                node_cursor_for(rom_route), rom_route);
+            rom_painter.end();
+            const auto actual_levels = cram_level_image(rom_actual);
+            const auto reference_levels = cram_level_image(reference);
+            int differing_pixels = 0;
+            for (std::size_t pixel = 0U; pixel < actual_levels.size();
+                 pixel += 3U) {
+                differing_pixels +=
+                    (actual_levels[pixel] != reference_levels[pixel] ||
+                     actual_levels[pixel + 1U] !=
+                         reference_levels[pixel + 1U] ||
+                     actual_levels[pixel + 2U] !=
+                         reference_levels[pixel + 2U])
+                        ? 1
+                        : 0;
+            }
+            if (differing_pixels != 0) {
+                std::cerr << fixture.name << " node menu differs from "
+                          << fixture.reference << " in " << differing_pixels
+                          << " pixels\n";
+            }
+            check(rom_painted && differing_pixels == 0,
+                  std::string(fixture.name) +
+                      " node menu matches the ROM capture pixel-for-pixel",
+                  failures);
+            const auto rom_artifact = std::filesystem::path(
+                SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
+                (std::string("rom-node-menu-") + fixture.name + ".png");
+            (void)rom_actual.save(QString::fromStdString(rom_artifact.string()),
+                                  "PNG");
+        }
+        matrix_world_state.field.alarm = false;
         return failures == 0 ? 0 : 1;
     }
 

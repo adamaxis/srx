@@ -148,6 +148,47 @@ void draw_map_cells(
     }
 }
 
+// ROM 0x54802/0x54816 node-menu stream and divider name-table origins.
+constexpr int kNodeMenuStreamX = 96;  // $C418 column 12
+constexpr int kNodeMenuStreamY = 64;  // $C418 row 8
+constexpr int kNodeMenuRowPixels = 8; // 0xC124 adds 0x80 (one tile row)
+constexpr int kNodeMenuDividerX = 88; // $C596 column 11
+constexpr int kNodeMenuDividerY = 88; // $C596 row 11
+// 0x547AA writes the 0x160578 ALERT footer tiles at $CB10 (x=64, y=176,
+// 24x2 tiles). Their glyph pixels use the CRAM entry that 0x549F6 rewrites
+// (FFD8FC). The extracted backgrounds bake in the node-colour palette, so
+// the first lit glyph pixel identifies that entry in every background.
+constexpr QRect kNodeMenuAlertFooterRect(64, 176, 192, 16);
+constexpr QPoint kNodeMenuAlertFooterGlyphProbe(121, 184);
+
+// Asset space stores each 3-bit CRAM level as level * 255 / 7, the same
+// scale as the extracted BMP palettes.
+QColor matrix_cram_word_to_asset_color(const std::uint16_t word) {
+    const auto level = [word](const unsigned shift) {
+        return static_cast<int>(
+            (static_cast<unsigned>((word >> shift) & 7U) * 255U + 3U) / 7U);
+    };
+    return QColor(level(1U), level(5U), level(9U));
+}
+
+QImage recolor_matrix_node_alert_footer(const QImage& background,
+                                        const std::uint16_t cram_word) {
+    if (!background.rect().contains(kNodeMenuAlertFooterGlyphProbe)) {
+        return background;
+    }
+    QImage recolored = background.convertToFormat(QImage::Format_ARGB32);
+    const auto glyph = recolored.pixel(kNodeMenuAlertFooterGlyphProbe);
+    const auto replacement = matrix_cram_word_to_asset_color(cram_word).rgba();
+    const auto area = kNodeMenuAlertFooterRect.intersected(recolored.rect());
+    for (int y = area.top(); y <= area.bottom(); ++y) {
+        auto* line = reinterpret_cast<QRgb*>(recolored.scanLine(y));
+        for (int x = area.left(); x <= area.right(); ++x) {
+            if (line[x] == glyph) line[x] = replacement;
+        }
+    }
+    return recolored;
+}
+
 } // namespace
 
 MatrixProgramAttackBeamTable select_matrix_program_attack_beam_table(
@@ -552,7 +593,17 @@ bool paint_matrix_node_action_panel(
 
     painter.save();
     painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
-    painter.drawImage(QPoint(0, 0), background);
+    const auto* node_status = state.top_matrix_node_status.has_value()
+        ? &*state.top_matrix_node_status
+        : nullptr;
+    if (node_status != nullptr && node_status->alert_footer_color.has_value()) {
+        painter.drawImage(
+            QPoint(0, 0),
+            recolor_matrix_node_alert_footer(
+                background, *node_status->alert_footer_color));
+    } else {
+        painter.drawImage(QPoint(0, 0), background);
+    }
     if (paint_matrix_logout_transition_art(painter, state)) {
         painter.restore();
         return true;
@@ -614,7 +665,21 @@ bool paint_matrix_node_action_panel(
         // alert-band label at $C51E, and action difficulty at $C52C. On a
         // 64-cell plane each tile row is 0x80 bytes (8 screen pixels).
         const auto& status = *state.top_matrix_node_status;
-        draw_text(96, 64, state.top_title);
+        if (status.menu_rows.empty()) {
+            draw_text(96, 64, state.top_title);
+        } else {
+            // 0x54802 prints the whole 0x1664D8 stream at $C418; each 0x80
+            // control restarts the next tile row at the same x (0xC124).
+            for (std::size_t row = 0U; row < status.menu_rows.size(); ++row) {
+                draw_text(kNodeMenuStreamX,
+                          kNodeMenuStreamY +
+                              static_cast<int>(row) * kNodeMenuRowPixels,
+                          status.menu_rows[row]);
+            }
+            // 0x54816 prints the 0x166696 divider at $C596.
+            draw_text(kNodeMenuDividerX, kNodeMenuDividerY,
+                      status.divider_text);
+        }
         draw_text(104, 56, status.file_class_label);
         draw_text(120, 80, status.alert_band_label);
         draw_text(176, 80, std::to_string(status.action_difficulty));
@@ -641,14 +706,19 @@ bool paint_matrix_node_action_panel(
 
     const auto option_origin_y =
         state.top_matrix_node_status.has_value() ? 104 : 94;
+    // The ROM option labels are part of the node stream drawn above.
+    const bool options_in_stream =
+        node_status != nullptr && !node_status->menu_rows.empty();
     for (std::size_t row = 0U;
          row < state.top_option_labels.size() && row < 5U; ++row) {
         const auto y = option_origin_y + static_cast<int>(row) * 16;
         if (state.top_row == static_cast<int>(row)) {
             painter.drawImage(QPoint(96, y), cursor_overlay);
         }
-        draw_text(state.top_matrix_node_status.has_value() ? 120 : 24,
-                  y, state.top_option_labels[row]);
+        if (!options_in_stream) {
+            draw_text(state.top_matrix_node_status.has_value() ? 120 : 24,
+                      y, state.top_option_labels[row]);
+        }
     }
     painter.restore();
     return true;
