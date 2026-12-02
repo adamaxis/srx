@@ -2140,6 +2140,15 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_random_encounter_s
                  --field-random-encounter-spawn-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-random-encounter-spawn-qa")
 
+# Kill both members of Scene 2's ROM two-Weenr encounter with live aimed
+# fire and hold for 600 field updates. ROM 0xA93E/0xAB02 marks each finished
+# C0B2 corpse DEAD and 0xA91C keeps it an active, drawn record on its final
+# frame; only spell-death (0xA9A6) and Wendigo (0xA9DE) lists reach 0x1E514.
+add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_corpse_persistence_qa
+                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --field-corpse-persistence-qa
+                 "${CMAKE_CURRENT_BINARY_DIR}/field-corpse-persistence-qa")
+
 # Physically enter every known Downtown, Puyallup, and Penumbra abandoned-
 # building collision record, let scene 52 reach a natural 0x1E166 clock
 # opportunity, and capture deterministic actor dispatch in scenes 50-53.
