@@ -4747,6 +4747,57 @@ struct GameScriptRuntime::Impl {
                             }
                         }
                         lua_pop(state, 1);
+                        lua_getfield(state, status_index, "window_text");
+                        if (lua_istable(state, -1)) {
+                            const auto segments_index = lua_absindex(state, -1);
+                            const auto segment_count =
+                                lua_rawlen(state, segments_index);
+                            for (std::size_t segment = 0U;
+                                 segment < segment_count && segment < 8U;
+                                 ++segment) {
+                                lua_rawgeti(state, segments_index,
+                                            static_cast<lua_Integer>(
+                                                segment + 1U));
+                                const auto segment_index =
+                                    lua_absindex(state, -1);
+                                const auto x =
+                                    read_optional(segment_index, "x");
+                                const auto y =
+                                    read_optional(segment_index, "y");
+                                ScriptMatrixNodeStatusView::WindowText text{};
+                                if (x.has_value() && y.has_value() &&
+                                    *x >= 0 && *x < 320 && *y >= 0 &&
+                                    *y < 224) {
+                                    text.x = *x;
+                                    text.y = *y;
+                                    lua_getfield(state, segment_index, "rows");
+                                    if (lua_istable(state, -1)) {
+                                        const auto rows_index =
+                                            lua_absindex(state, -1);
+                                        const auto rows =
+                                            lua_rawlen(state, rows_index);
+                                        for (std::size_t row = 0U;
+                                             row < rows && row < 16U; ++row) {
+                                            lua_rawgeti(
+                                                state, rows_index,
+                                                static_cast<lua_Integer>(
+                                                    row + 1U));
+                                            std::string value;
+                                            (void)read_string_allow_empty(
+                                                state, -1, value);
+                                            text.rows.push_back(
+                                                std::move(value));
+                                            lua_pop(state, 1);
+                                        }
+                                    }
+                                    lua_pop(state, 1);
+                                    status.window_text.push_back(
+                                        std::move(text));
+                                }
+                                lua_pop(state, 1);
+                            }
+                        }
+                        lua_pop(state, 1);
                         lua_getfield(state, status_index, "divider_text");
                         (void)read_string_allow_empty(state, -1,
                                                       status.divider_text);

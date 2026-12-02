@@ -2176,6 +2176,158 @@ int main(const int argc, char** argv) {
             }
         }
         matrix_world_state.field.alarm = false;
+
+        // ROM 0x54838: with no live IC the node menu owns A/B/C. A runs the
+        // highlighted option through the 0x548A0 gate; it never dispatches
+        // the slotted program (programs only run in the 0x1AE84 combat
+        // loop), and Left/Right are not read. rom_ds2: Down at f14 puts the
+        // cursor on Transfer Data (f19), A at f37 starts the 0x54D3A search.
+        {
+            const QImage ds_reference(QString::fromStdString(
+                (flow_references / "rom_ds2_f00019_ds_transfer_row.png")
+                    .string()));
+            check(ds_reference.size() == QSize(320, 224),
+                  "load ROM DS Transfer Data cursor capture", failures);
+            matrix_world_state.field.alarm = true;
+            matrix_world_state.map_knowledge.reset();
+            GameScriptRuntime ds_runtime;
+            const bool ds_loaded = ds_runtime.load_package(
+                std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
+            ds_runtime.set_menu_route_bindings(matrix_visual_bindings);
+            ScriptMenuRouteStartArguments ds_arguments{};
+            ds_arguments.matrix_system_id = 0U;
+            ds_arguments.matrix_node_id = 5U;
+            ds_arguments.matrix_node_ic_condition = 0U;
+            ds_arguments.matrix_node_analysis_level = 4U;
+            const bool ds_opened = ds_loaded &&
+                ds_runtime.open_menu_route(kMatrixNodeAction, ds_arguments);
+            const auto slot_before = matrix_deck_slots;
+            const auto commits_before = matrix_deck_commits;
+            const auto rolls_before = action_rolls.size();
+            ds_runtime.advance_menu_route(kPadRight);
+            ds_runtime.advance_menu_route(kPadLeft);
+            auto ds_route = ds_runtime.menu_route_snapshot();
+            check(ds_opened && ds_route.top_matrix_phase == "node" &&
+                      ds_route.top_row == std::optional<int>{0} &&
+                      matrix_deck_commits == commits_before &&
+                      action_rolls.size() == rolls_before,
+                  "no-IC node menu ignores Left/Right (no program slot step)",
+                  failures);
+            ds_runtime.advance_menu_route(kPadDown);
+            ds_route = ds_runtime.menu_route_snapshot();
+            QImage ds_actual(320, 224, QImage::Format_ARGB32);
+            ds_actual.fill(QColor(255, 0, 255));
+            QPainter ds_painter(&ds_actual);
+            const bool ds_painted = paint_matrix_node_action_panel(
+                ds_painter, node_font, node_background_for(ds_route),
+                node_cursor_for(ds_route), ds_route);
+            ds_painter.end();
+            int ds_differing = 0;
+            if (ds_reference.size() == QSize(320, 224)) {
+                const auto a = cram_level_image(ds_actual);
+                const auto b = cram_level_image(ds_reference);
+                for (std::size_t i = 0U; i < a.size(); i += 3U) {
+                    ds_differing += (a[i] != b[i] || a[i + 1U] != b[i + 1U] ||
+                                     a[i + 2U] != b[i + 2U]) ? 1 : 0;
+                }
+            }
+            if (ds_differing != 0) {
+                std::cerr << "DS Transfer Data cursor differs from ROM f19 in "
+                          << ds_differing << " pixels\n";
+            }
+            check(ds_painted && ds_route.top_row == std::optional<int>{1} &&
+                      ds_differing == 0,
+                  "Down puts the cursor on Transfer Data exactly as ROM f19",
+                  failures);
+            (void)ds_actual.save(QString::fromStdString(
+                (std::filesystem::path(
+                     SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
+                 "rom-node-menu-DS-transfer-row.png").string()), "PNG");
+            forced_roll_successes = 2;
+            ds_runtime.advance_menu_route(kPadConfirm);
+            ds_route = ds_runtime.menu_route_snapshot();
+            bool slots_unchanged = true;
+            for (std::size_t slot = 0U; slot < slot_before.size(); ++slot) {
+                slots_unchanged = slots_unchanged &&
+                    matrix_deck_slots[slot].phase == slot_before[slot].phase;
+            }
+            check(ds_route.top_matrix_phase == "node" &&
+                      action_rolls.size() == rolls_before + 1U &&
+                      matrix_deck_commits == commits_before &&
+                      slots_unchanged &&
+                      ds_route.top_title == "Matrix Message" &&
+                      !ds_route.top_matrix_traversal_view.has_value(),
+                  "A at a no-IC DS runs Transfer Data (0x54D3A search), "
+                  "not the slotted program",
+                  failures);
+            // 0x54D26 prints the search stream at $C416 inside the same
+            // node window (rom_ds2 f42, before the first 0x54D3A dot).
+            const QImage search_reference(QString::fromStdString(
+                (flow_references / "rom_ds2_f00042_ds_search.png").string()));
+            QImage search_actual(320, 224, QImage::Format_ARGB32);
+            search_actual.fill(QColor(255, 0, 255));
+            QPainter search_painter(&search_actual);
+            const bool search_painted = paint_matrix_node_action_panel(
+                search_painter, node_font, node_background_for(ds_route),
+                node_cursor_for(ds_route), ds_route);
+            search_painter.end();
+            int search_differing = -1;
+            if (search_reference.size() == QSize(320, 224)) {
+                search_differing = 0;
+                const auto a = cram_level_image(search_actual);
+                const auto b = cram_level_image(search_reference);
+                for (std::size_t i = 0U; i < a.size(); i += 3U) {
+                    search_differing += (a[i] != b[i] ||
+                                         a[i + 1U] != b[i + 1U] ||
+                                         a[i + 2U] != b[i + 2U]) ? 1 : 0;
+                }
+            }
+            if (search_differing != 0) {
+                std::cerr << "DS search window differs from ROM f42 in "
+                          << search_differing << " pixels\n";
+            }
+            check(search_painted && search_differing == 0,
+                  "Transfer Data search window matches ROM f42", failures);
+            (void)search_actual.save(QString::fromStdString(
+                (std::filesystem::path(
+                     SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
+                 "rom-node-menu-DS-search.png").string()), "PNG");
+            // IOP: Down + A runs Lockout (0x548A0 gate, then its message).
+            matrix_world_state.field.alarm = false;
+            GameScriptRuntime iop_runtime;
+            (void)iop_runtime.load_package(
+                std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
+            iop_runtime.set_menu_route_bindings(matrix_visual_bindings);
+            ScriptMenuRouteStartArguments iop_arguments = ds_arguments;
+            iop_arguments.matrix_node_id = 6U;
+            const bool iop_opened =
+                iop_runtime.open_menu_route(kMatrixNodeAction, iop_arguments);
+            const auto iop_commits = matrix_deck_commits;
+            iop_runtime.advance_menu_route(kPadDown);
+            forced_roll_successes = 2;
+            iop_runtime.advance_menu_route(kPadConfirm);
+            const auto iop_route = iop_runtime.menu_route_snapshot();
+            check(iop_opened && iop_route.top_matrix_phase == "node" &&
+                      iop_route.top_title == "Matrix Message" &&
+                      matrix_deck_commits == iop_commits,
+                  "A at a no-IC IOP runs the highlighted Lockout",
+                  failures);
+            // Leave Node (row 0) opens the 0x53704 map instead.
+            GameScriptRuntime leave_runtime;
+            (void)leave_runtime.load_package(
+                std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
+            leave_runtime.set_menu_route_bindings(matrix_visual_bindings);
+            (void)leave_runtime.open_menu_route(kMatrixNodeAction,
+                                                iop_arguments);
+            forced_roll_successes = 2;
+            leave_runtime.advance_menu_route(kPadConfirm);
+            const auto leave_route = leave_runtime.menu_route_snapshot();
+            check(leave_route.top_matrix_phase == "link_select" &&
+                      leave_route.top_matrix_pending_action == "leave_node" &&
+                      leave_route.top_matrix_map_cells_present,
+                  "A on Leave Node opens the system map", failures);
+        }
+        matrix_world_state.field.alarm = false;
         return failures == 0 ? 0 : 1;
     }
 
@@ -2284,6 +2436,22 @@ int main(const int argc, char** argv) {
           "failed Matrix action shows ROM text without changing alert state",
           failures);
 #ifdef SHADOWRUN_MATRIX_MAP_QT_TEST
+    // ROM node-window messages print with 0xC0DA at their own name-table
+    // address; each 0x80 starts the next 8-pixel row. Collect the 8-pixel
+    // bands holding glyph pixels inside the 0x549E4-cleared window.
+    const auto window_text_bands = [](const QImage& image) {
+        std::vector<int> bands;
+        for (int band = 48; band < 176; band += 8) {
+            bool ink = false;
+            for (int y = band; y < band + 8 && !ink; ++y) {
+                for (int x = 72; x < 248 && !ink; ++x) {
+                    ink = image.pixelColor(x, y) == QColor(36, 219, 36);
+                }
+            }
+            if (ink) bands.push_back(band);
+        }
+        return bands;
+    };
     QImage action_failed_actual(320, 224, QImage::Format_ARGB32);
     action_failed_actual.fill(QColor(255, 0, 255));
     QPainter action_failed_painter(&action_failed_actual);
@@ -2296,30 +2464,13 @@ int main(const int argc, char** argv) {
     check(action_failed_painted,
           "failed Matrix action message reaches the Qt panel presenter",
           failures);
-    bool action_failed_rows_spaced = true;
-    constexpr std::array<int, 3> kActionFailedRows{50, 62, 74};
-    for (const auto y0 : kActionFailedRows) {
-        bool row_has_text = false;
-        for (int y = y0; y < y0 + 10; ++y) {
-            for (int x = 24; x < 280; ++x) {
-                row_has_text = row_has_text ||
-                    action_failed_actual.pixelColor(x, y) ==
-                        QColor(36, 219, 36);
-            }
-        }
-        action_failed_rows_spaced = action_failed_rows_spaced && row_has_text;
-    }
-    bool action_row_leaked = false;
-    for (int y = 107; y < 118; ++y) {
-        for (int x = 24; x < 280; ++x) {
-            action_row_leaked = action_row_leaked ||
-                action_failed_actual.pixelColor(x, y) == QColor(36, 219, 36);
-        }
-    }
-    check(action_failed_rows_spaced,
+    // 0x54918: 0x166AA5 at $C598 (x96, y88), three rows. The old Cancel
+    // Alert/Crash System labels must not survive the 0x549E4 clear.
+    check(window_text_bands(action_failed_actual) ==
+              std::vector<int>{88, 96, 104},
           "failed Matrix action message uses separate source text rows",
           failures);
-    check(!action_row_leaked && route.top_option_labels.empty(),
+    check(route.top_option_labels.empty(),
           "failed Matrix action message clears the previous action row", failures);
     const auto action_failed_artifact = std::filesystem::path(
         SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
@@ -2352,29 +2503,11 @@ int main(const int argc, char** argv) {
     alert_message_painter.end();
     check(alert_message_painted,
           "Cancel Alert message reaches the Qt panel presenter", failures);
-    bool alert_message_rows_spaced = true;
-    constexpr std::array<int, 4> kAlertMessageRows{50, 74, 110, 134};
-    for (const auto y0 : kAlertMessageRows) {
-        bool row_has_text = false;
-        for (int y = y0; y < y0 + 10; ++y) {
-            for (int x = 24; x < 280; ++x) {
-                row_has_text = row_has_text ||
-                    alert_message_actual.pixelColor(x, y) ==
-                        QColor(36, 219, 36);
-            }
-        }
-        alert_message_rows_spaced = alert_message_rows_spaced && row_has_text;
-    }
-    bool old_action_row_visible = false;
-    for (int y = 86; y < 94; ++y) {
-        for (int x = 24; x < 280; ++x) {
-            old_action_row_visible = old_action_row_visible ||
-                alert_message_actual.pixelColor(x, y) == QColor(36, 219, 36);
-        }
-    }
-    check(alert_message_rows_spaced,
+    // 0x54B22: 0x1666DD at $C518 (x96, y80); rows 0, 2, 5 and 7 carry text.
+    check(window_text_bands(alert_message_actual) ==
+              std::vector<int>{80, 96, 120, 136},
           "Cancel Alert ROM message rows render at distinct positions", failures);
-    check(!old_action_row_visible && route.top_option_labels.empty(),
+    check(route.top_option_labels.empty(),
           "Cancel Alert redraw removes the prior node action buttons", failures);
     const auto alert_message_artifact = std::filesystem::path(
         SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) / "cancel-alert-message.bmp";
@@ -2422,28 +2555,11 @@ int main(const int argc, char** argv) {
     lockout_painter.end();
     check(lockout_painted,
           "Lockout message reaches the Qt panel presenter", failures);
-    bool lockout_rows_spaced = true;
-    constexpr std::array<int, 4> kLockoutRows{50, 86, 122, 146};
-    for (const auto y0 : kLockoutRows) {
-        bool row_has_text = false;
-        for (int y = y0; y < y0 + 10; ++y) {
-            for (int x = 24; x < 280; ++x) {
-                row_has_text = row_has_text ||
-                    lockout_actual.pixelColor(x, y) == QColor(36, 219, 36);
-            }
-        }
-        lockout_rows_spaced = lockout_rows_spaced && row_has_text;
-    }
-    bool old_lockout_action_visible = false;
-    for (int y = 107; y < 118; ++y) {
-        for (int x = 24; x < 280; ++x) {
-            old_lockout_action_visible = old_lockout_action_visible ||
-                lockout_actual.pixelColor(x, y) == QColor(36, 219, 36);
-        }
-    }
-    check(lockout_rows_spaced,
+    // 0x55634: 0x1669A2 at $C516 (x88, y80); rows 0, 3, 6 and 8 carry text.
+    check(window_text_bands(lockout_actual) ==
+              std::vector<int>{80, 104, 128, 144},
           "Lockout's four text groups render on separated rows", failures);
-    check(!old_lockout_action_visible,
+    check(route.top_option_labels.empty(),
           "Lockout redraw does not leave its old action label underneath",
           failures);
     const auto lockout_artifact = std::filesystem::path(

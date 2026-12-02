@@ -692,6 +692,21 @@ bool paint_matrix_node_action_panel(
         return true;
     }
 
+    if (node_status != nullptr && !node_status->window_text.empty()) {
+        // 0x549E4 blanks the window text; each message stream is printed
+        // by 0xC0DA at its own address, 0x80 restarting the row at the
+        // same x (8-pixel rows).
+        for (const auto& segment : node_status->window_text) {
+            for (std::size_t row = 0U; row < segment.rows.size(); ++row) {
+                draw_text(segment.x,
+                          segment.y + static_cast<int>(row) * kNodeMenuRowPixels,
+                          segment.rows[row]);
+            }
+        }
+        painter.restore();
+        return true;
+    }
+
     if (state.top_matrix_node_status.has_value()) {
         // ROM 0x54802 writes the node-function title at $C418. The status
         // fields are separate writes from 0x54A28: file class at $C39A,

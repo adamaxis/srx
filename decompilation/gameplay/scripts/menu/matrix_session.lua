@@ -2,6 +2,7 @@
 -- imported offline from the ROM into data/matrix_systems.lua.
 local Systems = require("data.matrix_systems")
 local E = require("enums")
+local MatrixText = require("menu.rules.matrix_text")
 local RunRegistry = require("run_registry")
 local Rules = require("menu.rules.matrix")
 local Movement = require("menu.rules.matrix_move")
@@ -1077,6 +1078,48 @@ function M.node_cursor_text(state)
         return "Go To Node|Destination: " .. M.node_name(state, target)
     end
     return M.node_summary(state)
+end
+
+-- Plane-A name-table address -> screen pixels (64-cell plane at $C000).
+local function vram_to_xy(vram)
+    local offset = vram - 0xC000
+    return (offset % 0x80) // 2 * 8, offset // 0x80 * 8
+end
+
+local function split_rows(text)
+    local rows = {}
+    for row in (text .. "|"):gmatch("(.-)|") do rows[#rows + 1] = row end
+    return rows
+end
+
+function M.message_id_for_text(text)
+    for id, value in pairs(MatrixText.TEXT_BY_ID) do
+        if value == text then return id end
+    end
+    return nil
+end
+
+-- Node-window text for a Matrix message id, as {x, y, rows} segments at
+-- the ROM addresses in data/matrix_node_menu.lua; nil when unmapped.
+function M.message_window_text(message_id, dots)
+    local key
+    for name, id in pairs(E.MatrixMessageId) do
+        if id == message_id then key = name; break end
+    end
+    local layout = key and NODE_MENU.messages[key]
+    if not layout then return nil end
+    local segments = {}
+    for _, entry in ipairs(layout) do
+        local x, y = vram_to_xy(entry.vram)
+        local text = entry.text or MatrixText.resolve(message_id) or ""
+        segments[#segments + 1] = { x = x, y = y, rows = split_rows(text) }
+    end
+    if dots and dots > 0 then
+        local x, y = vram_to_xy(NODE_MENU.search_dot_vram)
+        segments[#segments + 1] = { x = x, y = y,
+            rows = { string.rep(".", dots) } }
+    end
+    return segments
 end
 
 -- Map cells {x, y} for the 0x53704/0x53864 sprites: persona (SAT 0x15FBFA)

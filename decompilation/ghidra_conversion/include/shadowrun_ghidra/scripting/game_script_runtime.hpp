@@ -690,6 +690,14 @@ struct ScriptMatrixNodeStatusView {
     std::string divider_text;
     // 0x549F6 ALERT footer CRAM word; nullopt keeps the extracted art colour.
     std::optional<std::uint16_t> alert_footer_color;
+    // Node-window message streams (0x549E4 clear, then 0xC0DA at each ROM
+    // name-table address). Non-empty replaces the node-menu text.
+    struct WindowText {
+        int x = 0;
+        int y = 0;
+        std::vector<std::string> rows;
+    };
+    std::vector<WindowText> window_text;
 };
 
 enum class ScriptMatrixIcActionPhase : int {

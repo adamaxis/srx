@@ -20,6 +20,16 @@ local function world_effect_gate_negative(game)
     return game.world_effect_gate_negative() == true
 end
 
+-- Node-window messages keep the node's background and ALERT footer (the
+-- 0x549E4 clear only blanks the window text) and print at ROM addresses.
+local function set_window_text(st, segments)
+    if not segments then return end
+    local status = MatrixSession.node_status(st.matrix_state)
+    if not status then return end
+    status.window_text = segments
+    st.matrix_node_status = status
+end
+
 local function refresh(st)
     st.matrix_node_status = nil
     st.matrix_traversal_view = nil
@@ -35,6 +45,8 @@ local function refresh(st)
         st.text = MatrixText.resolve(E.MatrixMessageId.SEARCHING) .. "|" ..
                   string.rep(".", st.transfer.dots)
         st.labels = {}
+        set_window_text(st, MatrixSession.message_window_text(
+            E.MatrixMessageId.SEARCHING, st.transfer.dots))
         return
     elseif st.transfer and st.transfer.phase == "confirm" then
         local file = st.transfer.file
@@ -50,6 +62,8 @@ local function refresh(st)
     end
     if st.matrix_message then
         st.title, st.text, st.labels = "Matrix Message", st.matrix_message, {}
+        set_window_text(st, MatrixSession.message_window_text(
+            MatrixSession.message_id_for_text(st.matrix_message)))
         return
     end
     local state = st.matrix_state

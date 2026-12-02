@@ -72,4 +72,31 @@ return {
       "   Turn Off Node",
     },
   },
+  -- Node-window messages: 0x549E4 clears the window ($C312, 22x16 tiles)
+  -- and each stream is printed by 0xC0DA at its own name-table address.
+  -- Keyed by enums.MatrixMessageId suffix; text = nil uses the catalog copy.
+  messages = {
+    ACTION_FAILED = { { vram = 0xC598 } },          -- 0x54908/0x54918
+    ALERT_CANCELLED = { { vram = 0xC518 } },        -- 0x54AF0/0x54B0C
+    NO_ALERTS = { { vram = 0xC518 } },              -- 0x54AF0/0x54B22
+    SYSTEM_ALERT = { { vram = 0xC496 } },           -- 0x54ACE
+    OFFLINE = { { vram = 0xC61A } },                -- 0x54C52
+    UPLOAD_DONE = { { vram = 0xC416 } },            -- 0x54CCE
+    OBJECTIVE_FOUND = { { vram = 0xC416 } },        -- 0x54D0C
+    SEARCHING = { { vram = 0xC416 } },              -- 0x54D26
+    NOTHING = { { vram = 0xC514 } },                -- 0x5504C
+    DOWNLOAD_CANCELLED = { { vram = 0xC896 } },     -- 0x54EC4
+    FIVE_FILES = { { vram = 0xC61A } },             -- 0x54EFA
+    NO_STORAGE = { { vram = 0xC79C, text = "No available" },  -- 0x54F2E
+                   { vram = 0xC820, text = "storage!" } },    -- 0x54F40
+    STORED_OBJECTIVE = { { vram = 0xC59A } },       -- 0x55010
+    STORED = { { vram = 0xC89A } },                 -- 0x55030
+    STORY_FILE = { { vram = 0xC616 } },             -- 0x5558E
+    ERASE_OBJECTIVE = { { vram = 0xC594 } },        -- 0x555F8/0x55608
+    ERASED = { { vram = 0xC594 } },                 -- 0x55602/0x55608
+    LOCKOUT = { { vram = 0xC516 } },                -- 0x55634
+    SYSTEM_OVERLOAD = { { vram = 0xC498 } },        -- 0x198E2
+  },
+  -- 0x54D3A prints one 0x166848 "." per 21 VBlanks from $C524, 2 bytes on.
+  search_dot_vram = 0xC524,
 }
