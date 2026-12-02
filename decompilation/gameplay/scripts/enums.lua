@@ -928,7 +928,8 @@ E.MatrixIcSchedulerValue = {
     BASE_INTERVAL_UNITS = 0x1B,
     FRAMES_PER_INTERVAL_UNIT = 20,
     ACTIVE_ACTION_FRAMES = 77,
-} -- 0x1B and x20 from 0x17E78; 77-frame active FFE076 span from ROM r5 [C]
+    POST_ATTACK_INTERVAL_GATE_FRAMES = 1,
+} -- 0x1B and x20 from 0x17E78; attack repeat gate at 0x1A396 [C]
 E.MatrixIcPhaseFrames = {
     IC_FLASH = 30, PROJECTILE = 30, DAMAGE = 8,
     MISS_RETURN = 16, HIT_POSE = 16,

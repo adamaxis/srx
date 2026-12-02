@@ -308,14 +308,14 @@ assert(miss_record.persona_condition == 10 and
 for _ = 61, 76 do MatrixNodeAction.input(miss_screen, 0, miss_context) end
 assert(miss_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IDLE,
        "production miss animation returns to idle at +76")
-for frame = 1, 199 do
+for frame = 1, 200 do
     MatrixNodeAction.input(miss_screen, 0, miss_context)
     assert(miss_state.ic_scheduler.actions_started == 1,
            "production next miss turn waits through interval frame " .. frame)
 end
 MatrixNodeAction.input(miss_screen, 0, miss_context)
 assert(miss_state.ic_scheduler.actions_started == 2,
-       "production miss cadence repeats after 76 animation and 200 idle frames")
+       "production miss cadence repeats at the ROM's 277-frame interval")
 
 local hit_rolls = { 0, 6, 0, 4, 0 }
 local hit_roll_index = 0
@@ -364,12 +364,14 @@ assert(hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.HIT_POSE,
 for _ = 69, 84 do MatrixNodeAction.input(hit_screen, 0, hit_context) end
 assert(hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IDLE,
        "production hit animation returns to idle at +84")
-for _ = 1, 199 do MatrixNodeAction.input(hit_screen, 0, hit_context) end
-assert(hit_state.ic_scheduler.actions_started == 1,
-       "production hit interval waits after the 84-frame animation")
+for frame = 1, 200 do
+    MatrixNodeAction.input(hit_screen, 0, hit_context)
+    assert(hit_state.ic_scheduler.actions_started == 1,
+           "production hit interval waits through post-gate frame " .. frame)
+end
 MatrixNodeAction.input(hit_screen, 0, hit_context)
 assert(hit_state.ic_scheduler.actions_started == 2,
-       "production hit cadence waits exactly 200 idle frames")
+       "production hit cadence repeats at the ROM's 285-frame interval")
 for _ = 1, 60 do MatrixNodeAction.input(hit_screen, 0, hit_context) end
 assert(hit_record.persona_condition == 4 and
        hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.DAMAGE,

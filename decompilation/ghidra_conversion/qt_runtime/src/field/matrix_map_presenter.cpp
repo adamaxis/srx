@@ -212,6 +212,7 @@ bool paint_matrix_traversal_view(
     const QImage& hud_frame,
     const QImage& runner,
     const QImage& analyze_runner_phase_0,
+    const QImage& ic_hit_pose_phase_5,
     const QImage& analyze_runner_phase_1,
     const QImage& analyze_runner_idle,
     const std::array<QImage, 4>& analyze_rings,
@@ -392,11 +393,8 @@ bool paint_matrix_traversal_view(
 
     if (view.ic_action_phase ==
             scripting::ScriptMatrixIcActionPhase::hit_pose &&
-        analyze_runner_phase_0.size() == QSize(kScreenWidth, kScreenHeight)) {
-        // The available extracted behavior-A pose supplies the same pal-3
-        // persona sprite layer while the dedicated 0x2D4 hit-pose list is
-        // still represented by the ROM phase in the traversal snapshot.
-        painter.drawImage(QPoint(0, 0), analyze_runner_phase_0);
+        ic_hit_pose_phase_5.size() == QSize(kScreenWidth, kScreenHeight)) {
+        painter.drawImage(QPoint(0, 0), ic_hit_pose_phase_5);
     }
 
     // The field-mode background contains the source footer and runner

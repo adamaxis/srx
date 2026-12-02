@@ -430,6 +430,7 @@ cyberspace.matrix.traversal.runner.idle	cyberspace/matrix/traversal-runner-idle.
 cyberspace.matrix.traversal.runner.world.sequence.phase.4	cyberspace/matrix/traversal-runner-world-sequence-phase-4.png	image	0	0
 cyberspace.matrix.traversal.runner.action.phase.0	cyberspace/matrix/traversal-runner-action-phase-0.png	image	0	0
 cyberspace.matrix.traversal.runner.action.raised	cyberspace/matrix/traversal-runner-action-raised.png	image	0	0
+cyberspace.matrix.traversal.runner.hit.pose.phase.5	cyberspace/matrix/traversal-runner-hit-pose-phase-5-rom-frame-01536.png	image	0	0
 cyberspace.matrix.traversal.analyze.ring.phase.0	cyberspace/matrix/traversal-analyze-ring-phase-0.png	image	0	0
 cyberspace.matrix.traversal.analyze.ring.phase.1	cyberspace/matrix/traversal-analyze-ring-phase-1.png	image	0	0
 cyberspace.matrix.traversal.analyze.ring.phase.2	cyberspace/matrix/traversal-analyze-ring-phase-2.png	image	0	0

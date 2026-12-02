@@ -10,6 +10,7 @@ function M.new()
     return {
         combat_started = false,
         interval_frames = 0,
+        post_attack_interval_gate_frames = 0,
         action_phase = E.MatrixIcActionPhase.IDLE,
         action_frames_remaining = 0,
     }
@@ -20,6 +21,7 @@ function M.program_result(state)
     if state.combat_started then return false end
     state.combat_started = true
     state.interval_frames = 0
+    state.post_attack_interval_gate_frames = 0
     state.action_phase = E.MatrixIcActionPhase.IDLE
     state.action_frames_remaining = 0
     return true
@@ -28,6 +30,7 @@ end
 function M.stop_combat(state)
     state.combat_started = false
     state.interval_frames = 0
+    state.post_attack_interval_gate_frames = 0
     state.action_phase = E.MatrixIcActionPhase.IDLE
     state.action_frames_remaining = 0
 end
@@ -42,6 +45,12 @@ function M.tick(state, node, alert)
             state.action_frames_remaining = 0
             state.action_phase = E.MatrixIcActionPhase.IDLE
         end
+        return false
+    end
+
+    if state.post_attack_interval_gate_frames > 0 then
+        state.post_attack_interval_gate_frames =
+            state.post_attack_interval_gate_frames - 1
         return false
     end
 
@@ -110,6 +119,10 @@ function M.advance_attack_animation(state, resolve_attack)
         state.action_phase_frame = 0
         state.attack_hit = nil
         state.attack_event = nil
+        -- ROM 0x1A396 skips the interval clock while FFE076 is active. The
+        -- completed attack releases that gate before its next eligible tick.
+        state.post_attack_interval_gate_frames =
+            E.MatrixIcSchedulerValue.POST_ATTACK_INTERVAL_GATE_FRAMES
     end
     return state.action_phase ~= E.MatrixIcActionPhase.IDLE,
            state.action_phase, true

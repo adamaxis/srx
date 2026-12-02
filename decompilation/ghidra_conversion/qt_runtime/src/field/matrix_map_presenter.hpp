@@ -48,6 +48,7 @@ bool paint_matrix_traversal_view(
     const QImage& hud_frame,
     const QImage& runner,
     const QImage& analyze_runner_phase_0,
+    const QImage& ic_hit_pose_phase_5,
     const QImage& analyze_runner_phase_1,
     const QImage& analyze_runner_idle,
     const std::array<QImage, 4>& analyze_rings,

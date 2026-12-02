@@ -8055,6 +8055,13 @@ bool FieldSceneRuntime::load_command_overview_assets(
             "cyberspace.matrix.traversal.runner.action.phase.0",
             matrix_traversal_runner_action_phase_0_) ||
         matrix_traversal_runner_action_phase_0_.size() != QSize(320, 224) ||
+        // Reconstructed from ROM emulator frame 1536's SAT/VRAM with the
+        // palette at 0xE2E9A; all 2,285 opaque pixels match within 17 RGB.
+        !load_image(
+            catalog,
+            "cyberspace.matrix.traversal.runner.hit.pose.phase.5",
+            matrix_traversal_runner_ic_hit_pose_phase_5_) ||
+        matrix_traversal_runner_ic_hit_pose_phase_5_.size() != QSize(320, 224) ||
         !load_image(
             catalog,
             "cyberspace.matrix.traversal.runner.action.raised",
@@ -19347,6 +19354,7 @@ void FieldSceneRuntime::paint_command_overview(QPainter& painter) const {
                 matrix_traversal_hud_frame_,
                 matrix_traversal_runner_entry_pose_,
                 matrix_traversal_runner_action_phase_0_,
+                matrix_traversal_runner_ic_hit_pose_phase_5_,
                 matrix_traversal_runner_action_phase_1_,
                 matrix_traversal_runner_idle_,
                 matrix_traversal_analyze_rings_,

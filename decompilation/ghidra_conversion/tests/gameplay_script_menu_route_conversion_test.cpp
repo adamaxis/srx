@@ -4294,6 +4294,11 @@ int main(const int argc, char** argv) {
                 "traversal-analyze-ring-phase-" +
                 std::to_string(phase) + ".png");
         }
+        const auto ic_hit_pose_phase_5 = load_traversal_image(
+            "traversal-runner-hit-pose-phase-5-rom-frame-01536.png");
+        check(ic_hit_pose_phase_5.size() == QSize(320, 224),
+              "ROM frame-1536 IC hit-pose layer loads as a full screen",
+              failures);
         std::array<QImage, 12> attack_beam_frames{};
         const auto load_attack_beam_frame = [](const int phase) {
             const auto path =
@@ -4382,6 +4387,7 @@ int main(const int argc, char** argv) {
             load_traversal_image(
                 "traversal-runner-world-sequence-phase-4.png"),
             load_traversal_image("traversal-runner-action-phase-0.png"),
+            ic_hit_pose_phase_5,
             load_traversal_image("traversal-runner-action-raised.png"),
             load_traversal_image("traversal-runner-idle.png"),
             analyze_rings, attack_beam_frames, map_font, program_icons,
@@ -4411,6 +4417,7 @@ int main(const int argc, char** argv) {
             load_traversal_image(
                 "traversal-runner-world-sequence-phase-4.png"),
             load_traversal_image("traversal-runner-action-phase-0.png"),
+            ic_hit_pose_phase_5,
             load_traversal_image("traversal-runner-action-raised.png"),
             load_traversal_image("traversal-runner-idle.png"),
             analyze_rings, attack_beam_frames, map_font, program_icons,
@@ -4462,6 +4469,7 @@ int main(const int argc, char** argv) {
                 load_traversal_image(
                     "traversal-runner-world-sequence-phase-4.png"),
                 load_traversal_image("traversal-runner-action-phase-0.png"),
+                ic_hit_pose_phase_5,
                 load_traversal_image("traversal-runner-action-raised.png"),
                 load_traversal_image("traversal-runner-idle.png"),
                 analyze_rings, attack_beam_frames, map_font, program_icons,
@@ -4582,6 +4590,7 @@ int main(const int argc, char** argv) {
                 load_traversal_image(
                     "traversal-runner-world-sequence-phase-4.png"),
                 load_traversal_image("traversal-runner-action-phase-0.png"),
+                ic_hit_pose_phase_5,
                 load_traversal_image("traversal-runner-action-raised.png"),
                 load_traversal_image("traversal-runner-idle.png"),
                 analyze_rings, attack_beam_frames, map_font, program_icons,
@@ -4702,20 +4711,31 @@ int main(const int argc, char** argv) {
         check(ic_projectile.pixelColor(159, 120) == QColor(152, 224, 255),
               "IC phase 2 draws the projectile at the published position",
               failures);
+        const auto hit_pose_idle_base = render_ic_phase(
+            shadowrun::ghidra_conversion::scripting::
+                ScriptMatrixIcActionPhase::idle, "hit-pose-idle-base");
         const auto ic_hit_pose = render_ic_phase(
             shadowrun::ghidra_conversion::scripting::
                 ScriptMatrixIcActionPhase::hit_pose, "hit-pose");
-        std::size_t hit_pose_pixels = 0U;
-        for (int y = 109; y < 181; ++y) {
-            for (int x = 131; x < 190; ++x) {
-                if (ic_hit_pose.pixelColor(x, y) !=
-                    ic_idle.pixelColor(x, y)) {
-                    ++hit_pose_pixels;
-                }
+        QImage expected_ic_hit_pose = hit_pose_idle_base;
+        QPainter expected_hit_pose_painter(&expected_ic_hit_pose);
+        expected_hit_pose_painter.drawImage(
+            QPoint(0, 0), ic_hit_pose_phase_5);
+        expected_hit_pose_painter.end();
+        std::size_t hit_pose_source_pixels = 0U;
+        bool hit_pose_render_matches_layer = true;
+        for (int y = 0; y < ic_hit_pose.height(); ++y) {
+            for (int x = 0; x < ic_hit_pose.width(); ++x) {
+                hit_pose_source_pixels +=
+                    ic_hit_pose_phase_5.pixelColor(x, y).alpha() > 0 ? 1U : 0U;
+                hit_pose_render_matches_layer &=
+                    ic_hit_pose.pixelColor(x, y) ==
+                    expected_ic_hit_pose.pixelColor(x, y);
             }
         }
-        check(hit_pose_pixels > 0U,
-              "IC phase 5 changes the persona pose within the ROM bounds",
+        check(hit_pose_source_pixels == 2285U &&
+                  hit_pose_render_matches_layer,
+              "IC phase 5 draws all 2,285 opaque pixels from ROM frame 1536",
               failures);
         check(ic_projectile.pixelColor(41, 191) == QColor(48, 208, 232),
               "persona HUD meter reflects the live condition value",
