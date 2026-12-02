@@ -50,14 +50,6 @@ bool is_black(const QColor& pixel) noexcept {
            pixel.blue() == 0;
 }
 
-void clear_black_pixel(QImage& image, const int x, const int y) {
-    auto pixel = image.pixelColor(x, y);
-    if (is_black(pixel)) {
-        pixel.setAlpha(0);
-        image.setPixelColor(x, y, pixel);
-    }
-}
-
 } // namespace
 
 QColor genesis_cram_word_to_color(const std::uint16_t color_word) {

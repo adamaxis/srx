@@ -74,8 +74,6 @@ public:
 
     bool load_assets(const ConversionAssetCatalog& assets);
 
-    void set_arrival_command_callbacks(
-        StokerMotelArrivalCommandCallbacks callbacks);
     void set_room_payment_callback(
         std::function<std::optional<StokerMotelRoomPaymentOutcome>()>
             callback);

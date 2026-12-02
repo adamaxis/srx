@@ -153,7 +153,6 @@ file(GLOB SHADOWRUN_MODULE_ENTITY_ANIMATION CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/entities/animation_*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/entities/behavior_animation_conversion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/entities/entity_animation_*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/entities/heading_animation_conversion.cpp"
 )
 file(GLOB SHADOWRUN_MODULE_ENTITY_EFFECTS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/entities/entity_auxiliary_proximity_conversion.cpp"

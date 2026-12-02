@@ -16,18 +16,6 @@ constexpr std::array<std::array<int, 2>, 12> kRandomGridCellOrigins{{
     {{56, 200}}, {{200, 200}}, {{56, 208}}, {{200, 208}},
 }};
 
-HotelOptionsInputFrame hotel_input_from_events(const std::uint16_t events) {
-    return HotelOptionsInputFrame{
-        (events & 0x0100U) != 0U,
-        (events & 0x0200U) != 0U,
-        (events & 0x4000U) != 0U,
-        (events & 0x1000U) != 0U,
-        (events & 0x2000U) != 0U,
-        (events & 0x0400U) != 0U,
-        (events & 0x0800U) != 0U,
-        (events & 0x8000U) != 0U};
-}
-
 } // namespace
 
 void HotelMenuRuntime::open(

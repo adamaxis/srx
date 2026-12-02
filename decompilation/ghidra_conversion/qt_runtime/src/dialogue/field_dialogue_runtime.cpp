@@ -87,11 +87,6 @@ FieldDialogueRuntime::FieldDialogueRuntime(
     : source_boundary_callback_(std::move(source_boundary)),
       arrival_command_callbacks_(std::move(arrival_command_callbacks)) {}
 
-void FieldDialogueRuntime::set_arrival_command_callbacks(
-    StokerMotelArrivalCommandCallbacks callbacks) {
-    arrival_command_callbacks_ = std::move(callbacks);
-}
-
 void FieldDialogueRuntime::set_room_payment_callback(
     std::function<std::optional<StokerMotelRoomPaymentOutcome>()> callback) {
     room_payment_callback_ = std::move(callback);
@@ -204,7 +199,6 @@ bool FieldDialogueRuntime::open_stoker_prompt_for_dump(
 }
 #endif // SHADOWRUN_QT_QA_DRIVER
 
-
 bool FieldDialogueRuntime::open_stoker_interaction() {
     if (script_runtime_ != nullptr) {
         script_runtime_->set_location_context(
@@ -246,7 +240,6 @@ bool FieldDialogueRuntime::open_stoker_interaction_for_dump() {
 }
 #endif // SHADOWRUN_QT_QA_DRIVER
 
-
 #ifdef SHADOWRUN_QT_QA_DRIVER
 bool FieldDialogueRuntime::open_stoker_arrival_result_for_dump(
     const std::uint8_t random_roll) {
@@ -280,7 +273,6 @@ bool FieldDialogueRuntime::open_stoker_arrival_result_for_dump(
     return result_opened;
 }
 #endif // SHADOWRUN_QT_QA_DRIVER
-
 
 bool FieldDialogueRuntime::open_stoker_prompt(
     const StokerMotelPromptId prompt) {

@@ -1,6 +1,6 @@
 -- lua5.4 decompilation/gameplay/tests_lua/submenu_tests.lua (run from the repository root): ported submenus (item action, clips,
 -- attributes/skills, magic, pocket secretary). Each check cites its source: [C ROM] or [srx].
-package.path = "decompilation/gameplay/scripts/?.lua;decompilation/gameplay/scripts/?/init.lua;decompilation/gameplay/parked/?.lua;" .. package.path
+package.path = "decompilation/gameplay/scripts/?.lua;decompilation/gameplay/scripts/?/init.lua;" .. package.path
 local E = require("enums"); local Route = require("menu")
 local SpellIds = require("data.spells").catalog_order
 local Inventory = require("menu.rules.inventory")

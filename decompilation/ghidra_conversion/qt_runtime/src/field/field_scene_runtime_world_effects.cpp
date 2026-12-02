@@ -34,8 +34,6 @@
 #include "shadowrun_ghidra/core/random_conversion.hpp"
 #include "shadowrun_ghidra/entities/entity_action_math_conversion.hpp"
 #include "shadowrun_ghidra/entities/entity_animation_conversion.hpp"
-#include "shadowrun_ghidra/entities/heading_animation_conversion.hpp"
-#include "shadowrun_ghidra/entities/movement_state_conversion.hpp"
 #include "shadowrun_ghidra/entities/movement_metric_conversion.hpp"
 #include "shadowrun_ghidra/entities/entity_delay_conversion.hpp"
 #include "shadowrun_ghidra/entities/entity_combat_conversion.hpp"

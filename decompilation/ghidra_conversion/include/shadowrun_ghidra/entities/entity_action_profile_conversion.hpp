@@ -32,8 +32,6 @@ struct EntityActionProfileRow {
 
     EntityActionProfileModifier primary_modifier() const;
     EntityActionProfileModifier secondary_modifier() const;
-    void set_primary_modifier(const EntityActionProfileModifier& modifier);
-    void set_secondary_modifier(const EntityActionProfileModifier& modifier);
 };
 
 struct EntityActionProfileTable {

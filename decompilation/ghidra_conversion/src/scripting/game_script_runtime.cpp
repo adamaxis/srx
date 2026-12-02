@@ -16981,12 +16981,6 @@ GameScriptRuntime::select_world_service_target(
     return decision;
 }
 
-std::optional<ScriptActorBehaviorDecision>
-GameScriptRuntime::actor_behavior_decision(
-    const ScriptActorBehaviorContext& context) {
-    return actor_heartbeat(context);
-}
-
 std::optional<std::string> GameScriptRuntime::call_string(
     const std::string_view module, const std::string_view function) {
     auto* state = impl_->state;

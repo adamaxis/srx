@@ -3166,10 +3166,6 @@ public:
         const std::vector<std::string>& actor_ids, bool arm);
     void set_actor_heartbeat_observer(
         ScriptActorHeartbeatObserver observer);
-    // Kept for the existing script-runtime caller contract. New game-runtime
-    // code should use actor_heartbeat() to make the per-tick boundary clear.
-    std::optional<ScriptActorBehaviorDecision> actor_behavior_decision(
-        const ScriptActorBehaviorContext& context);
     std::optional<std::string> call_string(
         std::string_view module, std::string_view function);
     // Structured, JSON-compatible policy result for native adapters. Gameplay

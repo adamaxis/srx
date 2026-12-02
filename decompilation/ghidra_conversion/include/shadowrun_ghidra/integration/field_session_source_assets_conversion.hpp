@@ -179,10 +179,4 @@ FieldSessionSourceAssetLoadResult load_field_session_source_assets(
 std::optional<FieldSceneBufferInput> make_field_scene_input(
     const FieldSessionSourceAssets& assets, std::uint16_t scene_reference);
 
-// Compatibility-named convenience for the ROM's opening scene (row 2). An
-// incomplete source catalog returns an empty input; the bootstrap's normal
-// validation then reports source_data_missing rather than inventing records.
-FieldSceneBufferInput make_initial_mode2_field_scene_input(
-    const FieldSessionSourceAssets& assets);
-
 } // namespace shadowrun::ghidra_conversion::integration

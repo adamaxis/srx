@@ -583,10 +583,4 @@ std::optional<FieldSceneBufferInput> make_field_scene_input(
     return input;
 }
 
-FieldSceneBufferInput make_initial_mode2_field_scene_input(
-    const FieldSessionSourceAssets& assets) {
-    const auto input = make_field_scene_input(assets, 2U);
-    return input.has_value() ? *input : FieldSceneBufferInput{};
-}
-
 } // namespace shadowrun::ghidra_conversion::integration

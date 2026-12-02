@@ -21,16 +21,6 @@ EntityActionProfileModifier EntityActionProfileRow::secondary_modifier() const {
     return {events[15].code, events[15].value};
 }
 
-void EntityActionProfileRow::set_primary_modifier(
-    const EntityActionProfileModifier& modifier) {
-    events[14] = {modifier.roll_count, modifier.difficulty};
-}
-
-void EntityActionProfileRow::set_secondary_modifier(
-    const EntityActionProfileModifier& modifier) {
-    events[15] = {modifier.roll_count, modifier.difficulty};
-}
-
 bool copy_action_selection_profile_table(
     const std::vector<std::uint8_t>& source,
     EntityActionProfileTable& destination) {

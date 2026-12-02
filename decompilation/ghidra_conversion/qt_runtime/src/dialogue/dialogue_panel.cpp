@@ -697,9 +697,4 @@ dialogue_panel_option_command(const DialoguePanelView& view,
     return view.options[option_index].command;
 }
 
-std::optional<DialoguePanelCommand> dialogue_panel_command(
-    const DialoguePanelView& view, const std::size_t option_index) {
-    return dialogue_panel_option_command(view, option_index);
-}
-
 } // namespace shadowrun::ghidra_conversion::qt_runtime

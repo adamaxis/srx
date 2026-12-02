@@ -175,10 +175,6 @@ std::optional<DialoguePanelCommand>
 dialogue_panel_option_command(const DialoguePanelView& view,
                               std::size_t option_index);
 
-// Common command projection used by both runner and field-NPC panels.
-std::optional<DialoguePanelCommand> dialogue_panel_command(
-    const DialoguePanelView& view, std::size_t option_index);
-
 std::string_view dialogue_panel_runner_id(
     RecruitedRunnerConversationRunner runner);
 
