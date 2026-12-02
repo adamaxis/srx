@@ -320,6 +320,10 @@ bool paint_matrix_traversal_view(
         return false;
     }
 
+    if (view.display_black) {
+        painter.fillRect(QRect(0, 0, kScreenWidth, kScreenHeight), Qt::black);
+        return true;
+    }
     painter.save();
     painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
     // The ROM selects the model palette from the knowledge rank: row 0 for

@@ -1022,6 +1022,8 @@ function M.traversal_view(state, active_program_label,
         persona_dump_frame = persona_dump_frame,
         action_mode = state.mode or E.MatrixModeResult.BALANCED,
         world_entry_phase = entry_phase,
+        display_black = entry ~= nil and entry.phase == "setup" and
+            (entry.setup_vblanks or 0) < WORLD_ENTRY.setup_black_vblanks,
         world_entry_setup_vblanks = entry and entry.setup_vblanks or 0,
         world_entry_sequence_vblanks = entry and
                                        entry.sequence_vblanks or 0,

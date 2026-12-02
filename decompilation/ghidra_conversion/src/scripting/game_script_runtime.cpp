@@ -4872,6 +4872,8 @@ struct GameScriptRuntime::Impl {
                         read_optional(view_index, "analyze_runner_phase");
                     const auto world_entry_phase =
                         read_optional(view_index, "world_entry_phase");
+                    const auto display_black =
+                        read_optional_bool(view_index, "display_black");
                     const auto world_entry_setup_vblanks =
                         read_optional(view_index,
                                       "world_entry_setup_vblanks");
@@ -5150,6 +5152,7 @@ struct GameScriptRuntime::Impl {
                         view.analyze_effect_phase = *analyze_effect_phase;
                         view.analyze_runner_phase = *analyze_runner_phase;
                         view.world_entry_phase = *world_entry_phase;
+                        view.display_black = display_black.value_or(false);
                         view.world_entry_setup_vblanks =
                             *world_entry_setup_vblanks;
                         view.world_entry_sequence_vblanks =

@@ -761,6 +761,8 @@ struct ScriptMatrixTraversalView {
     // profile. Qt only presents the resulting source-timed model canvas.
     int world_entry_phase = 2;
     int world_entry_setup_vblanks = 0;
+    // 0x177FC builds the HUD with the display black (first 54 VBlanks).
+    bool display_black = false;
     int world_entry_sequence_vblanks = 0;
     int world_entry_sequence_duration = 0;
     int world_entry_published_frame = 0;

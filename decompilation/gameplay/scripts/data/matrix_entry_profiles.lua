@@ -7,8 +7,13 @@
 -- VBlanks; the zero-node stream publishes 56 over 179 VBlanks. Projection
 -- bounds below are measured green-model pixel extents from Section 21 frames
 -- 004730..004830. They are visual calibration, not ROM-derived dimensions.
+-- The display stays black for the first 54 VBlanks of that setup: GPGX
+-- captures show black at jack-in frames 2..55 (rom_r0, persona unfolds from
+-- 56) and after a link commit (rom_r1 frames 6..76, rom_map 316..383, which
+-- also include the 0x53782 commit work before 0x177FC starts).
 return {
     setup_vblanks = 61,
+    setup_black_vblanks = 54,
     primary = {
         duration_vblanks = 179,
         -- The primary 112x64 System Access Network image has one independent

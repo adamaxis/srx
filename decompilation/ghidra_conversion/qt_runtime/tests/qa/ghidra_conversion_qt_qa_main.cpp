@@ -55125,11 +55125,21 @@ int main(int argc, char** argv) {
                 if (!persistence_only) {
                     const auto setup_image =
                         capture("matrix-traversal-setup");
-                    if (!complete_frame(setup_image) ||
-                        !green_model_bounds(setup_image).isNull()) {
-                        std::cerr << "Matrix traversal entry QA: setup frame "
-                                     "is cropped or shows the model before "
-                                     "the entry stream\n";
+                    // ROM 0x177FC builds the HUD with the display black;
+                    // GPGX jack-in capture rom_r0 is black at frames 2..55.
+                    bool setup_black =
+                        setup_image.size() == QSize(kSceneWidth, kSceneHeight);
+                    for (int y = 0; setup_black && y < setup_image.height();
+                         ++y) {
+                        for (int x = 0; setup_black && x < setup_image.width();
+                             ++x) {
+                            setup_black = (setup_image.pixel(x, y) & 0xFFFFFFU) ==
+                                          0U;
+                        }
+                    }
+                    if (!setup_black) {
+                        std::cerr << "Matrix traversal entry QA: 0x177FC setup "
+                                     "frame is not black\n";
                         return 3;
                     }
                 }
