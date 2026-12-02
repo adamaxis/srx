@@ -1012,6 +1012,10 @@ struct ScriptMenuRouteSnapshot {
     std::array<ScriptMatrixMapCellVisual, 140> top_matrix_map_cells{};
     bool top_matrix_map_labels_present = false;
     std::array<std::string, 6> top_matrix_map_labels{};
+    // ROM 0x53704/0x53864 map sprites, as {column, row} map cells:
+    // persona SAT record 0x15FBFA and the "?" cursor record 0x15FC04.
+    std::optional<std::array<int, 2>> top_matrix_map_persona_cell;
+    std::optional<std::array<int, 2>> top_matrix_map_cursor_cell;
     std::vector<int> top_targets;
     std::optional<bool> top_recipient_full;
     std::optional<bool> top_yes;

@@ -1079,6 +1079,24 @@ function M.node_cursor_text(state)
     return M.node_summary(state)
 end
 
+-- Map cells {x, y} for the 0x53704/0x53864 sprites: persona (SAT 0x15FBFA)
+-- on the current node, "?" cursor (SAT 0x15FC04) on the destination.
+function M.map_sprite_cells(state)
+    if not state then return nil, nil end
+    local function cell_of(index)
+        local node = index and index >= 0 and state.nodes[index]
+        return node and { node.x, node.y } or nil
+    end
+    local target
+    if state.phase == "link_select" then
+        local node = M.current_node(state)
+        target = node and node.links and node.links[state.link_cursor]
+    elseif state.phase == "goto" then
+        target = state.goto_cursor
+    end
+    return cell_of(state.current_node), cell_of(target)
+end
+
 function M.node_text(state, selected_row)
     local node = M.current_node(state)
     if not node then return "" end

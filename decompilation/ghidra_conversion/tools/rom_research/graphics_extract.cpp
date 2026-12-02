@@ -7983,6 +7983,52 @@ void extract_all_assets(const std::vector<std::uint8_t>& rom,
             false, manifest, written, missing, blank);
     }
 
+    {
+        // 0x53704/0x53864 link and Go To map sprites. The 0x15BEAC upload
+        // places patterns 0xBF..0xE7 at VRAM 0x17E0. SAT record 0x15FBFA
+        // (persona, tile 0xE0) and 0x15FC04 ("?" cursor, tile 0xE4) both use
+        // size byte 5 (2x2 tiles, column-major) on palette line 1.
+        constexpr std::uint16_t kMapUploadFirstPattern = 0x00BFU;
+        constexpr std::uint16_t kMapUploadLastPattern = 0x00E7U;
+        const auto palette_offset = kMatrixMapPaletteBase + 0x20U;
+        const auto sprite_tiles = shadowrun::graphics::decode_tile_atlas(
+            rom, 0x15BEACU,
+            kMapUploadLastPattern - kMapUploadFirstPattern + 1U,
+            shadowrun::graphics::read_genesis_palette(rom, palette_offset),
+            1U, 0);
+        const auto compose_sprite = [&](const std::uint16_t first_pattern) {
+            shadowrun::graphics::RgbaImage sprite{
+                16U, 16U,
+                std::vector<shadowrun::native::Rgba8>(
+                    256U, shadowrun::native::Rgba8{0U, 0U, 0U, 0U})};
+            for (std::size_t tile = 0U; tile < 4U; ++tile) {
+                const auto source_row =
+                    (first_pattern - kMapUploadFirstPattern + tile) * 8U;
+                const auto dest_x = (tile / 2U) * 8U;
+                const auto dest_y = (tile % 2U) * 8U;
+                for (std::size_t y = 0U; y < 8U; ++y) {
+                    for (std::size_t x = 0U; x < 8U; ++x) {
+                        sprite.pixels[(dest_y + y) * 16U + dest_x + x] =
+                            sprite_tiles.pixels[(source_row + y) * 8U + x];
+                    }
+                }
+            }
+            return sprite;
+        };
+        write_catalog_asset(
+            root, "cyberspace/matrix/map-persona-icon.png",
+            compose_sprite(0x00E0U), "sprite",
+            "0x53704 SAT record 0x15FBFA: tiles 0xE0-0xE3 from 0x15BEAC, "
+            "2x2 column-major, palette line 1 (0x15FCB6+0x20)",
+            false, manifest, written, missing, blank);
+        write_catalog_asset(
+            root, "cyberspace/matrix/map-link-cursor.png",
+            compose_sprite(0x00E4U), "sprite",
+            "0x53704/0x53864 SAT record 0x15FC04: tiles 0xE4-0xE7 from "
+            "0x15BEAC, 2x2 column-major, palette line 1 (0x15FCB6+0x20)",
+            false, manifest, written, missing, blank);
+    }
+
     // Startup and opening source layers.
     write_array("title/animation-", assets.title_animation_frames, "background",
                 "native title source composition", false);

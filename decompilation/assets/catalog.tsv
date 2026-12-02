@@ -277,6 +277,8 @@ cyberspace/matrix/node-background-profile-4-color-4.bmp	background	0	0	320	224	0
 cyberspace/matrix/map-tiles-palette-1.bmp	sprite	0	0	128	16	0x532BC/0x15BEAC patterns 0xBF-0xD8; map table 0x15FC0E/0x15FC6A; palette 0x15fcd6	extracted
 cyberspace/matrix/map-tiles-palette-2.bmp	sprite	0	0	128	16	0x532BC/0x15BEAC patterns 0xBF-0xD8; map table 0x15FC0E/0x15FC6A; palette 0x15fcf6	extracted
 cyberspace/matrix/map-tiles-palette-3.bmp	sprite	0	0	128	16	0x532BC/0x15BEAC patterns 0xBF-0xD8; map table 0x15FC0E/0x15FC6A; palette 0x15fd16	extracted
+cyberspace/matrix/map-persona-icon.png	sprite	0	0	16	16	0x53704 SAT record 0x15FBFA: tiles 0xE0-0xE3 from 0x15BEAC, 2x2 column-major, palette line 1 (0x15FCB6+0x20)	extracted
+cyberspace/matrix/map-link-cursor.png	sprite	0	0	16	16	0x53704/0x53864 SAT record 0x15FC04: tiles 0xE4-0xE7 from 0x15BEAC, 2x2 column-major, palette line 1 (0x15FCB6+0x20)	extracted
 title/animation-0.bmp	background	0	0	320	224	native title source composition[0]	extracted
 title/animation-1.bmp	background	0	0	320	224	native title source composition[1]	extracted
 title/animation-2.bmp	background	0	0	320	224	native title source composition[2]	extracted

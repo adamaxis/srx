@@ -39,6 +39,17 @@ bool paint_matrix_system_map(
     const std::array<QImage, 4>& tile_atlases,
     const scripting::ScriptMenuRouteSnapshot& state);
 
+// 0x53704 link select / 0x53864 Go To: the 0x532BC map plus the persona
+// (SAT 0x15FBFA) and "?" cursor (SAT 0x15FC04) sprites.
+bool paint_matrix_link_map(
+    QPainter& painter,
+    const QImage& background,
+    const QImage& font,
+    const std::array<QImage, 4>& tile_atlases,
+    const QImage& persona_icon,
+    const QImage& link_cursor,
+    const scripting::ScriptMenuRouteSnapshot& state);
+
 bool paint_matrix_traversal_view(
     QPainter& painter,
     const std::array<QImage, 4>& backgrounds,

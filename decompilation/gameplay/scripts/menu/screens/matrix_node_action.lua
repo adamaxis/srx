@@ -23,6 +23,8 @@ end
 local function refresh(st)
     st.matrix_node_status = nil
     st.matrix_traversal_view = nil
+    st.matrix_map_cells, st.matrix_map_labels = nil, nil
+    st.matrix_map_persona_cell, st.matrix_map_cursor_cell = nil, nil
     if st.shutdown then
         st.title, st.text, st.labels = "Matrix Message",
             MatrixText.resolve(E.MatrixMessageId.SHUTDOWN), {}
@@ -64,6 +66,13 @@ local function refresh(st)
         st.text = MatrixSession.node_cursor_text(state)
         st.labels = { "Confirm Destination" }
         st.row = 0
+        -- ROM 0x53704 (links) / 0x53864 (Go To) draw the 0x532BC system map
+        -- with the persona sprite on the current node and the "?" cursor on
+        -- the highlighted destination.
+        st.matrix_map_cells = MatrixSession.map_visual_cells(state)
+        st.matrix_map_labels = MatrixSession.map_labels()
+        st.matrix_map_persona_cell, st.matrix_map_cursor_cell =
+            MatrixSession.map_sprite_cells(state)
         return
     end
 
@@ -1029,6 +1038,17 @@ function M.input(st, events, ctx)
             else
                 rebuild_node_view(st, ctx)
             end
+        end
+        return
+    end
+    if events & P.START ~= 0 and
+       (state.phase == "link_select" or state.phase == "goto") then
+        -- ROM 0x53704/0x53864: Start leaves the map for the node menu
+        -- unless FFF0A9 forces the move (not yet modelled: forced_map).
+        if not state.forced_map and
+           MatrixSession.cancel_node_selection(state) then
+            refresh(st)
+            ctx.redraw(R.FULL)
         end
         return
     end

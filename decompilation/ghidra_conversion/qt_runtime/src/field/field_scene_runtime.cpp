@@ -8294,6 +8294,16 @@ bool FieldSceneRuntime::load_command_overview_assets(
             return false;
         }
     }
+    // Optional: older asset trees lack the 0x53704 map sprites; the map
+    // still draws without them.
+    if (!load_image(catalog, "cyberspace.matrix.map.persona.icon",
+                    matrix_map_persona_icon_)) {
+        matrix_map_persona_icon_ = QImage{};
+    }
+    if (!load_image(catalog, "cyberspace.matrix.map.link.cursor",
+                    matrix_map_link_cursor_)) {
+        matrix_map_link_cursor_ = QImage{};
+    }
     constexpr std::string_view kRunnerPreviewAliasPrefix =
         "menu.field.runner.preview.table.";
     for (const auto& resource : catalog.records) {
@@ -19365,6 +19375,14 @@ void FieldSceneRuntime::paint_command_overview(QPainter& painter) const {
                 matrix_cyberdeck_program_icons_,
                 matrix_cyberdeck_empty_program_icon_,
                 matrix_cyberdeck_footer_slot_status_, routed_menu)) {
+            return;
+        }
+        if (routed_screen == srx::MenuScreen::MATRIX_NODE_ACTION &&
+            routed_menu.top_matrix_map_cells_present &&
+            paint_matrix_link_map(
+                painter, matrix_map_background_, matrix_map_font_,
+                matrix_map_tile_atlases_, matrix_map_persona_icon_,
+                matrix_map_link_cursor_, routed_menu)) {
             return;
         }
         if (routed_screen == srx::MenuScreen::MATRIX_NODE_ACTION &&

@@ -2016,6 +2016,166 @@ int main(const int argc, char** argv) {
                                   "PNG");
         }
         matrix_world_state.field.alarm = false;
+
+        // ROM 0x53704 (Enter System/Leave Node links) and 0x53864 (CPU Go
+        // To Node) replace the node menu with the 0x532BC system map, the
+        // persona sprite (SAT 0x15FBFA) and the "?" cursor (SAT 0x15FC04).
+        const auto map_image = [&node_assets](const std::string& relative) {
+            return QImage(QString::fromStdString(
+                (node_assets / relative).string()));
+        };
+        const auto link_map_background =
+            map_image("cyberspace/matrix/system-map-background.bmp");
+        std::array<QImage, 4> link_map_atlases{};
+        for (std::size_t palette = 1U; palette <= 3U; ++palette) {
+            link_map_atlases[palette] = map_image(
+                "cyberspace/matrix/map-tiles-palette-" +
+                std::to_string(palette) + ".bmp");
+        }
+        const auto persona_icon =
+            map_image("cyberspace/matrix/map-persona-icon.png");
+        const auto link_cursor =
+            map_image("cyberspace/matrix/map-link-cursor.png");
+        check(persona_icon.size() == QSize(16, 16) &&
+                  link_cursor.size() == QSize(16, 16),
+              "0x15FBFA/0x15FC04 map sprites are extracted", failures);
+        constexpr std::uint16_t kPadRight = 0x0800U;
+        constexpr std::uint16_t kPadLeft = 0x0400U;
+        constexpr std::uint16_t kPadStart = 0x8000U;
+        struct RomLinkMapFixture {
+            const char* name;
+            const char* reference;
+            std::uint8_t node;
+            std::optional<std::uint8_t> previous;
+            bool alarm;
+            std::vector<std::uint16_t> steps;
+            std::string phase;
+            std::array<int, 2> persona;
+            std::array<int, 2> cursor;
+        };
+        const std::array<RomLinkMapFixture, 3> rom_link_maps{{
+            // rom_map: SAN Enter System, link 0 = CPU (A at f34, map f38).
+            {"SAN-link-CPU", "rom_map_f00062_san_link_cpu.png", 0U,
+             std::nullopt, false, {}, "link_select", {7, 6}, {7, 4}},
+            // rom_map: Right steps to link 1 = I/O Port (f190..f204).
+            {"SAN-link-IOP", "rom_map_f00204_san_link_iop.png", 0U,
+             std::nullopt, false, {kPadRight}, "link_select", {7, 6},
+             {5, 5}},
+            // rom_ds1: CPU Go To Node starts on node 0 (SAN), f61.
+            {"CPU-goto-SAN", "rom_ds1_f00061_cpu_goto_san.png", 4U,
+             std::uint8_t{0U}, true, {}, "goto", {7, 4}, {7, 6}},
+        }};
+        for (const auto& fixture : rom_link_maps) {
+            const QImage reference(QString::fromStdString(
+                (flow_references / fixture.reference).string()));
+            check(reference.size() == QSize(320, 224),
+                  std::string("load ROM ") + fixture.name + " map capture",
+                  failures);
+            if (reference.size() != QSize(320, 224)) continue;
+            matrix_world_state.field.alarm = fixture.alarm;
+            // Each capture starts from a fresh System 0 jack-in at the SAN.
+            matrix_world_state.map_knowledge.reset();
+            if (fixture.previous.has_value()) {
+                // rom_ds1 reached the CPU from the SAN over link 0; take the
+                // same route so the map knowledge matches (0x53782 commit).
+                GameScriptRuntime prelude;
+                (void)prelude.load_package(
+                    std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
+                prelude.set_menu_route_bindings(matrix_visual_bindings);
+                ScriptMenuRouteStartArguments prelude_arguments{};
+                prelude_arguments.matrix_system_id = 0U;
+                prelude_arguments.matrix_node_id = *fixture.previous;
+                prelude_arguments.matrix_node_ic_condition = 0U;
+                prelude_arguments.matrix_node_analysis_level = 4U;
+                (void)prelude.open_menu_route(kMatrixNodeAction,
+                                              prelude_arguments);
+                forced_roll_successes = 2;
+                prelude.advance_menu_route(kPadConfirm);
+                prelude.advance_menu_route(kPadConfirm);
+                check(prelude.menu_route_snapshot().top_matrix_node ==
+                          fixture.node,
+                      std::string(fixture.name) +
+                          " prelude follows SAN link 0 to the CPU",
+                      failures);
+            }
+            GameScriptRuntime map_runtime;
+            const bool map_loaded = map_runtime.load_package(
+                std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
+            map_runtime.set_menu_route_bindings(matrix_visual_bindings);
+            ScriptMenuRouteStartArguments map_arguments{};
+            map_arguments.matrix_system_id = 0U;
+            map_arguments.matrix_node_id = fixture.node;
+            map_arguments.matrix_previous_node_id = fixture.previous;
+            map_arguments.matrix_node_ic_condition = 0U;
+            map_arguments.matrix_node_analysis_level = 4U;
+            const bool map_opened = map_loaded &&
+                map_runtime.open_menu_route(kMatrixNodeAction, map_arguments);
+            forced_roll_successes = 2;
+            map_runtime.advance_menu_route(kPadConfirm);
+            for (const auto step : fixture.steps) {
+                map_runtime.advance_menu_route(step);
+            }
+            const auto map_route = map_runtime.menu_route_snapshot();
+            check(map_opened && map_route.top_matrix_phase == fixture.phase &&
+                      map_route.top_matrix_map_cells_present &&
+                      map_route.top_matrix_map_persona_cell ==
+                          std::optional<std::array<int, 2>>{fixture.persona} &&
+                      map_route.top_matrix_map_cursor_cell ==
+                          std::optional<std::array<int, 2>>{fixture.cursor},
+                  std::string(fixture.name) +
+                      " opens the system map with persona and cursor cells",
+                  failures);
+            QImage map_actual(320, 224, QImage::Format_ARGB32);
+            map_actual.fill(QColor(255, 0, 255));
+            QPainter map_painter(&map_actual);
+            const bool map_painted = shadowrun::ghidra_conversion::qt_runtime::paint_matrix_link_map(
+                map_painter, link_map_background, node_font,
+                link_map_atlases, persona_icon, link_cursor, map_route);
+            map_painter.end();
+            const auto actual_levels = cram_level_image(map_actual);
+            const auto reference_levels = cram_level_image(reference);
+            int differing_pixels = 0;
+            for (std::size_t pixel = 0U; pixel < actual_levels.size();
+                 pixel += 3U) {
+                differing_pixels +=
+                    (actual_levels[pixel] != reference_levels[pixel] ||
+                     actual_levels[pixel + 1U] !=
+                         reference_levels[pixel + 1U] ||
+                     actual_levels[pixel + 2U] !=
+                         reference_levels[pixel + 2U])
+                        ? 1
+                        : 0;
+            }
+            if (differing_pixels != 0) {
+                std::cerr << fixture.name << " map differs from "
+                          << fixture.reference << " in " << differing_pixels
+                          << " pixels\n";
+            }
+            check(map_painted && differing_pixels == 0,
+                  std::string(fixture.name) +
+                      " system map matches the ROM capture pixel-for-pixel",
+                  failures);
+            (void)map_actual.save(QString::fromStdString(
+                (std::filesystem::path(
+                     SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
+                 (std::string("rom-map-") + fixture.name + ".png"))
+                    .string()),
+                "PNG");
+            if (fixture.phase == "link_select") {
+                // 0x537FA: Left from link 0 scans links 7..1 for the last
+                // valid one; Start (FFF0A9 clear) returns to the node menu.
+                map_runtime.advance_menu_route(kPadLeft);
+                map_runtime.advance_menu_route(kPadStart);
+                const auto cancelled = map_runtime.menu_route_snapshot();
+                check(cancelled.top_matrix_phase == "node" &&
+                          !cancelled.top_matrix_map_cells_present &&
+                          cancelled.top_matrix_node == fixture.node,
+                      std::string(fixture.name) +
+                          " Start cancels the map back to the node menu",
+                      failures);
+            }
+        }
+        matrix_world_state.field.alarm = false;
         return failures == 0 ? 0 : 1;
     }
 

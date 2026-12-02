@@ -5628,6 +5628,39 @@ struct GameScriptRuntime::Impl {
                     }
                 }
                 lua_pop(state, 1);
+                const auto read_map_cell =
+                    [this, screen_state_index](const char* field)
+                    -> std::optional<std::array<int, 2>> {
+                    std::optional<std::array<int, 2>> result;
+                    lua_getfield(state, screen_state_index, field);
+                    if (lua_istable(state, -1)) {
+                        std::array<int, 2> cell{};
+                        bool valid = true;
+                        constexpr std::array<int, 2> kLimits{14, 10};
+                        for (int axis = 0; axis < 2; ++axis) {
+                            lua_rawgeti(state, -1, axis + 1);
+                            int is_integer = 0;
+                            const auto value =
+                                lua_tointegerx(state, -1, &is_integer);
+                            if (is_integer == 0 || value < 0 ||
+                                value >= kLimits[axis]) {
+                                valid = false;
+                            } else {
+                                cell[axis] = static_cast<int>(value);
+                            }
+                            lua_pop(state, 1);
+                        }
+                        if (valid) {
+                            result = cell;
+                        }
+                    }
+                    lua_pop(state, 1);
+                    return result;
+                };
+                menu_route_state.top_matrix_map_persona_cell =
+                    read_map_cell("matrix_map_persona_cell");
+                menu_route_state.top_matrix_map_cursor_cell =
+                    read_map_cell("matrix_map_cursor_cell");
                 lua_getfield(state, screen_state_index, "grid_cells");
                 if (lua_istable(state, -1)) {
                     menu_route_state.top_grid_cells_present = true;

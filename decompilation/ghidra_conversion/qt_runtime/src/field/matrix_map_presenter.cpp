@@ -244,6 +244,39 @@ bool paint_matrix_system_map(
     return true;
 }
 
+bool paint_matrix_link_map(
+    QPainter& painter,
+    const QImage& background,
+    const QImage& font,
+    const std::array<QImage, 4>& tile_atlases,
+    const QImage& persona_icon,
+    const QImage& link_cursor,
+    const scripting::ScriptMenuRouteSnapshot& state) {
+    if (!paint_matrix_system_map(painter, background, font, tile_atlases,
+                                 state)) {
+        return false;
+    }
+    // SAT records 0x15FBFA/0x15FC04 place x = 0xC0 + 16*column and
+    // y = 0x98 + 16*row (minus the 0x80 SAT origin), matching the map-cell
+    // origin used by draw_map_cells.
+    const auto draw_sprite = [&painter](const QImage& sprite,
+                                        const std::optional<std::array<int, 2>>&
+                                            cell) {
+        if (!cell.has_value() || sprite.size() != QSize(16, 16)) {
+            return;
+        }
+        painter.drawImage(QPoint(kCellOriginX + (*cell)[0] * 16,
+                                 kCellOriginY + (*cell)[1] * 16),
+                          sprite);
+    };
+    painter.save();
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
+    draw_sprite(persona_icon, state.top_matrix_map_persona_cell);
+    draw_sprite(link_cursor, state.top_matrix_map_cursor_cell);
+    painter.restore();
+    return true;
+}
+
 bool paint_matrix_traversal_view(
     QPainter& painter,
     const std::array<QImage, 4>& backgrounds,
