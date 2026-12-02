@@ -104,6 +104,14 @@ local function refresh(st)
                 E.MatrixProgramTiming.INACTIVE_FRAME)
     end
     st.labels = {}
+    if st.matrix_traversal_view or
+       MatrixSession.current_node_has_live_ic(state) then
+        -- While flying in or while IC is live the ROM shows only the 3D
+        -- view (0x1AE84 combat loop); the 0x54662 node menu and its
+        -- options do not exist until the IC is gone.
+        st.row = 0
+        return
+    end
     local actions = MatrixSession.node_actions(state)
     for index, action in ipairs(actions) do
         st.labels[index] = action.label
@@ -665,6 +673,7 @@ function M.new(args)
              node_id = args.node_id,
              previous_node_id = args.previous_node_id,
              node_ic_condition = args.node_ic_condition,
+             crashed_ic_nodes = args.crashed_ic_nodes,
              node_analysis_level = args.node_analysis_level,
              return_to_field = args.return_to_field == true,
              traversal_view = args.traversal_view == true,
@@ -684,7 +693,7 @@ function M.enter(st, ctx)
                 st.node_id, st.node_ic_condition,
                 world_effect_gate_negative(ctx.game),
                 st.node_analysis_level, world.map_knowledge,
-                st.previous_node_id)
+                st.previous_node_id, st.crashed_ic_nodes)
             if started then
                 st.matrix_state = matrix_state
                 MatrixSession.commit_map_knowledge(ctx.game, matrix_state)

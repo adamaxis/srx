@@ -170,7 +170,7 @@ function M.begin(system_id, field_alarm, initial_node_id,
                  initial_node_ic_condition,
                  initial_world_effect_gate_negative,
                  initial_node_analysis_level, initial_map_knowledge,
-                 initial_previous_node_id)
+                 initial_previous_node_id, initial_crashed_ic_nodes)
     local source = Systems[system_id]
     if type(source) ~= "table" then return false end
 
@@ -217,6 +217,13 @@ function M.begin(system_id, field_alarm, initial_node_id,
         system_id, initial_map_knowledge)
     if initial_node_ic_condition ~= nil then
         selected_node.ic_condition = initial_node_ic_condition
+    end
+    -- FF1100 +0x0F keeps a crashed node's IC condition at 0 for the rest of
+    -- the system session (0x1AE84 then hands that node to 0x54662).
+    if type(initial_crashed_ic_nodes) == "table" then
+        for _, index in ipairs(initial_crashed_ic_nodes) do
+            if nodes[index] then nodes[index].ic_condition = 0 end
+        end
     end
 
     local state = {

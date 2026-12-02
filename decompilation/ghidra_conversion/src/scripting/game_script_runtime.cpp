@@ -17829,6 +17829,16 @@ bool GameScriptRuntime::open_menu_route(
                         *start_arguments.matrix_node_ic_condition);
         lua_setfield(state, -2, "node_ic_condition");
     }
+    if (!start_arguments.matrix_crashed_ic_nodes.empty()) {
+        lua_createtable(state, static_cast<int>(
+            start_arguments.matrix_crashed_ic_nodes.size()), 0);
+        for (std::size_t index = 0U;
+             index < start_arguments.matrix_crashed_ic_nodes.size(); ++index) {
+            lua_pushinteger(state, start_arguments.matrix_crashed_ic_nodes[index]);
+            lua_rawseti(state, -2, static_cast<lua_Integer>(index + 1U));
+        }
+        lua_setfield(state, -2, "crashed_ic_nodes");
+    }
     if (start_arguments.matrix_node_analysis_level.has_value()) {
         lua_pushinteger(state,
                         *start_arguments.matrix_node_analysis_level);

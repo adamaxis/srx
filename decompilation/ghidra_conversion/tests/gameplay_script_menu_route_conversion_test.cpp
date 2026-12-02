@@ -1911,6 +1911,73 @@ int main(const int argc, char** argv) {
                   matrix_deck_slots[0].phase != live_ic_attack_phase_before,
               "live-IC A fires the slotted Attack program without entering a node action",
               failures);
+        // 0x1AE84: while IC lives only the combat view exists, so the
+        // route publishes no node-menu options or menu stream.
+        check(live_ic_route.top_option_labels.empty(),
+              "live IC publishes no node-menu options", failures);
+        // Go To from the cleared CPU to slave module 1 (IC condition 10):
+        // arrival is the combat loop, so no node-menu options appear.
+        {
+            GameScriptRuntime arrival_runtime;
+            (void)arrival_runtime.load_package(
+                std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
+            arrival_runtime.set_menu_route_bindings(matrix_visual_bindings);
+            ScriptMenuRouteStartArguments arrival_arguments{};
+            arrival_arguments.matrix_system_id = 0U;
+            arrival_arguments.matrix_node_id = 4U;
+            arrival_arguments.matrix_previous_node_id = 0U;
+            arrival_arguments.matrix_node_ic_condition = 0U;
+            arrival_arguments.matrix_node_analysis_level = 0U;
+            (void)arrival_runtime.open_menu_route(kMatrixNodeAction,
+                                                  arrival_arguments);
+            forced_roll_successes = 2;
+            arrival_runtime.advance_menu_route(kPadConfirm); // Go To Node.
+            for (int step = 0; step < 6; ++step) {
+                arrival_runtime.advance_menu_route(static_cast<std::uint16_t>(0x0800U));
+                if (arrival_runtime.menu_route_snapshot()
+                        .top_matrix_map_cursor_cell ==
+                    std::optional<std::array<int, 2>>{
+                        std::array<int, 2>{6, 3}}) {
+                    break;
+                }
+            }
+            arrival_runtime.advance_menu_route(kPadConfirm);
+            const auto arrival = arrival_runtime.menu_route_snapshot();
+            check(arrival.top_matrix_node == 1 &&
+                      arrival.top_matrix_phase == "node" &&
+                      arrival.top_option_labels.empty(),
+                  "Go To arrival at a live-IC node shows only the combat view",
+                  failures);
+        }
+        // An empty program slot: A/B/C fire nothing and never fall through
+        // to the 0x548A0 node-action gate.
+        {
+            const auto saved_slots = matrix_deck_slots;
+            const auto saved_active = matrix_deck.active_programs;
+            matrix_deck.active_programs =
+                std::array<std::int8_t, 5U>{-1, -1, -1, -1, -1};
+            GameScriptRuntime empty_slot_runtime;
+            (void)empty_slot_runtime.load_package(
+                std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
+            empty_slot_runtime.set_menu_route_bindings(matrix_visual_bindings);
+            const bool empty_opened = empty_slot_runtime.open_menu_route(
+                kMatrixNodeAction, live_ic_arguments);
+            const auto rolls = action_rolls.size();
+            const auto commits = matrix_deck_commits;
+            forced_roll_successes = 2;
+            empty_slot_runtime.advance_menu_route(kPadConfirm);
+            const auto empty_route = empty_slot_runtime.menu_route_snapshot();
+            check(empty_opened && empty_route.top_matrix_phase == "node" &&
+                      empty_route.top_matrix_pending_action.empty() &&
+                      empty_route.top_title != "Matrix Message" &&
+                      empty_route.top_option_labels.empty() &&
+                      action_rolls.size() == rolls &&
+                      matrix_deck_commits == commits,
+                  "live-IC A on an empty slot never reaches a node action",
+                  failures);
+            matrix_deck.active_programs = saved_active;
+            matrix_deck_slots = saved_slots;
+        }
 
         // ROM 0x54662 node menus against Genesis Plus GX captures of the
         // same System 0 nodes (Test Deck route, Pick System 00). Pixels are
@@ -2345,6 +2412,9 @@ int main(const int argc, char** argv) {
     ScriptMenuRouteStartArguments datastore_arguments{};
     datastore_arguments.matrix_system_id = 2U;
     datastore_arguments.matrix_node_id = 1U;
+    // The longplay frame shows the 0x54662 node menu, which the ROM only
+    // draws once the node's IC is gone (0x1AE84 owns live-IC nodes).
+    datastore_arguments.matrix_node_ic_condition = 0U;
     const bool datastore_route_opened = matrix_visual_package_loaded &&
         matrix_visual_runtime.open_menu_route(kMatrixNodeAction,
                                               datastore_arguments);
@@ -2422,8 +2492,13 @@ int main(const int argc, char** argv) {
     check(matrix_action_package_reloaded,
           "reload gameplay Lua after the no-IC CPU render fixture", failures);
     runtime.set_menu_route_bindings(matrix_visual_bindings);
+    // This route walks the slave module (1) and datastore (2) node menus.
+    // The ROM only offers 0x54662 menus once a node's IC is crashed, so the
+    // snapshot carries those two nodes as already crashed (FF1100 +0x0F).
+    auto action_route_arguments = node_route_arguments;
+    action_route_arguments.matrix_crashed_ic_nodes = {1U, 2U};
     check(matrix_action_package_reloaded &&
-              runtime.open_menu_route(kMatrixNodeAction, node_route_arguments),
+              runtime.open_menu_route(kMatrixNodeAction, action_route_arguments),
           "open an independent no-IC CPU route for action coverage", failures);
     forced_roll_successes = 0;
     runtime.advance_menu_route(0x0200U); // Cancel Alert.

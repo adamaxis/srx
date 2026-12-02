@@ -56473,6 +56473,13 @@ int main(int argc, char** argv) {
                                      "is absent\n";
                         return 3;
                     }
+                    // 0x1AE84: live IC shows only the combat view; the
+                    // 0x54662 node menu and its options do not exist yet.
+                    if (!route.top_option_labels.empty()) {
+                        std::cerr << "Matrix active-IC QA: node-menu options "
+                                     "are published during combat\n";
+                        return 3;
+                    }
                     const auto& active_view =
                         *route.top_matrix_traversal_view;
                     constexpr int kMode06 = 0x06;

@@ -657,6 +657,9 @@ struct ScriptMenuRouteStartArguments {
     std::optional<std::uint8_t> matrix_previous_node_id;
     // Optional current IC condition for a progressed Matrix snapshot.
     std::optional<std::uint8_t> matrix_node_ic_condition;
+    // Nodes whose FF1100 IC condition byte (+0x0F) is already 0 because
+    // their IC was crashed earlier in this system session.
+    std::vector<std::uint8_t> matrix_crashed_ic_nodes;
     // Optional semantic analysis level for a progressed Matrix QA snapshot.
     std::optional<std::uint8_t> matrix_node_analysis_level;
     std::optional<ScriptFieldRegion> taxi_current_region;
