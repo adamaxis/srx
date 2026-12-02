@@ -68,6 +68,11 @@
 !/decompilation/assets/intro/
 !/decompilation/assets/intro/**/*.bmp
 !/decompilation/assets/intro/aircraft-tail-rotor-phase-*.png
+# ROM frame-1536 reconstruction (SAT/VRAM + palette 0xE2E9A); not produced by
+# shadowrun_graphics_extract, so it must be tracked or a clean checkout cannot start.
+!/decompilation/assets/cyberspace/
+!/decompilation/assets/cyberspace/matrix/
+!/decompilation/assets/cyberspace/matrix/traversal-runner-hit-pose-phase-5-rom-frame-01536.png
 !/decompilation/assets/cinematics/
 !/decompilation/assets/cinematics/**/*.bmp
 !/decompilation/assets/field/
