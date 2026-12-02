@@ -1204,7 +1204,9 @@ OpeningIntroAdvanceResult finish_opening_start_exit(
     source_boundary(callbacks, "0x59CFE.sample_controller_input");
     invoke(callbacks.fade_palette_to_black);
     // 0x59D04 jsr 0x131C: a visible fade of the interrupted scene, music
-    // still playing; 0x53126 follows [C: emulator Start at +300].
+    // still playing; 0x53126 follows [C: emulator Start at +300]. The host
+    // cuts that music at the Start edge instead (start_exit_audio).
+    invoke(callbacks.start_exit_audio);
     state.start_exit_fade_active = true;
     state.scene_palette_fade_vblank = 0U;
     return OpeningIntroAdvanceResult::frame_advanced;

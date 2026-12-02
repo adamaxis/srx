@@ -27,6 +27,13 @@ inline constexpr std::uint8_t kGemsFadeSteps = 6U;         // d6 = 5, dbra [C]
 // = 3 VBlanks per step [C]. The fade is 6 x 3 = 18 frames.
 inline constexpr std::uint8_t kGemsFadeStepFrames = 3U;
 inline constexpr std::uint8_t kGemsStartMenuDuck = 8U;     // 0xB62 [C]
+// Host choice, not ROM: when the player skips the opening with Start, the
+// ROM keeps the interrupted scene's song at full level through 0x131C's
+// 34-frame picture fade and the first 0x53126 (about 0.9 s in all). The
+// user asked for the skip to cut the intro sound cleanly, so the voices
+// sounding at the Start edge fade out over 12 frames (200 ms) instead. The
+// ROM's command sequence and timing after the edge are unchanged.
+inline constexpr std::uint16_t kSceneSkipAudioFadeFrames = 12U;
 
 class GemsCommandLayer {
 public:
@@ -44,6 +51,11 @@ public:
     void attenuate(std::uint8_t level);
     void restore_volume() { attenuate(0U); }
     void fade_out();
+    // Host request (not deferred behind a running fade or wait): fade every
+    // voice sounding now to silence over `frames` frames.
+    void fade_active_voices(std::uint16_t frames) {
+        mixer_.fade_active_voices(frames);
+    }
     // Host stand-in for ROM setup time between commands: later commands
     // queue until this many frames have advanced.
     void wait_frames(std::uint16_t frames);

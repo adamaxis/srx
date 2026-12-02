@@ -35,6 +35,9 @@ enum class AudioOp : std::uint8_t {
     stop = 0x12,
     stop_all = 0x16,
     attenuate = 0x20,
+    // Host-only, not a GEMS op: fades the voices sounding now to silence
+    // over `id` game frames and keys them off (see fade_active_voices).
+    host_voice_fade = 0x80,
 };
 
 struct AudioEvent {
@@ -101,6 +104,11 @@ public:
     void stop(std::uint16_t id);
     void stop_all();
     void attenuate(std::uint8_t level);
+    // Host request, not a ROM op: every voice sounding now ramps linearly to
+    // silence over `frames` game frames, then ends. Voices started later
+    // are unaffected. Used when the player skips a scene with Start, so its
+    // music is gone promptly instead of playing on under the exit fade.
+    void fade_active_voices(std::uint16_t frames);
 
     // Render one game frame (735 samples) into sink (may be null) and step
     // the frame counter.
@@ -131,7 +139,12 @@ private:
         // Gain (0x7F - level) latched at key-off; caps the release tail.
         std::uint8_t release_gain = kAudioAttenuationSilent;
         std::uint64_t started = 0U;    // start order, for stealing
+        // fade_active_voices: samples left / total of the linear fade-out.
+        std::uint64_t fade_left = 0U;
+        std::uint64_t fade_total = 0U;
     };
+
+    void fade(Voice& voice, std::uint64_t samples);
 
     bool prepare(Voice& voice, std::uint16_t id);
     void advance_voice(Voice& voice, std::size_t samples, std::int32_t* mix);

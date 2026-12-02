@@ -4368,13 +4368,32 @@
         constexpr std::uint64_t kReleaseTailFrames =
             (kAudioReleaseSamples + kAudioSamplesPerFrame - 1U) /
             kAudioSamplesPerFrame;
-        for (auto frame = second_fade_end + kReleaseTailFrames;
+        auto silent_from = second_fade_end + kReleaseTailFrames;
+        if (!start_during_chopper) {
+            // The user's requirement: a 0x59CFE Start skip cuts the intro
+            // sound cleanly. The host fades the voices sounding at the Start
+            // edge over kSceneSkipAudioFadeFrames, so the PCM is silent from
+            // there, not only after the ROM's two 0x53126 fades.
+            const auto skip_fade = std::find_if(
+                audio_begin, field_music, [](const AudioEvent& event) {
+                    return event.op == AudioOp::host_voice_fade;
+                });
+            if (skip_fade == field_music ||
+                skip_fade->id != kSceneSkipAudioFadeFrames ||
+                skip_fade->frame > start_mixer_frame + 2U) {
+                std::cerr << "opening Start-skip QA: the Start edge did not "
+                             "fade the interrupted scene's audio\n";
+                return 3;
+            }
+            silent_from = skip_fade->frame + kSceneSkipAudioFadeFrames;
+        }
+        for (auto frame = silent_from;
              frame < field_music->frame && frame < frame_peaks.size();
              ++frame) {
             if (frame_peaks[frame] != 0) {
                 std::cerr << "opening Start-skip QA: rendered audio peak "
                           << frame_peaks[frame] << " at mixer frame " << frame
-                          << " between the skip's stop-all and 0x0F\n";
+                          << " between the skip and 0x0F\n";
                 return 3;
             }
         }

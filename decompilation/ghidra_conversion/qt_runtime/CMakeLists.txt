@@ -38,7 +38,8 @@ set(SHADOWRUN_GHIDRA_QT_RUNTIME_INCLUDE_DIRS
 set(SHADOWRUN_GHIDRA_AUDIO_CORE_SOURCES
     src/audio/audio_resources.cpp
     src/audio/audio_mixer.cpp
-    src/audio/gems_commands.cpp)
+    src/audio/gems_commands.cpp
+    src/audio/live_audio_sink.cpp)
 
 set(SHADOWRUN_GHIDRA_QT_GAME_SOURCES
     src/field/field_scene_runtime.cpp
@@ -4374,6 +4375,27 @@ target_compile_definitions(shadowrun_ghidra_audio_mixer_test PRIVATE
     SHADOWRUN_GHIDRA_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../../assets")
 add_test(NAME shadowrun_ghidra_audio_mixer
          COMMAND shadowrun_ghidra_audio_mixer_test)
+
+# Live output core (LiveAudioSink: PcmQueue + push-mode flush + op 0x16
+# discard) driven by a device model of Qt 6.9's WASAPI push sink: a ring
+# buffer sized by setBufferSize, drained by a render clock, stop() that
+# drains in the background, reset() that joins the render thread. Verifies
+# what the listener hears across an opening Start skip.
+add_executable(shadowrun_ghidra_live_audio_sink_test
+    tests/audio/live_audio_sink_test.cpp
+    ${SHADOWRUN_GHIDRA_AUDIO_CORE_SOURCES}
+    ../src/core/timing_conversion.cpp)
+target_include_directories(shadowrun_ghidra_live_audio_sink_test
+    PRIVATE ${SHADOWRUN_GHIDRA_QT_RUNTIME_INCLUDE_DIRS}
+            "${CMAKE_CURRENT_SOURCE_DIR}/../include")
+set_target_properties(shadowrun_ghidra_live_audio_sink_test PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+    RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}"
+    RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}")
+target_compile_definitions(shadowrun_ghidra_live_audio_sink_test PRIVATE
+    SHADOWRUN_GHIDRA_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../../assets")
+add_test(NAME shadowrun_ghidra_live_audio_sink
+         COMMAND shadowrun_ghidra_live_audio_sink_test)
 
 # QA-seed FFFC34 bit 13, which the source E7 dialogue action normally writes,
 # then enter scene-2/event-7 with ordinary controller movement. This verifies

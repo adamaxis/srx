@@ -93,6 +93,11 @@ void AudioPlaybackService::fade_out() {
     commands_->fade_out();
 }
 
+void AudioPlaybackService::fade_out_skipped_scene() {
+    ensure_loaded();
+    commands_->fade_active_voices(kSceneSkipAudioFadeFrames);
+}
+
 void AudioPlaybackService::wait_frames(const std::uint16_t frames) {
     ensure_loaded();
     commands_->wait_frames(frames);

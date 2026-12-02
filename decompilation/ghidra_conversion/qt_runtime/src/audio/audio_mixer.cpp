@@ -183,6 +183,24 @@ void AudioMixer::stop_all() {
     }
 }
 
+void AudioMixer::fade(Voice& voice, const std::uint64_t samples) {
+    if (voice.active && voice.fade_total == 0U) {
+        voice.fade_total = samples;
+        voice.fade_left = samples;
+    }
+}
+
+void AudioMixer::fade_active_voices(const std::uint16_t frames) {
+    events_.push_back({frame_, AudioOp::host_voice_fade, frames});
+    const auto samples = static_cast<std::uint64_t>(
+                             std::max<std::uint16_t>(frames, 1U)) *
+        kAudioSamplesPerFrame;
+    fade(music_, samples);
+    for (auto& voice : sfx_) {
+        fade(voice, samples);
+    }
+}
+
 void AudioMixer::attenuate(const std::uint8_t level) {
     events_.push_back({frame_, AudioOp::attenuate, level});
     attenuation_ = level;
@@ -215,11 +233,20 @@ void AudioMixer::advance_voice(Voice& voice, const std::size_t samples,
                     right = right * voice.release_gain / current_gain;
                 }
             }
+            if (voice.fade_total != 0U) {
+                const auto total = static_cast<std::int64_t>(voice.fade_total);
+                const auto remaining = static_cast<std::int64_t>(voice.fade_left);
+                left = static_cast<std::int32_t>(left * remaining / total);
+                right = static_cast<std::int32_t>(right * remaining / total);
+            }
             mix[i * 2U] += left;
             mix[i * 2U + 1U] += right;
         }
         ++voice.position;
         if (voice.release_left != 0U && --voice.release_left == 0U) {
+            voice.active = false;
+        }
+        if (voice.fade_total != 0U && --voice.fade_left == 0U) {
             voice.active = false;
         }
     }

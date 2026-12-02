@@ -1382,6 +1382,13 @@ private:
             };
         startup_callbacks_.opening_intro.service_audio = no_op;
         startup_callbacks_.opening_intro.fade_palette_to_black = no_op;
+        startup_callbacks_.opening_intro.start_exit_audio = [this] {
+            // The user's requirement: a Start skip cuts the intro sound
+            // cleanly instead of letting it play on under the exit fade.
+            if (audio_playback_) {
+                audio_playback_->fade_out_skipped_scene();
+            }
+        };
         startup_callbacks_.opening_intro.advance_palette_fade = no_op;
         startup_callbacks_.opening_intro.enter_post_intro_mode = no_op;
         startup_callbacks_.opening_intro.clear_presentation = [this] {

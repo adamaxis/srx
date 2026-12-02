@@ -259,6 +259,9 @@ struct OpeningIntroCallbacks {
     // black before a new title resource set is installed. This is a source
     // presentation boundary, not a host palette implementation.
     std::function<void()> fade_palette_to_black;
+    // Host hook at the 0x59CFE Start exit, after 0x131C begins: the host
+    // silences the interrupted scene's audio (not a ROM routine).
+    std::function<void()> start_exit_audio;
     // 0x12F6: after the new target palette is copied, advance the current
     // palette toward that target for the source's initial reveal.
     std::function<void()> advance_palette_fade;
