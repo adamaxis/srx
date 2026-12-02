@@ -122,6 +122,12 @@ set_tests_properties(shadowrun_gameplay_lua_suites PROPERTIES
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../.."
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy")
 
+# Line budgets per area (docs/ARCHITECTURE.md rules 2 and 9): fails when
+# shipping or test code grows, or a code file passes 400 lines.
+add_test(NAME shadowrun_size_budget
+         COMMAND "${Python3_EXECUTABLE}"
+                 "${CMAKE_CURRENT_SOURCE_DIR}/../../tools/size_budget.py" --check)
+
 # Structural source coverage is deliberately separate from behavioral QA. The
 # checker guards only the committed mapped-routine baseline; the current
 # unmapped backlog remains reportable without making the build fail.
@@ -331,6 +337,12 @@ if(SRX_AUTO_EXTRACT_ASSETS)
             USES_TERMINAL
             VERBATIM)
         add_custom_target(srx_extract_assets ALL DEPENDS "${srx_assets_stamp}")
+        # A clean checkout must start: every resources.tsv path is either
+        # git-tracked or written by the extractor (tools/assets_required_check.py).
+        add_test(NAME shadowrun_assets_required_tracked
+                 COMMAND "${Python3_EXECUTABLE}"
+                         "${CMAKE_CURRENT_SOURCE_DIR}/../../tools/assets_required_check.py"
+                         "${srx_assets_stamp}.list")
         set(srx_extract_assets_enabled TRUE)
     else()
         message(WARNING

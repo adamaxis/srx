@@ -76,6 +76,52 @@ Update source comments or coverage metadata only when required by the actual fix
 Historical guides and handoffs are evidence/reference, not a second task queue
 or permission to push. Do not require a missing handoff before doing scoped work.
 
+## Rules for new code (owner-approved, binding)
+The target design is `docs/ARCHITECTURE.md`; the migration plan is
+`docs/SHRINK_PLAN.md`. The ROM is a spec for behavior (timings, numbers, what is
+on screen), never for code structure. Every change, by Luna or anyone else:
+1. **Placement.** A fact is a pack entry; a mechanic is a named `Rule` or
+   `Behavior`; a sequence (dialogue, run, cutscene, scene event) is a script;
+   shared plumbing goes in its one owning system. C++ is only the engine surface
+   in `docs/ARCHITECTURE.md` §4 (clock, input, map/collision queries, drawing,
+   sound, file I/O). No gameplay in C++.
+2. **Budgets.** Code files at most 400 lines, functions at most 60. The CTest
+   `shadowrun_size_budget` (`tools/size_budget.py --check`) fails when a shipping
+   or test area grows past `tools/size_budget.json` or a code file passes 400
+   lines. If you add lines, delete at least as many. After a shrink, run
+   `python3 tools/size_budget.py --ratchet` and commit the lowered budget.
+   Never raise a budget without the owner's approval.
+3. **Banned:** addresses or offsets as identifiers or fields; `_0xADDR` names;
+   scratch, latch or one-byte ROM state; routine-shaped functions that copy the
+   68k call tree; per-scene/NPC/item/run code outside that entity's own entry;
+   `if id == "..."` in systems; copy-paste (the second copy becomes a
+   parameterized entry or helper); C++/Lua duplicates of the same logic;
+   test-only accessors (use a debug snapshot); module-local mutable state.
+4. **ROM facts** live in data rows with `source = "ROM 0x..."` and confidence.
+   Code cites no addresses; at most a one-line comment citation.
+5. **Names, not numbers.** Enum values are named; a raw value goes in a comment.
+6. **Time** is integer 60 Hz ticks. **Save shape** changes bump the version and
+   add a migration with a fixture test.
+7. **Tests:** one behavior per test, at most about 150 lines, table-driven for
+   rules. No new QA `--flag` modes or QA mains.
+8. **Dead code** is deleted in the same change. Research tools, Ghidra output and
+   notes live under `research/`, never in the shipping tree.
+9. **Assets.** Every path in `decompilation/assets/resources.tsv` must be
+   git-tracked or produced by `shadowrun_graphics_extract`; the CTest
+   `shadowrun_assets_required_tracked` enforces it, so a clean checkout starts.
+
+### Reviewer checklist, per diff
+1. Is new content a pack entry? Is it overridable by id without editing base?
+2. Is a new mechanic a named `Rule` or `Behavior` with a table test? No `if id ==` in systems?
+3. Is new state in `world`, with a `Migration` if its shape changed? No module-local state?
+4. Is any sequence a script using verbs, not a hand-built state machine?
+5. No addresses, offsets, scratch fields or routine-shaped code? Are ROM facts in `rom_facts` with a source?
+6. Is C++ untouched, or limited to the §4 surface with owner approval?
+7. Do systems talk only through API, `world` and events? Are handlers registered with `On`?
+8. Within budget (`shadowrun_size_budget` passes)? Was something deleted if it grew?
+9. One small failing-first test (or replay test) per behavior? No new QA flags?
+10. Does the gate pass, along with the size check, the save-fixture load and hot reload of the touched pack in a debug build?
+
 ## Architecture and source rules
 - Active host: `decompilation/ghidra_conversion/`; authoritative gameplay/content:
   `decompilation/gameplay/scripts/` and `decompilation/gameplay/world/`.

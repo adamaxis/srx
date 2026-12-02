@@ -48,6 +48,10 @@ if(GIT_EXECUTABLE AND EXISTS "${GIT_EXECUTABLE}")
 endif()
 
 file(GLOB_RECURSE extracted RELATIVE "${STAGING}" "${STAGING}/*")
+# The asset-tracking CTest (tools/assets_required_check.py) reads this list to
+# tell extractor output from files that must be committed.
+string(REPLACE ";" "\n" extracted_list "${extracted}")
+file(WRITE "${STAMP}.list" "${extracted_list}\n")
 set(copied 0)
 set(kept 0)
 foreach(relative IN LISTS extracted)
