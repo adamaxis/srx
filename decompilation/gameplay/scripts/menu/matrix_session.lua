@@ -470,7 +470,7 @@ function M.current_node_discovered(state)
     return M.current_node_analysis_level(state) > 0
 end
 
-function M.begin_world_entry(state, world_effect_gate_negative)
+function M.begin_world_entry(state, world_effect_gate_negative, is_hop)
     if type(state) ~= "table" or state.phase ~= "node" then
         return false
     end
@@ -494,7 +494,8 @@ function M.begin_world_entry(state, world_effect_gate_negative)
     state.world_entry = {
         profile_id = profile_id,
         phase = "setup",
-        setup_vblanks = 0,
+        -- A hop starts negative: it counts through the post-commit service.
+        setup_vblanks = is_hop and -WORLD_ENTRY.hop_service_vblanks or 0,
         sequence_vblanks = 0,
         published_frame = 0,
         source_frames = source_frames,
@@ -507,9 +508,7 @@ function M.begin_world_entry(state, world_effect_gate_negative)
         scale_step_x = 0,
         scale_step_y = 0,
     }
-    -- 0x1ADE6 initializes and stores the selected effect record before the
-    -- entry sequence. 0x54662 raises the node's knowledge rank only after
-    -- that sequence returns, so capture the mode from the current rank now.
+    -- Capture the effect mode (0x1ADE6) now; 0x54662 raises the rank later.
     state.world_effect_animation = nil
     world_effect_animation(state, node, M.current_node_discovered(state))
     state.analyze_runner_idle = false
@@ -1024,7 +1023,8 @@ function M.traversal_view(state, active_program_label,
         world_entry_phase = entry_phase,
         display_black = entry ~= nil and entry.phase == "setup" and
             (entry.setup_vblanks or 0) < WORLD_ENTRY.setup_black_vblanks,
-        world_entry_setup_vblanks = entry and entry.setup_vblanks or 0,
+        world_entry_setup_vblanks = entry and
+                                    math.max(0, entry.setup_vblanks) or 0,
         world_entry_sequence_vblanks = entry and
                                        entry.sequence_vblanks or 0,
         world_entry_sequence_duration = entry_profile and

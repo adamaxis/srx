@@ -2,20 +2,17 @@ package.path = "decompilation/gameplay/scripts/?.lua;decompilation/gameplay/scri
 
 local E = require("enums")
 local Approach = require("data.matrix_node_approach")
+local EntryProfiles = require("data.matrix_entry_profiles")
 local MatrixSession = require("menu.matrix_session")
 local MatrixNodeAction = require("menu.screens.matrix_node_action")
 
+local Mode = E.MatrixWorldEffectMode
 local cases = {
-    { system_id = 0, node_id = 1,
-      expected_mode = E.MatrixWorldEffectMode.MODE_02 }, -- IC combo 0x02
-    { system_id = 0, node_id = 3,
-      expected_mode = E.MatrixWorldEffectMode.MODE_06 }, -- IC combo 0x05
-    { system_id = 3, node_id = 3,
-      expected_mode = E.MatrixWorldEffectMode.MODE_07 }, -- IC combo 0x06
-    { system_id = 2, node_id = 1,
-      expected_mode = E.MatrixWorldEffectMode.MODE_03 }, -- IC combo 0x17
-    { system_id = 5, node_id = 8,
-      expected_mode = E.MatrixWorldEffectMode.MODE_08 }, -- IC combo 0x04
+    { system_id = 0, node_id = 1, expected_mode = Mode.MODE_02 }, -- IC combo 0x02
+    { system_id = 0, node_id = 3, expected_mode = Mode.MODE_06 }, -- IC combo 0x05
+    { system_id = 3, node_id = 3, expected_mode = Mode.MODE_07 }, -- IC combo 0x06
+    { system_id = 2, node_id = 1, expected_mode = Mode.MODE_03 }, -- IC combo 0x17
+    { system_id = 5, node_id = 8, expected_mode = Mode.MODE_08 }, -- IC combo 0x04
 }
 local seen_modes = {}
 
@@ -114,10 +111,7 @@ assert(distinct_modes >= 4, "fixtures exercise at least four ROM IC effect modes
 -- only after the setup loop and selected world-entry stream return.
 local started, handoff_state = MatrixSession.begin(2, false, 1, nil, true, 0)
 assert(started and handoff_state, "handoff uses a ROM catalog node")
-local screen = MatrixNodeAction.new({
-    matrix_state = handoff_state,
-    traversal_view = true,
-})
+local screen = MatrixNodeAction.new({ matrix_state = handoff_state, traversal_view = true })
 local context = {
     game = {
         world_effect_gate_negative = function() return true end,
@@ -132,28 +126,33 @@ local compact_entry = Approach.qa_compact_entry
 assert(handoff_state.world_entry.profile_id == "compact" and
        compact_entry.duration_vblanks == 239,
        "ROM compact stream selects 239 motion ticks")
-for _ = 1, Approach.qa_compact_entry.duration_vblanks + 61 do
+for tick = 1, compact_entry.duration_vblanks + EntryProfiles.setup_vblanks do
+    assert(MatrixSession.traversal_view(handoff_state).display_black == (tick <= 54),
+           "jack-in stays black for exactly the 54 setup VBlanks (rom_r0 2..55)")
     MatrixNodeAction.input(screen, 0, context)
 end
 local final_view = MatrixSession.traversal_view(handoff_state)
 local final_source_frame = compact_entry.frames[#compact_entry.frames]
-assert(not screen.world_entry_pending and
-       handoff_state.world_entry.phase == "settled" and
+assert(not screen.world_entry_pending and handoff_state.world_entry.phase == "settled" and
        handoff_state.world_entry.sequence_vblanks == compact_entry.duration_vblanks and
        MatrixSession.current_node_analysis_level(handoff_state) == 4 and
-       final_view.world_entry_published_frame == final_source_frame.index and
-       final_view.world_entry_camera_x == final_source_frame.camera_x and
-       final_view.world_entry_camera_y == final_source_frame.camera_y and
-       final_view.world_entry_screen_x == final_source_frame.screen_x and
-       final_view.world_entry_screen_y == final_source_frame.screen_y and
-       final_view.world_entry_horizontal_samples ==
-           final_source_frame.horizontal_samples and
-       final_view.world_entry_vertical_samples ==
-           final_source_frame.vertical_samples and
-       final_view.world_entry_scale_step_x ==
-           final_source_frame.scale_step_x and
-       final_view.world_entry_scale_step_y ==
-           final_source_frame.scale_step_y,
+       final_view.world_entry_published_frame == final_source_frame.index,
        "0x54662 handoff follows the completed ROM entry stream")
+for _, key in ipairs({ "camera_x", "camera_y", "screen_x", "screen_y", "horizontal_samples",
+                       "vertical_samples", "scale_step_x", "scale_step_y" }) do
+    assert(final_view["world_entry_" .. key] == final_source_frame[key], "handoff publishes final " .. key)
+end
+
+-- A link commit adds the 18-VBlank post-commit service: 72 black, 79 setup.
+assert(MatrixSession.select_node_action(handoff_state, "leave_node"), "hop opens link select")
+MatrixNodeAction.input(screen, E.Pad.A, context)
+assert(screen.world_entry_pending and handoff_state.world_entry.phase == "setup", "link commit starts hop entry")
+for tick = 1, EntryProfiles.hop_service_vblanks + EntryProfiles.setup_vblanks do
+    local view = MatrixSession.traversal_view(handoff_state)
+    assert(view.display_black == (tick <= 72) and view.world_entry_setup_vblanks == math.max(0, tick - 19),
+           "node hop stays black for 72 VBlanks at tick " .. tick)
+    MatrixNodeAction.input(screen, 0, context)
+end
+assert(handoff_state.world_entry.phase == "motion", "hop setup ends after 79 VBlanks")
 
 print("matrix_node_approach_logic_tests: 5 IC routes follow ROM sprite frames; node entry reaches 0x54662")

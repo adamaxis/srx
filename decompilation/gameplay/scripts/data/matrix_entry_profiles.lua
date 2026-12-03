@@ -1,17 +1,13 @@
 -- Native presentation timing recovered from the US ROM and calibrated against
--- the independent 30fps longplay. The runtime consumes named timing and
--- projection facts; it does not walk ROM commands or emulate VDP writes.
---
--- 0x177FC performs the 61-VBlank HUD setup before 0x2679E selects one of the
--- two entry streams. The nonzero-node stream publishes 56 states over 239
--- VBlanks; the zero-node stream publishes 56 over 179 VBlanks. Projection
--- bounds below are measured green-model pixel extents from Section 21 frames
--- 004730..004830. They are visual calibration, not ROM-derived dimensions.
--- The display stays black for the first 54 VBlanks of that setup: GPGX
--- captures show black at jack-in frames 2..55 (rom_r0, persona unfolds from
--- 56) and after a link commit (rom_r1 frames 6..76, rom_map 316..383, which
--- also include the 0x53782 commit work before 0x177FC starts).
+-- the independent 30fps longplay; the runtime consumes named facts only.
+-- A 61-VBlank setup (0x177FC) precedes the entry stream (0x2679E): nonzero
+-- nodes take 239 VBlanks / 56 states, zero nodes 179 / 56. Projection bounds
+-- are measured from Section 21 frames 004730..004830 (visual calibration).
+-- Jack-in is black for the first 54 setup VBlanks (GPGX rom_r0 frames 2..55).
+-- A node hop first runs an 18-VBlank post-commit service (0x1ADE6 -> 0x53126)
+-- and so is black for 72 (rom_r1 frames 6..76; S4 sheet black A+60, lit A+72).
 return {
+    hop_service_vblanks = 18,
     setup_vblanks = 61,
     setup_black_vblanks = 54,
     primary = {

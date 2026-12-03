@@ -1226,7 +1226,7 @@ function M.input(st, events, ctx)
         MatrixSession.commit_map_knowledge(ctx.game, state)
         if st.traversal_view then
             st.world_entry_pending = MatrixSession.begin_world_entry(
-                state, world_effect_gate_negative(ctx.game))
+                state, world_effect_gate_negative(ctx.game), true)
             if st.world_entry_pending then
                 update_deck_view(st, ctx)
                 st.row = 0
