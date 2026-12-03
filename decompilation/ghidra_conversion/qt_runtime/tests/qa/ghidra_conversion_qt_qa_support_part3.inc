@@ -19,9 +19,12 @@ bool save_qa_field_capture(
     const std::optional<bool> expect_field_hud,
     const std::optional<std::size_t> minimum_playfield_lit = std::nullopt,
     const std::string_view failure_reason =
-        "full-frame capture failed for") {
+        "full-frame capture failed for",
+    const std::optional<bool> expect_dialogue_open = std::nullopt) {
     const auto image = render_qa_field(field_scene);
     if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
+        (expect_dialogue_open.has_value() &&
+         field_scene.dialogue_open() != *expect_dialogue_open) ||
         (expect_field_hud.has_value() &&
          field_hud_chrome_survives(image, asset_root) !=
              *expect_field_hud) ||

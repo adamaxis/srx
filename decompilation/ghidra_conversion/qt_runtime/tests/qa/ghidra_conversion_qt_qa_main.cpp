@@ -12205,17 +12205,9 @@ int run_scene2_event9_gang_contract_entry_qa(
     const std::vector<std::uint16_t>& field_audio_events,
     const std::vector<std::string>& source_boundaries) {
     field_scene.set_source_random_seed_for_dump(0U);
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Scene-2 event-9 gang-contract QA: could not clear prior output: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Scene-2 event-9 gang-contract QA: could not create output: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Scene-2 event-9 gang-contract QA", "could not clear prior output",
+            "could not create output")) {
         return 3;
     }
 
@@ -40305,17 +40297,9 @@ int run_field_tarislar_first_entry_qa(
     const auto render = [&field_scene] { return render_qa_field(field_scene); };
     const auto save = [&](const std::string_view name,
                           const std::optional<bool> expect_field_hud) {
-        const auto image = render();
-        if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
-            (expect_field_hud.has_value() &&
-             field_hud_chrome_survives(image, asset_root) !=
-                 *expect_field_hud) ||
-            !image.save(QString::fromStdWString(
-                (output / (std::string(name) + ".bmp")).wstring()))) {
-            std::cerr << "Tarislar QA: could not capture " << name << '\n';
-            return false;
-        }
-        return true;
+        return save_qa_field_capture(
+            field_scene, asset_root, output, "Tarislar QA", name,
+            expect_field_hud, std::nullopt, "could not capture");
     };
 
     const auto& karma_before_records = field_scene.field_party_records_for_dump();
@@ -40571,17 +40555,9 @@ int run_field_tarislar_city_inn_qa(
                   << '\n';
         return 3;
     }
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Tarislar City Inn QA: could not clear prior captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Tarislar City Inn QA: could not create capture folder: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Tarislar City Inn QA", "could not clear prior captures",
+            "could not create capture folder")) {
         return 3;
     }
 
@@ -40628,20 +40604,9 @@ int run_field_tarislar_city_inn_qa(
     const auto render = [&field_scene] { return render_qa_field(field_scene); };
     const auto save = [&](const std::string_view name,
                           const std::optional<bool> expect_field_hud) {
-        const auto image = render();
-        if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
-            (expect_field_hud.has_value() &&
-             field_hud_chrome_survives(image, asset_root) !=
-                 *expect_field_hud) ||
-            (expect_field_hud == std::optional<bool>{true} &&
-             count_playfield_lit(image) < 100U) ||
-            !image.save(QString::fromStdWString(
-                (output / (std::string(name) + ".bmp")).wstring()))) {
-            std::cerr << "Tarislar City Inn QA: full-frame capture failed for "
-                      << name << '\n';
-            return false;
-        }
-        return true;
+        return save_qa_field_capture(
+            field_scene, asset_root, output, "Tarislar City Inn QA", name,
+            expect_field_hud, std::size_t{100U});
     };
 
     if (!save("spawn", true)) return 3;
@@ -41341,17 +41306,9 @@ int run_field_wylie_gala_inn_qa(
     const std::filesystem::path& output,
     const std::vector<std::uint16_t>& field_audio_events,
     const std::vector<std::string>& source_boundaries) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Wylie's Gala Inn QA: could not clear prior captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Wylie's Gala Inn QA: could not create capture folder: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Wylie's Gala Inn QA", "could not clear prior captures",
+            "could not create capture folder")) {
         return 3;
     }
 
@@ -41384,18 +41341,9 @@ int run_field_wylie_gala_inn_qa(
     const auto render = [&field_scene] { return render_qa_field(field_scene); };
     const auto save = [&](const std::string_view name,
                           const std::optional<bool> expect_field_hud) {
-        const auto image = render();
-        if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
-            (expect_field_hud.has_value() &&
-             field_hud_chrome_survives(image, asset_root) !=
-                 *expect_field_hud) ||
-            !image.save(QString::fromStdWString(
-                (output / (std::string(name) + ".bmp")).wstring()))) {
-            std::cerr << "Wylie's Gala Inn QA: full-frame capture failed for "
-                      << name << '\n';
-            return false;
-        }
-        return true;
+        return save_qa_field_capture(
+            field_scene, asset_root, output, "Wylie's Gala Inn QA", name,
+            expect_field_hud);
     };
     if (!save("spawn", true)) return 3;
 
@@ -41575,17 +41523,9 @@ int run_field_council_island_inn_qa(
     const std::filesystem::path& output,
     const std::string_view route,
     const std::vector<std::string>& source_boundaries) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Council Island Inn QA: could not clear captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Council Island Inn QA: could not create captures: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Council Island Inn QA", "could not clear captures",
+            "could not create captures")) {
         return 3;
     }
 
@@ -41924,17 +41864,9 @@ int run_field_penumbra_mako_qa(
     const std::filesystem::path& output,
     const std::vector<std::string>& source_boundaries,
     const ClubPenumbraMakoQaPath qa_path) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Club Penumbra Mako QA: could not clear captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Club Penumbra Mako QA: could not create captures: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Club Penumbra Mako QA", "could not clear captures",
+            "could not create captures")) {
         return 3;
     }
 
@@ -42015,21 +41947,12 @@ int run_field_penumbra_mako_qa(
     const auto initial_karma =
         field_scene.active_runner_record().karma;
 
-    const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto save = [&asset_root, &output, &render](
+    const auto save = [&field_scene, &asset_root, &output](
                           const std::string_view name,
                           const std::optional<bool> expect_hud) {
-        const auto image = render();
-        if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
-            (expect_hud.has_value() &&
-             field_hud_chrome_survives(image, asset_root) != *expect_hud) ||
-            !image.save(QString::fromStdWString(
-                (output / (std::string(name) + ".bmp")).wstring()))) {
-            std::cerr << "Club Penumbra Mako QA: full-frame capture failed "
-                      << "for " << name << '\n';
-            return false;
-        }
-        return true;
+        return save_qa_field_capture(
+            field_scene, asset_root, output, "Club Penumbra Mako QA", name,
+            expect_hud);
     };
     if (!save("spawn", true)) return 3;
 
@@ -43040,17 +42963,9 @@ int run_field_gates_undersound_qa(
     const std::filesystem::path& output,
     const std::vector<std::uint16_t>& field_audio_events,
     const std::vector<std::string>& source_boundaries) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Gates Undersound QA: could not clear prior captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Gates Undersound QA: could not create capture folder: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Gates Undersound QA", "could not clear prior captures",
+            "could not create capture folder")) {
         return 3;
     }
 
@@ -43085,23 +43000,11 @@ int run_field_gates_undersound_qa(
     field_scene.seed_field_mode_flags_for_qa(
         kFreshModeBit | kOgamiDepartureClearBit);
 
-    const auto render = [&field_scene] { return render_qa_field(field_scene); };
     const auto save = [&](const std::string_view name,
                           const std::optional<bool> expect_field_hud) {
-        const auto image = render();
-        if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
-            (expect_field_hud.has_value() &&
-             field_hud_chrome_survives(image, asset_root) !=
-                 *expect_field_hud) ||
-            (expect_field_hud == std::optional<bool>{true} &&
-             count_playfield_lit(image) < 100U) ||
-            !image.save(QString::fromStdWString(
-                (output / (std::string(name) + ".bmp")).wstring()))) {
-            std::cerr << "Gates Undersound QA: full-frame capture failed for "
-                      << name << '\n';
-            return false;
-        }
-        return true;
+        return save_qa_field_capture(
+            field_scene, asset_root, output, "Gates Undersound QA", name,
+            expect_field_hud, std::size_t{100U});
     };
     if (!save("spawn", true)) return 3;
 
@@ -43396,19 +43299,10 @@ int run_field_gated_building_entry_qa(
     const std::vector<std::uint16_t>& field_audio_events,
     const std::vector<std::string>& source_boundaries,
     const FieldGatedBuildingEntryQaSpec& route) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << route.location_name
-                  << " QA: could not clear prior captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << route.location_name
-                  << " QA: could not create capture folder: "
-                  << output_error.message() << '\n';
+    const auto qa_failure_prefix = route.location_name + " QA";
+    if (!reset_qa_capture_directory(
+            output, qa_failure_prefix, "could not clear prior captures",
+            "could not create capture folder")) {
         return 3;
     }
 
@@ -43433,24 +43327,11 @@ int run_field_gated_building_entry_qa(
         return 3;
     }
 
-    const auto render = [&field_scene] { return render_qa_field(field_scene); };
     const auto save = [&](const std::string_view name,
                           const std::optional<bool> expect_field_hud) {
-        const auto image = render();
-        if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
-            (expect_field_hud.has_value() &&
-             field_hud_chrome_survives(image, asset_root) !=
-                 *expect_field_hud) ||
-            (expect_field_hud == std::optional<bool>{true} &&
-             count_playfield_lit(image) < 100U) ||
-            !image.save(QString::fromStdWString(
-                (output / (std::string(name) + ".bmp")).wstring()))) {
-            std::cerr << route.location_name
-                      << " QA: full-frame capture failed for " << name
-                      << '\n';
-            return false;
-        }
-        return true;
+        return save_qa_field_capture(
+            field_scene, asset_root, output, qa_failure_prefix, name,
+            expect_field_hud, std::size_t{100U});
     };
     if (!save("spawn", true)) return 3;
 
@@ -43809,15 +43690,9 @@ int run_field_penumbra_lone_star_entry_qa(
 
     const auto render = [&field_scene] { return render_qa_field(field_scene); };
     const auto save = [&](const std::string_view name) {
-        const auto image = render();
-        if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
-            !image.save(QString::fromStdWString(
-                (output / (std::string(name) + ".bmp")).wstring()))) {
-            std::cerr << "Penumbra Lone Star entry QA: failed to save "
-                      << "full-frame " << name << '\n';
-            return false;
-        }
-        return true;
+        return save_qa_field_capture(
+            field_scene, asset_root, output, "Penumbra Lone Star entry QA",
+            name, std::nullopt, std::nullopt, "failed to save full-frame");
     };
     if (!save("spawn")) return 3;
 
@@ -45075,20 +44950,9 @@ int run_field_medicine_lodge_physical_entry_qa(
     const auto render = [&field_scene] { return render_qa_field(field_scene); };
     const auto save = [&](const std::string_view name,
                           const std::optional<bool> expect_field_hud) {
-        const auto image = render();
-        if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
-            (expect_field_hud.has_value() &&
-             field_hud_chrome_survives(image, asset_root) !=
-                 *expect_field_hud) ||
-            (expect_field_hud == std::optional<bool>{true} &&
-             count_playfield_lit(image) < 100U) ||
-            !image.save(QString::fromStdWString(
-                (output / (std::string(name) + ".bmp")).wstring()))) {
-            std::cerr << "Medicine Lodge QA: full-frame capture failed for "
-                      << name << '\n';
-            return false;
-        }
-        return true;
+        return save_qa_field_capture(
+            field_scene, asset_root, output, "Medicine Lodge QA", name,
+            expect_field_hud, std::size_t{100U});
     };
     if (!save("spawn", true)) return 3;
 
@@ -47465,19 +47329,11 @@ int run_field_sinsearach_gate_fare_physical_entry_qa(
     field_scene.set_field_funds_for_dump(initial_funds);
 
     const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto save = [&field_scene, &asset_root, &output, &render](
+    const auto save = [&field_scene, &asset_root, &output](
                           const std::string_view name) {
-        const auto image = render();
-        if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
-            !field_scene.dialogue_open() ||
-            field_hud_chrome_survives(image, asset_root) ||
-            !image.save(QString::fromStdWString(
-                (output / (std::string(name) + ".bmp")).wstring()))) {
-            std::cerr << "Sinsearach fare QA: full-frame capture failed for "
-                      << name << '\n';
-            return false;
-        }
-        return true;
+        return save_qa_field_capture(
+            field_scene, asset_root, output, "Sinsearach fare QA", name,
+            false, std::nullopt, "full-frame capture failed for", true);
     };
 
     std::uint16_t movement_ticks = 0U;
@@ -49820,18 +49676,10 @@ int run_field_tarislar_alternate_result_qa(
     const auto render = [&field_scene] { return render_qa_field(field_scene); };
     const auto save = [&](const std::string_view name,
                           const std::optional<bool> expect_field_hud) {
-        const auto image = render();
-        const auto path = output / (std::string(name) + ".bmp");
-        if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
-            (expect_field_hud.has_value() &&
-             field_hud_chrome_survives(image, asset_root) !=
-                 *expect_field_hud) ||
-            !image.save(QString::fromStdWString(path.wstring()))) {
-            std::cerr << "Tarislar alternate-result QA: could not capture "
-                      << name << '\n';
-            return false;
-        }
-        return true;
+        return save_qa_field_capture(
+            field_scene, asset_root, output,
+            "Tarislar alternate-result QA", name, expect_field_hud,
+            std::nullopt, "could not capture");
     };
     const auto contains_text = [&](const DialoguePanelView& panel) {
         for (std::size_t index = 0U;
