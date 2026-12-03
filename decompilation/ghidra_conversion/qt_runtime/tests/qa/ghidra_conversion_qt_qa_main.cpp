@@ -15528,17 +15528,9 @@ int run_field_scene20_physical_entry_qa(
     }
     // Stabilize random NPC/action timing across Debug and Release captures.
     field_scene.set_source_random_seed_for_dump(0U);
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Scene-20 physical-entry QA: could not clear previous "
-                     "capture directory: " << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Scene-20 physical-entry QA: could not create capture "
-                     "directory: " << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Scene-20 physical-entry QA", "could not clear previous capture directory",
+            "could not create capture directory")) {
         return 3;
     }
     constexpr std::array<std::size_t, 2> doorway_record_indices{89U, 90U};
@@ -18565,17 +18557,9 @@ int run_field_scene26_event1_physical_entry_qa(
     // only for this screenshot route so Debug and Release capture the same
     // resource variant.
     field_scene.set_source_random_seed_for_dump(0U);
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Scene-26 event-1 entry QA: could not clear prior output: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Scene-26 event-1 entry QA: could not create output: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Scene-26 event-1 entry QA", "could not clear prior output",
+            "could not create output")) {
         return 3;
     }
 
@@ -19761,17 +19745,9 @@ int run_scene26_table_collision_qa(
     constexpr std::size_t kTableRecordIndex = 70U;
     constexpr std::uint32_t kTableRecordAddress = 0x1D9C2AU;
     constexpr std::uint8_t kTableCollisionValue = 0x7EU;
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Scene-26 table collision QA: could not clear prior output: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Scene-26 table collision QA: could not create output: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Scene-26 table collision QA", "could not clear prior output",
+            "could not create output")) {
         return 3;
     }
 
@@ -20115,18 +20091,9 @@ int run_scene19_table_collision_qa(
         {64U, 127U, 128U, 159U, 0x7EU},
         {160U, 223U, 128U, 159U, 0x7EU},
     }};
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Scene-19 table collision QA: could not clear prior "
-                     "output: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Scene-19 table collision QA: could not create output: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Scene-19 table collision QA", "could not clear prior output",
+            "could not create output")) {
         return 3;
     }
     std::ofstream contacts(output / "contacts.tsv", std::ios::trunc);
@@ -20145,6 +20112,7 @@ int run_scene19_table_collision_qa(
                 "\tcorner2_byte\tcorner3_x\tcorner3_y\tcorner3_byte"
                 "\traw_terrain\tcollision_result\tlongplay_frames\n";
 
+    std::error_code output_error;
     for (std::size_t route_index = 0U; route_index < kRoutes.size();
          ++route_index) {
         const auto& route = kRoutes[route_index];
@@ -20406,17 +20374,9 @@ int run_scene2_jackals_lantern_entry_qa(
     const StartupIntegrationState& startup_state,
     const std::filesystem::path& asset_root,
     const std::filesystem::path& output) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Scene-2 Jackal's Lantern QA: could not clear prior output: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Scene-2 Jackal's Lantern QA: could not create output: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Scene-2 Jackal's Lantern QA", "could not clear prior output",
+            "could not create output")) {
         return 3;
     }
 
@@ -20664,17 +20624,9 @@ int run_scene19_old_man_contact_qa(
     const StartupIntegrationState& startup_state,
     const std::filesystem::path& asset_root,
     const std::filesystem::path& output) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Scene-19 old-man QA: could not clear prior output: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Scene-19 old-man QA: could not create output: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Scene-19 old-man QA", "could not clear prior output",
+            "could not create output")) {
         return 3;
     }
 
@@ -21037,17 +20989,9 @@ int run_unnamed_old_man_contact_qa(
     const std::filesystem::path& asset_root,
     const std::filesystem::path& output,
     const UnnamedOldManContactRoute& route) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Unnamed old-man QA: could not clear prior output: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Unnamed old-man QA: could not create output: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Unnamed old-man QA", "could not clear prior output",
+            "could not create output")) {
         return 3;
     }
 
@@ -21375,17 +21319,9 @@ int run_scene10_default_generic_contact_qa(
     const StartupIntegrationState& startup_state,
     const std::filesystem::path& output,
     const bool input_driven_approach) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Scene-10 generic-contact QA: could not clear output: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Scene-10 generic-contact QA: could not create output: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Scene-10 generic-contact QA", "could not clear output",
+            "could not create output")) {
         return 3;
     }
 
@@ -21616,17 +21552,9 @@ int run_scene10_default_generic_contact_qa(
 int run_bulk_generic_field_contacts_qa(
     const StartupIntegrationState& startup_state,
     const std::filesystem::path& output) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Bulk generic-contact QA: could not clear output: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Bulk generic-contact QA: could not create output: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Bulk generic-contact QA", "could not clear output",
+            "could not create output")) {
         return 3;
     }
 
@@ -21665,6 +21593,7 @@ int run_bulk_generic_field_contacts_qa(
     // 0xEB92..0xECCC opens the bit-4 contact on physical overlap. Exercise
     // that path from the Scene-19 bootstrap position using ordinary D-pad input; the
     // offer cases below retain their exact-overlap setup for fee permutations.
+    std::error_code output_error;
     {
         const auto natural_output = output / "ricky-natural-contact";
         std::filesystem::create_directories(natural_output, output_error);
@@ -22379,17 +22308,9 @@ int run_scene1_underground93_story_gate_qa(
     const StartupIntegrationState& startup_state,
     const std::filesystem::path& asset_root,
     const std::filesystem::path& output) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Underground 93 entry QA: could not clear output: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Underground 93 entry QA: could not create output: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Underground 93 entry QA", "could not clear output",
+            "could not create output")) {
         return 3;
     }
 
@@ -22408,6 +22329,7 @@ int run_scene1_underground93_story_gate_qa(
     constexpr SceneRunnerPosition kApproachStart{
         816U * 16U, 560U * 16U};
 
+    std::error_code output_error;
     for (const auto& test_case : kCases) {
         const auto case_output = output / test_case.directory;
         std::filesystem::create_directories(case_output, output_error);
@@ -24777,17 +24699,9 @@ int run_low_code_object_bounds_census_qa(
          {4U, 0x7FU, 4U, 0x7FU}, true, {2888U, 4330U},
          {0U, 4U, 0U, 4U}},
     }};
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Object-bounds census QA: could not clear prior output: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Object-bounds census QA: could not create output: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Object-bounds census QA", "could not clear prior output",
+            "could not create output")) {
         return 3;
     }
     std::ofstream census(output / "contacts.tsv", std::ios::trunc);
@@ -24809,6 +24723,7 @@ int run_low_code_object_bounds_census_qa(
               "\tcamera_x_fixed\tcamera_y_fixed\trunner_screen_x"
               "\trunner_screen_y\tlongplay_frame\n";
 
+    std::error_code output_error;
     bool four_side_object_lookup_passed = false;
     for (std::size_t route_index = 0U; route_index < kRoutes.size();
          ++route_index) {
@@ -25236,17 +25151,9 @@ int run_field_elevator_physical_entry_qa(
     }
 
     const auto selector_output = output / "scene26-event29-elevator";
-    std::error_code output_error;
-    std::filesystem::remove_all(selector_output, output_error);
-    if (output_error) {
-        std::cerr << "Elevator physical-entry QA: could not clear captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(selector_output, output_error);
-    if (output_error) {
-        std::cerr << "Elevator physical-entry QA: could not create captures: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            selector_output, "Elevator physical-entry QA", "could not clear captures",
+            "could not create captures")) {
         return 3;
     }
     std::ofstream manifest(selector_output / "frames.tsv", std::ios::trunc);
@@ -35106,17 +35013,9 @@ int run_field_mitsuhama_after_hours_entry_qa(
         MitsuhamaAfterHoursEntryQaPath::passkey_success,
     const bool security_guard_attack_qa = false,
     const bool security_guard_talk_qa = false) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Mitsuhama entry QA: could not clear prior captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Mitsuhama entry QA: could not create capture folder: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Mitsuhama entry QA", "could not clear prior captures",
+            "could not create capture folder")) {
         return 3;
     }
 
@@ -35423,6 +35322,7 @@ int run_field_mitsuhama_after_hours_entry_qa(
         return 3;
     }
 
+    std::error_code output_error;
     const auto walk_output = output / "ordinary-entry-to-lift";
     std::filesystem::create_directories(walk_output, output_error);
     if (output_error) {
@@ -37423,17 +37323,9 @@ int run_field_icarus_entry_qa(
     const std::filesystem::path& output,
     const std::vector<std::string>& source_boundaries,
     const bool access_granted) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Icarus Caleb QA: could not clear prior captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Icarus Caleb QA: could not create capture folder: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Icarus Caleb QA", "could not clear prior captures",
+            "could not create capture folder")) {
         return 3;
     }
     if (field_scene.field_scene_reference_for_dump() != 12U ||
@@ -37605,17 +37497,9 @@ int run_field_big_rhino_entry_qa(
     FieldSceneRuntime& field_scene,
     const std::filesystem::path& output,
     const std::vector<std::string>& source_boundaries) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Big Rhino entry QA: could not clear prior captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Big Rhino entry QA: could not create capture folder: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Big Rhino entry QA", "could not clear prior captures",
+            "could not create capture folder")) {
         return 3;
     }
     if (field_scene.field_scene_reference_for_dump() != 11U ||
@@ -37722,17 +37606,9 @@ int run_field_wanderer_vacated_entry_qa(
     FieldSceneRuntime& field_scene,
     const std::filesystem::path& output,
     const std::vector<std::string>& source_boundaries) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Wanderer departure QA: could not clear prior captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Wanderer departure QA: could not create capture folder: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Wanderer departure QA", "could not clear prior captures",
+            "could not create capture folder")) {
         return 3;
     }
     if (field_scene.field_scene_reference_for_dump() != 14U ||
@@ -37828,17 +37704,9 @@ int run_field_jump_house_entry_qa(
     const std::filesystem::path& output,
     const std::vector<std::uint16_t>& field_audio_events,
     const std::vector<std::string>& source_boundaries) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Jump House entry QA: could not clear prior captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Jump House entry QA: could not create capture folder: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Jump House entry QA", "could not clear prior captures",
+            "could not create capture folder")) {
         return 3;
     }
 
@@ -40395,17 +40263,9 @@ int run_field_tarislar_first_entry_qa(
     const std::filesystem::path& output,
     const std::vector<std::uint16_t>& field_audio_events,
     const std::vector<std::string>& source_boundaries) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Tarislar QA: could not clear prior captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Tarislar QA: could not create capture folder: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Tarislar QA", "could not clear prior captures",
+            "could not create capture folder")) {
         return 3;
     }
 
@@ -43917,17 +43777,9 @@ int run_field_penumbra_lone_star_entry_qa(
                      "controlled heat input\n";
         return 3;
     }
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Penumbra Lone Star entry QA: could not clear captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Penumbra Lone Star entry QA: could not create captures: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Penumbra Lone Star entry QA", "could not clear captures",
+            "could not create captures")) {
         return 3;
     }
 
@@ -45175,17 +45027,9 @@ int run_field_medicine_lodge_physical_entry_qa(
     const std::vector<std::uint16_t>& field_audio_events,
     const std::vector<std::string>& source_boundaries,
     const bool wise_one_profile_branch = false) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Medicine Lodge QA: could not clear captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Medicine Lodge QA: could not create captures: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Medicine Lodge QA", "could not clear captures",
+            "could not create captures")) {
         return 3;
     }
 
@@ -49594,17 +49438,9 @@ int run_field_tarislar_guarded_entry_qa(
     const std::vector<std::uint16_t>& field_audio_events,
     const std::vector<std::string>& source_boundaries,
     const bool choose_more) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Tarislar guard QA: could not clear prior captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Tarislar guard QA: could not create capture folder: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Tarislar guard QA", "could not clear prior captures",
+            "could not create capture folder")) {
         return 3;
     }
 

@@ -166,17 +166,21 @@ bool field_inventory_selector_survives(const QImage& scene,
 }
 
 bool reset_qa_capture_directory(const std::filesystem::path& output,
-                                const std::string_view failure_prefix) {
+                                const std::string_view failure_prefix,
+                                const std::string_view clear_failure =
+                                    "could not clear captures",
+                                const std::string_view create_failure =
+                                    "could not create captures") {
     std::error_code output_error;
     std::filesystem::remove_all(output, output_error);
     if (output_error) {
-        std::cerr << failure_prefix << ": could not clear captures: "
+        std::cerr << failure_prefix << ": " << clear_failure << ": "
                   << output_error.message() << '\n';
         return false;
     }
     std::filesystem::create_directories(output, output_error);
     if (output_error) {
-        std::cerr << failure_prefix << ": could not create captures: "
+        std::cerr << failure_prefix << ": " << create_failure << ": "
                   << output_error.message() << '\n';
         return false;
     }
