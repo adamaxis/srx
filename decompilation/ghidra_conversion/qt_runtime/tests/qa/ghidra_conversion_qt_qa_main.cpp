@@ -14303,8 +14303,7 @@ int run_field_scene5_store_service_entry_qa(
                              "its selector on vertical input\n";
                 return 3;
             }
-            tap_qa_controller_button(field_scene, 0x04U); // Left: Datajack.
-            tap_qa_controller_button(field_scene, 0x40U); // Confirm purchase.
+            tap_qa_controller_buttons(field_scene, {0x04U, 0x40U}); // Datajack, then confirm.
             const auto confirmation_frame = render_qa_field(field_scene);
             const auto confirmation_saved =
                 save_actual("purchase-confirmation-no", confirmation_frame);
@@ -14363,9 +14362,7 @@ int run_field_scene5_store_service_entry_qa(
             tap_qa_controller_button(field_scene, 0x40U);
 
             field_scene.active_runner_record().cyberware_flags |= 0x0008U;
-            tap_qa_controller_button(field_scene, 0x08U);
-            tap_qa_controller_button(field_scene, 0x08U);
-            tap_qa_controller_button(field_scene, 0x40U);
+            tap_qa_controller_buttons(field_scene, {0x08U, 0x08U, 0x40U});
             const auto spurs_frame = render_qa_field(field_scene);
             const auto spurs_saved = save_actual("spurs-conflict", spurs_frame);
             if (field_scene.shop_menu_cursor() != 2U ||
@@ -14391,8 +14388,7 @@ int run_field_scene5_store_service_entry_qa(
                              "did not reach its post-funds confirmation\n";
                 return 3;
             }
-            tap_qa_controller_button(field_scene, 0x01U);
-            tap_qa_controller_button(field_scene, 0x40U);
+            tap_qa_controller_buttons(field_scene, {0x01U, 0x40U});
             const auto essence_frame = render_qa_field(field_scene);
             const auto essence_saved =
                 save_actual("insufficient-essence", essence_frame);
@@ -14423,8 +14419,7 @@ int run_field_scene5_store_service_entry_qa(
                              "message was not shown\n";
                 return 3;
             }
-            tap_qa_controller_button(field_scene, 0x40U);
-            tap_qa_controller_button(field_scene, 0x80U); // Start return.
+            tap_qa_controller_buttons(field_scene, {0x40U, 0x80U}); // Confirm, then Start return.
             const auto returned = render_qa_field(field_scene);
             const auto returned_saved = save_actual("field-return", returned);
             if (field_scene.shop_menu_open() || !returned_saved ||
@@ -14651,8 +14646,7 @@ int run_field_scene5_store_service_entry_qa(
                                  "not quote the ROM charisma-adjusted price\n";
                     return 3;
                 }
-                tap_qa_controller_button(field_scene, 0x01U);
-                tap_qa_controller_button(field_scene, 0x40U);
+                tap_qa_controller_buttons(field_scene, {0x01U, 0x40U});
                 const auto attack_applied = render_qa_field(field_scene);
                 const auto attack_applied_saved = save_actual(
                     "program-attack-applied", attack_applied);
@@ -14668,8 +14662,7 @@ int run_field_scene5_store_service_entry_qa(
                     return 3;
                 }
 
-                tap_qa_controller_button(field_scene, 0x08U);
-                tap_qa_controller_button(field_scene, 0x40U);
+                tap_qa_controller_buttons(field_scene, {0x08U, 0x40U});
                 const auto slow_decline = render_qa_field(field_scene);
                 const auto slow_decline_saved = save_actual(
                     "program-slow-confirmation-no", slow_decline);
@@ -14716,9 +14709,7 @@ int run_field_scene5_store_service_entry_qa(
                 tap_qa_controller_button(field_scene, 0x40U);
                 field_scene.set_field_funds_for_dump(108592U);
 
-                tap_qa_controller_button(field_scene, 0x01U);
-                tap_qa_controller_button(field_scene, 0x08U);
-                tap_qa_controller_button(field_scene, 0x02U);
+                tap_qa_controller_buttons(field_scene, {0x01U, 0x08U, 0x02U});
                 const auto defense_programs = render_qa_field(field_scene);
                 bool defense_rows_drawn = !service_background.isNull();
                 for (int index = 0; index < 3; ++index) {
@@ -14738,10 +14729,7 @@ int run_field_scene5_store_service_entry_qa(
                                  "did not expose Medic, Shield, and Mirrors\n";
                     return 3;
                 }
-                tap_qa_controller_button(field_scene, 0x01U);
-                tap_qa_controller_button(field_scene, 0x08U);
-                tap_qa_controller_button(field_scene, 0x08U);
-                tap_qa_controller_button(field_scene, 0x02U);
+                tap_qa_controller_buttons(field_scene, {0x01U, 0x08U, 0x08U, 0x02U});
                 const auto mask_sense_programs = render_qa_field(field_scene);
                 bool mask_sense_rows_drawn = !service_background.isNull();
                 for (int index = 0; index < 2; ++index) {
@@ -14858,8 +14846,7 @@ int run_field_scene5_store_service_entry_qa(
                                   << " did not show its ROM price confirmation\n";
                         return 3;
                     }
-                    tap_qa_controller_button(field_scene, 0x01U);
-                    tap_qa_controller_button(field_scene, 0x40U);
+                    tap_qa_controller_buttons(field_scene, {0x01U, 0x40U});
                     const auto applied = render_qa_field(field_scene);
                     const auto applied_saved = save_actual(
                         "model-" + std::to_string(index + 1U) + "-applied",
@@ -14894,9 +14881,7 @@ int run_field_scene5_store_service_entry_qa(
                     }
                 }
 
-                tap_qa_controller_button(field_scene, 0x04U);
-                tap_qa_controller_button(field_scene, 0x04U);
-                tap_qa_controller_button(field_scene, 0x40U);
+                tap_qa_controller_buttons(field_scene, {0x04U, 0x04U, 0x40U});
                 const auto unavailable = render_qa_field(field_scene);
                 const auto unavailable_saved =
                     save_actual("model-unavailable", unavailable);
@@ -14966,9 +14951,7 @@ int run_field_scene5_store_service_entry_qa(
                     return 3;
                 }
 
-                tap_qa_controller_button(field_scene, 0x40U);
-                tap_qa_controller_button(field_scene, 0x01U);
-                tap_qa_controller_button(field_scene, 0x40U);
+                tap_qa_controller_buttons(field_scene, {0x40U, 0x01U, 0x40U});
                 const auto memory_applied = render_qa_field(field_scene);
                 const auto memory_applied_saved =
                     save_actual("stat-memory-applied", memory_applied);
@@ -14985,8 +14968,7 @@ int run_field_scene5_store_service_entry_qa(
                     return 3;
                 }
 
-                tap_qa_controller_button(field_scene, 0x08U);
-                tap_qa_controller_button(field_scene, 0x40U);
+                tap_qa_controller_buttons(field_scene, {0x08U, 0x40U});
                 const auto storage_maximum = render_qa_field(field_scene);
                 const auto storage_maximum_saved = save_actual(
                     "stat-storage-mpcp-maximum", storage_maximum);
@@ -15005,16 +14987,14 @@ int run_field_scene5_store_service_entry_qa(
                 }
                 tap_qa_controller_button(field_scene, 0x40U);
 
-                tap_qa_controller_button(field_scene, 0x08U);
-                tap_qa_controller_button(field_scene, 0x40U);
+                tap_qa_controller_buttons(field_scene, {0x08U, 0x40U});
                 if (!field_scene.shop_transaction_confirmation_open() ||
                     field_scene.shop_transaction_amount() != 650U) {
                     std::cerr << "Scene-5 store service QA: load-I/O upgrade "
                                  "did not show its $650 confirmation\n";
                     return 3;
                 }
-                tap_qa_controller_button(field_scene, 0x01U);
-                tap_qa_controller_button(field_scene, 0x40U);
+                tap_qa_controller_buttons(field_scene, {0x01U, 0x40U});
                 const auto io_applied = render_qa_field(field_scene);
                 const auto io_applied_saved =
                     save_actual("stat-load-io-applied", io_applied);
@@ -15039,8 +15019,7 @@ int run_field_scene5_store_service_entry_qa(
                                      "upgrade did not show its $5,000 prompt\n";
                         return 3;
                     }
-                    tap_qa_controller_button(field_scene, 0x01U);
-                    tap_qa_controller_button(field_scene, 0x40U);
+                    tap_qa_controller_buttons(field_scene, {0x01U, 0x40U});
                     stat_deck =
                         field_scene.field_matrix_deck_record_for_dump();
                     const auto expected_funds = expected_response == 2U
@@ -15160,9 +15139,7 @@ int run_field_scene5_store_service_entry_qa(
                                  "repair changed the deck or wallet\n";
                     return 3;
                 }
-                tap_qa_controller_button(field_scene, 0x40U);
-                tap_qa_controller_button(field_scene, 0x01U);
-                tap_qa_controller_button(field_scene, 0x40U);
+                tap_qa_controller_buttons(field_scene, {0x40U, 0x01U, 0x40U});
                 const auto repair_applied = render_qa_field(field_scene);
                 const auto repair_applied_saved =
                     save_actual("persona-mpcp-repaired", repair_applied);
@@ -15204,8 +15181,7 @@ int run_field_scene5_store_service_entry_qa(
                                      "quoted the wrong next rating cost\n";
                         return 3;
                     }
-                    tap_qa_controller_button(field_scene, 0x01U);
-                    tap_qa_controller_button(field_scene, 0x40U);
+                    tap_qa_controller_buttons(field_scene, {0x01U, 0x40U});
                     rating_deck =
                         field_scene.field_matrix_deck_record_for_dump();
                     const auto expected_funds = expected_rating_and_cost[0] == 7U
@@ -15256,8 +15232,7 @@ int run_field_scene5_store_service_entry_qa(
                                      "attribute used the wrong rating cost\n";
                         return 3;
                     }
-                    tap_qa_controller_button(field_scene, 0x01U);
-                    tap_qa_controller_button(field_scene, 0x40U);
+                    tap_qa_controller_buttons(field_scene, {0x01U, 0x40U});
                     rating_deck =
                         field_scene.field_matrix_deck_record_for_dump();
                     if (!rating_deck.has_value() ||
@@ -35189,19 +35164,8 @@ int run_field_mitsuhama_after_hours_entry_qa(
         return 3;
     }
 
-    std::uint16_t movement_ticks = 0U;
-    for (; movement_ticks < 80U; ++movement_ticks) {
-        field_scene.set_controller_nibble(0x01U); // ordinary Up to record 95
-        field_scene.advance_frame();
-        if (field_scene.field_interaction_transition_active_for_dump() ||
-            field_scene.field_transition_pending_for_dump() ||
-            field_scene.dialogue_open() ||
-            field_scene.field_scene_reference_for_dump() != kSourceScene) {
-            ++movement_ticks;
-            break;
-        }
-    }
-    field_scene.set_controller_nibble(0U);
+    const auto movement_ticks =
+        walk_qa_field_to_entry_transition(field_scene, kSourceScene);
     const auto expected_collision = static_cast<std::uint16_t>(
         0xFF00U | kMitsuhamaCollision);
     if (movement_ticks == 0U || movement_ticks >= 80U ||
@@ -40877,14 +40841,7 @@ int run_field_tarislar_city_inn_qa(
         field_scene.advance_frame();
     }
     const auto contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_field_dialogue_contains(field_scene, needle);
     };
     const auto service_opened = std::count(
         source_boundaries.begin(), source_boundaries.end(),
@@ -41645,14 +41602,7 @@ int run_field_wylie_gala_inn_qa(
         field_scene.advance_frame();
     }
     const auto contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_field_dialogue_contains(field_scene, needle);
     };
     const auto& inn_prompt = field_scene.dialogue_panel();
     const bool has_crash_and_leave = inn_prompt.option_count == 2U &&
@@ -41912,14 +41862,7 @@ int run_field_council_island_inn_qa(
         field_scene.advance_frame();
     }
     const auto contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_field_dialogue_contains(field_scene, needle);
     };
     const auto& entry = field_scene.dialogue_panel();
     const auto prompt_opened = std::count(
@@ -42290,14 +42233,7 @@ int run_field_penumbra_mako_qa(
         field_scene.advance_frame();
     }
     const auto contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_field_dialogue_contains(field_scene, needle);
     };
     const auto boundary_count = [&source_boundaries](
                                     const std::string_view reason) {
@@ -43373,14 +43309,7 @@ int run_field_gates_undersound_qa(
         field_scene.advance_frame();
     }
     const auto contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_field_dialogue_contains(field_scene, needle);
     };
     const auto title_service_opened = std::count(
         source_boundaries.begin(), source_boundaries.end(),
@@ -43752,14 +43681,7 @@ int run_field_gated_building_entry_qa(
         field_scene.advance_frame();
     }
     const auto contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_field_dialogue_contains(field_scene, needle);
     };
     const auto entry_dialogue_opened = std::count(
         source_boundaries.begin(), source_boundaries.end(),
@@ -44989,17 +44911,7 @@ int run_field_hospital_physical_entry_qa(
     const std::filesystem::path& output,
     const std::vector<std::uint16_t>& field_audio_events,
     const std::vector<std::string>& source_boundaries) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Council Island Hospital QA: could not clear captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Council Island Hospital QA: could not create captures: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(output, "Council Island Hospital QA")) {
         return 3;
     }
 
@@ -45025,39 +44937,15 @@ int run_field_hospital_physical_entry_qa(
         return 3;
     }
 
-    const auto render = [&field_scene] { return render_qa_field(field_scene); };
     const auto save = [&](const std::string_view name,
                           const std::optional<bool> expect_field_hud) {
-        const auto image = render();
-        if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
-            (expect_field_hud.has_value() &&
-             field_hud_chrome_survives(image, asset_root) !=
-                 *expect_field_hud) ||
-            (expect_field_hud == std::optional<bool>{true} &&
-             count_playfield_lit(image) < 100U) ||
-            !image.save(QString::fromStdWString(
-                (output / (std::string(name) + ".bmp")).wstring()))) {
-            std::cerr << "Council Island Hospital QA: full-frame capture "
-                         "failed for " << name << '\n';
-            return false;
-        }
-        return true;
+        return save_qa_field_capture(field_scene, asset_root, output,
+            "Council Island Hospital QA", name, expect_field_hud, std::optional<std::size_t>{100U});
     };
     if (!save("spawn", true)) return 3;
 
-    std::uint16_t movement_ticks = 0U;
-    for (; movement_ticks < 80U; ++movement_ticks) {
-        field_scene.set_controller_nibble(0x01U); // ordinary Up into the door
-        field_scene.advance_frame();
-        if (field_scene.field_interaction_transition_active_for_dump() ||
-            field_scene.field_transition_pending_for_dump() ||
-            field_scene.dialogue_open() ||
-            field_scene.field_scene_reference_for_dump() != 4U) {
-            ++movement_ticks;
-            break;
-        }
-    }
-    field_scene.set_controller_nibble(0U);
+    const auto movement_ticks =
+        walk_qa_field_to_entry_transition(field_scene, 4U);
     const auto hospital_entry_position =
         field_scene.field_entity_world_position();
     const auto hospital_entry_heading =
@@ -45090,14 +44978,7 @@ int run_field_hospital_physical_entry_qa(
         field_scene.advance_frame();
     }
     const auto contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_field_dialogue_contains(field_scene, needle);
     };
     const auto exit_prompt_opened = std::count(
         source_boundaries.begin(), source_boundaries.end(),
@@ -45448,14 +45329,7 @@ int run_field_medicine_lodge_physical_entry_qa(
         field_scene.advance_frame();
     }
     const auto contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_field_dialogue_contains(field_scene, needle);
     };
     const auto& offer = field_scene.dialogue_panel();
     const auto exit_prompt_opened = std::count(
@@ -45894,17 +45768,7 @@ int run_field_spirit_eyes_physical_entry_qa(
     const std::filesystem::path& output,
     const std::vector<std::uint16_t>& field_audio_events,
     const std::vector<std::string>& source_boundaries) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Spirit Eyes QA: could not clear captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Spirit Eyes QA: could not create captures: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(output, "Spirit Eyes QA")) {
         return 3;
     }
 
@@ -45940,36 +45804,13 @@ int run_field_spirit_eyes_physical_entry_qa(
     const auto render = [&field_scene] { return render_qa_field(field_scene); };
     const auto save = [&](const std::string_view name,
                           const std::optional<bool> expect_field_hud) {
-        const auto image = render();
-        if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
-            (expect_field_hud.has_value() &&
-             field_hud_chrome_survives(image, asset_root) !=
-                 *expect_field_hud) ||
-            (expect_field_hud == std::optional<bool>{true} &&
-             count_playfield_lit(image) < 100U) ||
-            !image.save(QString::fromStdWString(
-                (output / (std::string(name) + ".bmp")).wstring()))) {
-            std::cerr << "Spirit Eyes QA: full-frame capture failed for "
-                      << name << '\n';
-            return false;
-        }
-        return true;
+        return save_qa_field_capture(field_scene, asset_root, output,
+            "Spirit Eyes QA", name, expect_field_hud, std::optional<std::size_t>{100U});
     };
     if (!save("spawn", true)) return 3;
 
-    std::uint16_t movement_ticks = 0U;
-    for (; movement_ticks < 80U; ++movement_ticks) {
-        field_scene.set_controller_nibble(0x01U); // ordinary Up into event 27
-        field_scene.advance_frame();
-        if (field_scene.field_interaction_transition_active_for_dump() ||
-            field_scene.field_transition_pending_for_dump() ||
-            field_scene.dialogue_open() ||
-            field_scene.field_scene_reference_for_dump() != 4U) {
-            ++movement_ticks;
-            break;
-        }
-    }
-    field_scene.set_controller_nibble(0U);
+    const auto movement_ticks =
+        walk_qa_field_to_entry_transition(field_scene, 4U);
     const auto expected_collision = static_cast<std::uint16_t>(
         0xFF00U | kSpiritEyesCollision);
     const auto contact_position = field_scene.field_entity_world_position();
@@ -46015,14 +45856,7 @@ int run_field_spirit_eyes_physical_entry_qa(
         field_scene.advance_frame();
     }
     const auto contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_field_dialogue_contains(field_scene, needle);
     };
     const auto& introduction = field_scene.dialogue_panel();
     const auto opened = std::count(
@@ -47176,37 +47010,15 @@ int run_field_sinsearach_gate_physical_entry_qa(
     field_scene.seed_party_karma_for_qa({1U, 2U, 3U});
 
     const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto save = [&field_scene, &asset_root, &output, &render](
-                          const std::string_view name,
+    const auto save = [&](const std::string_view name,
                           const std::optional<bool> expect_field_hud) {
-        const auto image = render();
-        if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
-            (expect_field_hud.has_value() &&
-             field_hud_chrome_survives(image, asset_root) !=
-                 *expect_field_hud) ||
-            !image.save(QString::fromStdWString(
-                (output / (std::string(name) + ".bmp")).wstring()))) {
-            std::cerr << "Sinsearach gate QA: full-frame capture failed for "
-                      << name << '\n';
-            return false;
-        }
-        return true;
+        return save_qa_field_capture(field_scene, asset_root, output,
+            "Sinsearach gate QA", name, expect_field_hud);
     };
     if (!save("gate-spawn", true)) return 3;
 
-    std::uint16_t movement_ticks = 0U;
-    for (; movement_ticks < 80U; ++movement_ticks) {
-        field_scene.set_controller_nibble(0x01U); // ordinary Up into record 230
-        field_scene.advance_frame();
-        if (field_scene.field_interaction_transition_active_for_dump() ||
-            field_scene.field_transition_pending_for_dump() ||
-            field_scene.dialogue_open() ||
-            field_scene.field_scene_reference_for_dump() != 9U) {
-            ++movement_ticks;
-            break;
-        }
-    }
-    field_scene.set_controller_nibble(0U);
+    const auto movement_ticks =
+        walk_qa_field_to_entry_transition(field_scene, 9U);
     const auto& dispatch =
         field_scene.field_map_event_system_for_dump().last_collision_dispatch();
     if (movement_ticks == 0U || movement_ticks >= 80U ||
@@ -47230,14 +47042,7 @@ int run_field_sinsearach_gate_physical_entry_qa(
         field_scene.advance_frame();
     }
     const auto contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_field_dialogue_contains(field_scene, needle);
     };
     const auto opened = std::count(
         source_boundaries.begin(), source_boundaries.end(),
@@ -47569,14 +47374,7 @@ int run_field_sinsearach_gate_choice_permutation_qa(
 
     const auto render = [&field_scene] { return render_qa_field(field_scene); };
     const auto contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_field_dialogue_contains(field_scene, needle);
     };
     const auto save_panel = [&](const std::string_view name,
                                 const std::string_view expected_text,
@@ -47631,19 +47429,8 @@ int run_field_sinsearach_gate_choice_permutation_qa(
         return 3;
     }
 
-    std::uint16_t movement_ticks = 0U;
-    for (; movement_ticks < 80U; ++movement_ticks) {
-        field_scene.set_controller_nibble(0x01U); // ordinary Up into record 230
-        field_scene.advance_frame();
-        if (field_scene.field_interaction_transition_active_for_dump() ||
-            field_scene.field_transition_pending_for_dump() ||
-            field_scene.dialogue_open() ||
-            field_scene.field_scene_reference_for_dump() != 9U) {
-            ++movement_ticks;
-            break;
-        }
-    }
-    field_scene.set_controller_nibble(0U);
+    const auto movement_ticks =
+        walk_qa_field_to_entry_transition(field_scene, 9U);
     const auto& dispatch =
         field_scene.field_map_event_system_for_dump().last_collision_dispatch();
     if (movement_ticks == 0U || movement_ticks >= 80U || !dispatch.has_value() ||
@@ -47940,14 +47727,7 @@ int run_field_sinsearach_gate_fare_physical_entry_qa(
         field_scene.advance_frame();
     }
     const auto contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_field_dialogue_contains(field_scene, needle);
     };
     const auto opened = std::count(
         source_boundaries.begin(), source_boundaries.end(),
@@ -48364,17 +48144,7 @@ int run_field_owlfeather_physical_entry_qa(
     const bool opening_land_choice_qa = false,
     const bool opening_council_choice_qa = false,
     const bool ilene_gate_script_qa = false) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Owlfeather QA: could not clear captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Owlfeather QA: could not create captures: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(output, "Owlfeather QA")) {
         return 3;
     }
 
@@ -48442,36 +48212,13 @@ int run_field_owlfeather_physical_entry_qa(
     const auto render = [&field_scene] { return render_qa_field(field_scene); };
     const auto save = [&](const std::string_view name,
                           const std::optional<bool> expect_field_hud) {
-        const auto image = render();
-        if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
-            (expect_field_hud.has_value() &&
-             field_hud_chrome_survives(image, asset_root) !=
-                 *expect_field_hud) ||
-            (expect_field_hud == std::optional<bool>{true} &&
-             count_playfield_lit(image) < 100U) ||
-            !image.save(QString::fromStdWString(
-                (output / (std::string(name) + ".bmp")).wstring()))) {
-            std::cerr << "Owlfeather QA: full-frame capture failed for "
-                      << name << '\n';
-            return false;
-        }
-        return true;
+        return save_qa_field_capture(field_scene, asset_root, output,
+            "Owlfeather QA", name, expect_field_hud, std::size_t{100U});
     };
     if (!save("spawn", true)) return 3;
 
-    std::uint16_t movement_ticks = 0U;
-    for (; movement_ticks < 80U; ++movement_ticks) {
-        field_scene.set_controller_nibble(0x01U); // ordinary Up into record 193
-        field_scene.advance_frame();
-        if (field_scene.field_interaction_transition_active_for_dump() ||
-            field_scene.field_transition_pending_for_dump() ||
-            field_scene.dialogue_open() ||
-            field_scene.field_scene_reference_for_dump() != 6U) {
-            ++movement_ticks;
-            break;
-        }
-    }
-    field_scene.set_controller_nibble(0U);
+    const auto movement_ticks =
+        walk_qa_field_to_entry_transition(field_scene, 6U);
     const auto expected_collision = static_cast<std::uint16_t>(
         0xFF00U | kOwlfeatherCollision);
     const auto& collision_dispatch =
@@ -48606,14 +48353,7 @@ int run_field_owlfeather_physical_entry_qa(
         field_scene.advance_frame();
     }
     const auto contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_field_dialogue_contains(field_scene, needle);
     };
     const auto& panel = field_scene.dialogue_panel();
     const auto opened = std::count(
@@ -49071,17 +48811,7 @@ int run_field_red_buffalo_physical_entry_qa(
     const std::filesystem::path& output,
     const std::vector<std::string>& source_boundaries,
     const bool exercise_no_gift_more_branch = false) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Red Buffalo QA: could not clear captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Red Buffalo QA: could not create captures: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(output, "Red Buffalo QA")) {
         return 3;
     }
 
@@ -49151,19 +48881,8 @@ int run_field_red_buffalo_physical_entry_qa(
     };
     if (!save("spawn", true)) return 3;
 
-    std::uint16_t movement_ticks = 0U;
-    for (; movement_ticks < 80U; ++movement_ticks) {
-        field_scene.set_controller_nibble(0x01U); // ordinary Up into record 194
-        field_scene.advance_frame();
-        if (field_scene.field_interaction_transition_active_for_dump() ||
-            field_scene.field_transition_pending_for_dump() ||
-            field_scene.dialogue_open() ||
-            field_scene.field_scene_reference_for_dump() != 6U) {
-            ++movement_ticks;
-            break;
-        }
-    }
-    field_scene.set_controller_nibble(0U);
+    const auto movement_ticks =
+        walk_qa_field_to_entry_transition(field_scene, 6U);
     const auto expected_collision = static_cast<std::uint16_t>(
         0xFF00U | kRedBuffaloCollision);
     const auto& collision_dispatch =
@@ -49196,14 +48915,7 @@ int run_field_red_buffalo_physical_entry_qa(
         field_scene.advance_frame();
     }
     const auto contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_field_dialogue_contains(field_scene, needle);
     };
     const auto& panel = field_scene.dialogue_panel();
     const auto opened = std::count(
@@ -49994,20 +49706,12 @@ int run_field_tarislar_guarded_entry_qa(
     }
 
     const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto save = [&](const std::string_view name,
+    const auto save = [&field_scene, &asset_root, &output](
+                          const std::string_view name,
                           const std::optional<bool> expect_field_hud) {
-        const auto image = render();
-        const auto path = output / (std::string(name) + ".bmp");
-        if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
-            (expect_field_hud.has_value() &&
-             field_hud_chrome_survives(image, asset_root) !=
-                 *expect_field_hud) ||
-            !image.save(QString::fromStdWString(path.wstring()))) {
-            std::cerr << "Tarislar guard QA: could not capture " << name
-                      << '\n';
-            return false;
-        }
-        return true;
+        return save_qa_field_capture(
+            field_scene, asset_root, output, "Tarislar guard QA", name,
+            expect_field_hud, std::nullopt, "could not capture");
     };
     const auto contains_text = [](const DialoguePanelView& panel,
                                   const std::string_view needle) {
@@ -50572,17 +50276,12 @@ int run_field_tarislar_repeat_service_qa(
     if (!capture("spawn")) return 3;
 
     std::uint16_t movement_ticks = 0U;
-    for (; movement_ticks < 80U && !field_scene.dialogue_open();
-         ++movement_ticks) {
-        field_scene.set_controller_nibble(0x01U);
-        field_scene.advance_frame();
-        if (field_scene.field_transition_pending_for_dump() ||
-            field_scene.field_scene_reference_for_dump() != 1U) {
-            ++movement_ticks;
-            break;
-        }
+    if (!field_scene.dialogue_open()) {
+        movement_ticks =
+            walk_qa_field_to_entry_transition(field_scene, 1U, false);
+    } else {
+        field_scene.set_controller_nibble(0U);
     }
-    field_scene.set_controller_nibble(0U);
     for (std::uint8_t settle = 0U;
          settle < 100U && !field_scene.dialogue_open() &&
          field_scene.field_scene_reference_for_dump() == 1U;

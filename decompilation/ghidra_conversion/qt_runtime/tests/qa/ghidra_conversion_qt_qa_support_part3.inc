@@ -1,0 +1,260 @@
+
+bool field_hud_chrome_survives(const QImage& scene,
+                               const std::filesystem::path& asset_root) {
+    const QImage shell(QString::fromStdWString(
+        (asset_root / "field" / "hud" / "background.bmp").wstring()));
+    return source_shell_pixels_survive(
+        scene, shell,
+        {QPoint(272, 0), QPoint(300, 0), QPoint(319, 0),
+         QPoint(319, 32), QPoint(319, 80), QPoint(319, 160),
+         QPoint(272, 223), QPoint(300, 223), QPoint(319, 223)});
+}
+
+bool save_qa_field_capture(
+    FieldSceneRuntime& field_scene,
+    const std::filesystem::path& asset_root,
+    const std::filesystem::path& output,
+    const std::string_view failure_prefix,
+    const std::string_view name,
+    const std::optional<bool> expect_field_hud,
+    const std::optional<std::size_t> minimum_playfield_lit = std::nullopt,
+    const std::string_view failure_reason =
+        "full-frame capture failed for") {
+    const auto image = render_qa_field(field_scene);
+    if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
+        (expect_field_hud.has_value() &&
+         field_hud_chrome_survives(image, asset_root) !=
+             *expect_field_hud) ||
+        (minimum_playfield_lit.has_value() &&
+         expect_field_hud == std::optional<bool>{true} &&
+         count_playfield_lit(image) < *minimum_playfield_lit) ||
+        !image.save(QString::fromStdWString(
+            (output / (std::string(name) + ".bmp")).wstring()))) {
+        std::cerr << failure_prefix << ": " << failure_reason << " "
+                  << name << '\n';
+        return false;
+    }
+    return true;
+}
+
+bool qa_field_dialogue_contains(
+    FieldSceneRuntime& field_scene, const std::string_view needle) {
+    const auto& panel = field_scene.dialogue_panel();
+    for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
+        if (panel.text_segments[index].find(needle) != std::string_view::npos) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::uint16_t walk_qa_field_to_entry_transition(
+    FieldSceneRuntime& field_scene,
+    const std::uint16_t source_scene,
+    const bool stop_on_interaction_transition = true) {
+    std::uint16_t movement_ticks = 0U;
+    for (; movement_ticks < 80U; ++movement_ticks) {
+        field_scene.set_controller_nibble(0x01U);
+        field_scene.advance_frame();
+        if ((stop_on_interaction_transition &&
+             field_scene.field_interaction_transition_active_for_dump()) ||
+            field_scene.field_transition_pending_for_dump() ||
+            field_scene.dialogue_open() ||
+            field_scene.field_scene_reference_for_dump() != source_scene) {
+            ++movement_ticks;
+            break;
+        }
+    }
+    field_scene.set_controller_nibble(0U);
+    return movement_ticks;
+}
+
+std::array<int, 4> target_marker_corner_pixel_matches(
+    const QImage& scene, const QImage& tile,
+    const FieldTargetMarkerDebugState& marker) {
+    struct Corner {
+        int x;
+        int y;
+        bool flip_x;
+        bool flip_y;
+    };
+    constexpr std::array<Corner, 4> kCorners{{
+        {-14, -16, false, true}, {8, -16, true, true},
+        {-14, 12, false, false}, {8, 12, true, false},
+    }};
+    constexpr int kGenesisSpriteOrigin = 0x80;
+    std::array<int, 4> matches{};
+    const auto normalized_tile =
+        convert_legacy_expanded_genesis_image_to_gpgx_rgb565(tile);
+    if (normalized_tile.size() != QSize(8, 8) ||
+        !normalized_tile.hasAlphaChannel()) {
+        return matches;
+    }
+    const int anchor_x =
+        static_cast<int>(marker.projected_x) - kGenesisSpriteOrigin;
+    const int anchor_y =
+        static_cast<int>(marker.projected_y) - kGenesisSpriteOrigin -
+                         (marker.entity_kind == 0x0FU ? 0x20 : 0x0C);
+    for (std::size_t corner_index = 0U;
+         corner_index < kCorners.size(); ++corner_index) {
+        const auto& corner = kCorners[corner_index];
+        for (int y = 0; y < 8; ++y) {
+            for (int x = 0; x < 8; ++x) {
+                const auto source = normalized_tile.pixelColor(
+                    corner.flip_x ? 7 - x : x,
+                    corner.flip_y ? 7 - y : y);
+                if (source.alpha() == 0) {
+                    continue;
+                }
+                const int destination_x = anchor_x + corner.x + x;
+                const int destination_y = anchor_y + corner.y + y;
+                if (destination_x < 0 || destination_y < 0 ||
+                    destination_x >= scene.width() ||
+                    destination_y >= scene.height()) {
+                    continue;
+                }
+                const auto actual =
+                    scene.pixelColor(destination_x, destination_y);
+                if (actual.red() == source.red() &&
+                    actual.green() == source.green() &&
+                    actual.blue() == source.blue()) {
+                    ++matches[corner_index];
+                }
+            }
+        }
+    }
+    return matches;
+}
+
+bool dialogue_more_delimiters_are_mirrored(const QImage& scene) {
+    if (scene.size() != QSize(kSceneWidth, kSceneHeight)) {
+        return false;
+    }
+    // The source label is "          < MORE >" at (48,159). ROM character
+    // table word 0xC135C reuses the '<' tile with HFlip for the final '>'.
+    constexpr int kLeftDelimiterX = 128;
+    constexpr int kRightDelimiterX = 184;
+    constexpr int kDelimiterY = 159;
+    auto has_ink = false;
+    for (int y = 0; y < 8; ++y) {
+        for (int x = 0; x < 8; ++x) {
+            const auto left = scene.pixelColor(
+                kLeftDelimiterX + x, kDelimiterY + y);
+            const auto right = scene.pixelColor(
+                kRightDelimiterX + (7 - x), kDelimiterY + y);
+            has_ink = has_ink || left != QColor(Qt::black);
+            if (left != right) {
+                return false;
+            }
+        }
+    }
+    return has_ink;
+}
+
+bool field_hud_face_family_survives(const QImage& scene,
+                                    const std::filesystem::path& asset_root,
+                                    const std::size_t archetype_index) {
+    // This family-presence check has no live record argument, so any of the
+    // three +0x2C palette assets may be the source-selected face. Record-level
+    // selection is asserted by field_hud_conversion_test and field-hud QA.
+    for (std::size_t palette = 0;
+         palette < kFieldHudPortraitPaletteVariantCount; ++palette) {
+        const QImage face = convert_legacy_expanded_genesis_image_to_gpgx_rgb565(
+            QImage(QString::fromStdWString(
+                (asset_root / "field" / "hud" / "party" /
+                 ("face-" + std::to_string(archetype_index) + "-palette-" +
+                  std::to_string(palette) + ".bmp")).wstring())));
+        if (face.isNull() || face.size() != QSize(32, 32)) {
+            continue;
+        }
+        bool matches = true;
+        int opaque = 0;
+        for (int y = 0; y < 32 && matches; ++y) {
+            for (int x = 0; x < 32; ++x) {
+                const auto source = face.pixelColor(x, y);
+                if (source.alpha() == 0) {
+                    continue;
+                }
+                ++opaque;
+                if (scene.pixelColor(280 + x, 24 + y) != source) {
+                    matches = false;
+                    break;
+                }
+            }
+        }
+        if (matches && opaque > 64) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool field_hud_party_slot_asset_survives(
+    const QImage& scene, const std::filesystem::path& asset_root,
+    const std::string& relative_path, const int x, const int y,
+    const QSize expected_size) {
+    const QImage asset = convert_legacy_expanded_genesis_image_to_gpgx_rgb565(
+        QImage(QString::fromStdWString(
+            (asset_root / std::filesystem::path(relative_path)).wstring())));
+    if (asset.isNull() || asset.size() != expected_size) {
+        return false;
+    }
+    std::size_t opaque = 0U;
+    for (int row = 0; row < asset.height(); ++row) {
+        for (int column = 0; column < asset.width(); ++column) {
+            const auto source = asset.pixelColor(column, row);
+            if (source.alpha() == 0) {
+                continue;
+            }
+            ++opaque;
+            if (scene.pixelColor(x + column, y + row) != source) {
+                return false;
+            }
+        }
+    }
+    return opaque > 8U;
+}
+
+bool field_hud_meter_assets_survive(const QImage& scene,
+                                    const std::filesystem::path& asset_root,
+                                    const std::uint8_t delay_meter,
+                                    const std::uint8_t behavior_meter,
+                                    const bool primary_runner) {
+    const auto delay_index = std::min<std::uint8_t>(delay_meter, 10U);
+    const auto behavior_index = std::min<std::uint8_t>(behavior_meter, 10U);
+    const auto delay = convert_legacy_expanded_genesis_image_to_gpgx_rgb565(
+        QImage(QString::fromStdWString(
+        (asset_root / "field" / "hud" /
+         ("delay-meter-" + std::to_string(delay_index) + ".bmp"))
+            .wstring())));
+    const auto behavior = convert_legacy_expanded_genesis_image_to_gpgx_rgb565(
+        QImage(QString::fromStdWString(
+        (asset_root / "field" / "hud" /
+         ((primary_runner ? "behavior-meter-primary-"
+                          : "behavior-meter-companion-") +
+          std::to_string(behavior_index) + ".bmp"))
+            .wstring())));
+    if (delay.size() != QSize(8, 32) || behavior.size() != QSize(32, 8) ||
+        scene.width() < 312 || scene.height() < 64) {
+        return false;
+    }
+
+    const auto matches_at = [&scene](const QImage& asset, const int x,
+                                     const int y) {
+        std::size_t checked = 0U;
+        for (int row = 0; row < asset.height(); ++row) {
+            for (int column = 0; column < asset.width(); ++column) {
+                const auto pixel = asset.pixelColor(column, row);
+                if (pixel.alpha() == 0) {
+                    continue;
+                }
+                if (scene.pixelColor(x + column, y + row) != pixel) {
+                    return false;
+                }
+                ++checked;
+            }
+        }
+        return checked > 0U;
+    };
+    return matches_at(delay, 272, 24) && matches_at(behavior, 280, 56);
+}

@@ -1,0 +1,184 @@
+
+std::optional<StokerMotelPromptId> parse_stoker_dialogue_prompt(
+    const std::string_view name) {
+    if (name == "arrival") {
+        return StokerMotelPromptId::arrival;
+    }
+    if (name == "manager") {
+        return StokerMotelPromptId::manager_greeting;
+    }
+    if (name == "manager-package") {
+        return StokerMotelPromptId::manager_greeting_with_package;
+    }
+    if (name == "room") {
+        return StokerMotelPromptId::room_offer;
+    }
+    if (name == "debt") {
+        return StokerMotelPromptId::debt_question;
+    }
+    if (name == "leave") {
+        return StokerMotelPromptId::leave_notice;
+    }
+    if (name == "package-question") {
+        return StokerMotelPromptId::package_question;
+    }
+    if (name == "package-handoff") {
+        return StokerMotelPromptId::package_handoff;
+    }
+    if (name == "paid") {
+        return StokerMotelPromptId::room_paid;
+    }
+    if (name == "insufficient") {
+        return StokerMotelPromptId::room_insufficient;
+    }
+    if (name == "jump-house") {
+        return StokerMotelPromptId::jump_house_referral;
+    }
+    if (name == "ambush") {
+        return StokerMotelPromptId::street_ambush;
+    }
+    return std::nullopt;
+}
+
+std::optional<std::uint8_t> parse_field_archetype(
+    const std::string_view name) {
+    if (name == "0" || name == "samurai") {
+        return 0U;
+    }
+    if (name == "1" || name == "decker") {
+        return 1U;
+    }
+    if (name == "2" || name == "gator" || name == "gator_shaman") {
+        return 2U;
+    }
+    return std::nullopt;
+}
+
+
+int count_playfield_lit(const QImage& scene) {
+    int lit = 0;
+    for (int y = 80; y < 160; ++y) {
+        for (int x = 80; x < 240; ++x) {
+            const auto pixel = scene.pixelColor(x, y);
+            if ((pixel.red() | pixel.green() | pixel.blue()) != 0) {
+                ++lit;
+            }
+        }
+    }
+    return lit;
+}
+
+bool source_shell_pixels_survive(const QImage& scene, const QImage& shell,
+                                 const std::initializer_list<QPoint>& points) {
+    if (shell.isNull() || scene.size() != shell.size()) {
+        return false;
+    }
+    const auto normalized_shell =
+        convert_legacy_expanded_genesis_image_to_gpgx_rgb565(shell);
+    for (const auto& point : points) {
+        if (!scene.rect().contains(point) ||
+            scene.pixel(point) != normalized_shell.pixel(point)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool field_command_shell_survives(const QImage& scene,
+                                  const std::filesystem::path& asset_root) {
+    const QImage shell(QString::fromStdWString(
+        (asset_root / "menu" / "field" / "background.bmp").wstring()));
+    return source_shell_pixels_survive(
+        scene, shell,
+        {QPoint(10, 10), QPoint(100, 0), QPoint(120, 0),
+         QPoint(10, 100)});
+}
+
+bool field_command_shell_survives(
+    const QImage& scene, const std::filesystem::path& asset_root,
+    const std::string& background_file) {
+    const QImage shell(QString::fromStdWString(
+        (asset_root / "menu" / "field" / background_file).wstring()));
+    return source_shell_pixels_survive(
+        scene, shell,
+        {QPoint(10, 10), QPoint(100, 0), QPoint(120, 0),
+         QPoint(10, 100)});
+}
+
+bool field_inventory_selector_survives(const QImage& scene,
+                                       const std::uint8_t primary,
+                                       const std::uint8_t secondary) {
+    // Emulator e6 8710/8748/8830: the gold ring is 28x20 at
+    // (14 + col*40, 118 + row*24), two pixels inside the 32x24 sprite [C].
+    constexpr int kItemXOrigin = 14;
+    constexpr int kItemYOrigin = 118;
+    constexpr int kCellWidth = 40;
+    constexpr int kCellHeight = 24;
+    constexpr int kOutlineWidth = 28;
+    constexpr int kOutlineHeight = 20;
+    const QColor gold(238, 206, 0);
+    const auto x = kItemXOrigin + static_cast<int>(primary) * kCellWidth;
+    const auto y = kItemYOrigin + static_cast<int>(secondary) * kCellHeight;
+    if (x < 0 || y < 0 || x + kOutlineWidth > scene.width() ||
+        y + kOutlineHeight > scene.height()) {
+        return false;
+    }
+
+    // Reject a wider rectangle at the upper-left and lower-right.
+    if (scene.pixelColor(x - 2, y - 2) == gold ||
+        scene.pixelColor(x + kOutlineWidth + 1,
+                         y + kOutlineHeight + 1) == gold) {
+        return false;
+    }
+    for (int offset = 0; offset < kOutlineWidth; ++offset) {
+        if (scene.pixelColor(x + offset, y) != gold ||
+            scene.pixelColor(x + offset, y + kOutlineHeight - 1) != gold) {
+            return false;
+        }
+    }
+    for (int offset = 0; offset < kOutlineHeight; ++offset) {
+        if (scene.pixelColor(x, y + offset) != gold ||
+            scene.pixelColor(x + kOutlineWidth - 1, y + offset) != gold) {
+            return false;
+        }
+    }
+    for (int inner_y = y + 1; inner_y < y + kOutlineHeight - 1; ++inner_y) {
+        for (int inner_x = x + 1; inner_x < x + kOutlineWidth - 1;
+             ++inner_x) {
+            if (scene.pixelColor(inner_x, inner_y) == gold) {
+                return false;
+            }
+        }
+    }
+
+    // A populated item remains visible inside the focus frame; the 24x16
+    // glyph in this QA record has opaque dark ink at more than its outline.
+    int item_ink_pixels = 0;
+    for (int item_y = y + 2; item_y < y + 18; ++item_y) {
+        for (int item_x = x + 2; item_x < x + 26; ++item_x) {
+            const auto pixel = scene.pixelColor(item_x, item_y);
+            if (pixel.red() < 48 && pixel.green() < 48 && pixel.blue() < 48) {
+                ++item_ink_pixels;
+            }
+        }
+    }
+    return item_ink_pixels >= 8;
+}
+
+bool reset_qa_capture_directory(const std::filesystem::path& output,
+                                const std::string_view failure_prefix) {
+    std::error_code output_error;
+    std::filesystem::remove_all(output, output_error);
+    if (output_error) {
+        std::cerr << failure_prefix << ": could not clear captures: "
+                  << output_error.message() << '\n';
+        return false;
+    }
+    std::filesystem::create_directories(output, output_error);
+    if (output_error) {
+        std::cerr << failure_prefix << ": could not create captures: "
+                  << output_error.message() << '\n';
+        return false;
+    }
+    return true;
+}
