@@ -48,6 +48,18 @@ bool qa_field_dialogue_contains(
     return false;
 }
 
+template <typename SceneReference>
+void settle_qa_field_dialogue(
+    FieldSceneRuntime& field_scene, const SceneReference source_scene,
+    const std::uint32_t frame_limit) {
+    for (std::uint8_t settle = 0U;
+         settle < frame_limit && !field_scene.dialogue_open() &&
+         field_scene.field_scene_reference_for_dump() == source_scene;
+         ++settle) {
+        field_scene.advance_frame();
+    }
+}
+
 std::uint16_t walk_qa_field_to_entry_transition(
     FieldSceneRuntime& field_scene,
     const std::uint16_t source_scene,

@@ -35189,12 +35189,7 @@ int run_field_mitsuhama_after_hours_entry_qa(
         return 3;
     }
 
-    for (std::uint8_t settle = 0U;
-         settle < 120U && !field_scene.dialogue_open() &&
-         field_scene.field_scene_reference_for_dump() == kSourceScene;
-         ++settle) {
-        field_scene.advance_frame();
-    }
+    settle_qa_field_dialogue(field_scene, kSourceScene, 120U);
     const auto& page = field_scene.dialogue_panel();
     const auto contains = [&page](const std::string_view needle) {
         for (std::size_t index = 0U; index < page.text_segment_count; ++index) {
@@ -37952,12 +37947,7 @@ int run_field_jump_house_entry_qa(
         return 3;
     }
 
-    for (std::uint8_t settle = 0U;
-         settle < 80U && !field_scene.dialogue_open() &&
-         field_scene.field_scene_reference_for_dump() == 2U;
-         ++settle) {
-        field_scene.advance_frame();
-    }
+    settle_qa_field_dialogue(field_scene, 2U, 80U);
     const auto& entry = field_scene.dialogue_panel();
     bool entry_text_found = false;
     for (std::size_t index = 0U; index < entry.text_segment_count; ++index) {
@@ -40529,12 +40519,7 @@ int run_field_tarislar_first_entry_qa(
     }
     if (!save("doorway-contact", std::nullopt)) return 3;
 
-    for (std::uint8_t settle = 0U;
-         settle < 100U && !field_scene.dialogue_open() &&
-         field_scene.field_scene_reference_for_dump() == 1U;
-         ++settle) {
-        field_scene.advance_frame();
-    }
+    settle_qa_field_dialogue(field_scene, 1U, 100U);
     const auto entry_opened = std::count(
         source_boundaries.begin(), source_boundaries.end(),
         std::string("field.entry.location_dialogue_opened"));
@@ -40834,12 +40819,7 @@ int run_field_tarislar_city_inn_qa(
         return 3;
     }
 
-    for (std::uint8_t settle = 0U;
-         settle < 100U && !field_scene.dialogue_open() &&
-         field_scene.field_scene_reference_for_dump() == 1U;
-         ++settle) {
-        field_scene.advance_frame();
-    }
+    settle_qa_field_dialogue(field_scene, 1U, 100U);
     const auto contains = [&field_scene](const std::string_view needle) {
         return qa_field_dialogue_contains(field_scene, needle);
     };
@@ -42226,12 +42206,7 @@ int run_field_penumbra_mako_qa(
                   << ")\n";
         return 3;
     }
-    for (std::uint8_t settle = 0U;
-         settle < 120U && !field_scene.dialogue_open() &&
-         field_scene.field_scene_reference_for_dump() == 3U;
-         ++settle) {
-        field_scene.advance_frame();
-    }
+    settle_qa_field_dialogue(field_scene, 3U, 120U);
     const auto contains = [&field_scene](const std::string_view needle) {
         return qa_field_dialogue_contains(field_scene, needle);
     };
@@ -43302,12 +43277,7 @@ int run_field_gates_undersound_qa(
         return 3;
     }
 
-    for (std::uint8_t settle = 0U;
-         settle < 100U && !field_scene.dialogue_open() &&
-         field_scene.field_scene_reference_for_dump() == 0U;
-         ++settle) {
-        field_scene.advance_frame();
-    }
+    settle_qa_field_dialogue(field_scene, 0U, 100U);
     const auto contains = [&field_scene](const std::string_view needle) {
         return qa_field_dialogue_contains(field_scene, needle);
     };
@@ -43674,12 +43644,7 @@ int run_field_gated_building_entry_qa(
         return 3;
     }
 
-    for (std::uint8_t settle = 0U;
-         settle < 120U && !field_scene.dialogue_open() &&
-        field_scene.field_scene_reference_for_dump() == route.source_scene;
-         ++settle) {
-        field_scene.advance_frame();
-    }
+    settle_qa_field_dialogue(field_scene, route.source_scene, 120U);
     const auto contains = [&field_scene](const std::string_view needle) {
         return qa_field_dialogue_contains(field_scene, needle);
     };
@@ -44971,12 +44936,7 @@ int run_field_hospital_physical_entry_qa(
         return 3;
     }
 
-    for (std::uint8_t settle = 0U;
-         settle < 100U && !field_scene.dialogue_open() &&
-         field_scene.field_scene_reference_for_dump() == 4U;
-         ++settle) {
-        field_scene.advance_frame();
-    }
+    settle_qa_field_dialogue(field_scene, 4U, 100U);
     const auto contains = [&field_scene](const std::string_view needle) {
         return qa_field_dialogue_contains(field_scene, needle);
     };
@@ -45322,12 +45282,7 @@ int run_field_medicine_lodge_physical_entry_qa(
         return 3;
     }
 
-    for (std::uint8_t settle = 0U;
-         settle < 100U && !field_scene.dialogue_open() &&
-         field_scene.field_scene_reference_for_dump() == 4U;
-         ++settle) {
-        field_scene.advance_frame();
-    }
+    settle_qa_field_dialogue(field_scene, 4U, 100U);
     const auto contains = [&field_scene](const std::string_view needle) {
         return qa_field_dialogue_contains(field_scene, needle);
     };
@@ -45849,12 +45804,7 @@ int run_field_spirit_eyes_physical_entry_qa(
         return 3;
     }
 
-    for (std::uint8_t settle = 0U;
-         settle < 100U && !field_scene.dialogue_open() &&
-         field_scene.field_scene_reference_for_dump() == 4U;
-         ++settle) {
-        field_scene.advance_frame();
-    }
+    settle_qa_field_dialogue(field_scene, 4U, 100U);
     const auto contains = [&field_scene](const std::string_view needle) {
         return qa_field_dialogue_contains(field_scene, needle);
     };
@@ -47035,12 +46985,7 @@ int run_field_sinsearach_gate_physical_entry_qa(
                   << ", dispatch=" << dispatch.has_value() << ")\n";
         return 3;
     }
-    for (std::uint8_t settle = 0U;
-         settle < 100U && !field_scene.dialogue_open() &&
-         field_scene.field_scene_reference_for_dump() == 9U;
-         ++settle) {
-        field_scene.advance_frame();
-    }
+    settle_qa_field_dialogue(field_scene, 9U, 100U);
     const auto contains = [&field_scene](const std::string_view needle) {
         return qa_field_dialogue_contains(field_scene, needle);
     };
@@ -47442,12 +47387,7 @@ int run_field_sinsearach_gate_choice_permutation_qa(
                      "Scene-9 record 230/event 0\n";
         return 3;
     }
-    for (std::uint8_t settle = 0U;
-         settle < 100U && !field_scene.dialogue_open() &&
-         field_scene.field_scene_reference_for_dump() == 9U;
-         ++settle) {
-        field_scene.advance_frame();
-    }
+    settle_qa_field_dialogue(field_scene, 9U, 100U);
 
     const std::vector<std::string_view> kQuestionRoot{
         "I need some questions answered.",
@@ -47720,12 +47660,7 @@ int run_field_sinsearach_gate_fare_physical_entry_qa(
                      "Scene-9 record 230/event 0\n";
         return 3;
     }
-    for (std::uint8_t settle = 0U;
-         settle < 100U && !field_scene.dialogue_open() &&
-         field_scene.field_scene_reference_for_dump() == 9U;
-         ++settle) {
-        field_scene.advance_frame();
-    }
+    settle_qa_field_dialogue(field_scene, 9U, 100U);
     const auto contains = [&field_scene](const std::string_view needle) {
         return qa_field_dialogue_contains(field_scene, needle);
     };
@@ -48346,12 +48281,7 @@ int run_field_owlfeather_physical_entry_qa(
         return 0;
     }
 
-    for (std::uint8_t settle = 0U;
-         settle < 120U && !field_scene.dialogue_open() &&
-         field_scene.field_scene_reference_for_dump() == 6U;
-         ++settle) {
-        field_scene.advance_frame();
-    }
+    settle_qa_field_dialogue(field_scene, 6U, 120U);
     const auto contains = [&field_scene](const std::string_view needle) {
         return qa_field_dialogue_contains(field_scene, needle);
     };
@@ -48908,12 +48838,7 @@ int run_field_red_buffalo_physical_entry_qa(
         return 3;
     }
 
-    for (std::uint8_t settle = 0U;
-         settle < 120U && !field_scene.dialogue_open() &&
-         field_scene.field_scene_reference_for_dump() == 6U;
-         ++settle) {
-        field_scene.advance_frame();
-    }
+    settle_qa_field_dialogue(field_scene, 6U, 120U);
     const auto contains = [&field_scene](const std::string_view needle) {
         return qa_field_dialogue_contains(field_scene, needle);
     };
@@ -49765,12 +49690,7 @@ int run_field_tarislar_guarded_entry_qa(
         return 3;
     }
 
-    for (std::uint8_t settle = 0U;
-         settle < 100U && !field_scene.dialogue_open() &&
-         field_scene.field_scene_reference_for_dump() == 1U;
-         ++settle) {
-        field_scene.advance_frame();
-    }
+    settle_qa_field_dialogue(field_scene, 1U, 100U);
     const auto check_page = [&](const std::string_view file,
                                 const std::string_view required_text,
                                 const bool has_more) {
@@ -50124,12 +50044,7 @@ int run_field_tarislar_alternate_result_qa(
                      "record 67/event 7\n";
         return 3;
     }
-    for (std::uint8_t settle = 0U;
-         settle < 100U && !field_scene.dialogue_open() &&
-         field_scene.field_scene_reference_for_dump() == 1U;
-         ++settle) {
-        field_scene.advance_frame();
-    }
+    settle_qa_field_dialogue(field_scene, 1U, 100U);
     const auto& panel = field_scene.dialogue_panel();
     const auto image = render();
     const bool page_valid = field_scene.dialogue_open() &&
@@ -50282,12 +50197,7 @@ int run_field_tarislar_repeat_service_qa(
     } else {
         field_scene.set_controller_nibble(0U);
     }
-    for (std::uint8_t settle = 0U;
-         settle < 100U && !field_scene.dialogue_open() &&
-         field_scene.field_scene_reference_for_dump() == 1U;
-         ++settle) {
-        field_scene.advance_frame();
-    }
+    settle_qa_field_dialogue(field_scene, 1U, 100U);
 
     const auto& service = field_scene.dialogue_panel();
     bool has_greeting = false;
@@ -50509,12 +50419,7 @@ int run_field_tarislar_tomb_departure_qa(
         }
     }
     field_scene.set_controller_nibble(0U);
-    for (std::uint8_t settle = 0U;
-         settle < 100U && !field_scene.dialogue_open() &&
-         field_scene.field_scene_reference_for_dump() == 1U;
-         ++settle) {
-        field_scene.advance_frame();
-    }
+    settle_qa_field_dialogue(field_scene, 1U, 100U);
     const auto& offer = field_scene.dialogue_panel();
     bool has_question = false;
     bool has_yes = false;
