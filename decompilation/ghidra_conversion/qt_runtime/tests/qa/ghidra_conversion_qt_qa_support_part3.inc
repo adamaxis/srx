@@ -55,6 +55,12 @@ bool qa_field_dialogue_contains(
     return false;
 }
 
+auto qa_field_dialogue_matcher(FieldSceneRuntime& field_scene) {
+    return [&field_scene](const std::string_view needle) {
+        return qa_field_dialogue_contains(field_scene, needle);
+    };
+}
+
 template <typename SceneReference>
 void settle_qa_field_dialogue(
     FieldSceneRuntime& field_scene, const SceneReference source_scene,

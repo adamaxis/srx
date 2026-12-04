@@ -18791,10 +18791,7 @@ int run_field_scene26_event1_physical_entry_qa(
              ++settle) {
             step(0U);
         }
-        const auto panel_contains = [&field_scene](
-                                        const std::string_view needle) {
-            return qa_field_dialogue_contains(field_scene, needle);
-        };
+        const auto panel_contains = qa_field_dialogue_matcher(field_scene);
         const auto& entry = field_scene.dialogue_panel();
         const bool entry_ok = field_scene.dialogue_open() &&
             panel_contains("Little Chiba's Chop Shop") &&
@@ -37273,9 +37270,7 @@ int run_field_icarus_entry_qa(
             field_scene, {}, output, "Icarus Caleb QA", name, std::nullopt,
             std::nullopt, "full-screen capture failed for");
     };
-    const auto panel_contains = [&field_scene](const std::string_view needle) {
-        return qa_field_dialogue_contains(field_scene, needle);
-    };
+    const auto panel_contains = qa_field_dialogue_matcher(field_scene);
     if (!save("spawn")) {
         return 3;
     }
@@ -37425,9 +37420,7 @@ int run_field_big_rhino_entry_qa(
             std::nullopt, std::nullopt, "full-frame capture failed for",
             std::nullopt, false);
     };
-    const auto panel_contains = [&field_scene](const std::string_view needle) {
-        return qa_field_dialogue_contains(field_scene, needle);
-    };
+    const auto panel_contains = qa_field_dialogue_matcher(field_scene);
     if (!save("spawn")) {
         std::cerr << "Big Rhino entry QA: could not save the starting frame\n";
         return 3;
@@ -37519,9 +37512,7 @@ int run_field_wanderer_vacated_entry_qa(
             std::nullopt, std::nullopt, "full-frame capture failed for",
             std::nullopt, false);
     };
-    const auto panel_contains = [&field_scene](const std::string_view needle) {
-        return qa_field_dialogue_contains(field_scene, needle);
-    };
+    const auto panel_contains = qa_field_dialogue_matcher(field_scene);
     if (!save("spawn")) {
         std::cerr << "Wanderer departure QA: could not save the start frame\n";
         return 3;
@@ -37852,9 +37843,7 @@ int run_field_jump_house_entry_qa(
     // Gunderson Lua task and its wallet service. This deterministic dialogue
     // entry isolates the conversation after the real scene-2/event-4 route;
     // movement into scene-13/event-30 remains a separate QA gap.
-    const auto panel_contains = [&field_scene](const std::string_view needle) {
-        return qa_field_dialogue_contains(field_scene, needle);
-    };
+    const auto panel_contains = qa_field_dialogue_matcher(field_scene);
     field_scene.set_field_funds_for_dump(1000U);
     if (!field_scene.open_gunderson_interaction_for_dump() ||
         !field_scene.dialogue_open() ||
@@ -40498,9 +40487,7 @@ int run_field_tarislar_city_inn_qa(
     }
 
     settle_qa_field_dialogue(field_scene, 1U, 100U);
-    const auto contains = [&field_scene](const std::string_view needle) {
-        return qa_field_dialogue_contains(field_scene, needle);
-    };
+    const auto contains = qa_field_dialogue_matcher(field_scene);
     const auto service_opened = std::count(
         source_boundaries.begin(), source_boundaries.end(),
         std::string("field.location.indexed_title_service_opened"));
@@ -41242,9 +41229,7 @@ int run_field_wylie_gala_inn_qa(
          ++settle) {
         field_scene.advance_frame();
     }
-    const auto contains = [&field_scene](const std::string_view needle) {
-        return qa_field_dialogue_contains(field_scene, needle);
-    };
+    const auto contains = qa_field_dialogue_matcher(field_scene);
     const auto& inn_prompt = field_scene.dialogue_panel();
     const bool has_crash_and_leave = inn_prompt.option_count == 2U &&
         inn_prompt.options[0U].source_label.find("place to crash") !=
@@ -41494,9 +41479,7 @@ int run_field_council_island_inn_qa(
          ++settle) {
         field_scene.advance_frame();
     }
-    const auto contains = [&field_scene](const std::string_view needle) {
-        return qa_field_dialogue_contains(field_scene, needle);
-    };
+    const auto contains = qa_field_dialogue_matcher(field_scene);
     const auto& entry = field_scene.dialogue_panel();
     const auto prompt_opened = std::count(
         source_boundaries.begin(), source_boundaries.end(),
@@ -41843,9 +41826,7 @@ int run_field_penumbra_mako_qa(
         return 3;
     }
     settle_qa_field_dialogue(field_scene, 3U, 120U);
-    const auto contains = [&field_scene](const std::string_view needle) {
-        return qa_field_dialogue_contains(field_scene, needle);
-    };
+    const auto contains = qa_field_dialogue_matcher(field_scene);
     const auto boundary_count = [&source_boundaries](
                                     const std::string_view reason) {
         return std::count(source_boundaries.begin(), source_boundaries.end(),
@@ -42894,9 +42875,7 @@ int run_field_gates_undersound_qa(
     }
 
     settle_qa_field_dialogue(field_scene, 0U, 100U);
-    const auto contains = [&field_scene](const std::string_view needle) {
-        return qa_field_dialogue_contains(field_scene, needle);
-    };
+    const auto contains = qa_field_dialogue_matcher(field_scene);
     const auto title_service_opened = std::count(
         source_boundaries.begin(), source_boundaries.end(),
         std::string("field.location.indexed_title_service_opened"));
@@ -43239,9 +43218,7 @@ int run_field_gated_building_entry_qa(
     }
 
     settle_qa_field_dialogue(field_scene, route.source_scene, 120U);
-    const auto contains = [&field_scene](const std::string_view needle) {
-        return qa_field_dialogue_contains(field_scene, needle);
-    };
+    const auto contains = qa_field_dialogue_matcher(field_scene);
     const auto entry_dialogue_opened = std::count(
         source_boundaries.begin(), source_boundaries.end(),
         std::string("field.entry.location_dialogue_opened"));
@@ -44517,9 +44494,7 @@ int run_field_hospital_physical_entry_qa(
     }
 
     settle_qa_field_dialogue(field_scene, 4U, 100U);
-    const auto contains = [&field_scene](const std::string_view needle) {
-        return qa_field_dialogue_contains(field_scene, needle);
-    };
+    const auto contains = qa_field_dialogue_matcher(field_scene);
     const auto exit_prompt_opened = std::count(
         source_boundaries.begin(), source_boundaries.end(),
         std::string("field.location.exit_prompt_opened"));
@@ -44840,9 +44815,7 @@ int run_field_medicine_lodge_physical_entry_qa(
     }
 
     settle_qa_field_dialogue(field_scene, 4U, 100U);
-    const auto contains = [&field_scene](const std::string_view needle) {
-        return qa_field_dialogue_contains(field_scene, needle);
-    };
+    const auto contains = qa_field_dialogue_matcher(field_scene);
     const auto& offer = field_scene.dialogue_panel();
     const auto exit_prompt_opened = std::count(
         source_boundaries.begin(), source_boundaries.end(),
@@ -45362,9 +45335,7 @@ int run_field_spirit_eyes_physical_entry_qa(
     }
 
     settle_qa_field_dialogue(field_scene, 4U, 100U);
-    const auto contains = [&field_scene](const std::string_view needle) {
-        return qa_field_dialogue_contains(field_scene, needle);
-    };
+    const auto contains = qa_field_dialogue_matcher(field_scene);
     const auto& introduction = field_scene.dialogue_panel();
     const auto opened = std::count(
         source_boundaries.begin(), source_boundaries.end(),
@@ -46538,9 +46509,7 @@ int run_field_sinsearach_gate_physical_entry_qa(
         return 3;
     }
     settle_qa_field_dialogue(field_scene, 9U, 100U);
-    const auto contains = [&field_scene](const std::string_view needle) {
-        return qa_field_dialogue_contains(field_scene, needle);
-    };
+    const auto contains = qa_field_dialogue_matcher(field_scene);
     const auto opened = std::count(
         source_boundaries.begin(), source_boundaries.end(),
         std::string("field.location.dialogue_task_opened"));
@@ -46870,9 +46839,7 @@ int run_field_sinsearach_gate_choice_permutation_qa(
     field_scene.set_group_item_flags_for_dump(0U);
 
     const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto contains = [&field_scene](const std::string_view needle) {
-        return qa_field_dialogue_contains(field_scene, needle);
-    };
+    const auto contains = qa_field_dialogue_matcher(field_scene);
     const auto save_panel = [&](const std::string_view name,
                                 const std::string_view expected_text,
                                 const std::vector<std::string_view>& labels,
@@ -47204,9 +47171,7 @@ int run_field_sinsearach_gate_fare_physical_entry_qa(
         return 3;
     }
     settle_qa_field_dialogue(field_scene, 9U, 100U);
-    const auto contains = [&field_scene](const std::string_view needle) {
-        return qa_field_dialogue_contains(field_scene, needle);
-    };
+    const auto contains = qa_field_dialogue_matcher(field_scene);
     const auto opened = std::count(
         source_boundaries.begin(), source_boundaries.end(),
         std::string("field.location.dialogue_task_opened"));
@@ -47822,9 +47787,7 @@ int run_field_owlfeather_physical_entry_qa(
     }
 
     settle_qa_field_dialogue(field_scene, 6U, 120U);
-    const auto contains = [&field_scene](const std::string_view needle) {
-        return qa_field_dialogue_contains(field_scene, needle);
-    };
+    const auto contains = qa_field_dialogue_matcher(field_scene);
     const auto& panel = field_scene.dialogue_panel();
     const auto opened = std::count(
         source_boundaries.begin(), source_boundaries.end(),
@@ -48379,9 +48342,7 @@ int run_field_red_buffalo_physical_entry_qa(
     }
 
     settle_qa_field_dialogue(field_scene, 6U, 120U);
-    const auto contains = [&field_scene](const std::string_view needle) {
-        return qa_field_dialogue_contains(field_scene, needle);
-    };
+    const auto contains = qa_field_dialogue_matcher(field_scene);
     const auto& panel = field_scene.dialogue_panel();
     const auto opened = std::count(
         source_boundaries.begin(), source_boundaries.end(),
@@ -48724,9 +48685,7 @@ int run_field_vid_phone_physical_entry_qa(
             std::nullopt, std::nullopt, "full-frame capture failed for",
             std::nullopt, false);
     };
-    const auto panel_contains = [&field_scene](const std::string_view text) {
-        return qa_field_dialogue_contains(field_scene, text);
-    };
+    const auto panel_contains = qa_field_dialogue_matcher(field_scene);
 
     if (!save("spawn")) return 3;
     bool reached_terminal = false;
@@ -59001,18 +58960,7 @@ int main(int argc, char** argv) {
                     (1U << (kSharkeyContactIndex + 13U));
                 const auto sharkey_item_code = static_cast<std::uint8_t>(
                     shadowrun::ghidra_conversion::UsItemCode::smart_goggles);
-                const auto panel_contains = [&field_scene](
-                                                const std::string_view text) {
-                    const auto& panel = field_scene.dialogue_panel();
-                    for (std::size_t line = 0U;
-                         line < panel.text_segment_count; ++line) {
-                        if (panel.text_segments[line].find(text) !=
-                            std::string_view::npos) {
-                            return true;
-                        }
-                    }
-                    return false;
-                };
+                const auto panel_contains = qa_field_dialogue_matcher(field_scene);
                 if (!field_scene.open_ordinary_field_terminal_for_dump(
                         kSharkeyAndCallHistoryFlags, 9000U) ||
                     field_scene.dialogue_panel().option_count != 4U) {
