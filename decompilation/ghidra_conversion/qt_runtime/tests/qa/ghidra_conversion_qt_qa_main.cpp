@@ -19007,11 +19007,9 @@ int run_field_scene26_event1_physical_entry_qa(
         }
         probe = field_scene.field_collision_probe_state_for_dump();
 
-        tap_qa_controller_button(field_scene, 0x02U); // Down: Cyberware
-        tap_qa_controller_button(field_scene, 0x02U); // Down: Exit
-        tap_qa_controller_button(field_scene, 0x40U); // A: Yes/No (No)
-        tap_qa_controller_button(field_scene, 0x01U); // Up: Yes
-        tap_qa_controller_button(field_scene, 0x40U); // A: leave
+        // Down twice to Exit, open No/Yes, choose Yes, and leave.
+        tap_qa_controller_buttons(field_scene,
+                                  {0x02U, 0x02U, 0x40U, 0x01U, 0x40U});
         std::uint32_t return_frames = 0U;
         while (field_scene.field_door_return_active() &&
                return_frames < 400U) {
