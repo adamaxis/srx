@@ -12836,19 +12836,11 @@ int run_field_scene26_event31_matrix_entry_qa(
         return 3;
     }
 
-    const auto render = [&field_scene]() {
-        QImage frame(kSceneWidth, kSceneHeight, QImage::Format_RGB32);
-        frame.fill(Qt::black);
-        QPainter painter(&frame);
-        field_scene.paint(painter);
-        painter.end();
-        return frame;
-    };
-    const auto save = [&output, &render](const std::string_view name) {
-        const auto frame = render();
-        return frame.size() == QSize(kSceneWidth, kSceneHeight) &&
-            frame.save(QString::fromStdWString(
-                (output / (std::string(name) + ".bmp")).wstring()));
+    const auto save = [&field_scene, &output](const std::string_view name) {
+        return save_qa_field_capture(
+            field_scene, {}, output, "Scene-26 event-31 Matrix QA", name,
+            std::nullopt, std::nullopt, "full-frame capture failed for",
+            std::nullopt, false);
     };
     for (std::uint8_t frame = 0U; frame < 90U; ++frame) {
         field_scene.set_controller_port_byte(0U);
