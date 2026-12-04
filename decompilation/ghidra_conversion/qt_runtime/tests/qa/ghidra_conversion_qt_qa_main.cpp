@@ -22656,20 +22656,15 @@ int run_scene1_ilene_gated_entry_qa(
     const std::filesystem::path& asset_root,
     const std::filesystem::path& output,
     const Scene1IleneGateEntrance& entrance) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << entrance.site_name << " entry QA: could not clear output: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << entrance.site_name << " entry QA: could not create output: "
-                  << output_error.message() << '\n';
+    const std::string failure_prefix =
+        std::string(entrance.site_name) + " entry QA";
+    if (!reset_qa_capture_directory(output, failure_prefix,
+                                    "could not clear output",
+                                    "could not create output")) {
         return 3;
     }
 
+    std::error_code output_error;
     struct GateCase {
         bool ilene_met;
         const char* directory;
