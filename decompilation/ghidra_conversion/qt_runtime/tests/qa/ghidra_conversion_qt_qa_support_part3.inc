@@ -70,16 +70,21 @@ void settle_qa_field_dialogue(
 std::uint16_t walk_qa_field_to_entry_transition(
     FieldSceneRuntime& field_scene,
     const std::uint16_t source_scene,
-    const bool stop_on_interaction_transition = true) {
+    const bool stop_on_interaction_transition = true,
+    const std::uint16_t movement_limit = 80U,
+    const bool only_stop_on_dialogue = false) {
     std::uint16_t movement_ticks = 0U;
-    for (; movement_ticks < 80U; ++movement_ticks) {
+    for (; movement_ticks < movement_limit; ++movement_ticks) {
         field_scene.set_controller_nibble(0x01U);
         field_scene.advance_frame();
-        if ((stop_on_interaction_transition &&
-             field_scene.field_interaction_transition_active_for_dump()) ||
-            field_scene.field_transition_pending_for_dump() ||
-            field_scene.dialogue_open() ||
-            field_scene.field_scene_reference_for_dump() != source_scene) {
+        const bool reached_target = only_stop_on_dialogue
+            ? field_scene.dialogue_open()
+            : ((stop_on_interaction_transition &&
+                field_scene.field_interaction_transition_active_for_dump()) ||
+               field_scene.field_transition_pending_for_dump() ||
+               field_scene.dialogue_open() ||
+               field_scene.field_scene_reference_for_dump() != source_scene);
+        if (reached_target) {
             ++movement_ticks;
             break;
         }

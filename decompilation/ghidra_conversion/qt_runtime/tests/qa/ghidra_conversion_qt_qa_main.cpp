@@ -37283,13 +37283,8 @@ int run_field_icarus_entry_qa(
     const auto opened_before = std::count(
         source_boundaries.begin(), source_boundaries.end(),
         std::string("field.location.dialogue_task_opened"));
-    std::uint16_t movement_ticks = 0U;
-    for (; movement_ticks < 90U && !field_scene.dialogue_open();
-         ++movement_ticks) {
-        field_scene.set_controller_nibble(0x01U); // ordinary Up into record 11
-        field_scene.advance_frame();
-    }
-    field_scene.set_controller_nibble(0U);
+    const auto movement_ticks = walk_qa_field_to_entry_transition(
+        field_scene, 12U, false, 90U, true);
     const auto contact = field_scene.field_entity_world_position();
     const auto& first_page = field_scene.dialogue_panel();
     const auto first_page_opened = std::count(
@@ -37440,13 +37435,8 @@ int run_field_big_rhino_entry_qa(
     const auto opened_before = std::count(
         source_boundaries.begin(), source_boundaries.end(),
         std::string("field.location.dialogue_task_opened"));
-    std::uint16_t movement_ticks = 0U;
-    for (; movement_ticks < 90U && !field_scene.dialogue_open();
-         ++movement_ticks) {
-        field_scene.set_controller_nibble(0x01U); // ordinary Up into event 30
-        field_scene.advance_frame();
-    }
-    field_scene.set_controller_nibble(0U);
+    const auto movement_ticks = walk_qa_field_to_entry_transition(
+        field_scene, 11U, false, 90U, true);
     const auto contact = field_scene.field_entity_world_position();
     const auto& entry = field_scene.dialogue_panel();
     const auto opened_after = std::count(
