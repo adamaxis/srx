@@ -155,21 +155,6 @@ void publish_pre_title_sprite_batch(
     callbacks.publish_sprite_batch(batch);
 }
 
-void enter_stage(BootStartupState& state,
-                 const BootStartupCallbacks& callbacks,
-                 const BootStartupStage stage) {
-    state.stage = stage;
-    if (callbacks.enter_stage) {
-        callbacks.enter_stage(stage);
-    }
-}
-
-bool has_vdp_ready_callbacks(const VdpReadyCallbacks& callbacks) {
-    return static_cast<bool>(callbacks.warmup_delay) &&
-           static_cast<bool>(callbacks.wait_until_ready) &&
-           static_cast<bool>(callbacks.settle_delay);
-}
-
 bool has_pre_title_callbacks(const PreTitleSequenceCallbacks& callbacks) {
     const auto& resources = callbacks.resources;
     const auto& animation = callbacks.animation;
@@ -343,28 +328,6 @@ void fill_pre_title_horizontal_scroll(
         line = static_cast<std::uint16_t>((word >> 5U) & 0x1FU);
     }
     callbacks.write_horizontal_scroll_stream(state.horizontal_scroll);
-}
-
-PreTitleSequenceResult run_pre_title_sequence(
-    PreTitleSequenceState& state,
-    const PreTitleSequenceCallbacks& callbacks) {
-    if (!has_pre_title_callbacks(callbacks)) {
-        return PreTitleSequenceResult::callback_unresolved;
-    }
-
-    if (begin_pre_title_sequence(state, callbacks) !=
-        PreTitleSequenceResult::source_complete) {
-        return PreTitleSequenceResult::callback_unresolved;
-    }
-
-    while (state.presentation_stage !=
-           PreTitleSequenceState::PresentationStage::complete) {
-        if (advance_pre_title_sequence_frame(state, callbacks) ==
-            PreTitleSequenceResult::callback_unresolved) {
-            return PreTitleSequenceResult::callback_unresolved;
-        }
-    }
-    return PreTitleSequenceResult::source_complete;
 }
 
 PreTitleSequenceResult begin_pre_title_sequence(
@@ -547,36 +510,6 @@ PreTitleSequenceResult advance_pre_title_sequence_frame(
     state.palette_transition_vblank_phase = 0U;
     state.presentation_stage = PresentationStage::sega_fade_out;
     return PreTitleSequenceResult::source_complete;
-}
-
-BootStartupResult run_boot_startup(
-    const AssetSetReport& assets,
-    BootStartupState& state,
-    const BootStartupCallbacks& callbacks) {
-    if (!assets.complete()) {
-        enter_stage(state, callbacks, BootStartupStage::failed);
-        return BootStartupResult::assets_missing;
-    }
-    if (!callbacks.enter_stage || !callbacks.initialize_display ||
-        !has_vdp_ready_callbacks(callbacks.vdp_ready) ||
-        !callbacks.run_pre_title_sequence || !callbacks.setup_title_state) {
-        enter_stage(state, callbacks, BootStartupStage::failed);
-        return BootStartupResult::callback_unresolved;
-    }
-
-    enter_stage(state, callbacks, BootStartupStage::reset);
-    callbacks.initialize_display();
-    enter_stage(state, callbacks, BootStartupStage::vdp_ready);
-    wait_for_vdp_ready(callbacks.vdp_ready);
-    state.display_ready = true;
-
-    enter_stage(state, callbacks, BootStartupStage::pre_title);
-    callbacks.run_pre_title_sequence();
-    enter_stage(state, callbacks, BootStartupStage::title_setup);
-    callbacks.setup_title_state();
-    state.title_ready = true;
-    enter_stage(state, callbacks, BootStartupStage::title_ready);
-    return BootStartupResult::title_ready;
 }
 
 } // namespace shadowrun::ghidra_conversion

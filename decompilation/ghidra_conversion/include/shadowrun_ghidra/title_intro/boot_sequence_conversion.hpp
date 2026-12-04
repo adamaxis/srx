@@ -256,16 +256,8 @@ void fill_pre_title_horizontal_scroll(
     PreTitleSequenceState& state,
     const PreTitleSequenceCallbacks& callbacks);
 
-// ROM 0x5D746: initialize the pre-title source fields, run the source frame
-// loop, perform the final 0x78 DBF wait, and return at the title handoff.
-// Hardware writes and unresolved child routines stay explicit callbacks.
-PreTitleSequenceResult run_pre_title_sequence(
-    PreTitleSequenceState& state,
-    const PreTitleSequenceCallbacks& callbacks);
-
-// Incremental form used by the separate Qt conversion runner. It preserves
-// the same source call order as run_pre_title_sequence(), but lets the host
-// present the direct Sega/guy/FASA assets between source frame boundaries.
+// Begin the live pre-title sequence, then advance one frame at a time so the
+// host can present direct assets at source frame boundaries.
 PreTitleSequenceResult begin_pre_title_sequence(
     PreTitleSequenceState& state,
     const PreTitleSequenceCallbacks& callbacks);
@@ -292,27 +284,5 @@ struct BootStartupState {
     bool display_ready = false;
     bool title_ready = false;
 };
-
-struct BootStartupCallbacks {
-    std::function<void(BootStartupStage)> enter_stage;
-    std::function<void()> initialize_display;
-    VdpReadyCallbacks vdp_ready;
-    std::function<void()> run_pre_title_sequence;
-    std::function<void()> setup_title_state;
-};
-
-enum class BootStartupResult {
-    assets_missing,
-    callback_unresolved,
-    title_ready,
-};
-
-// ROM 0x0236 -> 0x073A -> 0x075E -> 0x5D746: bind the extracted boot/title
-// asset set to the converted startup ordering. This is a conversion-side
-// startup harness, not the native game loop or a Genesis hardware emulator.
-BootStartupResult run_boot_startup(
-    const AssetSetReport& assets,
-    BootStartupState& state,
-    const BootStartupCallbacks& callbacks);
 
 } // namespace shadowrun::ghidra_conversion

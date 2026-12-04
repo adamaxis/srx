@@ -161,8 +161,7 @@ struct StartupIntegrationState {
 
 // Loads and verifies the direct asset catalog, then composes the existing
 // boot, pre-title, and title-setup conversions in their source-derived order.
-// A pre-title callback gap is propagated as callback_unresolved instead of
-// being hidden by the void callback shape of run_boot_startup().
+// A pre-title callback gap is propagated as callback_unresolved to the host.
 StartupIntegrationStartResult start_startup_integration(
     const std::filesystem::path& asset_root,
     StartupIntegrationState& state,

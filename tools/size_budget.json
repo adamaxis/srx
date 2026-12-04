@@ -1,10 +1,10 @@
 {
  "areas": {
-  "shipping_cpp": 137445,
+  "shipping_cpp": 137399,
   "shipping_lua_data": 19066,
   "shipping_lua_logic": 34031,
   "shipping_data": 17322,
-  "tests": 239576,
+  "tests": 239545,
   "build": 5141
  },
  "oversize_files": {
@@ -129,7 +129,7 @@
   "decompilation/ghidra_conversion/src/scripting/game_script_runtime.cpp": 17958,
   "decompilation/ghidra_conversion/src/scripting/world_content_tsv_loader.cpp": 2843,
   "decompilation/ghidra_conversion/src/session/recruited_runner_service_conversion.cpp": 879,
-  "decompilation/ghidra_conversion/src/title_intro/boot_sequence_conversion.cpp": 582,
+  "decompilation/ghidra_conversion/src/title_intro/boot_sequence_conversion.cpp": 515,
   "decompilation/ghidra_conversion/src/title_intro/title_intro_transfer_conversion.cpp": 528,
   "decompilation/ghidra_conversion/src/title_intro/title_loop_conversion.cpp": 519,
   "decompilation/ghidra_conversion/src/world/world_entity_conversion.cpp": 802,
@@ -149,7 +149,6 @@
   "decompilation/ghidra_conversion/tests/menus/menu_service_sequence_conversion_test.cpp": 915,
   "decompilation/ghidra_conversion/tests/scripting/matrix_lua_rules_conversion_test.cpp": 2587,
   "decompilation/ghidra_conversion/tests/session/recruited_runner_service_conversion_test.cpp": 654,
-  "decompilation/ghidra_conversion/tests/title_intro/boot_sequence_conversion_test.cpp": 407,
   "decompilation/ghidra_conversion/tests/title_intro/title_intro_transfer_conversion_test.cpp": 428,
   "decompilation/ghidra_conversion/tests/title_intro/title_loop_conversion_test.cpp": 695,
   "decompilation/ghidra_conversion/tests/world/world_activity_routine_conversion_test.cpp": 506,

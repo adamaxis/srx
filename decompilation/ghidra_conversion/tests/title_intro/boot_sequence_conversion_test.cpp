@@ -9,47 +9,6 @@
 int main() {
     using namespace shadowrun::ghidra_conversion;
 
-    const auto aliases = required_boot_asset_aliases();
-    AssetSetReport assets{aliases, {}, 1234U};
-    BootStartupState startup{};
-    std::vector<BootStartupStage> stages;
-    std::vector<std::uint32_t> delays;
-    std::vector<std::string> startup_events;
-    BootStartupCallbacks callbacks{};
-    callbacks.enter_stage = [&stages](const BootStartupStage stage) {
-        stages.push_back(stage);
-    };
-    callbacks.initialize_display = [&startup_events] {
-        startup_events.emplace_back("display");
-    };
-    callbacks.vdp_ready = {
-        [&delays](const std::uint32_t delay) { delays.push_back(delay); },
-        [&startup_events] { startup_events.emplace_back("ready"); },
-        [&delays](const std::uint32_t delay) { delays.push_back(delay); },
-    };
-    callbacks.run_pre_title_sequence = [&startup_events] {
-        startup_events.emplace_back("pre-title");
-    };
-    callbacks.setup_title_state = [&startup_events] {
-        startup_events.emplace_back("title");
-    };
-
-    if (run_boot_startup(assets, startup, callbacks) !=
-            BootStartupResult::title_ready ||
-        !startup.display_ready || !startup.title_ready ||
-        startup.stage != BootStartupStage::title_ready ||
-        stages != std::vector<BootStartupStage>{
-                      BootStartupStage::reset,
-                      BootStartupStage::vdp_ready,
-                      BootStartupStage::pre_title,
-                      BootStartupStage::title_setup,
-                      BootStartupStage::title_ready} ||
-        delays != std::vector<std::uint32_t>{45056U, 256U} ||
-        startup_events !=
-            std::vector<std::string>{"display", "ready", "pre-title", "title"}) {
-        return 1;
-    }
-
     PreTitleSequenceState pre_title{};
     // ROM 0x5D746 consumes one shared FFF9F8 draw for each of 224 scanlines
     // across 0x151 frames. A zeroed-RAM cold boot therefore reaches 0xD29F
@@ -202,8 +161,18 @@ int main() {
     };
     pre_title_callbacks.step_palette_transition =
         [&palette_transition_calls] { ++palette_transition_calls; };
-    if (run_pre_title_sequence(pre_title, pre_title_callbacks) !=
-            PreTitleSequenceResult::source_complete ||
+    if (begin_pre_title_sequence(pre_title, pre_title_callbacks) !=
+        PreTitleSequenceResult::source_complete) {
+        return 2;
+    }
+    while (pre_title.presentation_stage !=
+           PreTitleSequenceState::PresentationStage::complete) {
+        if (advance_pre_title_sequence_frame(pre_title, pre_title_callbacks) ==
+            PreTitleSequenceResult::callback_unresolved) {
+            return 2;
+        }
+    }
+    if (
         pre_title.startup_marker != 1U || pre_title.resource_marker != 1U ||
         pre_title.figure_x != 0x0119 || pre_title.figure_y != 0x0160 ||
         waits != 560U || sprite_builds != 932U || hscroll_updates != 337U ||
