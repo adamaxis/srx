@@ -13088,17 +13088,12 @@ int run_field_security_terminal_physical_entry_qa(
     }
 
     const auto render = [&field_scene](const bool scene_only) { return render_qa_field(field_scene, scene_only); };
-    const auto save = [&output, &render](const std::string_view name,
-                                         const bool scene_only = false) {
-        const auto image = render(scene_only);
-        const auto path = output / (std::string(name) + ".bmp");
-        if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
-            !image.save(QString::fromStdWString(path.wstring()))) {
-            std::cerr << "Security Terminal physical-entry QA: could not "
-                         "save full frame " << name << '\n';
-            return false;
-        }
-        return true;
+    const auto save = [&field_scene, &output](const std::string_view name,
+                                               const bool scene_only = false) {
+        return save_qa_field_capture(
+            field_scene, {}, output, "Security Terminal physical-entry QA",
+            name, std::nullopt, std::nullopt, "could not save full frame",
+            std::nullopt, true, scene_only);
     };
     std::ofstream trace(output / "route.tsv", std::ios::trunc);
     if (!trace) {
