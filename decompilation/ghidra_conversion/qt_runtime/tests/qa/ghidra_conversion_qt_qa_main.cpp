@@ -44666,9 +44666,7 @@ int run_field_hospital_physical_entry_qa(
 
     // Exit opens the ROM 0xCE7C prompt, initially selecting No. Start is
     // ignored by that loop; confirming No returns to Hospital Options.
-    tap_qa_controller_button(field_scene, 0x02U); // Down: Cyberware.
-    tap_qa_controller_button(field_scene, 0x02U); // Down: Exit.
-    tap_qa_controller_button(field_scene, 0x40U); // A: open Yes/No prompt.
+    tap_qa_controller_buttons(field_scene, {0x02U, 0x02U, 0x40U});
     if (!leave_confirmation_is_open(1U) ||
         field_scene.field_scene_reference_for_dump() != 4U ||
         !save("leave-confirmation", std::nullopt)) {
