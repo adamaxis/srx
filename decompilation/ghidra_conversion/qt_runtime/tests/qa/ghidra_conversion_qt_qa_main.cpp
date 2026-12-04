@@ -14954,9 +14954,8 @@ int run_field_scene5_store_service_entry_qa(
                                  "reject without changing state\n";
                     return 3;
                 }
-                tap_qa_controller_button(field_scene, 0x40U);
-
-                tap_qa_controller_buttons(field_scene, {0x08U, 0x40U});
+                tap_qa_controller_buttons(field_scene,
+                                          {0x40U, 0x08U, 0x40U});
                 if (!field_scene.shop_transaction_confirmation_open() ||
                     field_scene.shop_transaction_amount() != 650U) {
                     std::cerr << "Scene-5 store service QA: load-I/O upgrade "
@@ -15023,9 +15022,8 @@ int run_field_scene5_store_service_entry_qa(
                 tap_qa_controller_button(field_scene, 0x40U);
 
                 field_scene.set_field_funds_for_dump(0U);
-                for (int index = 0; index < 3; ++index) {
-                    tap_qa_controller_button(field_scene, 0x04U);
-                }
+                tap_qa_controller_buttons(field_scene,
+                                          {0x04U, 0x04U, 0x04U});
                 tap_qa_controller_button(field_scene, 0x40U);
                 const auto stat_insufficient_funds =
                     render_qa_field(field_scene);
