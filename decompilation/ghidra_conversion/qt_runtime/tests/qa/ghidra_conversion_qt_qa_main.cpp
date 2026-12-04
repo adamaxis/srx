@@ -38937,17 +38937,9 @@ int run_field_boris_greenhouse_passkey_rejection_qa(
     FieldSceneRuntime& field_scene,
     const std::filesystem::path& output,
     const bool inventory_full) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Boris Passkey QA: could not clear captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Boris Passkey QA: could not create capture folder: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Boris Passkey QA", "could not clear captures",
+            "could not create capture folder")) {
         return 3;
     }
     if (field_scene.field_scene_reference_for_dump() != 2U) {
@@ -38968,10 +38960,10 @@ int run_field_boris_greenhouse_passkey_rejection_qa(
 
     const auto capture = [&field_scene, &output](
         const std::string_view name) {
-        const auto image = render_qa_field(field_scene);
-        const auto path = output / (std::string(name) + ".bmp");
-        return image.size() == QSize(kSceneWidth, kSceneHeight) &&
-            image.save(QString::fromStdWString(path.wstring()));
+        return save_qa_field_capture(
+            field_scene, {}, output, "Boris Passkey QA", name,
+            std::nullopt, std::nullopt, "full-frame capture failed for",
+            std::nullopt, false);
     };
     const auto panel_contains = [&field_scene](const std::string_view needle) {
         const auto& panel = field_scene.dialogue_panel();
