@@ -12824,15 +12824,11 @@ int run_field_scene26_event31_matrix_entry_qa(
     const std::filesystem::path& output,
     const std::vector<std::uint16_t>& field_audio_events,
     const std::vector<std::string>& source_boundaries) {
-    std::error_code error;
-    std::filesystem::remove_all(output, error);
-    if (error) {
-        std::cerr << "Scene-26 event-31 Matrix QA: could not clear output: "
-                  << error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Scene-26 event-31 Matrix QA", "could not clear output",
+            "could not create captures", false)) {
         return 3;
     }
-    std::filesystem::create_directories(output, error);
-    if (error) return 3;
 
     const auto entry_output = output / "scene2-resource-entry";
     if (run_field_scene26_event1_physical_entry_qa(
@@ -13036,13 +13032,13 @@ int run_field_security_terminal_physical_entry_qa(
     const std::filesystem::path& output,
     const std::vector<std::uint16_t>& field_audio_events,
     const std::vector<std::string>& source_boundaries) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Security Terminal physical-entry QA: could not clear "
-                     "previous captures: " << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Security Terminal physical-entry QA",
+            "could not clear previous captures",
+            "could not create capture directory")) {
         return 3;
     }
+    std::error_code output_error;
     std::filesystem::create_directories(output / "sequence", output_error);
     if (output_error) {
         std::cerr << "Security Terminal physical-entry QA: could not create "
@@ -18841,15 +18837,7 @@ int run_field_scene26_event1_physical_entry_qa(
         }
         const auto panel_contains = [&field_scene](
                                         const std::string_view needle) {
-            const auto& panel = field_scene.dialogue_panel();
-            for (std::size_t index = 0U; index < panel.text_segment_count;
-                 ++index) {
-                if (panel.text_segments[index].find(needle) !=
-                    std::string_view::npos) {
-                    return true;
-                }
-            }
-            return false;
+            return qa_field_dialogue_contains(field_scene, needle);
         };
         const auto& entry = field_scene.dialogue_panel();
         const bool entry_ok = field_scene.dialogue_open() &&
@@ -37334,28 +37322,13 @@ int run_field_icarus_entry_qa(
     // ROM New Game also zeroes the three FF018D/FF028D/FF038D counters.
     field_scene.seed_party_karma_for_qa({0U, 0U, 0U});
 
-    const auto render = [&field_scene] { return render_qa_field(field_scene); };
     const auto save = [&](const std::string_view name) {
-        const auto image = render();
-        const auto path = output / (std::string(name) + ".bmp");
-        if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
-            !image.save(QString::fromStdWString(path.wstring()))) {
-            std::cerr << "Icarus Caleb QA: full-screen capture failed for "
-                      << name << '\n';
-            return false;
-        }
-        return true;
+        return save_qa_field_capture(
+            field_scene, {}, output, "Icarus Caleb QA", name, std::nullopt,
+            std::nullopt, "full-screen capture failed for");
     };
     const auto panel_contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count;
-             ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_field_dialogue_contains(field_scene, needle);
     };
     if (!save("spawn")) {
         return 3;
@@ -37506,21 +37479,13 @@ int run_field_big_rhino_entry_qa(
     // positional fixture restores location only, so supply the traced seed.
     field_scene.seed_notebook_referral_flags_for_qa(0U);
     const auto save = [&field_scene, &output](const std::string_view name) {
-        const auto image = render_qa_field(field_scene);
-        const auto path = output / (std::string(name) + ".bmp");
-        return image.size() == QSize(kSceneWidth, kSceneHeight) &&
-               image.save(QString::fromStdWString(path.wstring()));
+        return save_qa_field_capture(
+            field_scene, {}, output, "Big Rhino entry QA", name,
+            std::nullopt, std::nullopt, "full-frame capture failed for",
+            std::nullopt, false);
     };
     const auto panel_contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count;
-             ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_field_dialogue_contains(field_scene, needle);
     };
     if (!save("spawn")) {
         std::cerr << "Big Rhino entry QA: could not save the starting frame\n";
@@ -37613,21 +37578,13 @@ int run_field_wanderer_vacated_entry_qa(
     }
 
     const auto save = [&field_scene, &output](const std::string_view name) {
-        const auto image = render_qa_field(field_scene);
-        const auto path = output / (std::string(name) + ".bmp");
-        return image.size() == QSize(kSceneWidth, kSceneHeight) &&
-               image.save(QString::fromStdWString(path.wstring()));
+        return save_qa_field_capture(
+            field_scene, {}, output, "Wanderer departure QA", name,
+            std::nullopt, std::nullopt, "full-frame capture failed for",
+            std::nullopt, false);
     };
     const auto panel_contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count;
-             ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_field_dialogue_contains(field_scene, needle);
     };
     if (!save("spawn")) {
         std::cerr << "Wanderer departure QA: could not save the start frame\n";
@@ -37960,15 +37917,7 @@ int run_field_jump_house_entry_qa(
     // entry isolates the conversation after the real scene-2/event-4 route;
     // movement into scene-13/event-30 remains a separate QA gap.
     const auto panel_contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count;
-             ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_field_dialogue_contains(field_scene, needle);
     };
     field_scene.set_field_funds_for_dump(1000U);
     if (!field_scene.open_gunderson_interaction_for_dump() ||
@@ -38531,10 +38480,10 @@ int run_field_boris_greenhouse_dialogue_qa(
     }
 
     const auto save = [&field_scene, &output](const std::string_view name) {
-        const auto image = render_qa_field(field_scene);
-        const auto path = output / (std::string(name) + ".bmp");
-        return image.size() == QSize(kSceneWidth, kSceneHeight) &&
-            image.save(QString::fromStdWString(path.wstring()));
+        return save_qa_field_capture(
+            field_scene, {}, output, "Boris Greenhouse QA", name,
+            std::nullopt, std::nullopt, "full-frame capture failed for",
+            std::nullopt, false);
     };
     const auto panel_contains = [&field_scene](const std::string_view needle) {
         const auto& panel = field_scene.dialogue_panel();
@@ -39376,17 +39325,9 @@ int run_field_boris_greenhouse_strike_team_qa(
     FieldSceneRuntime& field_scene,
     const std::filesystem::path& output,
     const std::vector<std::string>& source_boundaries) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Boris Strike Team QA: could not clear captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Boris Strike Team QA: could not create capture folder: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Boris Strike Team QA", "could not clear captures",
+            "could not create capture folder")) {
         return 3;
     }
     if (field_scene.field_scene_reference_for_dump() != 2U) {
@@ -39395,10 +39336,10 @@ int run_field_boris_greenhouse_strike_team_qa(
     }
 
     const auto save = [&field_scene, &output](const std::string_view name) {
-        const auto image = render_qa_field(field_scene);
-        const auto path = output / (std::string(name) + ".bmp");
-        return image.size() == QSize(kSceneWidth, kSceneHeight) &&
-            image.save(QString::fromStdWString(path.wstring()));
+        return save_qa_field_capture(
+            field_scene, {}, output, "Boris Strike Team QA", name,
+            std::nullopt, std::nullopt, "full-frame capture failed for",
+            std::nullopt, false);
     };
     const auto panel_contains = [&field_scene](const std::string_view needle) {
         const auto& panel = field_scene.dialogue_panel();
@@ -48826,15 +48767,11 @@ int run_field_vid_phone_physical_entry_qa(
     FieldSceneRuntime& field_scene,
     const std::filesystem::path& asset_root,
     const std::filesystem::path& output) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Vid-Phone physical-entry QA: could not clear captures: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Vid-Phone physical-entry QA", "could not clear captures",
+            "could not create captures", false)) {
         return 3;
     }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) return 3;
 
     constexpr std::size_t kTerminalRecord = 62U;
     constexpr std::uint16_t kStartX = 0x1800U;
@@ -48882,20 +48819,14 @@ int run_field_vid_phone_physical_entry_qa(
     }
 
     const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto save = [&render, &output](const std::string_view name) {
-        const auto image = render();
-        return image.size() == QSize(kSceneWidth, kSceneHeight) &&
-               image.save(QString::fromStdWString(
-                   (output / (std::string(name) + ".bmp")).wstring()));
+    const auto save = [&field_scene, &output](const std::string_view name) {
+        return save_qa_field_capture(
+            field_scene, {}, output, "Vid-Phone physical-entry QA", name,
+            std::nullopt, std::nullopt, "full-frame capture failed for",
+            std::nullopt, false);
     };
     const auto panel_contains = [&field_scene](const std::string_view text) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
-            if (panel.text_segments[index].find(text) != std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_field_dialogue_contains(field_scene, text);
     };
 
     if (!save("spawn")) return 3;

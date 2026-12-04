@@ -170,7 +170,8 @@ bool reset_qa_capture_directory(const std::filesystem::path& output,
                                 const std::string_view clear_failure =
                                     "could not clear captures",
                                 const std::string_view create_failure =
-                                    "could not create captures") {
+                                    "could not create captures",
+                                const bool report_create_failure = true) {
     std::error_code output_error;
     std::filesystem::remove_all(output, output_error);
     if (output_error) {
@@ -180,8 +181,10 @@ bool reset_qa_capture_directory(const std::filesystem::path& output,
     }
     std::filesystem::create_directories(output, output_error);
     if (output_error) {
-        std::cerr << failure_prefix << ": " << create_failure << ": "
-                  << output_error.message() << '\n';
+        if (report_create_failure) {
+            std::cerr << failure_prefix << ": " << create_failure << ": "
+                      << output_error.message() << '\n';
+        }
         return false;
     }
     return true;

@@ -20,7 +20,8 @@ bool save_qa_field_capture(
     const std::optional<std::size_t> minimum_playfield_lit = std::nullopt,
     const std::string_view failure_reason =
         "full-frame capture failed for",
-    const std::optional<bool> expect_dialogue_open = std::nullopt) {
+    const std::optional<bool> expect_dialogue_open = std::nullopt,
+    const bool report_failure = true) {
     const auto image = render_qa_field(field_scene);
     if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
         (expect_dialogue_open.has_value() &&
@@ -33,8 +34,10 @@ bool save_qa_field_capture(
          count_playfield_lit(image) < *minimum_playfield_lit) ||
         !image.save(QString::fromStdWString(
             (output / (std::string(name) + ".bmp")).wstring()))) {
-        std::cerr << failure_prefix << ": " << failure_reason << " "
-                  << name << '\n';
+        if (report_failure) {
+            std::cerr << failure_prefix << ": " << failure_reason << " "
+                      << name << '\n';
+        }
         return false;
     }
     return true;
