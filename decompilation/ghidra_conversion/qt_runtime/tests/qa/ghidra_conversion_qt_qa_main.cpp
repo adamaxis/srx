@@ -48917,11 +48917,9 @@ int run_field_vid_phone_physical_entry_qa(
 int run_field_agira_purchase_qa(
     FieldSceneRuntime& field_scene,
     const std::filesystem::path& output) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) return 3;
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) return 3;
+    if (!reset_qa_capture_directory(output, "", "", "", false, false)) {
+        return 3;
+    }
 
     constexpr std::uint16_t kA = 0x4000U;
     constexpr std::uint16_t kB = 0x1000U;
