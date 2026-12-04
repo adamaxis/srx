@@ -46553,15 +46553,10 @@ int run_field_sinsearach_gate_physical_entry_qa(
     const std::filesystem::path& output,
     const std::vector<std::uint16_t>& field_audio_events,
     const std::vector<std::string>& source_boundaries) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Sinsearach gate QA: could not clear captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error || field_scene.field_scene_reference_for_dump() != 9U) {
+    if (!reset_qa_capture_directory(
+            output, "Sinsearach gate QA", "could not clear captures",
+            "could not create capture folder", false) ||
+        field_scene.field_scene_reference_for_dump() != 9U) {
         std::cerr << "Sinsearach gate QA: Scene-9 checkpoint unavailable\n";
         return 3;
     }
