@@ -14370,10 +14370,8 @@ int run_field_scene5_store_service_entry_qa(
             tap_qa_controller_button(field_scene, 0x40U);
 
             field_scene.set_field_funds_for_dump(0U);
-            for (int index = 0; index < 3; ++index) {
-                tap_qa_controller_button(field_scene, 0x04U);
-            }
-            tap_qa_controller_button(field_scene, 0x40U);
+            tap_qa_controller_buttons(
+                field_scene, {0x04U, 0x04U, 0x04U, 0x40U});
             const auto funds_frame = render_qa_field(field_scene);
             const auto funds_saved =
                 save_actual("insufficient-funds", funds_frame);
