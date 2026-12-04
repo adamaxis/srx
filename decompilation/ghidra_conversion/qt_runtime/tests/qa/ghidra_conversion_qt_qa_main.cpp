@@ -14865,9 +14865,8 @@ int run_field_scene5_store_service_entry_qa(
                 // ROM 0x5766A exposes memory, storage, load-I/O, and response
                 // as separate stat transactions in the fourth category.
                 tap_qa_controller_buttons(field_scene, {0x40U, 0x01U});
-                for (int index = 0; index < 4; ++index) {
-                    tap_qa_controller_button(field_scene, 0x08U);
-                }
+                tap_qa_controller_buttons(
+                    field_scene, {0x08U, 0x08U, 0x08U, 0x08U});
                 tap_qa_controller_button(field_scene, 0x02U);
                 const auto stat_offer_frame = render_qa_field(field_scene);
                 bool all_stat_rows_drawn = !service_background.isNull();
