@@ -40136,13 +40136,8 @@ int run_field_tarislar_first_entry_qa(
         (std::uint32_t{1U} << 6U) | (std::uint32_t{1U} << 7U);
     field_scene.seed_field_mode_effect_flags_for_qa(kTarislarEffectBit5);
 
-    const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto save = [&](const std::string_view name,
-                          const std::optional<bool> expect_field_hud) {
-        return save_qa_field_capture(
-            field_scene, asset_root, output, "Tarislar QA", name,
-            expect_field_hud, std::nullopt, "could not capture");
-    };
+    const auto save = qa_field_capture_saver(
+        field_scene, asset_root, output, "Tarislar QA", std::nullopt, "could not capture");
 
     const auto& karma_before_records = field_scene.field_party_records_for_dump();
     std::vector<std::uint8_t> karma_before;
@@ -40246,7 +40241,7 @@ int run_field_tarislar_first_entry_qa(
         }
         std::ostringstream frame_name;
         frame_name << "first-entry-prompt-" << page;
-        const auto image = render();
+        const auto image = render_qa_field(field_scene);
         if (!field_scene.dialogue_open() || !prompt.source_complete ||
             prompt.option_count != 1U || !has_snippet ||
             !has_expected_option ||
@@ -40336,7 +40331,7 @@ int run_field_tarislar_first_entry_qa(
             return 3;
         }
     }
-    const auto final_image = render();
+    const auto final_image = render_qa_field(field_scene);
     const auto scene_entered = std::count(
         source_boundaries.begin(), source_boundaries.end(),
         std::string("field.entry.area_event_scene_entered"));
@@ -40443,13 +40438,8 @@ int run_field_tarislar_city_inn_qa(
                                                     : 1000U;
     field_scene.set_field_funds_for_dump(initial_funds);
 
-    const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto save = [&](const std::string_view name,
-                          const std::optional<bool> expect_field_hud) {
-        return save_qa_field_capture(
-            field_scene, asset_root, output, "Tarislar City Inn QA", name,
-            expect_field_hud, std::size_t{100U});
-    };
+    const auto save = qa_field_capture_saver(
+        field_scene, asset_root, output, "Tarislar City Inn QA", std::size_t{100U});
 
     if (!save("spawn", true)) return 3;
     std::uint16_t movement_ticks = 0U;
@@ -40839,7 +40829,7 @@ int run_field_tarislar_city_inn_qa(
         const auto return_scene = field_scene.field_scene_reference_for_dump();
         const bool transition_finished =
             finish_field_modal_return_transition(field_scene);
-        const auto return_image = render();
+        const auto return_image = render_qa_field(field_scene);
         const bool return_hud =
             field_hud_chrome_survives(return_image, asset_root);
         const bool return_frame_saved = save("actual", std::nullopt);
@@ -40954,7 +40944,7 @@ int run_field_tarislar_city_inn_qa(
                 for (int frame = 0; frame < 5; ++frame) {
                     field_scene.advance_frame();
                 }
-                const auto hotel_status = render();
+                const auto hotel_status = render_qa_field(field_scene);
                 if (hotel_status.size() != QSize(kSceneWidth, kSceneHeight) ||
                     !image_has_green_ink(hotel_status, 24, 48, 240, 48) ||
                     !hotel_status.save(QString::fromStdWString(
@@ -40977,7 +40967,7 @@ int run_field_tarislar_city_inn_qa(
                 for (int frame = 0; frame < 3; ++frame) {
                     field_scene.advance_frame();
                 }
-                const auto hotel_options = render();
+                const auto hotel_options = render_qa_field(field_scene);
                 if (hotel_options.size() != QSize(kSceneWidth, kSceneHeight) ||
                     !image_has_green_ink(hotel_options, 88, 72, 160, 8) ||
                     !image_has_green_ink(hotel_options, 88, 88, 160, 8) ||
@@ -41115,7 +41105,7 @@ int run_field_tarislar_city_inn_qa(
     for (int frame = 0; frame < 5; ++frame) {
         field_scene.advance_frame();
     }
-    const auto hotel_options_frame = render();
+    const auto hotel_options_frame = render_qa_field(field_scene);
     if (hotel_options_frame.size() != QSize(kSceneWidth, kSceneHeight) ||
         !image_has_green_ink(hotel_options_frame, 24, 48, 240, 48) ||
         !hotel_options_frame.save(QString::fromStdWString(
@@ -41178,13 +41168,8 @@ int run_field_wylie_gala_inn_qa(
     field_scene.set_field_camera_world_position_for_dump(0x1680U, 0x3800U);
     field_scene.set_field_funds_for_dump(50U);
 
-    const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto save = [&](const std::string_view name,
-                          const std::optional<bool> expect_field_hud) {
-        return save_qa_field_capture(
-            field_scene, asset_root, output, "Wylie's Gala Inn QA", name,
-            expect_field_hud);
-    };
+    const auto save = qa_field_capture_saver(
+        field_scene, asset_root, output, "Wylie's Gala Inn QA");
     if (!save("spawn", true)) return 3;
 
     std::uint16_t movement_ticks = 0U;
@@ -41297,7 +41282,7 @@ int run_field_wylie_gala_inn_qa(
     for (int frame = 0; frame < 4; ++frame) {
         field_scene.advance_frame();
     }
-    const auto hotel_status = render();
+    const auto hotel_status = render_qa_field(field_scene);
     if (!hotel_status.save(QString::fromStdWString(
             (output / "hotel-status.bmp").wstring())) ||
         hotel_status.size() != QSize(kSceneWidth, kSceneHeight) ||
@@ -41327,7 +41312,7 @@ int run_field_wylie_gala_inn_qa(
     for (int frame = 0; frame < 3; ++frame) {
         field_scene.advance_frame();
     }
-    const auto hotel_options = render();
+    const auto hotel_options = render_qa_field(field_scene);
     if (hotel_options.size() != QSize(kSceneWidth, kSceneHeight) ||
         !image_has_green_ink(hotel_options, 88, 72, 160, 8) ||
         !image_has_green_ink(hotel_options, 88, 88, 160, 8) ||
@@ -41783,13 +41768,8 @@ int run_field_penumbra_mako_qa(
     const auto initial_karma =
         field_scene.active_runner_record().karma;
 
-    const auto save = [&field_scene, &asset_root, &output](
-                          const std::string_view name,
-                          const std::optional<bool> expect_hud) {
-        return save_qa_field_capture(
-            field_scene, asset_root, output, "Club Penumbra Mako QA", name,
-            expect_hud);
-    };
+    const auto save = qa_field_capture_saver(
+        field_scene, asset_root, output, "Club Penumbra Mako QA");
     if (!save("spawn", true)) return 3;
 
     std::uint16_t movement_ticks = 0U;
@@ -42834,12 +42814,8 @@ int run_field_gates_undersound_qa(
     field_scene.seed_field_mode_flags_for_qa(
         kFreshModeBit | kOgamiDepartureClearBit);
 
-    const auto save = [&](const std::string_view name,
-                          const std::optional<bool> expect_field_hud) {
-        return save_qa_field_capture(
-            field_scene, asset_root, output, "Gates Undersound QA", name,
-            expect_field_hud, std::size_t{100U});
-    };
+    const auto save = qa_field_capture_saver(
+        field_scene, asset_root, output, "Gates Undersound QA", std::size_t{100U});
     if (!save("spawn", true)) return 3;
 
     std::uint16_t movement_ticks = 0U;
@@ -43159,12 +43135,8 @@ int run_field_gated_building_entry_qa(
         return 3;
     }
 
-    const auto save = [&](const std::string_view name,
-                          const std::optional<bool> expect_field_hud) {
-        return save_qa_field_capture(
-            field_scene, asset_root, output, qa_failure_prefix, name,
-            expect_field_hud, std::size_t{100U});
-    };
+    const auto save = qa_field_capture_saver(
+        field_scene, asset_root, output, qa_failure_prefix, std::size_t{100U});
     if (!save("spawn", true)) return 3;
 
     std::uint16_t movement_ticks = 0U;
@@ -43518,12 +43490,9 @@ int run_field_penumbra_lone_star_entry_qa(
         return 3;
     }
 
-    const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto save = [&](const std::string_view name) {
-        return save_qa_field_capture(
-            field_scene, asset_root, output, "Penumbra Lone Star entry QA",
-            name, std::nullopt, std::nullopt, "failed to save full-frame");
-    };
+    const auto save = qa_field_capture_saver(
+        field_scene, asset_root, output, "Penumbra Lone Star entry QA", std::nullopt,
+        "failed to save full-frame");
     if (!save("spawn")) return 3;
 
     std::uint16_t movement_ticks = 0U;
@@ -43581,7 +43550,7 @@ int run_field_penumbra_lone_star_entry_qa(
         return false;
     };
     const auto& entry_page = field_scene.dialogue_panel();
-    const auto entry_frame = render();
+    const auto entry_frame = render_qa_field(field_scene);
     if (!field_scene.dialogue_open() ||
         field_scene.field_scene_reference_for_dump() != 3U ||
         field_scene.field_transition_pending_for_dump() ||
@@ -43610,7 +43579,7 @@ int run_field_penumbra_lone_star_entry_qa(
 
     tap_qa_controller_button(field_scene, 0x40U); // MORE to command 0x66.
     const auto& citizen_page = field_scene.dialogue_panel();
-    const auto citizen_frame = render();
+    const auto citizen_frame = render_qa_field(field_scene);
     if (!field_scene.dialogue_open() ||
         field_scene.field_scene_reference_for_dump() != 3U ||
         !citizen_page.source_complete || citizen_page.has_more ||
@@ -44459,11 +44428,9 @@ int run_field_hospital_physical_entry_qa(
         return 3;
     }
 
-    const auto save = [&](const std::string_view name,
-                          const std::optional<bool> expect_field_hud) {
-        return save_qa_field_capture(field_scene, asset_root, output,
-            "Council Island Hospital QA", name, expect_field_hud, std::optional<std::size_t>{100U});
-    };
+    const auto save = qa_field_capture_saver(
+        field_scene, asset_root, output, "Council Island Hospital QA",
+        std::optional<std::size_t>{100U});
     if (!save("spawn", true)) return 3;
 
     const auto movement_ticks =
@@ -44771,13 +44738,8 @@ int run_field_medicine_lodge_physical_entry_qa(
         0U, progression_runner, "Joshua");
     field_scene.set_field_funds_for_dump(10000U);
 
-    const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto save = [&](const std::string_view name,
-                          const std::optional<bool> expect_field_hud) {
-        return save_qa_field_capture(
-            field_scene, asset_root, output, "Medicine Lodge QA", name,
-            expect_field_hud, std::size_t{100U});
-    };
+    const auto save = qa_field_capture_saver(
+        field_scene, asset_root, output, "Medicine Lodge QA", std::size_t{100U});
     if (!save("spawn", true)) return 3;
 
     std::uint16_t movement_ticks = 0U;
@@ -44936,7 +44898,7 @@ int run_field_medicine_lodge_physical_entry_qa(
     const auto service_opened = std::count(
         source_boundaries.begin(), source_boundaries.end(),
         std::string("field.shop.medicine_lodge.opened"));
-    const auto service_root = render();
+    const auto service_root = render_qa_field(field_scene);
     if (field_scene.dialogue_open() || !field_scene.shop_menu_open() ||
         field_scene.shop_menu_mode() != 3U ||
         field_scene.shop_menu_result() != 0 ||
@@ -45286,12 +45248,8 @@ int run_field_spirit_eyes_physical_entry_qa(
     field_scene.seed_field_mode_flags_for_qa(
         kFreshModeBit | kSpiritClearBit);
 
-    const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto save = [&](const std::string_view name,
-                          const std::optional<bool> expect_field_hud) {
-        return save_qa_field_capture(field_scene, asset_root, output,
-            "Spirit Eyes QA", name, expect_field_hud, std::optional<std::size_t>{100U});
-    };
+    const auto save = qa_field_capture_saver(
+        field_scene, asset_root, output, "Spirit Eyes QA", std::optional<std::size_t>{100U});
     if (!save("spawn", true)) return 3;
 
     const auto movement_ticks =
@@ -45466,7 +45424,7 @@ int run_field_spirit_eyes_physical_entry_qa(
         return 3;
     }
     for (std::size_t page = 0U; page < kRitualPageCaptures.size(); ++page) {
-        const auto image = render();
+        const auto image = render_qa_field(field_scene);
         if (!field_scene.dialogue_open() ||
             field_scene.active_story_page_text_key_for_dump() !=
                 kRitualPageTextKeys[page] ||
@@ -46482,12 +46440,7 @@ int run_field_sinsearach_gate_physical_entry_qa(
     field_scene.set_group_item_flags_for_dump(0U);
     field_scene.seed_party_karma_for_qa({1U, 2U, 3U});
 
-    const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto save = [&](const std::string_view name,
-                          const std::optional<bool> expect_field_hud) {
-        return save_qa_field_capture(field_scene, asset_root, output,
-            "Sinsearach gate QA", name, expect_field_hud);
-    };
+    const auto save = qa_field_capture_saver(field_scene, asset_root, output, "Sinsearach gate QA");
     if (!save("gate-spawn", true)) return 3;
 
     const auto movement_ticks =
@@ -46666,7 +46619,7 @@ int run_field_sinsearach_gate_physical_entry_qa(
     }
     QImage previous_story_page;
     for (std::size_t page = 0U; page < kStoryPageCaptures.size(); ++page) {
-        const auto image = render();
+        const auto image = render_qa_field(field_scene);
         if (!field_scene.dialogue_open() ||
             field_scene.active_story_page_text_key_for_dump() !=
                 kStoryPageTextKeys[page] ||
@@ -46732,7 +46685,7 @@ int run_field_sinsearach_gate_physical_entry_qa(
             // leave this page and its full-screen pixels unchanged.
             field_scene.set_controller_port_byte(0U);
             field_scene.advance_frame();
-            if (!field_scene.dialogue_open() || render() != image) {
+            if (!field_scene.dialogue_open() || render_qa_field(field_scene) != image) {
                 std::cerr << "Sinsearach gate QA: idle story-page poll "
                              "advanced or changed the page\n";
                 return 3;
@@ -47649,12 +47602,8 @@ int run_field_owlfeather_physical_entry_qa(
     // New Game zero Karma so command 0x17 can award each party member.
     field_scene.seed_party_karma_for_qa({0U, 0U, 0U});
 
-    const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto save = [&](const std::string_view name,
-                          const std::optional<bool> expect_field_hud) {
-        return save_qa_field_capture(field_scene, asset_root, output,
-            "Owlfeather QA", name, expect_field_hud, std::size_t{100U});
-    };
+    const auto save = qa_field_capture_saver(
+        field_scene, asset_root, output, "Owlfeather QA", std::size_t{100U});
     if (!save("spawn", true)) return 3;
 
     const auto movement_ticks =
@@ -47726,7 +47675,7 @@ int run_field_owlfeather_physical_entry_qa(
             script_actor_position->y == 0x0300U &&
             script_actor_profile ==
                 std::optional<std::string>{"lone11_k0a_item03"};
-        const auto destination_image = render();
+        const auto destination_image = render_qa_field(field_scene);
         if (field_scene.dialogue_open() ||
             field_scene.field_scene_reference_for_dump() != 13U ||
             transition_frames != 0U ||
@@ -48678,13 +48627,9 @@ int run_field_vid_phone_physical_entry_qa(
         return 3;
     }
 
-    const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto save = [&field_scene, &output](const std::string_view name) {
-        return save_qa_field_capture(
-            field_scene, {}, output, "Vid-Phone physical-entry QA", name,
-            std::nullopt, std::nullopt, "full-frame capture failed for",
-            std::nullopt, false);
-    };
+    const auto save = qa_field_capture_saver(
+        field_scene, {}, output, "Vid-Phone physical-entry QA", std::nullopt,
+        "full-frame capture failed for", std::nullopt, false);
     const auto panel_contains = qa_field_dialogue_matcher(field_scene);
 
     if (!save("spawn")) return 3;
@@ -48732,7 +48677,7 @@ int run_field_vid_phone_physical_entry_qa(
                   << '\n';
         return 3;
     }
-    const auto original_terminal_image = render();
+    const auto original_terminal_image = render_qa_field(field_scene);
 
     tap_qa_controller_buttons(field_scene, {0x02U, 0x40U});
     const auto& contacts = field_scene.dialogue_panel();
@@ -48762,7 +48707,7 @@ int run_field_vid_phone_physical_entry_qa(
     }
 
     tap_qa_controller_button(field_scene, 0x10U); // B: Goodbye.
-    const auto returned_terminal_image = render();
+    const auto returned_terminal_image = render_qa_field(field_scene);
     const auto& returned_terminal = field_scene.dialogue_panel();
     const bool terminal_redraw_matches =
         returned_terminal_image == original_terminal_image;
@@ -48791,7 +48736,7 @@ int run_field_vid_phone_physical_entry_qa(
         field_scene.set_controller_port_byte(0U);
         field_scene.advance_frame();
     }
-    const auto returned_field_image = render();
+    const auto returned_field_image = render_qa_field(field_scene);
     if (field_scene.dialogue_open() ||
         field_scene.field_scene_reference_for_dump() != 0U ||
         field_scene.field_modal_return_transition_frames_for_dump() != 0U ||
@@ -49106,14 +49051,8 @@ int run_field_tarislar_guarded_entry_qa(
         return 3;
     }
 
-    const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto save = [&field_scene, &asset_root, &output](
-                          const std::string_view name,
-                          const std::optional<bool> expect_field_hud) {
-        return save_qa_field_capture(
-            field_scene, asset_root, output, "Tarislar guard QA", name,
-            expect_field_hud, std::nullopt, "could not capture");
-    };
+    const auto save = qa_field_capture_saver(
+        field_scene, asset_root, output, "Tarislar guard QA", std::nullopt, "could not capture");
     const auto contains_text = [](const DialoguePanelView& panel,
                                   const std::string_view needle) {
         for (std::size_t i = 0U; i < panel.text_segment_count; ++i) {
@@ -49171,7 +49110,7 @@ int run_field_tarislar_guarded_entry_qa(
                                 const std::string_view required_text,
                                 const bool has_more) {
         const auto& panel = field_scene.dialogue_panel();
-        const auto image = render();
+        const auto image = render_qa_field(field_scene);
         const bool text_match = contains_text(panel, required_text);
         const bool hud_hidden =
             !field_hud_chrome_survives(image, asset_root);
@@ -49236,7 +49175,7 @@ int run_field_tarislar_guarded_entry_qa(
             field_scene.advance_frame();
         }
         const auto& panel = field_scene.dialogue_panel();
-        const auto image = render();
+        const auto image = render_qa_field(field_scene);
         const bool valid = field_scene.dialogue_open() &&
             field_scene.field_scene_reference_for_dump() == 1U &&
             panel.source_complete && panel.option_count == 2U &&
@@ -49382,14 +49321,14 @@ int run_field_tarislar_guarded_entry_qa(
         field_scene.dialogue_open() || field_scene.field_interaction_open() ||
         field_scene.field_modal_return_transition_frames_for_dump() != 0U ||
         field_scene.field_palette_fade_steps_for_dump() != 0U ||
-        !field_hud_chrome_survives(render(), asset_root) ||
-        count_playfield_lit(render()) < 100U ||
+        !field_hud_chrome_survives(render_qa_field(field_scene), asset_root) ||
+        count_playfield_lit(render_qa_field(field_scene)) < 100U ||
         !save("actual", true)) {
         std::cerr << "Tarislar guard QA: the exit passage did not return to a "
                      "clean scene-1 field redraw\n";
         return 3;
     }
-    const auto final_image = render();
+    const auto final_image = render_qa_field(field_scene);
     const auto scene_entered = std::count(
         source_boundaries.begin(), source_boundaries.end(),
         std::string("field.entry.area_event_scene_entered"));
@@ -49452,14 +49391,9 @@ int run_field_tarislar_alternate_result_qa(
     }
     field_scene.set_field_exit_alternate_result_for_dump(alternate_result);
 
-    const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto save = [&](const std::string_view name,
-                          const std::optional<bool> expect_field_hud) {
-        return save_qa_field_capture(
-            field_scene, asset_root, output,
-            "Tarislar alternate-result QA", name, expect_field_hud,
-            std::nullopt, "could not capture");
-    };
+    const auto save = qa_field_capture_saver(
+        field_scene, asset_root, output, "Tarislar alternate-result QA", std::nullopt,
+        "could not capture");
     const auto contains_text = [&](const DialoguePanelView& panel) {
         for (std::size_t index = 0U;
              index < panel.text_segment_count; ++index) {
@@ -49509,7 +49443,7 @@ int run_field_tarislar_alternate_result_qa(
     }
     settle_qa_field_dialogue(field_scene, 1U, 100U);
     const auto& panel = field_scene.dialogue_panel();
-    const auto image = render();
+    const auto image = render_qa_field(field_scene);
     const bool page_valid = field_scene.dialogue_open() &&
         field_scene.field_scene_reference_for_dump() == 1U &&
         panel.source_complete && panel.option_count == 0U &&
@@ -49568,7 +49502,7 @@ int run_field_tarislar_alternate_result_qa(
             return 3;
         }
     }
-    const auto final_image = render();
+    const auto final_image = render_qa_field(field_scene);
     if (field_scene.field_scene_reference_for_dump() != 1U ||
         field_scene.dialogue_open() || field_scene.field_interaction_open() ||
         field_scene.field_modal_return_transition_frames_for_dump() != 0U ||
@@ -49641,13 +49575,9 @@ int run_field_tarislar_repeat_service_qa(
     // branch after the Ito briefing. Bit 7 remains clear for this capture.
     field_scene.set_group_item_flags_for_dump(1U << 8U);
 
-    const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto capture = [&](const std::string_view name) {
-        return save_qa_field_capture(
-            field_scene, {}, output, "Tarislar repeat QA", name,
-            std::nullopt, std::nullopt, "full-frame capture failed for",
-            std::nullopt, false);
-    };
+    const auto capture = qa_field_capture_saver(
+        field_scene, {}, output, "Tarislar repeat QA", std::nullopt,
+        "full-frame capture failed for", std::nullopt, false);
     if (!capture("spawn")) return 3;
 
     std::uint16_t movement_ticks = 0U;
@@ -49683,7 +49613,7 @@ int run_field_tarislar_repeat_service_qa(
         !field_scene.dialogue_open() || !service.source_complete ||
         service.option_count != 1U || !has_greeting || !has_information ||
         service.portrait_alias != "none" || entry_opened != 1 ||
-        field_hud_chrome_survives(render(), asset_root) ||
+        field_hud_chrome_survives(render_qa_field(field_scene), asset_root) ||
         !capture("repeat-service")) {
         std::cerr << "Tarislar repeat QA: ordinary movement did not show the "
                      "source greeting and one gated information choice; ticks="
@@ -49791,7 +49721,7 @@ int run_field_tarislar_repeat_service_qa(
     const auto scene_entered = std::count(
         source_boundaries.begin(), source_boundaries.end(),
         std::string("field.entry.area_event_scene_entered"));
-    const auto returned = render();
+    const auto returned = render_qa_field(field_scene);
     if (field_scene.field_scene_reference_for_dump() != 1U ||
         field_scene.dialogue_open() || field_scene.field_interaction_open() ||
         field_scene.field_modal_return_transition_frames_for_dump() != 0U ||
@@ -49854,13 +49784,9 @@ int run_field_tarislar_tomb_departure_qa(
         return 3;
     }
 
-    const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto capture = [&](const std::string_view name) {
-        return save_qa_field_capture(
-            field_scene, {}, output, "Tarislar tomb QA", name,
-            std::nullopt, std::nullopt, "full-frame capture failed for",
-            std::nullopt, false);
-    };
+    const auto capture = qa_field_capture_saver(
+        field_scene, {}, output, "Tarislar tomb QA", std::nullopt, "full-frame capture failed for",
+        std::nullopt, false);
     const auto audio_before = field_audio_events.size();
     if (!capture("spawn")) return 3;
 
@@ -49994,7 +49920,7 @@ int run_field_tarislar_tomb_departure_qa(
              ++fade) {
             field_scene.advance_frame();
         }
-        const auto no_image = render();
+        const auto no_image = render_qa_field(field_scene);
         const auto no_scene_entered = std::count(
             source_boundaries.begin(), source_boundaries.end(),
             std::string("field.entry.area_event_scene_entered"));
@@ -50074,7 +50000,7 @@ int run_field_tarislar_tomb_departure_qa(
          ++fade) {
         field_scene.advance_frame();
     }
-    const auto image = render();
+    const auto image = render_qa_field(field_scene);
     const auto entered_scene = std::count(
         source_boundaries.begin(), source_boundaries.end(),
         std::string("field.entry.area_event_scene_entered"));

@@ -44,6 +44,27 @@ bool save_qa_field_capture(
     return true;
 }
 
+auto qa_field_capture_saver(
+    FieldSceneRuntime& field_scene,
+    const std::filesystem::path& asset_root,
+    const std::filesystem::path& output,
+    const std::string_view failure_prefix,
+    const std::optional<std::size_t> minimum_playfield_lit = std::nullopt,
+    const std::string_view failure_reason = "full-frame capture failed for",
+    const std::optional<bool> expect_dialogue_open = std::nullopt,
+    const bool report_failure = true) {
+    return [&field_scene, asset_root, output, failure_prefix,
+            minimum_playfield_lit, failure_reason, expect_dialogue_open,
+            report_failure](
+               const std::string_view name,
+               const std::optional<bool> expect_field_hud = std::nullopt) {
+        return save_qa_field_capture(
+            field_scene, asset_root, output, failure_prefix, name,
+            expect_field_hud, minimum_playfield_lit, failure_reason,
+            expect_dialogue_open, report_failure);
+    };
+}
+
 bool qa_field_dialogue_contains(
     FieldSceneRuntime& field_scene, const std::string_view needle) {
     const auto& panel = field_scene.dialogue_panel();
