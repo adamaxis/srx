@@ -1269,7 +1269,7 @@ int main() {
                        OpeningIntroTextAsset::landing &&
                    entry.stage == OpeningIntroStage::stage_loop &&
                    entry.stage_loop_frame ==
-                       kTitleIntroStageFinalTextElapsedFrameIndex;
+                       kOpeningIntroStageFinalTextElapsedFrameIndex;
         });
     const auto landing_text_event_count = std::count_if(
         new_game_observations.opening_text_timeline.begin(),

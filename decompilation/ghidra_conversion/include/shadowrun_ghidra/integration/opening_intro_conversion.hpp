@@ -9,10 +9,10 @@
 #include "shadowrun_ghidra/title_intro/title_intro_schedule_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_sequence_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_stage_conversion.hpp"
-#include "shadowrun_ghidra/title_intro/title_intro_stage_loop_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_sweeps_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_timed_sprites_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_transfer_conversion.hpp"
+#include "shadowrun_ghidra/integration/opening_intro_state.hpp"
 
 #include <array>
 #include <cstdint>
@@ -199,31 +199,6 @@ struct OpeningIntroTextRequest {
     std::uint16_t palette_flags = 0;
 };
 
-struct OpeningIntroTrividAssets {
-    std::array<std::uint32_t, kTitleIntroStageTextCount> text_assets{};
-};
-
-struct OpeningIntroTrividAnimationState {
-    std::uint16_t current_frame = 0;
-    std::uint16_t animation_start_frame = 0;
-    TitleIntroStageFrameState frame_state{};
-    TitleIntroStageTimedState timed_state{};
-    TitleIntroStageProjectionState projection_state{};
-};
-
-// ROM 0x59D7C countdown reaches its story-text branch at this elapsed index.
-constexpr std::uint16_t kOpeningIntroStoryTextElapsedFrameIndex =
-    0x01F0U - 0x0164U;
-
-struct OpeningIntroSceneState {
-    std::uint16_t current_frame = 0;
-    std::uint16_t animation_start_frame = 0;
-    std::int16_t x_offset = -0x0040;
-    std::int16_t y_offset = -0x0020;
-    std::uint16_t x_phase = 0x0138;
-    std::uint16_t y_phase = 0x00F1;
-};
-
 struct OpeningIntroSourcePlan {
     std::vector<TitleIntroScheduleEntry> opening_schedule;
     std::vector<TitleIntroScheduleEntry> stage2_schedule;
@@ -351,7 +326,7 @@ struct OpeningIntroState {
     TitleIntroScheduleState schedule{};
     OpeningIntroSceneState stage2{};
     OpeningIntroTrividAnimationState trivid_animation{};
-    TitleIntroStageLoopState stage_loop{};
+    OpeningIntroStageLoopState stage_loop{};
 
     TitleIntroAnimationState animation{};
     TitleIntroOverlayState overlay{};

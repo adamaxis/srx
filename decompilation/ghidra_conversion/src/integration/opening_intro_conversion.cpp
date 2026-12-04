@@ -1137,7 +1137,7 @@ void advance_stage_loop_frame(OpeningIntroState& state,
     begin_source_frame(state, callbacks);
     sample_and_latch(callbacks);
     if (state.stage_loop_frame ==
-        kTitleIntroStageFinalTextElapsedFrameIndex) {
+        kOpeningIntroStageFinalTextElapsedFrameIndex) {
         render_stage_loop_final_text(callbacks);
     }
     state.stage_loop.current_frame =
@@ -1513,7 +1513,7 @@ OpeningIntroAdvanceResult advance_opening_intro_frame(
     case OpeningIntroStage::stage_loop:
         advance_stage_loop_frame(state, plan, callbacks);
         if ((callbacks.stop_requested && callbacks.stop_requested()) ||
-            state.stage_loop_frame++ >= kTitleIntroStageLoopLastFrame) {
+            state.stage_loop_frame++ >= kOpeningIntroStageLastFrame) {
             finish_airport_stage(state, callbacks);
         }
         return OpeningIntroAdvanceResult::frame_advanced;

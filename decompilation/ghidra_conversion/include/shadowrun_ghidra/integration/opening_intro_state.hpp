@@ -1,0 +1,52 @@
+#pragma once
+
+#include "shadowrun_ghidra/title_intro/title_intro_late_conversion.hpp"
+#include "shadowrun_ghidra/title_intro/title_intro_stage_conversion.hpp"
+
+#include <array>
+#include <cstdint>
+
+namespace shadowrun::ghidra_conversion::integration {
+
+struct OpeningIntroTrividAssets {
+    std::array<std::uint32_t, kTitleIntroStageTextCount> text_assets{};
+};
+
+struct OpeningIntroTrividAnimationState {
+    std::uint16_t current_frame = 0;
+    std::uint16_t animation_start_frame = 0;
+    TitleIntroStageFrameState frame_state{};
+    TitleIntroStageTimedState timed_state{};
+    TitleIntroStageProjectionState projection_state{};
+};
+
+// ROM 0x59D7C countdown reaches its story-text branch at this elapsed index.
+constexpr std::uint16_t kOpeningIntroStoryTextElapsedFrameIndex =
+    0x01F0U - 0x0164U;
+
+struct OpeningIntroSceneState {
+    std::uint16_t current_frame = 0;
+    std::uint16_t animation_start_frame = 0;
+    std::int16_t x_offset = -0x0040;
+    std::int16_t y_offset = -0x0020;
+    std::uint16_t x_phase = 0x0138;
+    std::uint16_t y_phase = 0x00F1;
+};
+
+// ROM 0x5AD1A's opening-scene loop ends at this elapsed frame.
+constexpr std::uint16_t kOpeningIntroStageLastFrame = 0x0528U;
+constexpr std::uint16_t kOpeningIntroStageFinalTextCountdownFrames = 0x01E0U;
+constexpr std::uint16_t kOpeningIntroStageFinalTextElapsedFrameIndex =
+    kOpeningIntroStageLastFrame - kOpeningIntroStageFinalTextCountdownFrames;
+
+struct OpeningIntroStageLoopState {
+    std::uint16_t current_frame = 0;
+    std::uint16_t animation_start_frame = 0;
+    TitleIntroScrollState scroll{};
+    std::uint8_t tail_rotor_palette_phase = 0;
+    TitleIntroAnimationServiceState animation_service{};
+    TitleIntroPulseState pulse{};
+    TitleIntroLandingState landing{};
+};
+
+} // namespace shadowrun::ghidra_conversion::integration
