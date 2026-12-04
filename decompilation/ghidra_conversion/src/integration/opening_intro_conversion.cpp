@@ -1456,7 +1456,7 @@ OpeningIntroAdvanceResult advance_opening_intro_frame(
             });
         advance_animation_services(state, plan, callbacks);
         if (state.stage2_second_loop_frame ==
-            kTitleIntroStage2StoryTextElapsedFrameIndex) {
+            kOpeningIntroStoryTextElapsedFrameIndex) {
             render_stage2_story_text(callbacks);
         }
         // 0x59D7C checks its marker after the second loop body, then returns

@@ -9,7 +9,6 @@
 #include "shadowrun_ghidra/title_intro/title_intro_schedule_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_sequence_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_stage_conversion.hpp"
-#include "shadowrun_ghidra/title_intro/title_intro_stage2_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_stage_loop_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_sweeps_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_timed_sprites_conversion.hpp"
@@ -212,6 +211,19 @@ struct OpeningIntroTrividAnimationState {
     TitleIntroStageProjectionState projection_state{};
 };
 
+// ROM 0x59D7C countdown reaches its story-text branch at this elapsed index.
+constexpr std::uint16_t kOpeningIntroStoryTextElapsedFrameIndex =
+    0x01F0U - 0x0164U;
+
+struct OpeningIntroSceneState {
+    std::uint16_t current_frame = 0;
+    std::uint16_t animation_start_frame = 0;
+    std::int16_t x_offset = -0x0040;
+    std::int16_t y_offset = -0x0020;
+    std::uint16_t x_phase = 0x0138;
+    std::uint16_t y_phase = 0x00F1;
+};
+
 struct OpeningIntroSourcePlan {
     std::vector<TitleIntroScheduleEntry> opening_schedule;
     std::vector<TitleIntroScheduleEntry> stage2_schedule;
@@ -337,7 +349,7 @@ struct OpeningIntroState {
     std::uint8_t trivid_color_steps = 0;
 
     TitleIntroScheduleState schedule{};
-    TitleIntroStage2State stage2{};
+    OpeningIntroSceneState stage2{};
     OpeningIntroTrividAnimationState trivid_animation{};
     TitleIntroStageLoopState stage_loop{};
 

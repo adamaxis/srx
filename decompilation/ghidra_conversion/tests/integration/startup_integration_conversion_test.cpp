@@ -1258,7 +1258,7 @@ int main() {
             new_game_observations.opening_text_timeline.end() ||
         massacre_transition->stage != OpeningIntroStage::stage2_second_loop ||
         massacre_transition->stage2_second_loop_frame !=
-            kTitleIntroStage2StoryTextElapsedFrameIndex) {
+            kOpeningIntroStoryTextElapsedFrameIndex) {
         return 27;
     }
     const auto landing_transition_at_rom_count = std::any_of(
