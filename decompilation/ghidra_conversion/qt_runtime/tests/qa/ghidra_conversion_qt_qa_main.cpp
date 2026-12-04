@@ -38446,17 +38446,9 @@ int run_field_building_service_exit_sweep_qa(
 int run_field_boris_greenhouse_dialogue_qa(
     FieldSceneRuntime& field_scene,
     const std::filesystem::path& output) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Boris Greenhouse QA: could not clear captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
-        std::cerr << "Boris Greenhouse QA: could not create capture folder: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Boris Greenhouse QA", "could not clear captures",
+            "could not create capture folder")) {
         return 3;
     }
 
