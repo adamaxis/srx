@@ -14862,11 +14862,9 @@ int run_field_scene5_store_service_entry_qa(
                                  "cyberdeck model was not rejected\n";
                     return 3;
                 }
-                tap_qa_controller_button(field_scene, 0x40U);
-
                 // ROM 0x5766A exposes memory, storage, load-I/O, and response
                 // as separate stat transactions in the fourth category.
-                tap_qa_controller_button(field_scene, 0x01U);
+                tap_qa_controller_buttons(field_scene, {0x40U, 0x01U});
                 for (int index = 0; index < 4; ++index) {
                     tap_qa_controller_button(field_scene, 0x08U);
                 }
@@ -15134,9 +15132,7 @@ int run_field_scene5_store_service_entry_qa(
                                  "was not reported without a debit\n";
                     return 3;
                 }
-                tap_qa_controller_button(field_scene, 0x40U);
-
-                tap_qa_controller_button(field_scene, 0x08U);
+                tap_qa_controller_buttons(field_scene, {0x40U, 0x08U});
                 for (const auto expected_rating_and_cost :
                      std::array<std::array<std::uint32_t, 2U>, 2U>{{
                          {{7U, 14700U}}, {{8U, 19200U}}}}) {
@@ -15234,9 +15230,7 @@ int run_field_scene5_store_service_entry_qa(
                                  "ignored insufficient-funds feedback\n";
                     return 3;
                 }
-                tap_qa_controller_button(field_scene, 0x40U);
-
-                tap_qa_controller_button(field_scene, 0x80U);
+                tap_qa_controller_buttons(field_scene, {0x40U, 0x80U});
                 const auto returned = render_qa_field(field_scene);
                 const auto returned_saved = save_actual("field-return",
                                                         returned);
