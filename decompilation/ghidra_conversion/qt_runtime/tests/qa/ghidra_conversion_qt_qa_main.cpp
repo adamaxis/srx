@@ -49720,11 +49720,8 @@ int run_field_tarislar_repeat_service_qa(
     const std::filesystem::path& output,
     const std::vector<std::uint16_t>& field_audio_events,
     const std::vector<std::string>& source_boundaries) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) return 3;
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) return 3;
+    if (!reset_qa_capture_directory(
+            output, "Tarislar repeat QA", {}, {}, false, false)) return 3;
 
     constexpr std::size_t kTarislarRecord = 67U;
     constexpr std::uint16_t kTarislarCollision = 0x00C7U;
@@ -49769,10 +49766,10 @@ int run_field_tarislar_repeat_service_qa(
 
     const auto render = [&field_scene] { return render_qa_field(field_scene); };
     const auto capture = [&](const std::string_view name) {
-        const auto image = render();
-        return image.size() == QSize(kSceneWidth, kSceneHeight) &&
-            image.save(QString::fromStdWString(
-                (output / (std::string(name) + ".bmp")).wstring()));
+        return save_qa_field_capture(
+            field_scene, {}, output, "Tarislar repeat QA", name,
+            std::nullopt, std::nullopt, "full-frame capture failed for",
+            std::nullopt, false);
     };
     if (!capture("spawn")) return 3;
 
@@ -49955,11 +49952,8 @@ int run_field_tarislar_tomb_departure_qa(
     const std::vector<std::uint16_t>& field_audio_events,
     const std::vector<std::string>& source_boundaries,
     const bool take_trip) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) return 3;
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) return 3;
+    if (!reset_qa_capture_directory(
+            output, "Tarislar tomb QA", {}, {}, false, false)) return 3;
 
     constexpr std::size_t kTarislarRecord = 67U;
     constexpr std::uint16_t kTarislarCollision = 0x00C7U;
@@ -49985,10 +49979,10 @@ int run_field_tarislar_tomb_departure_qa(
 
     const auto render = [&field_scene] { return render_qa_field(field_scene); };
     const auto capture = [&](const std::string_view name) {
-        const auto image = render();
-        return image.size() == QSize(kSceneWidth, kSceneHeight) &&
-            image.save(QString::fromStdWString(
-                (output / (std::string(name) + ".bmp")).wstring()));
+        return save_qa_field_capture(
+            field_scene, {}, output, "Tarislar tomb QA", name,
+            std::nullopt, std::nullopt, "full-frame capture failed for",
+            std::nullopt, false);
     };
     const auto audio_before = field_audio_events.size();
     if (!capture("spawn")) return 3;
