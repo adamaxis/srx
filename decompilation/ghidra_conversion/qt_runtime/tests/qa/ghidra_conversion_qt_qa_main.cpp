@@ -18583,16 +18583,10 @@ int run_field_scene26_event1_physical_entry_qa(
     }
 
     const auto render = [&field_scene] { return render_qa_field(field_scene); };
-    const auto save = [&render, &output](const std::string_view name) {
-        const auto image = render();
-        const auto path = output / (std::string(name) + ".bmp");
-        if (image.size() != QSize(kSceneWidth, kSceneHeight) ||
-            !image.save(QString::fromStdWString(path.wstring()))) {
-            std::cerr << "Scene-26 event-1 entry QA: could not save full "
-                         "screen " << name << '\n';
-            return false;
-        }
-        return true;
+    const auto save = [&field_scene, &output](const std::string_view name) {
+        return save_qa_field_capture(
+            field_scene, {}, output, "Scene-26 event-1 entry QA", name,
+            std::nullopt, std::nullopt, "could not save full screen");
     };
     std::ofstream trace(output / "route.tsv", std::ios::trunc);
     if (!trace) {
