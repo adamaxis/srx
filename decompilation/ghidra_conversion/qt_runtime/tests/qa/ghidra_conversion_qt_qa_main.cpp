@@ -47191,21 +47191,20 @@ int run_field_sinsearach_gate_fare_physical_entry_qa(
     const std::vector<std::uint16_t>& field_audio_events,
     const std::vector<std::string>& source_boundaries,
     const bool paid_route) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Sinsearach fare QA: could not clear captures: "
-                  << output_error.message() << '\n';
+    bool clear_failed = false;
+    const bool output_ready = reset_qa_capture_directory(
+        output, "Sinsearach fare QA", "could not clear captures",
+        "could not create captures", false, true, &clear_failed);
+    if (!output_ready && clear_failed) {
         return 3;
     }
-    std::filesystem::create_directories(output, output_error);
     constexpr std::size_t kGateRecord = 230U;
     constexpr std::uint16_t kStartX = 0x0D00U;
     constexpr std::uint16_t kStartY = 0x0C00U;
     const auto& rectangles = field_scene.state()
                                  .field_scene_buffers.source_metadata
                                  .terrain_collision_rectangles;
-    if (output_error || field_scene.field_scene_reference_for_dump() != 9U ||
+    if (!output_ready || field_scene.field_scene_reference_for_dump() != 9U ||
         field_scene.field_runtime_state_for_dump().field_mode != 9U ||
         field_scene.field_entity_world_position().x != kStartX ||
         field_scene.field_entity_world_position().y != kStartY ||
