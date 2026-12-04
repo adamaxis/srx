@@ -18879,8 +18879,7 @@ int run_field_scene26_event1_physical_entry_qa(
         cyberware_runner.set_cyberware_essence_tens(9U);
         cyberware_runner.set_cyberware_essence_ones(9U);
         field_scene.set_field_funds_for_dump(50000U);
-        tap_qa_controller_button(field_scene, 0x02U); // Down: Cyberware.
-        tap_qa_controller_button(field_scene, 0x40U); // A: open service.
+        tap_qa_controller_buttons(field_scene, {0x02U, 0x40U});
         if (!field_scene.shop_menu_open() ||
             field_scene.command_overview_open() ||
             field_scene.shop_menu_mode() != 7U ||
