@@ -4,15 +4,16 @@
 #include "shadowrun_ghidra/title_intro/title_intro_final_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_late_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_motion_conversion.hpp"
-#include "shadowrun_ghidra/title_intro/title_intro_orchestrator_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_overlay_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_persistent_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_schedule_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_sequence_conversion.hpp"
+#include "shadowrun_ghidra/title_intro/title_intro_stage_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_stage2_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_stage_loop_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_sweeps_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_timed_sprites_conversion.hpp"
+#include "shadowrun_ghidra/title_intro/title_intro_transfer_conversion.hpp"
 
 #include <array>
 #include <cstdint>
@@ -199,6 +200,18 @@ struct OpeningIntroTextRequest {
     std::uint16_t palette_flags = 0;
 };
 
+struct OpeningIntroTrividAssets {
+    std::array<std::uint32_t, kTitleIntroStageTextCount> text_assets{};
+};
+
+struct OpeningIntroTrividAnimationState {
+    std::uint16_t current_frame = 0;
+    std::uint16_t animation_start_frame = 0;
+    TitleIntroStageFrameState frame_state{};
+    TitleIntroStageTimedState timed_state{};
+    TitleIntroStageProjectionState projection_state{};
+};
+
 struct OpeningIntroSourcePlan {
     std::vector<TitleIntroScheduleEntry> opening_schedule;
     std::vector<TitleIntroScheduleEntry> stage2_schedule;
@@ -235,7 +248,7 @@ struct OpeningIntroSourcePlan {
     std::array<TitleIntroLandingPhase, kTitleIntroLandingPhaseCount>
         landing_phases{};
 
-    TitleIntroOrchestratorAssets orchestrator_assets{};
+    OpeningIntroTrividAssets trivid_assets{};
 };
 
 // Source table values recovered from the 0x59C5E/0x59D7C/0x5AA96/0x5AD1A
@@ -302,7 +315,7 @@ struct OpeningIntroState {
     std::uint32_t source_frame = 0;
     std::uint16_t stage2_first_loop_frame = 0;
     std::uint16_t stage2_second_loop_frame = 0;
-    std::uint16_t orchestrator_loop_frame = 0;
+    std::uint16_t trivid_animation_loop_frame = 0;
     std::uint16_t stage_loop_frame = 0;
     std::uint16_t post_intro_frame = 0;
     std::uint8_t post_intro_mode = 4;
@@ -325,7 +338,7 @@ struct OpeningIntroState {
 
     TitleIntroScheduleState schedule{};
     TitleIntroStage2State stage2{};
-    TitleIntroOrchestratorState orchestrator{};
+    OpeningIntroTrividAnimationState trivid_animation{};
     TitleIntroStageLoopState stage_loop{};
 
     TitleIntroAnimationState animation{};

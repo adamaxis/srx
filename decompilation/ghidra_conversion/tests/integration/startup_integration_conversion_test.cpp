@@ -1026,7 +1026,7 @@ int main() {
         new_game_observations.field_ready_count != 1U ||
         !has_event(new_game_state, "opening_intro.complete") ||
         !has_event(new_game_state, "phase.field_ready") ||
-        new_game_state.opening_intro.orchestrator_loop_frame != 0x0115U ||
+        new_game_state.opening_intro.trivid_animation_loop_frame != 0x0115U ||
         new_game_state.opening_intro.stage_loop_frame != 0x0529U ||
         new_game_state.opening_intro.scene != OpeningIntroScene::cab_map ||
         new_game_state.opening_intro.post_intro_frame !=

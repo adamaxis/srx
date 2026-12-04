@@ -3686,7 +3686,7 @@
                     group.family == OpeningIntroSpriteFamily::trivid_timed;
             }
             if (!low_request || !high_request ||
-                (opening.orchestrator.timed_state.phase > 0U &&
+                (opening.trivid_animation.timed_state.phase > 0U &&
                  !timed_request)) {
                 return fail("expected high, low, and timed source SAT requests are missing");
             }
@@ -3720,19 +3720,19 @@
                 return fail("source priority was not visible at enough full-screen overlap pixels");
             }
 
-            const auto timed_phase = opening.orchestrator.timed_state.phase;
+            const auto timed_phase = opening.trivid_animation.timed_state.phase;
             const auto filename = std::string(sample) + ".bmp";
             if (!scene.save(QString::fromStdWString(
                     (output_directory / filename).wstring()))) {
                 return fail("could not save a full-screen trivid checkpoint");
             }
-            trace << sample << '\t' << opening.orchestrator_loop_frame << '\t'
+            trace << sample << '\t' << opening.trivid_animation_loop_frame << '\t'
                   << opening.source_frame << '\t' << timed_phase << '\t'
-                  << opening.orchestrator.timed_state.x << '\t'
-                  << opening.orchestrator.timed_state.y << '\t'
-                  << opening.orchestrator.projection_state.x_accumulator
+                  << opening.trivid_animation.timed_state.x << '\t'
+                  << opening.trivid_animation.timed_state.y << '\t'
+                  << opening.trivid_animation.projection_state.x_accumulator
                   << '\t'
-                  << opening.orchestrator.projection_state.y_accumulator
+                  << opening.trivid_animation.projection_state.y_accumulator
                   << '\t' << pixel_counts[0] << '\t' << pixel_counts[1]
                   << '\t' << pixel_counts[2] << '\t' << filename << '\n';
             if (timed_phase < 4U) {
@@ -3758,18 +3758,18 @@
                state_.opening_intro.stage ==
                    OpeningIntroStage::orchestrator_loop) {
             const auto& opening = state_.opening_intro;
-            const auto loop_frame = opening.orchestrator_loop_frame;
+            const auto loop_frame = opening.trivid_animation_loop_frame;
             if (loop_frame == kMovingMidpointLoopFrame && !saw_midpoint) {
                 if (capture("moving-midpoint") != 0) {
                     return 3;
                 }
                 saw_midpoint = true;
             }
-            if (opening.orchestrator.timed_state.phase > 0U &&
-                opening.orchestrator.timed_state.phase <= 3U &&
-                !saw_timed_phase[opening.orchestrator.timed_state.phase]) {
+            if (opening.trivid_animation.timed_state.phase > 0U &&
+                opening.trivid_animation.timed_state.phase <= 3U &&
+                !saw_timed_phase[opening.trivid_animation.timed_state.phase]) {
                 const auto label = "timed-phase-" + std::to_string(
-                    opening.orchestrator.timed_state.phase);
+                    opening.trivid_animation.timed_state.phase);
                 if (capture(label) != 0) {
                     return 3;
                 }

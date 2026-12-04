@@ -1,10 +1,10 @@
 {
  "areas": {
-  "shipping_cpp": 137999,
+  "shipping_cpp": 137831,
   "shipping_lua_data": 19066,
   "shipping_lua_logic": 34031,
   "shipping_data": 17322,
-  "tests": 239834,
+  "tests": 239703,
   "build": 5141
  },
  "oversize_files": {
@@ -101,7 +101,7 @@
   "decompilation/ghidra_conversion/qt_runtime/tests/field/vid_phone_service_conversion_test.cpp": 799,
   "decompilation/ghidra_conversion/qt_runtime/tests/menus/hotel_options_input_permutation_test.cpp": 425,
   "decompilation/ghidra_conversion/qt_runtime/tests/menus/shop_menu_runtime_test.cpp": 1149,
-  "decompilation/ghidra_conversion/qt_runtime/tests/qa/ghidra_conversion_qt_qa_main.cpp": 84013,
+  "decompilation/ghidra_conversion/qt_runtime/tests/qa/ghidra_conversion_qt_qa_main.cpp": 83939,
   "decompilation/ghidra_conversion/qt_runtime/tests/qa/ghidra_conversion_qt_qa_window_methods.inc": 6268,
   "decompilation/ghidra_conversion/qt_runtime/tests/qa/map_coverage_qa.hpp": 2850,
   "decompilation/ghidra_conversion/qt_runtime/tests/qa/walkthrough_qa.hpp": 2037,
@@ -116,7 +116,7 @@
   "decompilation/ghidra_conversion/src/field/field_entity_render_batch_conversion.cpp": 651,
   "decompilation/ghidra_conversion/src/field/field_hud_conversion.cpp": 432,
   "decompilation/ghidra_conversion/src/integration/field_session_source_assets_conversion.cpp": 586,
-  "decompilation/ghidra_conversion/src/integration/opening_intro_conversion.cpp": 1578,
+  "decompilation/ghidra_conversion/src/integration/opening_intro_conversion.cpp": 1576,
   "decompilation/ghidra_conversion/src/integration/startup_integration_conversion.cpp": 571,
   "decompilation/ghidra_conversion/src/menus/attributes_skills_menu_conversion.cpp": 469,
   "decompilation/ghidra_conversion/src/menus/equipment_combat_bar_conversion.cpp": 863,

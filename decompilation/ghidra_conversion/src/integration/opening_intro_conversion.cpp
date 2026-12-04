@@ -257,9 +257,7 @@ void emit_sequence_stream(const OpeningIntroCallbacks& callbacks,
                 request.tile_flags);
 }
 
-void emit_stage_stream(const OpeningIntroCallbacks& callbacks,
-                       const TitleIntroHudSpriteStreamRequest& request) {
-    (void)request;
+void emit_stage_stream(const OpeningIntroCallbacks& callbacks) {
     source_boundary(callbacks, "0x5AA96.render_hud_sprite_stream");
 }
 
@@ -663,7 +661,7 @@ const OpeningIntroSourcePlan& opening_intro_source_plan() {
             sprite(OpeningIntroSpriteFamily::wilderness_map_right, 2),
         }};
 
-        result.orchestrator_assets.text_assets = {
+        result.trivid_assets.text_assets = {
             opening_intro_text_handle(OpeningIntroTextAsset::tri_vid_recovered),
             opening_intro_text_handle(OpeningIntroTextAsset::national_news),
             opening_intro_text_handle(OpeningIntroTextAsset::brother_last_die),
@@ -984,7 +982,7 @@ void install_orchestrator(OpeningIntroState& state,
     source_boundary(callbacks, "0x5AA96.reset_upload_and_clear_planes");
     source_boundary(callbacks, "0x5AA96.decode_trivid_source_streams");
     render_title_intro_stage_text_batch(
-        plan.orchestrator_assets.text_assets,
+        plan.trivid_assets.text_assets,
         [&callbacks](const auto& request) { emit_title_intro_text(callbacks, request); });
     callbacks.wait_for_vblank();
     ++state.source_frame;
@@ -993,28 +991,28 @@ void install_orchestrator(OpeningIntroState& state,
         {0x0786U, 20U, 13U, 0x0080U, 0x07FFU},
         [&callbacks](const auto& request) { emit_stage_fill(callbacks, request); });
 
-    state.orchestrator = {};
-    state.orchestrator.current_frame =
+    state.trivid_animation = {};
+    state.trivid_animation.current_frame =
         static_cast<std::uint16_t>(state.source_frame);
-    state.orchestrator.animation_start_frame =
+    state.trivid_animation.animation_start_frame =
         static_cast<std::uint16_t>(state.source_frame);
-    reset_title_intro_stage_projection(state.orchestrator.projection_state);
-    reset_title_intro_stage_timed_sprites(state.orchestrator.timed_state);
-    state.orchestrator.timed_state.current_frame =
+    reset_title_intro_stage_projection(state.trivid_animation.projection_state);
+    reset_title_intro_stage_timed_sprites(state.trivid_animation.timed_state);
+    state.trivid_animation.timed_state.current_frame =
         static_cast<std::uint16_t>(state.source_frame);
-    state.orchestrator.timed_state.animation_start_frame =
+    state.trivid_animation.timed_state.animation_start_frame =
         static_cast<std::uint16_t>(state.source_frame);
     service_title_intro_stage_frame(
-        state.orchestrator.frame_state, state.orchestrator.timed_state,
+        state.trivid_animation.frame_state, state.trivid_animation.timed_state,
         plan.stage_timed_phases,
         opening_intro_sprite_handle(OpeningIntroSpriteFamily::trivid_left, 0),
-        state.orchestrator.projection_state,
+        state.trivid_animation.projection_state,
         opening_intro_sprite_handle(OpeningIntroSpriteFamily::trivid_right, 0),
         [&callbacks](const auto& request) { emit_stage_sprite(callbacks, request); });
 
     callbacks.wait_for_vblank();
     ++state.source_frame;
-    emit_stage_stream(callbacks, {});
+    emit_stage_stream(callbacks);
     // 0x5AB4E: 0x12F6 steps from the still-installed wilderness palette to
     // the tri-vid target, not from black, so the tri-vid is visible at once;
     // the 34 VBlanks still elapse before the loop [C: emulator trace].
@@ -1050,20 +1048,20 @@ void advance_orchestrator_frame(OpeningIntroState& state,
                                 const OpeningIntroCallbacks& callbacks) {
     begin_source_frame(state, callbacks);
     sample_and_latch(callbacks);
-    state.orchestrator.current_frame =
+    state.trivid_animation.current_frame =
         static_cast<std::uint16_t>(state.source_frame);
-    state.orchestrator.timed_state.current_frame =
+    state.trivid_animation.timed_state.current_frame =
         static_cast<std::uint16_t>(state.source_frame);
     service_title_intro_stage_frame(
-        state.orchestrator.frame_state, state.orchestrator.timed_state,
+        state.trivid_animation.frame_state, state.trivid_animation.timed_state,
         plan.stage_timed_phases,
         opening_intro_sprite_handle(OpeningIntroSpriteFamily::trivid_left, 0),
-        state.orchestrator.projection_state,
+        state.trivid_animation.projection_state,
         opening_intro_sprite_handle(OpeningIntroSpriteFamily::trivid_right, 0),
         [&callbacks](const auto& request) { emit_stage_sprite(callbacks, request); });
     advance_title_intro_stage_service_steps(
-        state.orchestrator.current_frame,
-        state.orchestrator.animation_start_frame,
+        state.trivid_animation.current_frame,
+        state.trivid_animation.animation_start_frame,
         [&state, &callbacks](const std::uint16_t palette_line) {
             // One service step darkens palette lines 0..3; count it once.
             if (palette_line == 0U &&
@@ -1489,7 +1487,7 @@ OpeningIntroAdvanceResult advance_opening_intro_frame(
             // fade-in VBlanks never reach the 0x5AB96 elapsed-frame test.
             state.source_frame -= kStage2PaletteTransitionVblanks;
             callbacks.sample_controller();
-            state.orchestrator_loop_frame = 0;
+            state.trivid_animation_loop_frame = 0;
             set_stage(state, callbacks, OpeningIntroStage::orchestrator_loop);
         }
         return OpeningIntroAdvanceResult::frame_advanced;
@@ -1499,7 +1497,7 @@ OpeningIntroAdvanceResult advance_opening_intro_frame(
         if (callbacks.stop_requested && callbacks.stop_requested()) {
             return finish_opening_start_exit(state, callbacks);
         }
-        if (state.orchestrator_loop_frame++ >= 0x0114U) {
+        if (state.trivid_animation_loop_frame++ >= 0x0114U) {
             begin_stage_loop(state, callbacks);
         }
         return OpeningIntroAdvanceResult::frame_advanced;
