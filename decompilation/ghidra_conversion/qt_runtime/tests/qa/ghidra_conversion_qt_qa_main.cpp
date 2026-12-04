@@ -47386,16 +47386,13 @@ int run_field_mode_13_entry_qa(
     FieldSceneRuntime& field_scene,
     const std::filesystem::path& output,
     const std::vector<std::string>& source_boundaries) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Mode-13 entry QA: could not clear captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error || field_scene.field_scene_reference_for_dump() != 4U) {
-        std::cerr << "Mode-13 entry QA: Scene-4 checkpoint unavailable\n";
+    bool clear_failed = false;
+    if (!reset_qa_capture_directory(
+            output, "Mode-13 entry QA", "could not clear captures",
+            "could not create captures", false, true, &clear_failed) ||
+        field_scene.field_scene_reference_for_dump() != 4U) {
+        if (!clear_failed)
+            std::cerr << "Mode-13 entry QA: Scene-4 checkpoint unavailable\n";
         return 3;
     }
 
