@@ -34998,10 +34998,10 @@ int run_field_mitsuhama_after_hours_entry_qa(
         static_cast<std::uint16_t>(kStartY - 0x0800U));
 
     const auto save = [&field_scene, &output](const std::string_view name) {
-        const auto image = render_qa_field(field_scene);
-        return image.size() == QSize(kSceneWidth, kSceneHeight) &&
-            image.save(QString::fromStdWString(
-                (output / (std::string(name) + ".bmp")).wstring()));
+        return save_qa_field_capture(
+            field_scene, {}, output, "Mitsuhama entry QA", name,
+            std::nullopt, std::nullopt, "full-frame capture failed for",
+            std::nullopt, false);
     };
     if (!save("spawn")) {
         std::cerr << "Mitsuhama entry QA: spawn capture failed\n";
