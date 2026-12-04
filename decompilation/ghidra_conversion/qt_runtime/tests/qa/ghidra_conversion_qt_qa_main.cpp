@@ -44689,9 +44689,7 @@ int run_field_hospital_physical_entry_qa(
     }
 
     // Reopen Exit, move from No to Yes, and follow the same-map door return.
-    tap_qa_controller_button(field_scene, 0x02U);
-    tap_qa_controller_button(field_scene, 0x02U);
-    tap_qa_controller_button(field_scene, 0x40U);
+    tap_qa_controller_buttons(field_scene, {0x02U, 0x02U, 0x40U});
     if (!leave_confirmation_is_open(1U)) {
         std::cerr << "Council Island Hospital QA: second Exit prompt did "
                      "not default to No\n";
