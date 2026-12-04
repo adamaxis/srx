@@ -12450,15 +12450,9 @@ int run_field_scene26_event1_terminal_qa(
     const std::vector<std::uint16_t>& field_audio_events,
     const std::vector<std::uint16_t>& field_audio_stops,
     const std::vector<std::string>& source_boundaries) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Scene-26 event-1 terminal QA: could not clear output: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) {
+    if (!reset_qa_capture_directory(
+            output, "Scene-26 event-1 terminal QA", "could not clear output",
+            "could not create output", false)) {
         return 3;
     }
 
