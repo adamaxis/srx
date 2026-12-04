@@ -14348,10 +14348,8 @@ int run_field_scene5_store_service_entry_qa(
             auto& essence_limited_runner = field_scene.active_runner_record();
             essence_limited_runner.set_cyberware_essence_tens(1U);
             essence_limited_runner.set_cyberware_essence_ones(0U);
-            for (int index = 0; index < 5; ++index) {
-                tap_qa_controller_button(field_scene, 0x08U);
-            }
-            tap_qa_controller_button(field_scene, 0x40U);
+            tap_qa_controller_buttons(
+                field_scene, {0x08U, 0x08U, 0x08U, 0x08U, 0x08U, 0x40U});
             if (!field_scene.shop_transaction_confirmation_open()) {
                 std::cerr << "Scene-5 store service QA: Wired Reflexes "
                              "did not reach its post-funds confirmation\n";
