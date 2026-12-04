@@ -48826,8 +48826,7 @@ int run_field_vid_phone_physical_entry_qa(
     }
     const auto original_terminal_image = render();
 
-    tap_qa_controller_button(field_scene, 0x02U); // Select Vid-Phone.
-    tap_qa_controller_button(field_scene, 0x40U);
+    tap_qa_controller_buttons(field_scene, {0x02U, 0x40U});
     const auto& contacts = field_scene.dialogue_panel();
     const bool contacts_match =
         field_scene.dialogue_open() && contacts.cursor_selection &&
@@ -48875,10 +48874,8 @@ int run_field_vid_phone_physical_entry_qa(
         (void)save("terminal-return-failure");
         return 3;
     }
-    tap_qa_controller_button(field_scene, 0x02U);
-    tap_qa_controller_button(field_scene, 0x02U);
-    tap_qa_controller_button(field_scene, 0x02U);
-    tap_qa_controller_button(field_scene, 0x40U); // Exit terminal.
+    tap_qa_controller_buttons(
+        field_scene, {0x02U, 0x02U, 0x02U, 0x40U}); // Exit terminal.
     for (std::uint8_t frame = 0U;
          frame < 120U &&
          field_scene.field_modal_return_transition_frames_for_dump() != 0U;
