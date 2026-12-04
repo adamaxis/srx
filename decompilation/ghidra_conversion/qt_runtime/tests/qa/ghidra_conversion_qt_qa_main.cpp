@@ -15040,11 +15040,8 @@ int run_field_scene5_store_service_entry_qa(
                     return 3;
                 }
                 field_scene.set_field_funds_for_dump(200000U);
-                tap_qa_controller_button(field_scene, 0x01U);
-                for (int index = 0; index < 5; ++index) {
-                    tap_qa_controller_button(field_scene, 0x08U);
-                }
-                tap_qa_controller_button(field_scene, 0x02U);
+                tap_qa_controller_buttons(field_scene,
+                    {0x01U, 0x08U, 0x08U, 0x08U, 0x08U, 0x08U, 0x02U});
                 const auto rating_offer_frame = render_qa_field(field_scene);
                 bool all_rating_rows_drawn = !service_background.isNull();
                 for (int index = 0; index < 5; ++index) {
