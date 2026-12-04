@@ -49548,15 +49548,10 @@ int run_field_tarislar_alternate_result_qa(
     const std::vector<std::string>& source_boundaries,
     const std::int8_t alternate_result,
     const std::string_view expected_text) {
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Tarislar alternate-result QA: could not clear prior captures: "
-                  << output_error.message() << '\n';
-        return 3;
-    }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) return 3;
+    if (!reset_qa_capture_directory(
+            output, "Tarislar alternate-result QA",
+            "could not clear prior captures", "could not create captures",
+            false)) return 3;
 
     constexpr std::size_t kTarislarRecord = 67U;
     constexpr std::uint16_t kStartX = 0x2E00U;
