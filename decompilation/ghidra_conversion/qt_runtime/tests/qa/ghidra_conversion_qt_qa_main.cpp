@@ -23010,15 +23010,13 @@ int run_gang_contract_target_entry_qa(
          0x04C0U, 0x04DFU, 0x03A0U, 0x03BFU, 0x00C4U, 4U,
          {1232U * 16U, 1008U * 16U}, false, 0U, 0U, false, 13U},
     }};
-    std::error_code output_error;
-    std::filesystem::remove_all(output, output_error);
-    if (output_error) {
-        std::cerr << "Gang-contract target route QA: could not clear prior output: "
-                  << output_error.message() << '\n';
+    if (!reset_qa_capture_directory(
+            output, "Gang-contract target route QA",
+            "could not clear prior output", "could not create captures",
+            false)) {
         return 3;
     }
-    std::filesystem::create_directories(output, output_error);
-    if (output_error) return 3;
+    std::error_code output_error;
 
     for (const auto& test_case : kCases) {
         if (fight_only &&
