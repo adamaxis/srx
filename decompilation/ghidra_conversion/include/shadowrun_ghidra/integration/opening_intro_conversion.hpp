@@ -1,6 +1,5 @@
 #pragma once
 
-#include "shadowrun_ghidra/title_intro/title_intro_animation_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_final_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_late_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_motion_conversion.hpp"
@@ -288,12 +287,25 @@ struct OpeningIntroCallbacks {
     std::function<void()> clear_wilderness_left_region;
     std::function<void(const OpeningIntroTextRequest&)> render_text;
     std::function<void(std::string_view)> source_boundary;
+    // Lua supplies the source-ordered animation service actions each frame.
+    std::vector<std::string> animation_service_order;
     // Read only where the matching ROM child loop checks FFDDC2, not as a
     // free-running per-frame skip policy.
     std::function<bool()> stop_requested;
     // ROM 0x59CE4 clears the Start marker after the airport loop before it
     // always enters the post-intro cab sequence.
     std::function<void()> clear_stop_request;
+};
+
+struct OpeningIntroAnimationServices {
+    std::function<void()> advance_persistent_sequence;
+    std::function<void()> advance_motion;
+    std::function<void()> advance_dual_sprites;
+    std::function<void()> advance_timed_sprites;
+    std::function<void()> advance_targeted_sweep;
+    std::function<void()> advance_linear_sweep_a;
+    std::function<void()> advance_linear_sweep_b;
+    std::function<void()> advance_final_projection;
 };
 
 struct OpeningIntroState {
@@ -328,7 +340,6 @@ struct OpeningIntroState {
     OpeningIntroTrividAnimationState trivid_animation{};
     OpeningIntroStageLoopState stage_loop{};
 
-    TitleIntroAnimationState animation{};
     TitleIntroOverlayState overlay{};
     TitleIntroSequenceState sequence{};
     TitleIntroPersistentSequenceState persistent{};

@@ -107,9 +107,7 @@ void sample_and_latch(const OpeningIntroCallbacks& callbacks) {
 
 void emit_schedule_action(const std::uint32_t action_id,
                           const OpeningIntroCallbacks& callbacks) {
-    // These source action IDs are provenance tokens at this boundary; the
-    // host never calls a ROM address. The 0x49A0 callback completes the
-    // delayed Seattle hold record in the same typed schedule.
+    // Action IDs are provenance tokens; 0x49A0 completes Seattle's delayed hold.
     switch (action_id) {
     case 0x5AEC6U:
         source_boundary(callbacks, "0x5AEC6.render_time_record");
@@ -141,11 +139,8 @@ void emit_schedule_action(const std::uint32_t action_id,
         source_boundary(callbacks, "0x49A0.seattle_focus_hold_complete");
         break;
     case 0x5AE9EU:
-        // 0x5ADF0 points here after the first stage-2 delay. The ROM routine
-        // at 0x5AE9E writes two wilderness-event lines, then rewrites the
-        // Seattle/team records in this exact destination order. These are
-        // distinct source records; do not collapse them into one generic
-        // story block or duplicate the date line.
+        // After 0x5ADF0's first delay, 0x5AE9E writes two wilderness lines,
+        // then Seattle/team records in order as distinct records (date once).
         source_boundary(callbacks, "0x5AE9E.render_stage2_story_records");
         emit_text(callbacks, OpeningIntroTextAsset::without_warning, 0x2186U,
                   0xE000U);
@@ -191,9 +186,7 @@ void emit_title_intro_text(
 }
 
 void render_stage2_story_text(const OpeningIntroCallbacks& callbacks) {
-    // 0x5AE3A and 0x5ADFE are called at the 0x164 stage-2 pass. The leaf
-    // routines own the destination words; this adapter only supplies the
-    // extracted source records.
+    // At stage-2 pass 0x164, leaf routines own destinations; this supplies assets.
     render_title_intro_scroll_text_batch(
         opening_intro_text_handle(OpeningIntroTextAsset::blank),
         [&callbacks](const auto& request) { emit_title_intro_text(callbacks, request); });
@@ -225,9 +218,8 @@ void render_stage_loop_final_text(const OpeningIntroCallbacks& callbacks) {
 }
 
 void clear_stage_loop_center_text(const OpeningIntroCallbacks& callbacks) {
-    // ROM 0x5B056 calls 0x5AA1E at DD08 == -0x1B0. That batch writes the
-    // blank source record (0x5B7B2) over the three middle-story rows; it does
-    // not install the later landing paragraph rendered at loop index 0x348.
+    // 0x5B056 calls 0x5AA1E at DD08=-0x1B0 to blank three rows (0x5B7B2),
+    // not install the landing paragraph drawn at loop index 0x348.
     render_title_intro_center_text_batch(
         opening_intro_text_handle(OpeningIntroTextAsset::blank),
         [&callbacks](const auto& request) { emit_title_intro_text(callbacks, request); });
@@ -239,10 +231,8 @@ void emit_overlay_stream(const OpeningIntroCallbacks& callbacks,
         source_boundary(callbacks, "opening_intro.overlay.source_stream_without_direct_asset");
         return;
     }
-    // The importer preserves the source name-table origin in the cropped
-    // asset's catalog record. Coordinates are therefore a typed callback
-    // token only; the Qt adapter places the direct image at that recorded
-    // origin instead of replaying a VDP stream.
+    // Import records the source name-table origin; Qt places the direct image
+    // there, so coordinates are typed tokens rather than a replayed VDP stream.
     emit_sprite(callbacks, request.sprite_descriptor, 0U, 0U,
                 request.tile_flags);
 }
@@ -368,11 +358,9 @@ OpeningIntroDrawPoint opening_intro_aircraft_plane_draw_point(
 
 OpeningIntroOutlinePlan opening_intro_seattle_outline_plan(
     const std::uint8_t phase) {
-    // ROM 0x5B378 consumes the five 0x5B36E offsets with the matching size
-    // pairs at 0x5B364. Those are Plane-A transfer parameters, not host pixel
-    // bounds. The native presentation uses the visible boxes from the
-    // independent Seattle sequence (section 02 frames 409-413) as the five
-    // authored 320x224 animation states.
+    // 0x5B378 consumes five 0x5B36E offsets/0x5B364 sizes as Plane-A transfer
+    // parameters; visible boxes come from Seattle sequence section 02, frames
+    // 409-413 (five authored 320x224 states).
     constexpr std::array<OpeningIntroOutlinePlan, 5> kVisibleFrames{{
         {57, 70, 193, 127},
         {75, 92, 154, 105},
@@ -497,9 +485,7 @@ const OpeningIntroSourcePlan& opening_intro_source_plan() {
             return opening_intro_sprite_handle(family, variant);
         };
 
-        // 0x5ADD0: timed date/place/team records, the five-pass Seattle
-        // focus box, then a 0x000F-tick hold completed by the source RTS at
-        // 0x49A0 before the schedule's zero-delay terminal record.
+        // 0x5ADD0: story records, five-pass focus, 15-tick hold via 0x49A0.
         result.opening_schedule = {
             {0x003CU, action(0x5AEC6U)},
             {0x0078U, action(0x5AEDAU)},
@@ -583,10 +569,8 @@ const OpeningIntroSourcePlan& opening_intro_source_plan() {
              0x003CU, 0x0040U},
         }};
 
-        // ROM tables 0x5A7AA (A) and 0x5A888 (B): {descriptor.l, y.w,
-        // delay.w}. The y words keep bit 8 (0x116, 0x12A, 0x120, 0x10C);
-        // A's delays are 0x30/0x3C, B's 0x36/0x48 [C: ROM bytes, emulator
-        // FFF16A/FFF176 deadlines].
+        // 0x5A7AA/0x5A888 rows are {descriptor,y,delay}; Y retains bit 8
+        // (0x116/0x12A/0x120/0x10C); A delays 0x30/0x3C, B 0x36/0x48 [C].
         const std::array<std::uint16_t, kTitleIntroLinearSweepPhaseCount>
             linear_a_y{{0x00ACU, 0x00E6U, 0x00BBU, 0x0116U, 0x00B1U,
                        0x012AU, 0x00ACU, 0x0116U}};
@@ -632,19 +616,16 @@ const OpeningIntroSourcePlan& opening_intro_source_plan() {
             0x0024U, 0x005AU, 0x0048U, 0x0012U, 0x0024U, 0x0012U, 0x0000U}};
         for (std::size_t index = 0; index < kTitleIntroLandingPhaseCount;
              ++index) {
-            // 0x5B1B6 uses the base 0x1DF3F4 list throughout. It selects the
-            // alternate 0x1DF3FE list only while the computed Y is in
-            // 0x110..0x11E; phase index alone never changes the artwork.
+            // 0x5B1B6 uses 0x1DF3F4 except computed Y 0x110..0x11E selects
+            // 0x1DF3FE; phase index alone does not change the artwork.
             result.landing_phases[index] = {
                 sprite(OpeningIntroSpriteFamily::aircraft_movement,
                        0U),
                 dx[index], dy[index], delay[index]};
         }
 
-        // 0x5A080 selects six compressed 0x1728 wilderness name-table
-        // streams. The offline importer turns each into an independently
-        // named source-region replacement; the conversion retains only the
-        // source cadence and host descriptor.
+        // 0x5A080 selects six 0x1728 streams; importer names each region,
+        // while conversion keeps source cadence and host descriptor.
         result.overlay_phases = {{
             {sprite(OpeningIntroSpriteFamily::wilderness_overlay, 0), 0x000CU},
             {sprite(OpeningIntroSpriteFamily::wilderness_overlay, 1), 0x000CU},
@@ -774,9 +755,8 @@ void install_stage2_scene(OpeningIntroState& state,
     state.stage2.y_offset = -0x0020;
     state.stage2.x_phase = 0x0138;
     state.stage2.y_phase = 0x00F1;
-    // The loaded wilderness palette remains in force through the four
-    // 0x5A0B2 patch records. 0x5A146 and 0x5A2D0 install each white hit
-    // palette only when its source sequence reaches the hit transition.
+    // Wilderness palette persists through four 0x5A0B2 patches; 0x5A146/0x5A2D0
+    // install white-hit palettes only when their source transitions occur.
     source_boundary(callbacks, "0x59D7C.prepare_title_resources");
 
     advance_title_intro_schedule(
@@ -804,7 +784,6 @@ void reset_stage2_animation(OpeningIntroState& state,
                             const OpeningIntroCallbacks& callbacks) {
     state.stage2.animation_start_frame =
         static_cast<std::uint16_t>(state.source_frame);
-    state.animation = {};
     state.overlay = {};
     state.sequence = {};
     state.persistent = {};
@@ -840,8 +819,7 @@ void advance_animation_services(OpeningIntroState& state,
         static_cast<std::uint16_t>(state.source_frame);
     state.final_projection.animation_start_frame =
         state.stage2.animation_start_frame;
-
-    TitleIntroAnimationCallbacks animation_callbacks{};
+    OpeningIntroAnimationServices animation_callbacks{};
     animation_callbacks.advance_persistent_sequence = [&] {
         advance_title_intro_persistent_sequence(
             state.persistent, plan.persistent_phases,
@@ -853,9 +831,8 @@ void advance_animation_services(OpeningIntroState& state,
              [&state, &callbacks](const std::uint16_t, const std::uint16_t) {
                  set_title_intro_entity_color_words(
                      state.entity_colors, 1U, 0x0EEEU);
-                 // ROM 0x5A252 writes 4 to the same 0xFFF146 control read
-                 // by 0x5A4C2. The source spell flashes end as this actor's
-                 // hit/death palette sequence begins.
+                 // 0x5A252 sets 0xFFF146=4, which 0x5A4C2 reads: spell flashes
+                 // end as this actor's hit/death palette sequence begins.
                  stop_title_intro_dual_sprites(state.dual);
                  source_boundary(callbacks,
                                  "0x5A2D0.persistent_stage_four_transition");
@@ -936,7 +913,34 @@ void advance_animation_services(OpeningIntroState& state,
                 emit_final_sprite(callbacks, request);
             });
     };
-    advance_title_intro_animation(state.animation, animation_callbacks);
+    const std::array<
+        std::pair<std::string_view, std::function<void()>>,
+        kOpeningIntroAnimationServiceCount> animation_services{{
+        {"persistent_sequence", animation_callbacks.advance_persistent_sequence},
+        {"motion", animation_callbacks.advance_motion},
+        {"dual_sprites", animation_callbacks.advance_dual_sprites},
+        {"timed_sprites", animation_callbacks.advance_timed_sprites},
+        {"targeted_sweep", animation_callbacks.advance_targeted_sweep},
+        {"linear_sweep_a", animation_callbacks.advance_linear_sweep_a},
+        {"linear_sweep_b", animation_callbacks.advance_linear_sweep_b},
+        {"final_projection", animation_callbacks.advance_final_projection},
+    }};
+    if (callbacks.animation_service_order.size() != animation_services.size()) {
+        source_boundary(callbacks,
+                        "opening_intro.animation_timeline_size_mismatch");
+        return;
+    }
+    for (const auto& action : callbacks.animation_service_order) {
+        const auto service = std::find_if(
+            animation_services.begin(), animation_services.end(),
+            [&action](const auto& entry) { return entry.first == action; });
+        if (service == animation_services.end()) {
+            source_boundary(callbacks,
+                            "opening_intro.animation_timeline_unknown_action");
+            return;
+        }
+        service->second();
+    }
 }
 
 void advance_stage2_scene_frame(OpeningIntroState& state,
@@ -954,10 +958,8 @@ void advance_stage2_scene_frame(OpeningIntroState& state,
             ++state.stage2.x_phase;
         }
     }
-    // 0x59E64 steps FFDD0A only on even FFDF88. The host frame counter is
-    // not the ROM's global FFDF88, so use the boot-path phase: the first
-    // pass is even [C: emulator FFDF88 4552 at +802, FFDD0A -0x1F]; other
-    // entry paths keep the same phase [H].
+    // 0x59E64 steps FFDD0A on even FFDF88; host frame is not global FFDF88,
+    // so boot phase starts even [C: 4552 at +802, FFDD0A -0x1F]; other paths [H].
     if (state.stage2.y_offset != 0 &&
         (state.stage2_first_loop_frame & 1U) == 0U) {
         ++state.stage2.y_offset;
@@ -1013,9 +1015,8 @@ void install_orchestrator(OpeningIntroState& state,
     callbacks.wait_for_vblank();
     ++state.source_frame;
     emit_stage_stream(callbacks);
-    // 0x5AB4E: 0x12F6 steps from the still-installed wilderness palette to
-    // the tri-vid target, not from black, so the tri-vid is visible at once;
-    // the 34 VBlanks still elapse before the loop [C: emulator trace].
+    // 0x5AB4E/0x12F6 moves wilderness palette to tri-vid target, visible at once;
+    // 34 VBlanks elapse before the loop [C: emulator trace].
     invoke(callbacks.advance_palette_fade);
     state.trivid_color_steps = 0U;
     state.scene_palette_fade_vblank = 0U;
@@ -1034,10 +1035,9 @@ void begin_orchestrator(OpeningIntroState& state,
         callbacks.play_music(0x12U);
     }
     source_boundary(callbacks, "0x5AA96.begin_trivid_orchestrator");
-    // ROM 0x5AA96 has no 0x1406/0x131C: after 0x53126 it clears both planes
-    // (0x0FFE/0x102A), so the wilderness cuts to black while the tri-vid
-    // streams decode [C: disassembly 0x5AA96..0x5AABA, emulator trace].
-    // The stage completes on its next frame without a palette fade.
+    // 0x5AA96 skips 0x1406/0x131C, clears both planes after 0x53126, and
+    // decodes tri-vid on black [C: 0x5AA96..0x5AABA, emulator trace].
+    // Next frame completes the stage without a palette fade.
     state.scene_palette_fade_vblank = kStage2PaletteTransitionVblanks;
     state.scene_palette_fade_step = 7U;
     state.scene_palette_weight = 255U;

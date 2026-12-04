@@ -4,9 +4,12 @@
 #include "shadowrun_ghidra/title_intro/title_intro_stage_conversion.hpp"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 
 namespace shadowrun::ghidra_conversion::integration {
+
+constexpr std::size_t kOpeningIntroAnimationServiceCount = 8U;
 
 struct OpeningIntroTrividAssets {
     std::array<std::uint32_t, kTitleIntroStageTextCount> text_assets{};

@@ -895,22 +895,22 @@ private:
     }
 
     void load_startup_script_content() {
-        const auto start_options = startup_scripts_.menu(
-            "startup", "options", "startup", "options");
-        const auto save_slots = startup_scripts_.menu(
-            "startup", "save_slots", "startup", "save_slots");
+        const auto start_options = startup_scripts_.menu("startup", "options", "startup", "options");
+        const auto save_slots = startup_scripts_.menu("startup", "save_slots", "startup", "save_slots");
         const auto archetypes = startup_scripts_.menu(
             "startup", "archetypes", "startup", "archetypes");
-        const auto archetype_portraits =
-            startup_scripts_.string_map("startup", "archetype_portraits");
-        const auto text_keys =
-            startup_scripts_.string_map("startup", "text_keys");
-        const auto opening_text_keys =
-            startup_scripts_.string_map("startup", "opening_text_keys");
-        load_opening_presentation_holds(
-            startup_scripts_.string_map("startup", "opening_intro_timeline"));
-        load_opening_audio_waits(
-            startup_scripts_.string_map("startup", "opening_audio_waits"));
+        const auto archetype_portraits = startup_scripts_.string_map("startup", "archetype_portraits");
+        const auto text_keys = startup_scripts_.string_map("startup", "text_keys");
+        const auto opening_text_keys = startup_scripts_.string_map("startup", "opening_text_keys");
+        const auto opening_animation_actions = startup_scripts_.string_list(
+            "startup", "title_intro_animation_actions");
+        if (!opening_animation_actions.has_value() ||
+            opening_animation_actions->size() != kOpeningIntroAnimationServiceCount) {
+            throw std::runtime_error("startup Lua animation timeline is unresolved");
+        }
+        startup_callbacks_.opening_intro.animation_service_order = *opening_animation_actions;
+        load_opening_presentation_holds(startup_scripts_.string_map("startup", "opening_intro_timeline"));
+        load_opening_audio_waits(startup_scripts_.string_map("startup", "opening_audio_waits"));
         load_opening_orc_palette_modes();
         const auto fixed_text_count = [](const auto& lines) {
             std::size_t count = 0U;

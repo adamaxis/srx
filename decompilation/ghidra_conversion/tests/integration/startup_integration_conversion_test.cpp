@@ -216,6 +216,10 @@ StartupIntegrationCallbacks make_callbacks(
     StartupIntegrationState& state,
     Observations& observations) {
     StartupIntegrationCallbacks callbacks{};
+    callbacks.opening_intro.animation_service_order = {
+        "persistent_sequence", "motion", "dual_sprites", "timed_sprites",
+        "targeted_sweep", "linear_sweep_a", "linear_sweep_b",
+        "final_projection"};
 
     callbacks.initialize_display = [&observations] {
         record(observations, "display");
@@ -230,12 +234,8 @@ StartupIntegrationCallbacks make_callbacks(
         },
     };
 
-    callbacks.pre_title.resources.clear_plane_a = [&observations] {
-        record(observations, "clear_plane_a");
-    };
-    callbacks.pre_title.resources.clear_plane_b = [&observations] {
-        record(observations, "clear_plane_b");
-    };
+    callbacks.pre_title.resources.clear_plane_a = [&observations] { record(observations, "clear_plane_a"); };
+    callbacks.pre_title.resources.clear_plane_b = [&observations] { record(observations, "clear_plane_b"); };
     callbacks.pre_title.resources.prepare_title_resources = [&observations] {
         record(observations, "prepare_title_resources");
     };

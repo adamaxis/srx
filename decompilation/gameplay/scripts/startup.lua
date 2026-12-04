@@ -15,6 +15,28 @@ local title_circuit_lights = { phase = 0, countdown = 0 }
 local opening_tail_rotor = { phase = E.OpeningTailRotor.INITIAL_PHASE }
 local sega_logo_reveal_effect
 
+local EACH_INTRO_FRAME = "each"
+local TITLE_INTRO_ANIMATION_TIMELINE = {
+    { frame = EACH_INTRO_FRAME, action = "persistent_sequence", args = {} },
+    { frame = EACH_INTRO_FRAME, action = "motion", args = {} },
+    { frame = EACH_INTRO_FRAME, action = "dual_sprites", args = {} },
+    { frame = EACH_INTRO_FRAME, action = "timed_sprites", args = {} },
+    { frame = EACH_INTRO_FRAME, action = "targeted_sweep", args = {} },
+    { frame = EACH_INTRO_FRAME, action = "linear_sweep_a", args = {} },
+    { frame = EACH_INTRO_FRAME, action = "linear_sweep_b", args = {} },
+    { frame = EACH_INTRO_FRAME, action = "final_projection", args = {} },
+}
+
+function Startup.title_intro_animation_timeline() return TITLE_INTRO_ANIMATION_TIMELINE end
+
+function Startup.title_intro_animation_actions()
+    local actions = {}
+    for _, event in ipairs(TITLE_INTRO_ANIMATION_TIMELINE) do
+        actions[#actions + 1] = event.action
+    end
+    return actions
+end
+
 function Startup.reset_opening_tail_rotor()
     opening_tail_rotor.phase = E.OpeningTailRotor.INITIAL_PHASE
     return { opening_tail_rotor.phase }
@@ -172,16 +194,9 @@ function Startup.text_keys()
     }
 end
 
--- Opening-intro presentation holds, keyed by the conversion's source
--- boundary names. Each value is "<kind>.<frames>": the host keeps the
--- current picture ("freeze") or shows black ("black") for that many VBlanks
--- before the cutscene (or the field handoff) advances again. These are the
--- ROM's blocking calls that run no intro logic: the 0x53126 audio fade
--- (6 x 3 VBlanks), 0x131C/0x12F6 passes over an already black screen
--- (17 x 2 VBlanks) and CPU-bound decode/load frames that never reach
--- 0x0BD2. Counts come from the ROM call structure plus a per-frame
--- emulator trace (wait_for_vblank call counter FFDF88); see
--- docs/ghidra/visual-audits/opening-intro-timeline.md.
+-- Holds keyed by source boundary: freeze the picture or show black while the
+-- ROM blocks on 0x53126/0x131C/0x12F6 or decode work; counts follow FFDF88
+-- emulator traces and call structure (docs/ghidra/visual-audits/opening-intro-timeline.md).
 local OPENING_HOLD = {
     AUDIO_FADE_0x53126 = 18,     -- 0x53126: six steps, wait_for_vblank_frames(2)
     PALETTE_PASSES_0x131C = 34,  -- 0x131C / 0x12F6: 17 passes x 2 VBlanks
@@ -191,55 +206,40 @@ Startup.OPENING_HOLD = OPENING_HOLD
 function Startup.opening_intro_timeline()
     local H = OPENING_HOLD
     return {
-        -- 0x5AF62 -> 0x1406: 0x131C over the faded menu, then 22 decode
-        -- frames before the Seattle plate (emulator: song 0x10 onset ->
-        -- plate = 56 frames). [C emulator trace]
+        -- 0x5AF62 -> 0x1406: 34 palette + 22 decode frames; trace spans 56. [C]
         ["0x5AF62.load_title_font"] = "black." .. (H.PALETTE_PASSES_0x131C + 22),
-        -- 0x7BA -> 0x1A9E -> 0x1D7A after the FASA 0x131C: 0x1406 (another
-        -- 0x131C on black, then 35 frames of decode, 34 of them lag) and
-        -- 0x12F6 over the still-hidden logo, before 0x1AC6's FFDD2C delay
-        -- (emulator: lag 720..754, FASA black 659 -> reveal 880). [C]
+        -- 0x7BA -> 0x1A9E -> 0x1D7A: another 34 palette + 35 decode, then
+        -- 0x12F6 before 0x1AC6's delay; trace lag 720..754, reveal 880. [C]
         ["boot.title_setup"] =
             "black." .. (H.PALETTE_PASSES_0x131C + 35 + H.PALETTE_PASSES_0x131C),
-        -- The Seattle schedule's still tail before 0x53126 starts (emulator:
-        -- last visual change -> song 0x10 still at full level for 10 more
-        -- frames). Includes the one deferral frame. [H: tail record timing]
+        -- Seattle tail: 10 full-song frames after last visual change, incl. deferral. [H]
         ["0x5AF62.schedule_complete"] = "freeze.9",
-        -- 0x53126 with the last Seattle frame up; song 0x11 starts when it
-        -- ends (emulator: 0x11 onset, then 0x131C two frames later).
+        -- 0x53126 holds the last Seattle frame; song 0x11 starts at fade end.
         ["0x59D7C.begin_stage2"] = "freeze." .. H.AUDIO_FADE_0x53126,
-        -- 0x1406 decode of the wilderness resources (30 lag frames).
+        -- Wilderness 0x1406 decode: 30 lag frames.
         ["0x59D9C.install_wilderness_map_layers"] = "black.30",
-        -- After the ambush loop: 0x53126 with the last wilderness frame up.
+        -- After ambush, 0x53126 holds the last wilderness frame.
         ["0x5AA96.begin_trivid_orchestrator"] = "freeze." .. H.AUDIO_FADE_0x53126,
-        -- 0x5AA96 clears the planes and decodes the tri-vid (22 lag frames).
+        -- 0x5AA96 clears both planes; tri-vid decode takes 22 lag frames.
         ["0x5AA96.decode_trivid_source_streams"] = "black.22",
-        -- 0x5AD1A -> 0x1406 decode after its 0x131C (23 lag frames).
+        -- 0x5AD1A -> 0x1406 decode after 0x131C: 23 lag frames.
         ["0x5AD1A.prepare_airport_resources"] = "black.23",
-        -- 0x59D12: 0x1406 (0x131C on black + 1 lag), plane clears, 0x12F6 on
-        -- the cleared planes, then 9 lag frames of 0x134D2 setup.
+        -- 0x59D12: 0x131C + 1 lag, plane clears, 0x12F6, then 9 setup lags.
         ["0x59D12.enter_post_intro_mode"] =
             "black." .. (H.PALETTE_PASSES_0x131C + 1 + H.PALETTE_PASSES_0x131C + 9),
-        -- 0x59CFE: 0x53126, then the 0x07F0 field setup until its first
-        -- picture (91 frames in the trace, 37 of them lag frames).
+        -- 0x59CFE: 0x53126 and 0x07F0 setup to first picture: 91 frames, 37 lag.
         ["0x59CFE.prepare_mode_entry"] = "black." .. (H.AUDIO_FADE_0x53126 + 91),
-        -- 0x07F0 field entry: 0x12F6 raises the field palette from black
-        -- before the main loop starts Jake's opening walk (emulator: field
-        -- visible, dim at first, 30 frames before the first step). [C]
+        -- 0x07F0/0x12F6 reveals field; trace shows first walk step 30 frames later. [C]
         ["field.opening_auto_walk.armed"] = "fade_in.30",
-        -- Motel-sign trigger: after the field fade, 0x53126 and the dialogue
-        -- resource load keep the screen black (emulator: 18 + 20 frames). [C]
+        -- Motel-sign trigger: 0x53126 + dialogue load keep black 18 + 20 frames. [C]
         ["field.opening_auto_walk.consumed"] = "black." .. (H.AUDIO_FADE_0x53126 + 20),
     }
 end
 
--- Audio setup gaps the host runs in one frame: boundary -> frames between
--- the end of the preceding 0x53126 and the next audio command.
+-- One-frame audio setup gaps: after 0x53126 until the next audio command.
 function Startup.opening_audio_waits()
     return {
-        -- New Game 0x07F0 field setup runs 8 frames after its 0x53126
-        -- before 0x2900 play_music (emulator: fade end 3554, song 0x0F
-        -- 3562). [C]
+        -- New Game 0x07F0: 8 frames from 0x53126 end (3554) to 0x2900 song (3562). [C]
         ["field.opening_auto_walk.scene_music"] = "8",
     }
 end
