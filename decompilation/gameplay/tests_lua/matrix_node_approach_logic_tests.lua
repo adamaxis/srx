@@ -135,7 +135,8 @@ local final_view = MatrixSession.traversal_view(handoff_state)
 local final_source_frame = compact_entry.frames[#compact_entry.frames]
 assert(not screen.world_entry_pending and handoff_state.world_entry.phase == "settled" and
        handoff_state.world_entry.sequence_vblanks == compact_entry.duration_vblanks and
-       MatrixSession.current_node_analysis_level(handoff_state) == 4 and
+       MatrixSession.current_node_analysis_level(handoff_state) == E.MatrixNodeKnowledge.UNKNOWN and
+       final_view.palette_theme == 0 and final_view.ice_label == " Ice Unknown  " and
        final_view.world_entry_published_frame == final_source_frame.index,
        "0x54662 handoff follows the completed ROM entry stream")
 for _, key in ipairs({ "camera_x", "camera_y", "screen_x", "screen_y", "horizontal_samples",

@@ -215,6 +215,7 @@ local function resolve_combat_program(st, pending, ctx)
     end
     pending.visual.phase = result_state
     MatrixIcScheduler.program_result(ic_scheduler_for(st.matrix_state))
+    MatrixSession.reveal_node_without_ic(st.matrix_state, game)
     st.pending_combat_program = nil
     commit_deck(st, ctx, pending.record, pending.slots)
 end
@@ -435,7 +436,7 @@ local function advance_bypass(st, ctx)
     st.pending_bypass = nil
     local result = MatrixPrograms.bypass_resolve(pending.node, pending.result)
     pending.visual.phase = result.state
-    if result.arm then MatrixIcScheduler.program_result(ic_scheduler_for(st.matrix_state)) end
+    if result.arm then MatrixIcScheduler.program_result(ic_scheduler_for(st.matrix_state)) end; MatrixSession.reveal_node_without_ic(st.matrix_state, ctx.game)
     commit_deck(st, ctx, pending.record, pending.slots)
 end
 
@@ -712,10 +713,7 @@ function M.enter(st, ctx)
         end
     end
     -- ROM 0x54662 exposes full node detail after 0x1ADE6's entry sequence.
-    if st.node_analysis_level == nil then
-        MatrixSession.set_current_node_analysis_level(st.matrix_state, 4)
-        MatrixSession.commit_map_knowledge(ctx.game, st.matrix_state)
-    end
+    if st.node_analysis_level == nil then MatrixSession.reveal_node_without_ic(st.matrix_state, ctx.game) end
     if st.traversal_view then
         update_deck_view(st, ctx)
     end
@@ -955,8 +953,7 @@ function M.input(st, events, ctx)
             end
             if next_phase == "settled" then
                 st.world_entry_pending = false
-                MatrixSession.set_current_node_analysis_level(state, 4)
-                MatrixSession.commit_map_knowledge(game, state)
+                MatrixSession.reveal_node_without_ic(state, game)
                 -- The sequence's final VBlank still shows the 3D node
                 -- (longplay frame 4830 = VBlank 239; rom_map f800-f851 keep
                 -- the world view until black). Hold that view for its

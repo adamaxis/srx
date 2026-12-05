@@ -967,7 +967,7 @@ E.MatrixWorldModelId = {
     MODEL_03 = 0x03, MODEL_04 = 0x04, MODEL_05 = 0x05,
 } -- [C] node function IDs index world-model records at ROM 0xE2EDA
 -- Signed view used by ROM branches after FFF0B7 is loaded into a signed word.
-E.MatrixModeResult = { ATTACK = -1, BALANCED = 0, DEFENSE = 1 }
+E.MatrixModeResult = { ATTACK = -1, BALANCED = 0, DEFENSE = 1 }; E.MatrixNodeKnowledge = { UNKNOWN = 0, FULL = 4 } -- node visibility at 0x17C3C [C]
 -- Native Matrix run lifecycle translated from the source run word and its
 -- completion gate into explicit gameplay state.
 E.MatrixRunStatus = {

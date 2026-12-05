@@ -255,11 +255,7 @@ function M.begin(system_id, field_alarm, initial_node_id,
         map_knowledge = map_knowledge,
     }
     -- A test or recovered caller may provide an explicit current-node seed.
-    if initial_node_analysis_level ~= nil then
-        map_cell_knowledge(map_knowledge, selected_node.x, selected_node.y)
-            .analysis_level =
-            initial_node_analysis_level
-    end
+    if initial_node_analysis_level ~= nil then map_cell_knowledge(map_knowledge, selected_node.x, selected_node.y).analysis_level = initial_node_analysis_level elseif M.current_node_analysis_level(state) == E.MatrixNodeKnowledge.UNKNOWN then M.reveal_node_without_ic(state) end
     Rules.reveal(map, map_knowledge.cells,
                  selected_node.x, selected_node.y)
     remember_node_security_color(state, selected_node_id)
@@ -468,7 +464,7 @@ end
 
 function M.current_node_discovered(state)
     return M.current_node_analysis_level(state) > 0
-end
+end; function M.reveal_node_without_ic(state, game) if M.current_node_has_live_ic(state) then return false end; if not M.set_current_node_analysis_level(state, E.MatrixNodeKnowledge.FULL) then return false end; if game then M.commit_map_knowledge(game, state) end; return true end
 
 function M.begin_world_entry(state, world_effect_gate_negative, is_hop)
     if type(state) ~= "table" or state.phase ~= "node" then
