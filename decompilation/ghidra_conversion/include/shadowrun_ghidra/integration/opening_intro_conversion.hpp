@@ -1,6 +1,5 @@
 #pragma once
 
-#include "shadowrun_ghidra/title_intro/title_intro_late_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_stage_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_sweeps_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_transfer_conversion.hpp"
@@ -215,9 +214,7 @@ struct OpeningIntroSourcePlan {
 
     std::array<TitleIntroStageTimedPhase, kTitleIntroStageTimedPhaseCount>
         stage_timed_phases{};
-    std::array<std::uint32_t, kTitleIntroPulsePhaseCount> pulse_descriptors{};
-    std::array<TitleIntroLandingPhase, kTitleIntroLandingPhaseCount>
-        landing_phases{};
+    std::array<std::uint32_t, kOpeningIntroPulsePhaseCount> pulse_descriptors{};
 
     OpeningIntroTrividAssets trivid_assets{};
 };
@@ -297,6 +294,7 @@ struct OpeningIntroCallbacks {
         reset_schedule;
     std::function<OpeningIntroScheduleAdvance(
         OpeningIntroScheduleState&, OpeningIntroScheduleKind)> advance_schedule;
+    OpeningIntroLateCallbacks late_intro;
     OpeningIntroAnimationChildCallbacks animation_children;
     // Read only where the matching ROM child loop checks FFDDC2, not as a
     // free-running per-frame skip policy.
@@ -355,7 +353,7 @@ struct OpeningIntroState {
     // 0x5A0B2 fades entity 0's palette line and 0x5A252 fades entity 1's
     // palette line. Keeping these typed source words in the integration state
     // lets a host presentation reproduce the fade without recreating CRAM.
-    TitleIntroEntityColorState entity_colors{};
+    OpeningIntroEntityColorState entity_colors{};
     OpeningIntroMotionState motion{};
     OpeningIntroDualSpriteState dual{};
     OpeningIntroTimedSpriteState timed{};

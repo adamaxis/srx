@@ -90,7 +90,14 @@ bool has_source_frame_callbacks(const OpeningIntroCallbacks& callbacks) {
            static_cast<bool>(callbacks.animation_children.advance_motion) &&
            static_cast<bool>(callbacks.animation_children.reset_dual_sprites) &&
            static_cast<bool>(callbacks.animation_children.stop_dual_sprites) &&
-           static_cast<bool>(callbacks.animation_children.advance_dual_sprites);
+           static_cast<bool>(callbacks.animation_children.advance_dual_sprites) &&
+           static_cast<bool>(callbacks.late_intro.render_text_batch) &&
+           static_cast<bool>(callbacks.late_intro.advance_scroll) &&
+           static_cast<bool>(callbacks.late_intro.advance_scroll_fade) &&
+           static_cast<bool>(callbacks.late_intro.reset_landing) &&
+           static_cast<bool>(callbacks.late_intro.advance_animation) &&
+           static_cast<bool>(callbacks.late_intro.set_entity_colors) &&
+           static_cast<bool>(callbacks.late_intro.step_entity_colors);
 }
 
 void begin_source_frame(OpeningIntroState& state,
@@ -168,33 +175,30 @@ void emit_title_intro_text(
               request.palette_flags);
 }
 
-void emit_title_intro_text(
-    const OpeningIntroCallbacks& callbacks,
-    const TitleIntroLateTextRenderRequest& request) {
-    const auto asset = opening_intro_text_asset(request.text_asset);
-    emit_text(callbacks, asset, request.destination_word,
-              request.palette_flags);
+void render_late_text_batch(const OpeningIntroCallbacks& callbacks,
+                            const OpeningIntroLateTextBatch batch,
+                            const std::vector<std::uint32_t>& assets) {
+    if (!callbacks.late_intro.render_text_batch) return;
+    for (const auto& row : callbacks.late_intro.render_text_batch(batch, assets)) {
+        emit_text(callbacks, row.asset, row.destination, row.palette);
+    }
 }
 
 void render_stage2_story_text(const OpeningIntroCallbacks& callbacks) {
     // At stage-2 pass 0x164, leaf routines own destinations; this supplies assets.
-    render_title_intro_scroll_text_batch(
-        opening_intro_text_handle(OpeningIntroTextAsset::blank),
-        [&callbacks](const auto& request) { emit_title_intro_text(callbacks, request); });
-
-    render_title_intro_late_text_batch(
+    render_late_text_batch(callbacks, OpeningIntroLateTextBatch::scroll,
+        std::vector<std::uint32_t>(5U, opening_intro_text_handle(OpeningIntroTextAsset::blank)));
+    render_late_text_batch(callbacks, OpeningIntroLateTextBatch::late,
         {opening_intro_text_handle(OpeningIntroTextAsset::massacre),
          opening_intro_text_handle(OpeningIntroTextAsset::captured),
-         opening_intro_text_handle(OpeningIntroTextAsset::slain)},
-        [&callbacks](const auto& request) { emit_title_intro_text(callbacks, request); });
+         opening_intro_text_handle(OpeningIntroTextAsset::slain)});
 }
 
 void render_stage_loop_middle_text(const OpeningIntroCallbacks& callbacks) {
-    render_title_intro_middle_text_batch(
+    render_late_text_batch(callbacks, OpeningIntroLateTextBatch::middle,
         {opening_intro_text_handle(OpeningIntroTextAsset::spending),
          opening_intro_text_handle(OpeningIntroTextAsset::vow),
-         opening_intro_text_handle(OpeningIntroTextAsset::brother_death)},
-        [&callbacks](const auto& request) { emit_title_intro_text(callbacks, request); });
+         opening_intro_text_handle(OpeningIntroTextAsset::brother_death)});
 }
 
 void render_stage_loop_final_text(const OpeningIntroCallbacks& callbacks) {
@@ -209,9 +213,8 @@ void render_stage_loop_final_text(const OpeningIntroCallbacks& callbacks) {
 void clear_stage_loop_center_text(const OpeningIntroCallbacks& callbacks) {
     // 0x5B056 calls 0x5AA1E at DD08=-0x1B0 to blank three rows (0x5B7B2),
     // not install the landing paragraph drawn at loop index 0x348.
-    render_title_intro_center_text_batch(
-        opening_intro_text_handle(OpeningIntroTextAsset::blank),
-        [&callbacks](const auto& request) { emit_title_intro_text(callbacks, request); });
+    render_late_text_batch(callbacks, OpeningIntroLateTextBatch::center,
+        std::vector<std::uint32_t>(3U, opening_intro_text_handle(OpeningIntroTextAsset::blank)));
 }
 
 void emit_sequence_stream(const OpeningIntroCallbacks& callbacks,
@@ -229,8 +232,8 @@ void apply_sequence_action(const OpeningIntroSequenceAction action, const Openin
     case OpeningIntroSequenceAction::none: break;
     case OpeningIntroSequenceAction::render_sprite: emit_sequence_stream(callbacks, result.sprite_descriptor, result.palette_flags); break;
     case OpeningIntroSequenceAction::play_audio: if (callbacks.play_sound_effect) callbacks.play_sound_effect(result.audio_event); break;
-    case OpeningIntroSequenceAction::stage_transition: set_title_intro_entity_color_words(state.entity_colors, 0U, result.transition_color); source_boundary(callbacks, "0x5A124.sequence_stage_four_transition"); break;
-    case OpeningIntroSequenceAction::repeated_stage: step_title_intro_entity_color_words(state.entity_colors, 0U); source_boundary(callbacks, "0x5A16E.sequence_repeated_stage"); break;
+    case OpeningIntroSequenceAction::stage_transition: callbacks.late_intro.set_entity_colors(state.entity_colors, 0U, result.transition_color); source_boundary(callbacks, "0x5A124.sequence_stage_four_transition"); break;
+    case OpeningIntroSequenceAction::repeated_stage: callbacks.late_intro.step_entity_colors(state.entity_colors, 0U); source_boundary(callbacks, "0x5A16E.sequence_repeated_stage"); break;
     case OpeningIntroSequenceAction::set_anchor: source_boundary(callbacks, "0x5A196.sequence_stage_nine_anchor"); begin_opening_intro_timed_sprites(state.timed, result.anchor_x, result.anchor_y); break;
     case OpeningIntroSequenceAction::final_overlay: if (callbacks.clear_wilderness_center_map) callbacks.clear_wilderness_center_map(); source_boundary(callbacks, "0x5A1BE.sequence_final_overlay"); break;
     }
@@ -245,8 +248,7 @@ void emit_stage_fill(const OpeningIntroCallbacks& callbacks,
     source_boundary(callbacks, "0x5B32C.write_title_intro_fill_row");
 }
 
-void emit_scroll_fill(const OpeningIntroCallbacks& callbacks,
-                      const TitleIntroScrollFillRequest&) {
+void emit_scroll_fill(const OpeningIntroCallbacks& callbacks) {
     source_boundary(callbacks, "0x5B00A.fill_transition_tiles");
 }
 
@@ -579,28 +581,12 @@ const OpeningIntroSourcePlan& opening_intro_source_plan() {
         }};
 
         // 0x5B180 and 0x5B270.
-        for (std::size_t index = 0; index < kTitleIntroPulsePhaseCount;
+        for (std::size_t index = 0; index < kOpeningIntroPulsePhaseCount;
              ++index) {
             result.pulse_descriptors[index] = sprite(
                 OpeningIntroSpriteFamily::helicopter,
                 static_cast<std::uint8_t>(index));
         }
-        const std::array<std::uint16_t, kTitleIntroLandingPhaseCount> dx{{
-            0x00F1U, 0x006EU, 0x0071U, 0x002AU, 0x0000U, 0x0063U, 0x0000U}};
-        const std::array<std::uint16_t, kTitleIntroLandingPhaseCount> dy{{
-            0x0071U, 0x0000U, 0x0071U, 0x0071U, 0x0038U, 0x0038U, 0x0000U}};
-        const std::array<std::uint16_t, kTitleIntroLandingPhaseCount> delay{{
-            0x0024U, 0x005AU, 0x0048U, 0x0012U, 0x0024U, 0x0012U, 0x0000U}};
-        for (std::size_t index = 0; index < kTitleIntroLandingPhaseCount;
-             ++index) {
-            // 0x5B1B6 uses 0x1DF3F4 except computed Y 0x110..0x11E selects
-            // 0x1DF3FE; phase index alone does not change the artwork.
-            result.landing_phases[index] = {
-                sprite(OpeningIntroSpriteFamily::aircraft_movement,
-                       0U),
-                dx[index], dy[index], delay[index]};
-        }
-
         // 0x5A080 selects six 0x1728 streams; importer names each region,
         // while conversion keeps source cadence and host descriptor.
         result.overlay_sprite_descriptors = {
@@ -637,10 +623,19 @@ void emit_stage_sprite(const OpeningIntroCallbacks& callbacks,
                 request.palette_flags);
 }
 
-void emit_late_sprite(const OpeningIntroCallbacks& callbacks,
-                      const TitleIntroSpriteRequest& request) {
-    emit_sprite(callbacks, request.sprite_descriptor, request.x, request.y,
-                request.palette_flags);
+void service_late_intro_animation(OpeningIntroStageLoopState& state,
+                                  const OpeningIntroSourcePlan& plan,
+                                  const OpeningIntroCallbacks& callbacks) {
+    if (!callbacks.late_intro.advance_animation) return;
+    const auto requests = callbacks.late_intro.advance_animation(
+        state.animation_service, state.pulse, plan.pulse_descriptors,
+        state.landing,
+        opening_intro_sprite_handle(OpeningIntroSpriteFamily::aircraft_movement, 0U),
+        opening_intro_sprite_handle(OpeningIntroSpriteFamily::aircraft_movement, 1U));
+    for (const auto& request : requests) {
+        emit_sprite(callbacks, request.sprite_descriptor, request.x, request.y,
+                    request.palette_flags);
+    }
 }
 
 void emit_positioned_sprite(const OpeningIntroCallbacks& callbacks,
@@ -667,11 +662,11 @@ void apply_persistent_sequence_frame(
             if (callbacks.play_sound_effect) callbacks.play_sound_effect(action.first);
             break;
         case Action::stage_transition:
-            set_title_intro_entity_color_words(state.entity_colors, action.first, action.second); callbacks.animation_children.stop_dual_sprites(state.dual);
+            callbacks.late_intro.set_entity_colors(state.entity_colors, action.first, action.second); callbacks.animation_children.stop_dual_sprites(state.dual);
             source_boundary(callbacks, "0x5A2D0.persistent_stage_four_transition");
             break;
         case Action::repeated_stage:
-            step_title_intro_entity_color_words(state.entity_colors, 1U);
+            callbacks.late_intro.step_entity_colors(state.entity_colors, 1U);
             source_boundary(callbacks, "0x5A328.persistent_repeated_stage");
             break;
         case Action::set_anchor:
@@ -1044,8 +1039,8 @@ void install_stage_loop(OpeningIntroState& state,
         static_cast<std::uint16_t>(state.source_frame);
     state.stage_loop.animation_start_frame =
         static_cast<std::uint16_t>(state.source_frame);
-    reset_title_intro_scroll_fill(state.stage_loop.scroll);
-    reset_title_intro_landing(state.stage_loop.landing);
+    state.stage_loop.scroll.transition_fill_started = false;
+    callbacks.late_intro.reset_landing(state.stage_loop.landing);
     state.stage_loop.landing.animation_start_frame =
         state.stage_loop.animation_start_frame;
     state.stage_loop.pulse.current_frame =
@@ -1056,13 +1051,7 @@ void install_stage_loop(OpeningIntroState& state,
                 opening_intro_sprite_handle(
                     OpeningIntroSpriteFamily::aircraft_plane_a, 0),
                 0x0128U, 0x0070U, 0x2000U);
-    service_title_intro_animation(
-        state.stage_loop.animation_service, state.stage_loop.pulse,
-        plan.pulse_descriptors, state.stage_loop.landing,
-        plan.landing_phases,
-        opening_intro_sprite_handle(OpeningIntroSpriteFamily::aircraft_movement,
-                                    1),
-        [&callbacks](const auto& request) { emit_late_sprite(callbacks, request); });
+    service_late_intro_animation(state.stage_loop, plan, callbacks);
     render_stage_loop_middle_text(callbacks);
     source_boundary(callbacks, "0x5AD4A.restore_airport_scene_records");
     callbacks.sample_controller();
@@ -1107,12 +1096,12 @@ void advance_stage_loop_frame(OpeningIntroState& state,
         state.stage_loop.tail_rotor_palette_phase =
             callbacks.advance_tail_rotor_palette_phase(state.source_frame);
     }
-    advance_title_intro_scroll(
-        state.stage_loop.scroll,
-        [&callbacks](const auto& request) { emit_scroll_fill(callbacks, request); });
-    advance_title_intro_scroll_fade(
-        state.stage_loop.scroll,
-        [&callbacks] { clear_stage_loop_center_text(callbacks); });
+    if (callbacks.late_intro.advance_scroll(state.stage_loop.scroll)) {
+        emit_scroll_fill(callbacks);
+    }
+    if (callbacks.late_intro.advance_scroll_fade(state.stage_loop.scroll)) {
+        clear_stage_loop_center_text(callbacks);
+    }
     // 0x5B100 reads the same DD08 horizontal scroll word advanced by
     // 0x5B00A. Keep the converted leaf's typed pulse state on that source
     // value instead of leaving the helicopter fixed at its entry position.
@@ -1121,13 +1110,7 @@ void advance_stage_loop_frame(OpeningIntroState& state,
                 opening_intro_sprite_handle(
                     OpeningIntroSpriteFamily::aircraft_plane_a, 0),
                 0x0128U, 0x0070U, 0x2000U);
-    service_title_intro_animation(
-        state.stage_loop.animation_service, state.stage_loop.pulse,
-        plan.pulse_descriptors, state.stage_loop.landing,
-        plan.landing_phases,
-        opening_intro_sprite_handle(OpeningIntroSpriteFamily::aircraft_movement,
-                                    1),
-        [&callbacks](const auto& request) { emit_late_sprite(callbacks, request); });
+    service_late_intro_animation(state.stage_loop, plan, callbacks);
 }
 
 void sync_post_intro_cab(OpeningIntroState& state) {

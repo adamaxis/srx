@@ -2,14 +2,11 @@
 local Startup = {}
 local E = require("enums")
 local ScreenEffects = require("effects.screen_effects")
-
 -- Lua owns circuit cadence; 0x1D7A preserves strobe state, 0x2634 advances it under DD5A=2, and the host keeps render values.
 local title_circuit_lights = { phase = 0, countdown = 0 }
-
 -- Lua shares 0x5B08E's eight-VBlank palette phase for the tail fan and landed 0x5B1B6 rotor.
 local opening_tail_rotor = { phase = E.OpeningTailRotor.INITIAL_PHASE }
 local sega_logo_reveal_effect
-
 local EACH_INTRO_FRAME = "each"
 local TITLE_INTRO_ANIMATION_TIMELINE = {
     { frame = EACH_INTRO_FRAME, action = "persistent_sequence", args = {} }, { frame = EACH_INTRO_FRAME, action = "motion", args = {} },
@@ -18,7 +15,6 @@ local TITLE_INTRO_ANIMATION_TIMELINE = {
     { frame = EACH_INTRO_FRAME, action = "linear_sweep_b", args = {} }, { frame = EACH_INTRO_FRAME, action = "final_projection", args = {} },
 }
 function Startup.title_intro_animation_timeline() return TITLE_INTRO_ANIMATION_TIMELINE end
-
 function Startup.title_intro_animation_actions() local actions = {}; for _, event in ipairs(TITLE_INTRO_ANIMATION_TIMELINE) do actions[#actions + 1] = event.action end; return actions end
 function Startup.advance_title_intro_timed_sprites(current_frame, next_event_frame, descriptor_index, current_descriptor, ...) local descriptors, T = { ... }, E.TitleIntroTimedSprite; assert(#descriptors == T.DESCRIPTOR_COUNT, "title intro timed sprite descriptor count")
     if next_event_frame <= current_frame then if descriptor_index >= T.DESCRIPTOR_COUNT then return { next_event_frame, descriptor_index, current_descriptor, T.NO_DRAW } end; current_descriptor = descriptors[descriptor_index + 1]; next_event_frame, descriptor_index = current_frame + T.FRAME_INTERVAL, descriptor_index + 1 end; return { next_event_frame, descriptor_index, current_descriptor, T.DRAW }
@@ -62,6 +58,13 @@ function Startup.advance_title_intro_schedule(current_entry, countdown, kind)
     if countdown >= 0 then return { current_entry, countdown, A.NONE, 0 } elseif current_entry >= #rows then return { current_entry, countdown, A.NONE, 1 } end
     local row = rows[current_entry + 1]; current_entry = current_entry + 1; if current_entry >= #rows then return { current_entry, countdown, row.ACTION, 1 } end; countdown = rows[current_entry + 1].DELAY; return { current_entry, countdown, row.ACTION, countdown == 0 and 1 or 0 }
 end
+function Startup.title_intro_late_text_batch(batch, ...) local spec, assets, rows = E.TitleIntroLate.TEXT[batch], { ... }, {}; assert(spec and #assets == #spec.DESTINATIONS, "title intro late text batch"); for index, destination in ipairs(spec.DESTINATIONS) do rows[#rows + 1] = assets[index]; rows[#rows + 1] = destination; rows[#rows + 1] = spec.PALETTE end; return rows end
+function Startup.advance_title_intro_scroll(x, fill_started, dirty) local S, fill, started = E.TitleIntroLate.SCROLL, 0, fill_started == true or fill_started == 1; if x < S.END_X then return { x, started and 1 or 0, dirty, fill } end; if x <= S.FILL_X and not started then started, fill = true, 1 end; return { x - S.STEP, started and 1 or 0, dirty | S.DIRTY_MOVE, fill } end
+function Startup.advance_title_intro_scroll_fade(x, fade, dirty) local S = E.TitleIntroLate.SCROLL; if x > S.CLEAR_X then return { fade, dirty, 0 } end; return { math.min(S.FADE_MAX, fade + 1), dirty | S.DIRTY_FADE, x == S.CLEAR_X and 1 or 0 } end
+function Startup.reset_title_intro_landing() local L = E.TitleIntroLate.LANDING; return { 0, 0, L.INITIAL_X, L.INITIAL_Y } end
+function Startup.advance_title_intro_late_animation(frame, pulse_next, pulse_phase, pulse_sprite, pulse_x, landing_start, landing_next, landing_phase, landing_sprite, landing_x, landing_y, movement_sprite, special_sprite, service_dirty, ...) local M, L, descriptors, output = E.TitleIntroLate.PULSE, E.TitleIntroLate.LANDING, { ... }, {}; assert(#descriptors == M.PHASE_COUNT, "title intro pulse descriptor count"); if pulse_x >= M.WINDOW_X then if frame >= pulse_next then pulse_sprite, pulse_next = descriptors[pulse_phase + 1], (frame + M.FRAME_STEP) % E.TitleIntroLate.WORD_MODULUS; pulse_phase = (pulse_phase + 1) % #descriptors end; output = { pulse_next, pulse_phase, pulse_sprite, 1, (pulse_x + M.X_ORIGIN) % E.TitleIntroLate.WORD_MODULUS, M.Y, M.PALETTE } else output = { pulse_next, pulse_phase, pulse_sprite, 0, 0, 0, 0 } end; local elapsed = (frame - landing_start) % E.TitleIntroLate.WORD_MODULUS; if elapsed <= L.LEAD_IN then return { output[1], output[2], output[3], output[4], output[5], output[6], output[7], landing_next, landing_phase, landing_sprite, landing_x, landing_y, 0, 0, 0, 0, L.PALETTE, 1, 1, service_dirty | E.TitleIntroLate.SERVICE_DIRTY } end; if frame >= landing_next and landing_phase < #L.PHASES then local phase = L.PHASES[landing_phase + 1]; landing_sprite, landing_next, landing_phase = movement_sprite, (frame + phase.DELAY) % E.TitleIntroLate.WORD_MODULUS, landing_phase + 1 end; local phase = L.PHASES[math.max(1, math.min(landing_phase, #L.PHASES))]; landing_x, landing_y = (landing_x + phase.X) % E.TitleIntroLate.WORD_MODULUS, (landing_y + phase.Y) % E.TitleIntroLate.WORD_MODULUS; local x, y = (landing_x >> 8) % E.TitleIntroLate.WORD_MODULUS, ((landing_y >> 8) + L.Y_OFFSET) % E.TitleIntroLate.WORD_MODULUS; local sprite = y >= L.SPECIAL_Y_MIN and y < L.SPECIAL_Y_MAX and special_sprite or landing_sprite; return { output[1], output[2], output[3], output[4], output[5], output[6], output[7], landing_next, landing_phase, landing_sprite, landing_x, landing_y, 1, sprite, x, y, L.PALETTE, 1, 1, service_dirty | E.TitleIntroLate.SERVICE_DIRTY } end
+function Startup.set_title_intro_entity_colors(entity_index, value, ...) local C, words = E.TitleIntroLate.ENTITY_COLOR, { ... }; assert(#words == C.COUNT * C.WORDS and entity_index >= 0 and entity_index < C.COUNT, "title intro entity color state"); for index = entity_index * C.WORDS + 1, (entity_index + 1) * C.WORDS do words[index] = value end; return words end
+function Startup.step_title_intro_entity_colors(entity_index, ...) local C, words = E.TitleIntroLate.ENTITY_COLOR, { ... }; assert(#words == C.COUNT * C.WORDS and entity_index >= 0 and entity_index < C.COUNT, "title intro entity color state"); for index = entity_index * C.WORDS + 1, (entity_index + 1) * C.WORDS do local word = words[index]; if (word & C.GREEN_MASK) ~= 0 then word = word - C.GREEN_STEP end; if (word & C.BLUE_MASK) ~= 0 then word = word - C.BLUE_STEP end; if (word & C.RED_MASK) ~= 0 then word = word - C.RED_STEP end; words[index] = word % 0x10000 end; return words end
 function Startup.advance_title_intro_overlay(current, start, next_frame, phase, scroll, horizontal, dirty, ...)
     local args, O = { ... }, E.TitleIntroOverlay; assert(#args == #O.PHASES + 1, "title intro overlay descriptor count"); local elapsed = (current - start) % O.WORD_MODULUS; local action, sprite, audio, header, clear, written = E.TitleIntroOverlayAction.NONE, 0, 0, 0, 0, false
     if elapsed == O.FINAL_ELAPSED then horizontal, written, action, sprite, audio, header, clear = 0, true, E.TitleIntroOverlayAction.FINAL, args[#args], O.FINAL_AUDIO, 1, 1
@@ -87,9 +90,7 @@ function Startup.advance_opening_tail_rotor(source_frame)
     if source_frame % E.OpeningTailRotor.ROTATE_INTERVAL == 0 then opening_tail_rotor.phase = (opening_tail_rotor.phase + 1) % E.OpeningTailRotor.PHASE_COUNT end
     return { opening_tail_rotor.phase }
 end
-
 function Startup.reset_title_circuit_lights(strobe_phase) title_circuit_lights.phase = strobe_phase % E.TitleCircuitLight.PRE_TITLE_PHASE_COUNT; title_circuit_lights.countdown = E.TitleCircuitLight.TITLE_ENTRY_COUNTDOWN; return { title_circuit_lights.phase, title_circuit_lights.countdown } end
-
 function Startup.advance_title_circuit_lights(completion_state)
     if completion_state == E.TitleCircuitLight.ACTIVE_COMPLETION_STATE then
         title_circuit_lights.countdown = title_circuit_lights.countdown - 1
@@ -97,7 +98,6 @@ function Startup.advance_title_circuit_lights(completion_state)
     end
     return { title_circuit_lights.phase, title_circuit_lights.countdown }
 end
-
 local function pack_sega_logo_reveal(effect)
     local values = {
         effect.stage,

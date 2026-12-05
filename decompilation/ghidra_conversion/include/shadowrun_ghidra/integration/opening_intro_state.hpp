@@ -1,6 +1,5 @@
 #pragma once
 
-#include "shadowrun_ghidra/title_intro/title_intro_late_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_stage_conversion.hpp"
 
 #include <array>
@@ -8,6 +7,7 @@
 #include <cstdint>
 #include <functional>
 #include <optional>
+#include <vector>
 
 namespace shadowrun::ghidra_conversion::integration {
 
@@ -28,6 +28,18 @@ struct OpeningIntroSpriteRequest {
     std::uint16_t y = 0;
     std::uint16_t palette_flags = 0;
 };
+
+enum class OpeningIntroLateTextBatch : std::uint8_t { middle = 1, center, late, scroll };
+struct OpeningIntroLateTextRow { std::uint32_t asset = 0; std::uint16_t destination = 0; std::uint16_t palette = 0; };
+struct OpeningIntroScrollState { std::int16_t x_offset = 0; bool transition_fill_started = false; std::uint16_t fade_counter = 0; std::uint8_t dirty_flags = 0; };
+struct OpeningIntroPulseState { std::int16_t x_offset = 0; std::uint16_t current_frame = 0; std::uint16_t next_event_frame = 0; std::uint16_t phase = 0; std::uint32_t sprite_descriptor = 0; };
+struct OpeningIntroLandingState { std::uint16_t current_frame = 0; std::uint16_t animation_start_frame = 0; std::uint16_t next_event_frame = 0; std::uint16_t phase = 0; std::uint32_t sprite_descriptor = 0; std::uint16_t x_accumulator = 0x7C00U; std::uint16_t y_accumulator = 0xB700U; };
+struct OpeningIntroAnimationServiceState { bool scene_animation_enabled = false; bool entity_record_pending = false; std::uint8_t dirty_flags = 0; };
+constexpr std::size_t kOpeningIntroPulsePhaseCount = 6U;
+constexpr std::size_t kOpeningIntroLandingPhaseCount = 7U;
+constexpr std::size_t kOpeningIntroEntityColorCount = 4U;
+constexpr std::size_t kOpeningIntroEntityColorWordCount = 15U;
+struct OpeningIntroEntityColorState { std::array<std::array<std::uint16_t, kOpeningIntroEntityColorWordCount>, kOpeningIntroEntityColorCount> words{}; bool dirty = false; };
 
 struct OpeningIntroScheduleState {
     std::uint16_t current_entry = 0U;
@@ -243,11 +255,21 @@ constexpr std::uint16_t kOpeningIntroStageFinalTextElapsedFrameIndex =
 struct OpeningIntroStageLoopState {
     std::uint16_t current_frame = 0;
     std::uint16_t animation_start_frame = 0;
-    TitleIntroScrollState scroll{};
+    OpeningIntroScrollState scroll{};
     std::uint8_t tail_rotor_palette_phase = 0;
-    TitleIntroAnimationServiceState animation_service{};
-    TitleIntroPulseState pulse{};
-    TitleIntroLandingState landing{};
+    OpeningIntroAnimationServiceState animation_service{};
+    OpeningIntroPulseState pulse{};
+    OpeningIntroLandingState landing{};
+};
+
+struct OpeningIntroLateCallbacks {
+    std::function<std::vector<OpeningIntroLateTextRow>(OpeningIntroLateTextBatch, const std::vector<std::uint32_t>&)> render_text_batch;
+    std::function<bool(OpeningIntroScrollState&)> advance_scroll;
+    std::function<bool(OpeningIntroScrollState&)> advance_scroll_fade;
+    std::function<void(OpeningIntroLandingState&)> reset_landing;
+    std::function<std::vector<OpeningIntroSpriteRequest>(OpeningIntroAnimationServiceState&, OpeningIntroPulseState&, const std::array<std::uint32_t, kOpeningIntroPulsePhaseCount>&, OpeningIntroLandingState&, std::uint32_t, std::uint32_t)> advance_animation;
+    std::function<void(OpeningIntroEntityColorState&, std::size_t, std::uint16_t)> set_entity_colors;
+    std::function<void(OpeningIntroEntityColorState&, std::size_t)> step_entity_colors;
 };
 
 } // namespace shadowrun::ghidra_conversion::integration

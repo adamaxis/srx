@@ -1881,15 +1881,6 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_opening_trivid_layer_qa
                  --opening-trivid-layer-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/opening-trivid-layer-qa")
 
-# The Qt preset excludes the broader conversion-test glob, so retain this
-# source-contract test here alongside the end-to-end image/cadence QA.
-add_executable(shadowrun_ghidra_conversion_qt_title_intro_late_test
-    ../tests/title_intro/title_intro_late_conversion_test.cpp)
-target_link_libraries(shadowrun_ghidra_conversion_qt_title_intro_late_test
-    PRIVATE shadowrun_ghidra_conversion_runtime)
-add_test(NAME shadowrun_ghidra_conversion_qt_title_intro_late_qa
-         COMMAND shadowrun_ghidra_conversion_qt_title_intro_late_test)
-
 # Keep the pre-title and first title-roll boundaries separate from the longer
 # startup walk: the ROM fades SEGA to black, fades FASA in, holds for 0x79
 # VBlanks, fades back out, then holds title on black for 0x5A updates before

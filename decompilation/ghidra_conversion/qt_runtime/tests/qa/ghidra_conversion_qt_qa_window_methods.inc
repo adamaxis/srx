@@ -1653,7 +1653,7 @@
         constexpr std::uint32_t kSelection = 2U;
         constexpr std::uint32_t kFirstSampleFrame = 1827U;
         constexpr std::uint32_t kSampleInterval = 6U;
-        constexpr std::size_t kPhaseCount = kTitleIntroPulsePhaseCount;
+        constexpr std::size_t kPhaseCount = integration::kOpeningIntroPulsePhaseCount;
         constexpr std::size_t kSampleCount = kPhaseCount + 1U;
         constexpr auto kLastSampleFrame =
             kFirstSampleFrame +
