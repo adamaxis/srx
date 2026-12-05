@@ -1,7 +1,6 @@
 #pragma once
 
 #include "shadowrun_ghidra/title_intro/title_intro_late_conversion.hpp"
-#include "shadowrun_ghidra/title_intro/title_intro_schedule_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_stage_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_sweeps_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_transfer_conversion.hpp"
@@ -190,9 +189,6 @@ struct OpeningIntroTextRequest {
 };
 
 struct OpeningIntroSourcePlan {
-    std::vector<TitleIntroScheduleEntry> opening_schedule;
-    std::vector<TitleIntroScheduleEntry> stage2_schedule;
-
     std::array<std::uint32_t, kOpeningIntroOverlayPhaseCount>
         overlay_sprite_descriptors{};
     std::uint32_t final_overlay_descriptor = 0;
@@ -297,6 +293,10 @@ struct OpeningIntroCallbacks {
     std::function<OpeningIntroOverlayResult(OpeningIntroOverlayState&,
         const std::array<std::uint32_t, kOpeningIntroOverlayPhaseCount>&,
         std::uint32_t)> advance_overlay;
+    std::function<void(OpeningIntroScheduleState&, OpeningIntroScheduleKind)>
+        reset_schedule;
+    std::function<OpeningIntroScheduleAdvance(
+        OpeningIntroScheduleState&, OpeningIntroScheduleKind)> advance_schedule;
     OpeningIntroAnimationChildCallbacks animation_children;
     // Read only where the matching ROM child loop checks FFDDC2, not as a
     // free-running per-frame skip policy.
@@ -344,7 +344,7 @@ struct OpeningIntroState {
     // (elapsed >= 0xB4 and (elapsed & 0xB) == 0). Counted for presentation.
     std::uint8_t trivid_color_steps = 0;
 
-    TitleIntroScheduleState schedule{};
+    OpeningIntroScheduleState schedule{};
     OpeningIntroSceneState stage2{};
     OpeningIntroTrividAnimationState trivid_animation{};
     OpeningIntroStageLoopState stage_loop{};

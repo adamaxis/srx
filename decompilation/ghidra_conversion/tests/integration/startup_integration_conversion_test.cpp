@@ -798,15 +798,11 @@ int main() {
         return 11;
     }
 
-    const auto& opening_schedule = opening_intro_source_plan().opening_schedule;
-    if (opening_schedule.size() != 5U ||
-        opening_schedule[3].delay_frames != 0x00F0U ||
-        opening_schedule[3].action_id != 0x5B378U ||
-        opening_schedule[4].delay_frames != 0x000FU ||
-        opening_schedule[4].action_id != 0x49A0U ||
-        kStage2PaletteTransitionVblanks != 34U) {
-        return 25;
-    }
+    OpeningIntroCallbacks schedule_callbacks{}; test_support::bind_opening_lua_fixture(schedule_callbacks);
+    OpeningIntroScheduleState schedule_state{}; schedule_callbacks.reset_schedule(schedule_state, OpeningIntroScheduleKind::opening);
+    bool focus = false, hold = false;
+    for (int tick = 0; tick <= 619; ++tick) { const auto result = schedule_callbacks.advance_schedule(schedule_state, OpeningIntroScheduleKind::opening); if (tick == 603) focus = result.action == OpeningIntroScheduleAction::stamp_focus_outline && !result.complete; if (tick == 619) hold = result.action == OpeningIntroScheduleAction::focus_hold_complete && result.complete; }
+    if (!focus || !hold || kStage2PaletteTransitionVblanks != 34U) return 25;
 
     StartupIntegrationState new_game_state{};
     Observations new_game_observations;

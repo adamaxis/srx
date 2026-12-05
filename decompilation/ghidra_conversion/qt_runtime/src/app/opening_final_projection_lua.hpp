@@ -5,6 +5,7 @@
 #include "opening_sequence_lua.hpp"
 #include "opening_motion_lua.hpp"
 #include "opening_persistent_lua.hpp"
+#include "opening_schedule_lua.hpp"
 #include "opening_overlay_lua.hpp"
 #include "opening_timed_sprites_lua.hpp"
 
@@ -61,6 +62,7 @@ inline std::vector<std::string> bind_opening_intro_lua_callbacks(
     scripting::GameScriptRuntime& scripts, integration::OpeningIntroCallbacks& callbacks) {
     bind_opening_intro_motion_lua_callbacks(scripts, callbacks.animation_children);
     bind_opening_intro_persistent_lua_callbacks(scripts, callbacks.animation_children);
+    bind_opening_schedule_lua_callbacks(scripts, callbacks);
     const auto actions = scripts.string_list(
         "startup", "title_intro_animation_actions");
     if (!actions ||

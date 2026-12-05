@@ -29,6 +29,22 @@ struct OpeningIntroSpriteRequest {
     std::uint16_t palette_flags = 0;
 };
 
+struct OpeningIntroScheduleState {
+    std::uint16_t current_entry = 0U;
+    std::int32_t countdown = 0;
+};
+
+enum class OpeningIntroScheduleKind : std::uint8_t { opening = 1U, stage2 = 2U };
+enum class OpeningIntroScheduleAction : std::uint8_t {
+    none, render_time_record, render_place_record, render_team_records,
+    stamp_focus_outline, focus_hold_complete, render_stage2_story_records,
+};
+
+struct OpeningIntroScheduleAdvance {
+    OpeningIntroScheduleAction action = OpeningIntroScheduleAction::none;
+    bool complete = false;
+};
+
 struct OpeningIntroPersistentState {
     std::uint16_t current_frame = 0U;
     std::uint16_t next_event_frame = 0U;

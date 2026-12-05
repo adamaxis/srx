@@ -20,15 +20,11 @@ local TITLE_INTRO_ANIMATION_TIMELINE = {
 function Startup.title_intro_animation_timeline() return TITLE_INTRO_ANIMATION_TIMELINE end
 
 function Startup.title_intro_animation_actions() local actions = {}; for _, event in ipairs(TITLE_INTRO_ANIMATION_TIMELINE) do actions[#actions + 1] = event.action end; return actions end
-function Startup.advance_title_intro_timed_sprites(current_frame, next_event_frame, descriptor_index, current_descriptor, ...)
-    local descriptors, T = { ... }, E.TitleIntroTimedSprite; assert(#descriptors == T.DESCRIPTOR_COUNT, "title intro timed sprite descriptor count")
-    if next_event_frame <= current_frame then if descriptor_index >= T.DESCRIPTOR_COUNT then return { next_event_frame, descriptor_index, current_descriptor, T.NO_DRAW } end; current_descriptor = descriptors[descriptor_index + 1]; next_event_frame, descriptor_index = current_frame + T.FRAME_INTERVAL, descriptor_index + 1 end
-    return { next_event_frame, descriptor_index, current_descriptor, T.DRAW }
+function Startup.advance_title_intro_timed_sprites(current_frame, next_event_frame, descriptor_index, current_descriptor, ...) local descriptors, T = { ... }, E.TitleIntroTimedSprite; assert(#descriptors == T.DESCRIPTOR_COUNT, "title intro timed sprite descriptor count")
+    if next_event_frame <= current_frame then if descriptor_index >= T.DESCRIPTOR_COUNT then return { next_event_frame, descriptor_index, current_descriptor, T.NO_DRAW } end; current_descriptor = descriptors[descriptor_index + 1]; next_event_frame, descriptor_index = current_frame + T.FRAME_INTERVAL, descriptor_index + 1 end; return { next_event_frame, descriptor_index, current_descriptor, T.DRAW }
 end
-function Startup.advance_title_intro_sequence(current, next_frame, stage, ...)
-    local descriptors, S = { ... }, E.TitleIntroSequence; assert(#descriptors == S.PHASE_COUNT, "title intro sequence descriptor count"); local row = S.STAGES[stage + 1]; local advance = row ~= nil and current >= next_frame; row = advance and row or S.IDLE
-    return { advance and (current + row.DELAY) % S.WORD_MODULUS or next_frame, advance and stage + 1 or stage, row.FIRST, row.SECOND, row.SPRITE ~= 0 and descriptors[row.SPRITE] or 0, S.SPRITE_DESTINATION, S.SPRITE_COLUMNS, S.SPRITE_ROWS, S.SPRITE_PALETTE_FLAGS, S.SPRITE_ROW_DELTA, S.SPRITE_STREAM_STRIDE, S.TRANSITION_AUDIO, S.TRANSITION_START_COLOR, S.TRANSITION_COLOR, S.ANCHOR_X, S.ANCHOR_Y }
-end
+function Startup.advance_title_intro_sequence(current, next_frame, stage, ...) local descriptors, S = { ... }, E.TitleIntroSequence; assert(#descriptors == S.PHASE_COUNT, "title intro sequence descriptor count"); local row = S.STAGES[stage + 1]; local advance = row ~= nil and current >= next_frame; row = advance and row or S.IDLE
+    return { advance and (current + row.DELAY) % S.WORD_MODULUS or next_frame, advance and stage + 1 or stage, row.FIRST, row.SECOND, row.SPRITE ~= 0 and descriptors[row.SPRITE] or 0, S.SPRITE_DESTINATION, S.SPRITE_COLUMNS, S.SPRITE_ROWS, S.SPRITE_PALETTE_FLAGS, S.SPRITE_ROW_DELTA, S.SPRITE_STREAM_STRIDE, S.TRANSITION_AUDIO, S.TRANSITION_START_COLOR, S.TRANSITION_COLOR, S.ANCHOR_X, S.ANCHOR_Y } end
 function Startup.reset_title_intro_motion() return { 0, 0 } end
 function Startup.advance_title_intro_motion(current, start, next_frame, phase, sprite, position, step, scroll, ...)
     local descriptors, M, result, x, y, flags = { ... }, E.TitleIntroMotion, E.TitleIntroMotionResult.NO_OP, 0, 0, 0; assert(#descriptors == #M.PHASES, "title intro motion descriptor count")
@@ -42,10 +38,8 @@ function Startup.advance_title_intro_motion(current, start, next_frame, phase, s
     return { next_frame, phase, sprite, position, step, result, (position + (scroll >> 8)) % M.WORD_MODULUS, M.Y, M.PALETTE_FLAGS }
 end
 function Startup.control_title_intro_dual_sprites(action, next_frame, phase, active) local C = E.TitleIntroDualSpriteControl; assert(action == C.RESET or action == C.STOP, "title intro dual sprite control"); if action == C.RESET then return { 0, 0, 1 } end; return { next_frame, phase, 0 } end
-function Startup.advance_title_intro_dual_sprites(current, next_frame, phase, left, right, active, ...)
-    local sprites, D = { ... }, E.TitleIntroDualSprite; assert(#sprites == D.SPRITE_COUNT and (active == 0 or active == 1), "title intro dual sprite state")
-    if active == 0 or phase >= D.PHASE_COUNT then return { next_frame, phase, left, right, active, 0, D.LEFT_X, D.LEFT_Y, D.PALETTE_FLAGS, D.RIGHT_X, D.RIGHT_Y, D.PALETTE_FLAGS } end
-    if next_frame <= current then left, right, next_frame, phase = sprites[phase + 1], sprites[phase + D.PHASE_COUNT + 1], (current + D.FRAME_INTERVAL) % D.WORD_MODULUS, (phase + 1) % D.PHASE_COUNT end
+function Startup.advance_title_intro_dual_sprites(current, next_frame, phase, left, right, active, ...) local sprites, D = { ... }, E.TitleIntroDualSprite; assert(#sprites == D.SPRITE_COUNT and (active == 0 or active == 1), "title intro dual sprite state")
+    if active == 0 or phase >= D.PHASE_COUNT then return { next_frame, phase, left, right, active, 0, D.LEFT_X, D.LEFT_Y, D.PALETTE_FLAGS, D.RIGHT_X, D.RIGHT_Y, D.PALETTE_FLAGS } end; if next_frame <= current then left, right, next_frame, phase = sprites[phase + 1], sprites[phase + D.PHASE_COUNT + 1], (current + D.FRAME_INTERVAL) % D.WORD_MODULUS, (phase + 1) % D.PHASE_COUNT end
     return { next_frame, phase, left, right, active, 1, D.LEFT_X, D.LEFT_Y, D.PALETTE_FLAGS, D.RIGHT_X, D.RIGHT_Y, D.PALETTE_FLAGS }
 end
 function Startup.reset_title_intro_persistent_sequence() return { 0, 0 } end
@@ -61,6 +55,12 @@ function Startup.advance_title_intro_persistent_sequence(current, next_frame, st
         outcome = stage >= P.COMPLETION_STAGE and O.FINAL or before < #P.PHASES and O.PHASE or O.REPEATED
     end
     return { next_frame, stage, sprite, outcome, count, first, first_a, first_b, first_c, second, second_a, second_b, second_c, 1, sprite, P.SPRITE_X, P.SPRITE_Y, P.SPRITE_PALETTE_FLAGS }
+end
+function Startup.reset_title_intro_schedule(kind) local rows = E.TitleIntroSchedule[kind]; assert(rows and #rows > 0, "title intro schedule kind"); return { 0, rows[1].DELAY } end
+function Startup.advance_title_intro_schedule(current_entry, countdown, kind)
+    local rows, A = E.TitleIntroSchedule[kind], E.TitleIntroScheduleAction; assert(rows, "title intro schedule kind"); countdown = countdown - 1
+    if countdown >= 0 then return { current_entry, countdown, A.NONE, 0 } elseif current_entry >= #rows then return { current_entry, countdown, A.NONE, 1 } end
+    local row = rows[current_entry + 1]; current_entry = current_entry + 1; if current_entry >= #rows then return { current_entry, countdown, row.ACTION, 1 } end; countdown = rows[current_entry + 1].DELAY; return { current_entry, countdown, row.ACTION, countdown == 0 and 1 or 0 }
 end
 function Startup.advance_title_intro_overlay(current, start, next_frame, phase, scroll, horizontal, dirty, ...)
     local args, O = { ... }, E.TitleIntroOverlay; assert(#args == #O.PHASES + 1, "title intro overlay descriptor count"); local elapsed = (current - start) % O.WORD_MODULUS; local action, sprite, audio, header, clear, written = E.TitleIntroOverlayAction.NONE, 0, 0, 0, 0, false

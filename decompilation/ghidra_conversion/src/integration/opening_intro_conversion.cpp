@@ -16,8 +16,6 @@ constexpr std::uint32_t kUnavailableSprite =
     kOpeningIntroSpriteHandleTag |
     (static_cast<std::uint32_t>(OpeningIntroSpriteFamily::unavailable) << 16U);
 
-constexpr std::uint32_t action(const std::uint32_t value) { return value; }
-
 template <typename Callback>
 void invoke(const Callback& callback) {
     if (callback) {
@@ -84,6 +82,8 @@ bool has_source_frame_callbacks(const OpeningIntroCallbacks& callbacks) {
     return static_cast<bool>(callbacks.wait_for_vblank) &&
            static_cast<bool>(callbacks.sample_controller) &&
            static_cast<bool>(callbacks.latch_controller_events) &&
+           static_cast<bool>(callbacks.reset_schedule) &&
+           static_cast<bool>(callbacks.advance_schedule) &&
            static_cast<bool>(callbacks.animation_children.reset_persistent_sequence) &&
            static_cast<bool>(callbacks.animation_children.advance_persistent_sequence) &&
            static_cast<bool>(callbacks.animation_children.reset_motion) &&
@@ -113,60 +113,51 @@ void sample_and_latch(const OpeningIntroCallbacks& callbacks) {
     callbacks.latch_controller_events();
 }
 
-void emit_schedule_action(const std::uint32_t action_id,
+void emit_schedule_action(const OpeningIntroScheduleAction action,
                           const OpeningIntroCallbacks& callbacks) {
-    // Action IDs are provenance tokens; 0x49A0 completes Seattle's delayed hold.
-    switch (action_id) {
-    case 0x5AEC6U:
+    switch (action) {
+    case OpeningIntroScheduleAction::render_time_record:
         source_boundary(callbacks, "0x5AEC6.render_time_record");
         emit_text(callbacks, OpeningIntroTextAsset::time, 0x210EU, 0xA000U);
         break;
-    case 0x5AEDAU:
+    case OpeningIntroScheduleAction::render_place_record:
         source_boundary(callbacks, "0x5AEDA.render_place_record");
         emit_text(callbacks, OpeningIntroTextAsset::place, 0x2210U, 0xA000U);
         break;
-    case 0x5AEEEU:
-        // The ROM entry continues through 0x5AF02 and 0x5AF16 after the
-        // cover row, writing all three team-story rows before its final jump.
+    case OpeningIntroScheduleAction::render_team_records:
         source_boundary(callbacks, "0x5AEEE.render_team_records");
-        emit_text(callbacks, OpeningIntroTextAsset::team_cover, 0x2304U,
-                  0xA000U);
-        emit_text(callbacks, OpeningIntroTextAsset::team_runners, 0x2384U,
-                  0xA000U);
-        emit_text(callbacks, OpeningIntroTextAsset::team_wilderness, 0x2404U,
-                  0xA000U);
+        emit_text(callbacks, OpeningIntroTextAsset::team_cover, 0x2304U, 0xA000U);
+        emit_text(callbacks, OpeningIntroTextAsset::team_runners, 0x2384U, 0xA000U);
+        emit_text(callbacks, OpeningIntroTextAsset::team_wilderness, 0x2404U, 0xA000U);
         break;
-    case 0x5B378U:
-        // 0x5B378 jsr 0xFFE clears Plane A, then stamps 0x1DF468 at
-        // D4=0x40E through five 0x5B36E offsets. Plane B seattle stays.
+    case OpeningIntroScheduleAction::stamp_focus_outline:
         source_boundary(callbacks, "0x5B378.stamp_seattle_focus_outline");
         break;
-    case 0x49A0U:
-        // The 0x5ADD0 schedule keeps the final focus frame for 0x000F ticks,
-        // then calls this source RTS before the terminal zero-delay record.
+    case OpeningIntroScheduleAction::focus_hold_complete:
         source_boundary(callbacks, "0x49A0.seattle_focus_hold_complete");
         break;
-    case 0x5AE9EU:
-        // After 0x5ADF0's first delay, 0x5AE9E writes two wilderness lines,
-        // then Seattle/team records in order as distinct records (date once).
+    case OpeningIntroScheduleAction::render_stage2_story_records:
         source_boundary(callbacks, "0x5AE9E.render_stage2_story_records");
-        emit_text(callbacks, OpeningIntroTextAsset::without_warning, 0x2186U,
-                  0xE000U);
-        emit_text(callbacks, OpeningIntroTextAsset::ambushed, 0x2286U,
-                  0xE000U);
+        emit_text(callbacks, OpeningIntroTextAsset::without_warning, 0x2186U, 0xE000U);
+        emit_text(callbacks, OpeningIntroTextAsset::ambushed, 0x2286U, 0xE000U);
         emit_text(callbacks, OpeningIntroTextAsset::time, 0x210EU, 0xA000U);
         emit_text(callbacks, OpeningIntroTextAsset::place, 0x2210U, 0xA000U);
-        emit_text(callbacks, OpeningIntroTextAsset::team_cover, 0x2304U,
-                  0xA000U);
-        emit_text(callbacks, OpeningIntroTextAsset::team_runners, 0x2384U,
-                  0xA000U);
-        emit_text(callbacks, OpeningIntroTextAsset::team_wilderness, 0x2404U,
-                  0xA000U);
+        emit_text(callbacks, OpeningIntroTextAsset::team_cover, 0x2304U, 0xA000U);
+        emit_text(callbacks, OpeningIntroTextAsset::team_runners, 0x2384U, 0xA000U);
+        emit_text(callbacks, OpeningIntroTextAsset::team_wilderness, 0x2404U, 0xA000U);
         break;
-    default:
-        source_boundary(callbacks, "opening_intro.unresolved_schedule_action");
+    case OpeningIntroScheduleAction::none:
         break;
     }
+}
+
+OpeningIntroScheduleAdvance advance_opening_schedule(
+    OpeningIntroState& state, const OpeningIntroScheduleKind kind,
+    const OpeningIntroCallbacks& callbacks) {
+    auto result = callbacks.advance_schedule(state.schedule, kind);
+    if (result.action != OpeningIntroScheduleAction::none)
+        emit_schedule_action(result.action, callbacks);
+    return result;
 }
 
 void emit_title_intro_text(
@@ -486,16 +477,6 @@ const OpeningIntroSourcePlan& opening_intro_source_plan() {
             return opening_intro_sprite_handle(family, variant);
         };
 
-        // 0x5ADD0: story records, five-pass focus, 15-tick hold via 0x49A0.
-        result.opening_schedule = {
-            {0x003CU, action(0x5AEC6U)},
-            {0x0078U, action(0x5AEDAU)},
-            {0x00B4U, action(0x5AEEEU)},
-            {0x00F0U, action(0x5B378U)},
-            {0x000FU, action(0x49A0U)},
-        };
-        result.stage2_schedule = {{0x0001U, action(0x5AE9EU)}};
-
         // 0x5A0B2 reads each pointer and delay from the six-byte records at
         // 0x5A1D2. The source hold lengths are 12, 24, 60, then 12 updates.
         result.sequence_sprite_descriptors = {
@@ -766,10 +747,7 @@ void install_stage2_scene(OpeningIntroState& state,
     }
     source_boundary(callbacks, "0x59D9C.install_wilderness_map_layers");
     state.schedule = {};
-    state.schedule.current_entry = 0;
-    state.schedule.countdown = plan.stage2_schedule.empty()
-                                   ? 0
-                                   : plan.stage2_schedule.front().delay_frames;
+    callbacks.reset_schedule(state.schedule, OpeningIntroScheduleKind::stage2);
     state.stage2 = {};
     state.stage2.current_frame = static_cast<std::uint16_t>(state.source_frame);
     state.stage2.x_offset = -0x0040;
@@ -780,11 +758,7 @@ void install_stage2_scene(OpeningIntroState& state,
     // install white-hit palettes only when their source transitions occur.
     source_boundary(callbacks, "0x59D7C.prepare_title_resources");
 
-    advance_title_intro_schedule(
-        state.schedule, plan.stage2_schedule,
-        [&callbacks](const std::uint32_t action_id) {
-            emit_schedule_action(action_id, callbacks);
-        });
+    advance_opening_schedule(state, OpeningIntroScheduleKind::stage2, callbacks);
     emit_sprite(callbacks,
                 opening_intro_sprite_handle(
                     OpeningIntroSpriteFamily::ambush_actor, 0),
@@ -934,11 +908,7 @@ void advance_stage2_scene_frame(OpeningIntroState& state,
                                 const OpeningIntroSourcePlan& plan,
                                 const OpeningIntroCallbacks& callbacks) {
     state.stage2.current_frame = static_cast<std::uint16_t>(state.source_frame);
-    advance_title_intro_schedule(
-        state.schedule, plan.stage2_schedule,
-        [&callbacks](const std::uint32_t action_id) {
-            emit_schedule_action(action_id, callbacks);
-        });
+    advance_opening_schedule(state, OpeningIntroScheduleKind::stage2, callbacks);
     if (state.stage2.x_offset != 0) {
         ++state.stage2.x_offset;
         if (state.stage2.x_phase != 0x0178U) {
@@ -1235,7 +1205,6 @@ OpeningIntroStartResult begin_opening_intro(
     }
 
     state = OpeningIntroState{};
-    const auto& plan = opening_intro_source_plan();
     state.stage = OpeningIntroStage::not_started;
     state.scene = OpeningIntroScene::seattle;
     if (callbacks.scene_changed) {
@@ -1252,11 +1221,7 @@ OpeningIntroStartResult begin_opening_intro(
 
     // This is the converted body of 0x5AF62's setup portion.
     state.schedule = {};
-    state.schedule.current_entry = 0;
-    state.schedule.countdown = plan.opening_schedule.empty()
-                                   ? 0
-                                   : plan.opening_schedule.front().delay_frames;
-    state.schedule.dirty_flags = 0x0DU;
+    callbacks.reset_schedule(state.schedule, OpeningIntroScheduleKind::opening);
     // 0x5AF62 -> 0x1406: the first title resource set starts from black.
     invoke(callbacks.fade_palette_to_black);
     invoke(callbacks.clear_presentation);
@@ -1267,7 +1232,6 @@ OpeningIntroStartResult begin_opening_intro(
     if (callbacks.stage_changed) {
         callbacks.stage_changed(state.stage);
     }
-    (void)plan;
     return OpeningIntroStartResult::started;
 }
 
@@ -1297,14 +1261,10 @@ OpeningIntroAdvanceResult advance_opening_intro_frame(
         }
         begin_source_frame(state, callbacks);
         sample_and_latch(callbacks);
-        const auto schedule_complete = advance_title_intro_schedule(
-            state.schedule, plan.opening_schedule,
-            [&state, &callbacks](const std::uint32_t action_id) {
-                emit_schedule_action(action_id, callbacks);
-                if (action_id == 0x5B378U) {
-                    state.seattle_plane_cleared = true;
-                }
-            });
+        const auto schedule = advance_opening_schedule(
+            state, OpeningIntroScheduleKind::opening, callbacks);
+        if (schedule.action == OpeningIntroScheduleAction::stamp_focus_outline)
+            state.seattle_plane_cleared = true;
         // 0x5B378's outer DBF from four holds its five visual passes for two
         // VBlanks each. The following 0x000F/0x49A0 schedule record keeps the
         // final small box on screen before the palette transition begins.
@@ -1317,7 +1277,7 @@ OpeningIntroAdvanceResult advance_opening_intro_frame(
         if (callbacks.stop_requested && callbacks.stop_requested()) {
             return finish_opening_start_exit(state, callbacks);
         }
-        if (schedule_complete &&
+        if (schedule.complete &&
             state.seattle_outline_frame >= kSeattleOutlineAnimationFrames) {
             // Report the schedule exit first so the host can hold the still
             // tail before 0x59C5E's 0x53126 starts the audio fade.
@@ -1402,11 +1362,7 @@ OpeningIntroAdvanceResult advance_opening_intro_frame(
             apply_sequence_action(result.second, result, state, callbacks);
         }
         sample_and_latch(callbacks);
-        advance_title_intro_schedule(
-            state.schedule, plan.stage2_schedule,
-            [&callbacks](const std::uint32_t action_id) {
-                emit_schedule_action(action_id, callbacks);
-            });
+        advance_opening_schedule(state, OpeningIntroScheduleKind::stage2, callbacks);
         advance_animation_services(state, plan, callbacks);
         if (state.stage2_second_loop_frame ==
             kOpeningIntroStoryTextElapsedFrameIndex) {
