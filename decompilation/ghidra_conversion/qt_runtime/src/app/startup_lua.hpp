@@ -1,8 +1,10 @@
 #pragma once
 
 #include "shadowrun_ghidra/integration/startup_integration_conversion.hpp"
+#include "shadowrun_ghidra/core/random_conversion.hpp"
 #include "shadowrun_ghidra/scripting/game_script_runtime.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <limits>
@@ -10,6 +12,8 @@
 #include <vector>
 
 namespace shadowrun::ghidra_conversion::qt_runtime {
+
+inline constexpr std::size_t kPreTitleScrollScriptBatch = 64U;
 
 enum class TitleSetupActionId : std::int64_t {
     prepare_scene_resources = 1,
@@ -82,6 +86,18 @@ inline PreTitleLogoStrobeStep advance_pre_title_logo_strobe_lua(scripting::GameS
 
 inline void bind_pre_title_logo_strobe_lua(scripting::GameScriptRuntime& scripts, PreTitleAnimationCallbacks& animation) {
     animation.advance_logo_strobe = [&scripts](const auto countdown, const auto phase, const auto fade_steps) { return advance_pre_title_logo_strobe_lua(scripts, countdown, phase, fade_steps); };
+}
+
+inline void fill_pre_title_horizontal_scroll_lua(scripting::GameScriptRuntime& scripts, PreTitleSequenceState& state) {
+    std::vector<std::int64_t> arguments; arguments.reserve(kPreTitleScrollScriptBatch);
+    for (auto& line : state.horizontal_scroll) { const auto word = next_source_random_word(source_random_site::boot_scroll); state.random_state = word; line = word; }
+    for (std::size_t offset = 0U; offset < state.horizontal_scroll.size(); offset += kPreTitleScrollScriptBatch) {
+        arguments.clear(); const auto count = std::min(kPreTitleScrollScriptBatch, state.horizontal_scroll.size() - offset);
+        for (std::size_t index = 0U; index < count; ++index) arguments.push_back(state.horizontal_scroll[offset + index]);
+        const auto values = scripts.call_integers("startup", "map_pre_title_horizontal_scroll", arguments);
+        if (!values || values->size() != count) throw std::runtime_error("startup Lua horizontal scroll map is invalid: " + scripts.failure());
+        for (std::size_t index = 0U; index < count; ++index) state.horizontal_scroll[offset + index] = static_cast<std::uint16_t>(values->at(index));
+    }
 }
 
 } // namespace shadowrun::ghidra_conversion::qt_runtime

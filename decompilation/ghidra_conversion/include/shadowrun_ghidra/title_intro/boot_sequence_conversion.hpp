@@ -214,9 +214,7 @@ struct PreTitleSequenceCallbacks {
     PreTitleResourceCallbacks resources;
     PreTitleAnimationCallbacks animation;
     std::function<void()> wait_for_vblank;
-    std::function<void(const std::array<std::uint16_t,
-                                        kPreTitleHorizontalScrollLines>&)>
-        write_horizontal_scroll_stream;
+    std::function<void(PreTitleSequenceState&)> fill_horizontal_scroll;
     std::function<PreTitleLogoReveal()> create_logo_reveal;
     std::function<PreTitleLogoReveal(
         bool, std::int16_t,
@@ -255,12 +253,6 @@ void setup_pre_title_resources(
 void finalize_pre_title_display(
     PreTitleSequenceState& state,
     const PreTitleResourceCallbacks& callbacks);
-
-// ROM 0x5DAC4: fill all 224 horizontal-scroll entries from the converted
-// source PRNG and publish the host-side line table.
-void fill_pre_title_horizontal_scroll(
-    PreTitleSequenceState& state,
-    const PreTitleSequenceCallbacks& callbacks);
 
 // Begin the live pre-title sequence, then advance one frame at a time so the
 // host can present direct assets at source frame boundaries.

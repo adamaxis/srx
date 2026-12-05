@@ -16,6 +16,8 @@ int main() {
     // across 0x151 frames. A zeroed-RAM cold boot therefore reaches 0xD29F
     // before title setup; verify the complete boot sequence, not just the LCG.
     source_random_seed() = 0xFFFFU;
+    const auto scroll_samples = scripts.call_integers("startup", "map_pre_title_horizontal_scroll", {0, 31 << 5, 32 << 5, 0xFFFF});
+    if (!scroll_samples || *scroll_samples != std::vector<std::int64_t>{0, 31, 0, 31}) return 21;
     pre_title.logo_phase_countdown = 0x7FFF;
     std::size_t waits = 0;
     std::size_t sprite_builds = 0;
@@ -142,8 +144,7 @@ int main() {
             strobe_palettes.push_back(palette);
         };
     pre_title_callbacks.animation.step_entity_color_words = [] {};
-    pre_title_callbacks.write_horizontal_scroll_stream =
-        [&hscroll_updates](const auto&) { ++hscroll_updates; };
+    pre_title_callbacks.fill_horizontal_scroll = [&scripts, &hscroll_updates](PreTitleSequenceState& state) { qt_runtime::fill_pre_title_horizontal_scroll_lua(scripts, state); ++hscroll_updates; };
     pre_title_callbacks.publish_audio_request =
         [&audio_requests, &variant_audio_requests,
          &enabled_service_audio_requests](

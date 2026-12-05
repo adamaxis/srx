@@ -1,6 +1,6 @@
 #include "shadowrun_ghidra/integration/startup_integration_conversion.hpp"
 #include "startup_integration_final_intro_fixture.hpp"
-#include "title_setup_lua.hpp"
+#include "startup_lua.hpp"
 
 #include <algorithm>
 #include <array>
@@ -216,7 +216,7 @@ void write_big_endian_word(std::vector<std::uint8_t>& bytes,
 
 StartupIntegrationCallbacks make_callbacks(
     StartupIntegrationState& state,
-    Observations& observations) {
+    Observations& observations, scripting::GameScriptRuntime& scripts) {
     StartupIntegrationCallbacks callbacks{};
     callbacks.opening_intro.animation_service_order = {
         "persistent_sequence", "motion", "dual_sprites", "timed_sprites",
@@ -281,12 +281,8 @@ StartupIntegrationCallbacks make_callbacks(
     callbacks.pre_title.animation.step_entity_color_words = [&observations] {
         record(observations, "step_entity_colors");
     };
-    callbacks.pre_title.write_horizontal_scroll_stream =
-        [&observations](const std::array<
-                            std::uint16_t,
-                            kPreTitleHorizontalScrollLines>&) {
-            record(observations, "write_horizontal_scroll");
-        };
+    callbacks.pre_title.fill_horizontal_scroll = [&observations, &scripts](PreTitleSequenceState& state) { qt_runtime::fill_pre_title_horizontal_scroll_lua(scripts, state); record(observations, "write_horizontal_scroll"); };
+    qt_runtime::bind_pre_title_logo_strobe_lua(scripts, callbacks.pre_title.animation);
     auto logo_reveal = std::make_shared<PreTitleLogoReveal>();
     callbacks.pre_title.create_logo_reveal = [logo_reveal] {
         *logo_reveal = PreTitleLogoReveal{};
@@ -602,6 +598,8 @@ std::size_t count_callback(const Observations& observations,
 } // namespace
 
 int main() {
+    scripting::GameScriptRuntime scripts;
+    if (!scripts.load_package(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT)) return 47;
     const std::filesystem::path asset_root{
         SHADOWRUN_CONVERSION_ASSET_ROOT};
 
@@ -612,9 +610,9 @@ int main() {
     StartupIntegrationState load_state{};
     Observations load_observations;
     const auto load_callbacks =
-        make_callbacks(load_state, load_observations);
-    if (start_startup_integration(asset_root, load_state, load_callbacks) !=
-            StartupIntegrationStartResult::title_ready ||
+        make_callbacks(load_state, load_observations, scripts);
+    const auto load_result = start_startup_integration(asset_root, load_state, load_callbacks);
+    if (load_result != StartupIntegrationStartResult::title_ready ||
         load_state.phase != StartupIntegrationPhase::title_ready ||
         !load_state.pre_title_complete || !load_state.boot.display_ready ||
         !load_state.boot.title_ready || load_state.boot.vblank_count != 560U ||
@@ -722,7 +720,7 @@ int main() {
     StartupIntegrationState missing_restore_state{};
     Observations missing_restore_observations;
     auto missing_restore_callbacks =
-        make_callbacks(missing_restore_state, missing_restore_observations);
+        make_callbacks(missing_restore_state, missing_restore_observations, scripts);
     missing_restore_callbacks.save_load.try_load_save_slot =
         [](const SaveSlotChoice) { return SaveLoadAttempt::loaded; };
     if (start_startup_integration(
@@ -750,7 +748,7 @@ int main() {
 
     StartupIntegrationState restored_state{};
     Observations restored_observations;
-    auto restored_callbacks = make_callbacks(restored_state, restored_observations);
+    auto restored_callbacks = make_callbacks(restored_state, restored_observations, scripts);
     restored_callbacks.save_load.try_load_save_slot =
         [](const SaveSlotChoice) { return SaveLoadAttempt::loaded; };
     LoadedSaveRestoreInput restored_input{};
@@ -807,7 +805,7 @@ int main() {
     StartupIntegrationState new_game_state{};
     Observations new_game_observations;
     const auto new_game_callbacks =
-        make_callbacks(new_game_state, new_game_observations);
+        make_callbacks(new_game_state, new_game_observations, scripts);
     if (start_startup_integration(
             asset_root, new_game_state, new_game_callbacks) !=
             StartupIntegrationStartResult::title_ready ||
@@ -852,7 +850,7 @@ int main() {
     StartupIntegrationState shaman_state{};
     Observations shaman_observations;
     const auto shaman_callbacks =
-        make_callbacks(shaman_state, shaman_observations);
+        make_callbacks(shaman_state, shaman_observations, scripts);
     if (start_startup_integration(
             asset_root, shaman_state, shaman_callbacks) !=
             StartupIntegrationStartResult::title_ready ||
@@ -884,7 +882,7 @@ int main() {
     StartupIntegrationState samurai_state{};
     Observations samurai_observations;
     const auto samurai_callbacks =
-        make_callbacks(samurai_state, samurai_observations);
+        make_callbacks(samurai_state, samurai_observations, scripts);
     if (start_startup_integration(
             asset_root, samurai_state, samurai_callbacks) !=
             StartupIntegrationStartResult::title_ready ||
@@ -1350,7 +1348,7 @@ int main() {
     auto skipped_state = std::make_unique<StartupIntegrationState>();
     auto skipped_observations = std::make_unique<Observations>();
     const auto skipped_callbacks =
-        make_callbacks(*skipped_state, *skipped_observations);
+        make_callbacks(*skipped_state, *skipped_observations, scripts);
     if (start_startup_integration(
             asset_root, *skipped_state, skipped_callbacks) !=
             StartupIntegrationStartResult::title_ready ||
@@ -1426,7 +1424,7 @@ int main() {
     auto stage2_state = std::make_unique<StartupIntegrationState>();
     auto stage2_observations = std::make_unique<Observations>();
     const auto stage2_callbacks =
-        make_callbacks(*stage2_state, *stage2_observations);
+        make_callbacks(*stage2_state, *stage2_observations, scripts);
     if (start_startup_integration(
             asset_root, *stage2_state, stage2_callbacks) !=
             StartupIntegrationStartResult::title_ready ||
@@ -1464,7 +1462,7 @@ int main() {
     // first child loop that samples and checks controller events.
     auto fade_state = std::make_unique<StartupIntegrationState>();
     auto fade_observations = std::make_unique<Observations>();
-    const auto fade_callbacks = make_callbacks(*fade_state, *fade_observations);
+    const auto fade_callbacks = make_callbacks(*fade_state, *fade_observations, scripts);
     if (start_startup_integration(asset_root, *fade_state, fade_callbacks) !=
             StartupIntegrationStartResult::title_ready ||
         enter_start_options_integration(*fade_state, fade_callbacks) !=
@@ -1513,7 +1511,7 @@ int main() {
     auto airport_state = std::make_unique<StartupIntegrationState>();
     auto airport_observations = std::make_unique<Observations>();
     const auto airport_callbacks =
-        make_callbacks(*airport_state, *airport_observations);
+        make_callbacks(*airport_state, *airport_observations, scripts);
     if (start_startup_integration(
             asset_root, *airport_state, airport_callbacks) !=
             StartupIntegrationStartResult::title_ready ||

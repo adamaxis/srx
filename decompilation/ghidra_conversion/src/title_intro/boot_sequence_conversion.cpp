@@ -165,7 +165,7 @@ bool has_pre_title_callbacks(const PreTitleSequenceCallbacks& callbacks) {
            static_cast<bool>(animation.clear_last_sprite_sequence) &&
            static_cast<bool>(animation.publish_logo_strobe_palette) &&
            static_cast<bool>(animation.step_entity_color_words) &&
-           static_cast<bool>(callbacks.write_horizontal_scroll_stream) &&
+           static_cast<bool>(callbacks.fill_horizontal_scroll) &&
            static_cast<bool>(callbacks.create_logo_reveal) &&
            static_cast<bool>(callbacks.update_logo_reveal) &&
            static_cast<bool>(callbacks.publish_audio_request) &&
@@ -280,18 +280,6 @@ void finalize_pre_title_display(
     callbacks.write_pre_title_grid(
         {PreTitleGridPurpose::final_display, 4U, 16U, 0x4000U});
     callbacks.advance_title_palette_fade();
-}
-
-void fill_pre_title_horizontal_scroll(
-    PreTitleSequenceState& state,
-    const PreTitleSequenceCallbacks& callbacks) {
-    for (auto& line : state.horizontal_scroll) {
-        // ROM 0x5DACE: JSR 0x0D44 on shared FFF9F8; state.random_state mirrors it.
-        const auto word = next_source_random_word(source_random_site::boot_scroll);
-        state.random_state = word;
-        line = static_cast<std::uint16_t>((word >> 5U) & 0x1FU);
-    }
-    callbacks.write_horizontal_scroll_stream(state.horizontal_scroll);
 }
 
 PreTitleSequenceResult begin_pre_title_sequence(
@@ -412,7 +400,7 @@ PreTitleSequenceResult advance_pre_title_sequence_frame(
             callbacks.animation.step_entity_color_words();
         }
     }
-    fill_pre_title_horizontal_scroll(state, callbacks);
+    callbacks.fill_horizontal_scroll(state);
     advance_pre_title_animation(state, callbacks);
 
     bool counter_eligible = false;

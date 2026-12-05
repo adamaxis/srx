@@ -1235,7 +1235,7 @@ private:
                     return static_cast<std::uint16_t>(previous + 1U);
                 });
         };
-        startup_callbacks_.pre_title.write_horizontal_scroll_stream = no_op;
+        startup_callbacks_.pre_title.fill_horizontal_scroll = [this](PreTitleSequenceState& state) { fill_pre_title_horizontal_scroll_lua(startup_scripts_, state); };
         startup_callbacks_.pre_title.create_logo_reveal = [this] {
             return read_sega_logo_reveal(startup_scripts_.call_integers(
                 "startup", "create_sega_logo_reveal", {}));
