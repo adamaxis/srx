@@ -1,11 +1,11 @@
 {
  "areas": {
-  "shipping_cpp": 137182,
+  "shipping_cpp": 137032,
   "shipping_lua_data": 19060,
   "shipping_lua_logic": 34022,
   "shipping_data": 17322,
-  "tests": 239325,
-  "build": 5124
+  "tests": 239130,
+  "build": 5115
  },
  "oversize_files": {
   "decompilation/gameplay/scripts/actor/actions.lua": 1008,
@@ -116,7 +116,7 @@
   "decompilation/ghidra_conversion/src/field/field_entity_render_batch_conversion.cpp": 651,
   "decompilation/ghidra_conversion/src/field/field_hud_conversion.cpp": 432,
   "decompilation/ghidra_conversion/src/integration/field_session_source_assets_conversion.cpp": 586,
-  "decompilation/ghidra_conversion/src/integration/opening_intro_conversion.cpp": 1485,
+  "decompilation/ghidra_conversion/src/integration/opening_intro_conversion.cpp": 1468,
   "decompilation/ghidra_conversion/src/integration/startup_integration_conversion.cpp": 571,
   "decompilation/ghidra_conversion/src/menus/attributes_skills_menu_conversion.cpp": 469,
   "decompilation/ghidra_conversion/src/menus/equipment_combat_bar_conversion.cpp": 863,
