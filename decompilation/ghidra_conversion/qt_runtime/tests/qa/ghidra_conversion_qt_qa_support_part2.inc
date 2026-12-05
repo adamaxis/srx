@@ -195,3 +195,64 @@ bool reset_qa_capture_directory(const std::filesystem::path& output,
     }
     return true;
 }
+
+// ROM record 87, the scene-2 Boris frontage (x=1312..1343, y=64..95), faces
+// south: start at y=96, let the 65-frame entry fade pass with the pad
+// released, then hold ordinary Up until the event-6 dialogue opens.
+bool approach_boris_frontage_qa(FieldSceneRuntime& field_scene) {
+    field_scene.set_field_entity_world_position_for_dump(0x5300U, 0x0600U);
+    field_scene.set_field_camera_world_position_for_dump(0x4900U, 0U);
+    field_scene.set_controller_nibble(0U);
+    for (int settle = 0; settle < 65; ++settle) field_scene.advance_frame();
+    field_scene.set_controller_nibble(0x01U);
+    bool opened = false;
+    for (int tick = 0; tick < 80 && !opened; ++tick) {
+        field_scene.advance_frame();
+        opened = field_scene.dialogue_open();
+    }
+    field_scene.set_controller_nibble(0U);
+    return opened;
+}
+
+// Resource-scene event 0x1F terminal: from the adjacent cell (map pixels),
+// hold ordinary Up until event 31 fires, then let the two-choice Main Menu
+// (Cyberspace / Exit) open with the pad released.
+bool open_resource_main_menu_qa(FieldSceneRuntime& field_scene,
+                                const std::uint16_t x, const std::uint16_t y) {
+    field_scene.set_field_entity_world_position_for_dump(
+        static_cast<std::uint16_t>(x << 4U),
+        static_cast<std::uint16_t>(y << 4U));
+    for (int frame = 0; frame < 48 && !field_scene.dialogue_open(); ++frame) {
+        field_scene.set_controller_nibble(0x01U);
+        field_scene.advance_frame();
+        if (field_scene.last_field_movement_transition_for_dump().event_code ==
+            FieldCollisionEventCode::event_31) {
+            break;
+        }
+    }
+    field_scene.set_controller_nibble(0U);
+    for (int frame = 0; frame < 5 && !field_scene.dialogue_open(); ++frame) {
+        field_scene.set_controller_port_byte(0U);
+        field_scene.advance_frame();
+    }
+    const auto& menu = field_scene.dialogue_panel();
+    return field_scene.dialogue_open() && menu.cursor_selection &&
+           menu.text_segment_count != 0U &&
+           menu.text_segments[0] == "Main Menu" && menu.option_count == 2U &&
+           menu.options[0].source_label == "Cyberspace" &&
+           menu.options[1].source_label == "Exit";
+}
+
+// Field-barrier QA caster: one-trial typed runner setup (no skill, aux,
+// cyberware or items; Force 1), as the 0xAD86 cast tests expect [C].
+void seed_barrier_caster_qa(RunnerRecordFields& runner) {
+    runner.flags = 0x0300U;
+    runner.equipped_inventory_slot = -1;
+    runner.delay_meter = runner.behavior_meter = 10U;
+    runner.posture = 0U;
+    runner.skills[0U] = runner.auxiliary[0U] = 0U;
+    runner.magic_force = 1U;
+    runner.cyberware_flags = runner.action_profile_modifier_flags = 0U;
+    runner.inventory_item_codes.fill(0U);
+    runner.inventory_phase_bytes.fill(0U);
+}

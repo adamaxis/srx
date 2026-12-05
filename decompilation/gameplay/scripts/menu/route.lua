@@ -78,7 +78,9 @@ local function dispatch_input(module, state, events, ctx, policy,
                               stack_depth, invoke_handler)
     local game = ctx and ctx.game or nil
     policy = current_policy(game, policy)
-    if policy == BPolicy.ALWAYS_CANCEL and (events & E.Pad.B) ~= 0 then
+    -- Jacked in, B keeps its ROM branch (deck 0x18630, node 0x548A0, map 0x53704, IC 0x199D6).
+    if policy == BPolicy.ALWAYS_CANCEL and (events & E.Pad.B) ~= 0 and
+       not (state and (state.matrix_state or state.jacking_in)) then
         return {
             transition = stack_depth > 1 and T.POP or T.EXIT,
             result = {},

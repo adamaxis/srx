@@ -14,6 +14,9 @@ local MatrixRunCatalog = require("data.matrix_run_catalog")
 
 local M = { window = E.WindowPlane.OFF }
 local CONFIRM = P.A | P.B | P.C
+-- Node options that pass the shared 0x55F44/0xDBA runner gate in 0x548A0.
+local GATED_ACTIONS = { enter_system = true, leave_node = true, go_to_node = true, cancel_alert = true,
+    crash_system = true, turn_off_node = true, erase = true, lockout = true, transfer_data = true }
 
 local function world_effect_gate_negative(game)
     if type(game.world_effect_gate_negative) ~= "function" then return nil end
@@ -1120,15 +1123,7 @@ function M.input(st, events, ctx)
         end
         if events & CONFIRM ~= 0 then
             local action = MatrixSession.node_actions(state)[st.row + 1]
-            if action and (action.id == "enter_system" or
-                           action.id == "leave_node" or
-                           action.id == "go_to_node" or
-                           action.id == "cancel_alert" or
-                           action.id == "crash_system" or
-                           action.id == "turn_off_node" or
-                           action.id == "erase" or
-                           action.id == "lockout" or
-                           action.id == "transfer_data") then
+            if action and GATED_ACTIONS[action.id] then
                 -- 0x548A0 performs the shared 0x55F44/0xDBA runner gate
                 -- before dispatch; Cancel Alert itself adds no second roll.
                 if action_succeeds(st, ctx) then

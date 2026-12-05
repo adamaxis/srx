@@ -20,6 +20,7 @@ function M.new(args)
         node_ic_condition = args.node_ic_condition,
         node_analysis_level = args.node_analysis_level,
         return_to_field = args.return_to_field == true,
+        jacking_in = true,  -- 0xE47A wait: menu.route keeps B on this screen
         wait_frames = MatrixRules.JACK_IN_WAIT_FRAMES,
         title = "",
         text = "",

@@ -10246,20 +10246,9 @@ int run_field_barrier_collision_qa(
         // 0xAD86 uses negative +0x56 and codes 7/14 for the spell cast; the
         // one-trial typed runner setup plus seed FFF9F8=FFFF produces one
         // success in this headless QA [C].
-        runner.flags = 0x0300U;
-        runner.equipped_inventory_slot = -1;
+        seed_barrier_caster_qa(runner);
         runner.equipped_item_code = action_code;
         runner.animation_action_gate = -1;
-        runner.delay_meter = 10U;
-        runner.behavior_meter = 10U;
-        runner.posture = 0U;
-        runner.skills[0U] = 0U;
-        runner.auxiliary[0U] = 0U;
-        runner.magic_force = 1U;
-        runner.cyberware_flags = 0U;
-        runner.action_profile_modifier_flags = 0U;
-        runner.inventory_item_codes.fill(0U);
-        runner.inventory_phase_bytes.fill(0U);
         field_scene.set_active_party_slot_for_dump(
             field_scene.field_active_party_slot_for_dump());
         field_scene.set_field_entity_world_position_for_dump(
@@ -10419,18 +10408,7 @@ int run_field_barrier_collision_qa(
         east_center->cell_index,
         static_cast<std::uint16_t>(east_center->world_x - 0x0480U),
         east_center->world_y};
-    runner.flags = 0x0300U;
-    runner.equipped_inventory_slot = -1;
-    runner.delay_meter = 10U;
-    runner.behavior_meter = 10U;
-    runner.posture = 0U;
-    runner.skills[0U] = 0U;
-    runner.auxiliary[0U] = 0U;
-    runner.magic_force = 1U;
-    runner.cyberware_flags = 0U;
-    runner.action_profile_modifier_flags = 0U;
-    runner.inventory_item_codes.fill(0U);
-    runner.inventory_phase_bytes.fill(0U);
+    seed_barrier_caster_qa(runner);
     field_scene.set_active_party_slot_for_dump(
         field_scene.field_active_party_slot_for_dump());
     field_scene.set_field_entity_world_position_for_dump(
@@ -10555,21 +10533,10 @@ int run_field_barrier_sprite_qa(
     }
 
     auto& runner = field_scene.active_runner_record();
-    runner.flags = 0x0300U;
-    runner.equipped_inventory_slot = -1;
+    seed_barrier_caster_qa(runner);
     runner.equipped_item_code = static_cast<std::uint8_t>(
         srx::v(srx::SpellActionCode::SUPER_BARRIER));
     runner.animation_action_gate = -1;
-    runner.delay_meter = 10U;
-    runner.behavior_meter = 10U;
-    runner.posture = 0U;
-    runner.skills[0U] = 0U;
-    runner.auxiliary[0U] = 0U;
-    runner.magic_force = 1U;
-    runner.cyberware_flags = 0U;
-    runner.action_profile_modifier_flags = 0U;
-    runner.inventory_item_codes.fill(0U);
-    runner.inventory_phase_bytes.fill(0U);
     field_scene.set_active_party_slot_for_dump(
         field_scene.field_active_party_slot_for_dump());
     field_scene.set_field_entity_world_position_for_dump(
@@ -12849,31 +12816,8 @@ int run_field_scene26_event31_matrix_entry_qa(
 
     // Scene-26 record 126 (ROM 0x1D9E5A), event 0x1F. Approach from the
     // south-side adjacent cell with ordinary Up input, as the source map does.
-    field_scene.set_field_entity_world_position_for_dump(
-        static_cast<std::uint16_t>(0x0210U << 4U),
-        static_cast<std::uint16_t>(0x0230U << 4U));
-    for (std::uint8_t frame = 0U;
-         frame < 48U && !field_scene.dialogue_open(); ++frame) {
-        field_scene.set_controller_nibble(0x01U);
-        field_scene.advance_frame();
-        if (field_scene.last_field_movement_transition_for_dump().event_code ==
-            FieldCollisionEventCode::event_31) {
-            break;
-        }
-    }
-    field_scene.set_controller_nibble(0U);
-    for (std::uint8_t frame = 0U;
-         frame < 5U && !field_scene.dialogue_open(); ++frame) {
-        field_scene.set_controller_port_byte(0U);
-        field_scene.advance_frame();
-    }
     const auto& main_menu = field_scene.dialogue_panel();
-    if (!field_scene.dialogue_open() || !main_menu.cursor_selection ||
-        main_menu.text_segment_count == 0U ||
-        main_menu.text_segments[0] != "Main Menu" ||
-        main_menu.option_count != 2U ||
-        main_menu.options[0].source_label != "Cyberspace" ||
-        main_menu.options[1].source_label != "Exit" ||
+    if (!open_resource_main_menu_qa(field_scene, 0x0210U, 0x0230U) ||
         !save("resource-scene-main-menu")) {
         std::cerr << "Scene-26 event-31 Matrix QA: ordinary Up did not open "
                      "the two-choice resource Main Menu (dialogue="
@@ -13001,7 +12945,7 @@ int run_field_scene26_event31_matrix_entry_qa(
     }
 
     std::ofstream trace(output / "route.tsv", std::ios::trunc);
-    if (!trace) return 3;
+    if (!trace || matrix_b_qa(field_scene, output / "matrix-b") != 0) return 3;
     trace << "entry_scene\ttrigger_record\ttrigger_event\tchoice\t"
              "matrix_system\tmatrix_node\tmatrix_screen\n"
           << "26\t126\t0x1F\tcyberspace\t24\t22\t"
@@ -38455,26 +38399,7 @@ int run_field_boris_greenhouse_dialogue_qa(
         // ROM record 87 is the frontage trigger at map pixels x=1312..1343,
         // y=64..95. The frontage faces south, so approach from y=96 with
         // ordinary Up input into the event-6 trigger.
-        field_scene.set_field_entity_world_position_for_dump(
-            0x5300U, 0x0600U);
-        field_scene.set_field_camera_world_position_for_dump(
-            0x4900U, 0U);
-        // The field scene consumes input during its entry fade. Let that
-        // interval elapse with the pad released before the approach begins.
-        field_scene.set_controller_nibble(0U);
-        for (std::uint8_t settle = 0U; settle < 65U; ++settle) {
-            field_scene.advance_frame();
-        }
-        field_scene.set_controller_nibble(0x01U);
-        bool opened = false;
-        for (std::uint16_t tick = 0U; tick < 80U; ++tick) {
-            field_scene.advance_frame();
-            if (field_scene.dialogue_open()) {
-                opened = true;
-                break;
-            }
-        }
-        field_scene.set_controller_nibble(0U);
+        const bool opened = approach_boris_frontage_qa(field_scene);
 
         const auto& dispatch = field_scene.field_map_event_system_for_dump()
                                    .last_collision_dispatch();
@@ -38904,22 +38829,7 @@ int run_field_boris_greenhouse_passkey_rejection_qa(
         return true;
     };
 
-    field_scene.set_field_entity_world_position_for_dump(0x5300U, 0x0600U);
-    field_scene.set_field_camera_world_position_for_dump(0x4900U, 0U);
-    field_scene.set_controller_nibble(0U);
-    for (std::uint8_t settle = 0U; settle < 65U; ++settle) {
-        field_scene.advance_frame();
-    }
-    field_scene.set_controller_nibble(0x01U);
-    bool opened = false;
-    for (std::uint16_t tick = 0U; tick < 80U; ++tick) {
-        field_scene.advance_frame();
-        if (field_scene.dialogue_open()) {
-            opened = true;
-            break;
-        }
-    }
-    field_scene.set_controller_nibble(0U);
+    const bool opened = approach_boris_frontage_qa(field_scene);
     const auto& dispatch = field_scene.field_map_event_system_for_dump()
                                .last_collision_dispatch();
     if (!opened || field_scene.field_scene_reference_for_dump() != 2U ||
@@ -39050,22 +38960,7 @@ int run_field_boris_greenhouse_mach22_qa(
         return true;
     };
 
-    field_scene.set_field_entity_world_position_for_dump(0x5300U, 0x0600U);
-    field_scene.set_field_camera_world_position_for_dump(0x4900U, 0U);
-    field_scene.set_controller_nibble(0U);
-    for (std::uint8_t settle = 0U; settle < 65U; ++settle) {
-        field_scene.advance_frame();
-    }
-    field_scene.set_controller_nibble(0x01U);
-    bool opened = false;
-    for (std::uint16_t tick = 0U; tick < 80U; ++tick) {
-        field_scene.advance_frame();
-        if (field_scene.dialogue_open()) {
-            opened = true;
-            break;
-        }
-    }
-    field_scene.set_controller_nibble(0U);
+    const bool opened = approach_boris_frontage_qa(field_scene);
     const auto& dispatch = field_scene.field_map_event_system_for_dump()
                                .last_collision_dispatch();
     if (!opened || field_scene.field_scene_reference_for_dump() != 2U ||
@@ -39298,22 +39193,7 @@ int run_field_boris_greenhouse_strike_team_qa(
 
     // ROM record 87 is at x=1312..1343, y=64..95. Approach its south face
     // from y=96 with ordinary Up input and let the entry fade finish first.
-    field_scene.set_field_entity_world_position_for_dump(0x5300U, 0x0600U);
-    field_scene.set_field_camera_world_position_for_dump(0x4900U, 0U);
-    field_scene.set_controller_nibble(0U);
-    for (std::uint8_t settle = 0U; settle < 65U; ++settle) {
-        field_scene.advance_frame();
-    }
-    field_scene.set_controller_nibble(0x01U);
-    bool opened = false;
-    for (std::uint16_t tick = 0U; tick < 80U; ++tick) {
-        field_scene.advance_frame();
-        if (field_scene.dialogue_open()) {
-            opened = true;
-            break;
-        }
-    }
-    field_scene.set_controller_nibble(0U);
+    const bool opened = approach_boris_frontage_qa(field_scene);
     const auto& dispatch = field_scene.field_map_event_system_for_dump()
                                .last_collision_dispatch();
     if (!opened || field_scene.field_scene_reference_for_dump() != 2U ||
@@ -43015,31 +42895,8 @@ int run_resource_scene_matrix_entry_menu_qa(
         field_scene.set_controller_port_byte(0U);
         field_scene.advance_frame();
     }
-    field_scene.set_field_entity_world_position_for_dump(
-        static_cast<std::uint16_t>(trigger_x << 4U),
-        static_cast<std::uint16_t>(trigger_y << 4U));
-    for (std::uint8_t frame = 0U;
-         frame < 48U && !field_scene.dialogue_open(); ++frame) {
-        field_scene.set_controller_nibble(0x01U); // ordinary Up
-        field_scene.advance_frame();
-        if (field_scene.last_field_movement_transition_for_dump().event_code ==
-            FieldCollisionEventCode::event_31) {
-            break;
-        }
-    }
-    field_scene.set_controller_nibble(0U);
-    for (std::uint8_t frame = 0U;
-         frame < 5U && !field_scene.dialogue_open(); ++frame) {
-        field_scene.set_controller_port_byte(0U);
-        field_scene.advance_frame();
-    }
     const auto& main_menu = field_scene.dialogue_panel();
-    if (!field_scene.dialogue_open() || !main_menu.cursor_selection ||
-        main_menu.text_segment_count == 0U ||
-        main_menu.text_segments[0] != "Main Menu" ||
-        main_menu.option_count != 2U ||
-        main_menu.options[0].source_label != "Cyberspace" ||
-        main_menu.options[1].source_label != "Exit" ||
+    if (!open_resource_main_menu_qa(field_scene, trigger_x, trigger_y) ||
         !save("resource-scene-main-menu")) {
         const auto position = field_scene.field_entity_world_position();
         const auto& movement =

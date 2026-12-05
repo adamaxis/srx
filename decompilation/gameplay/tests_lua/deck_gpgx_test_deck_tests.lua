@@ -30,12 +30,6 @@ for _, name in ipairs(Fixture.captures) do
           "GPGX frame exists at 320x224: " .. name)
 end
 
-local function zero_indexed(values)
-    local out = {}
-    for i, value in ipairs(values) do out[i - 1] = value end
-    return out
-end
-
 local ratings, files, active, persona, slots = {}, {}, {}, {}, {}
 for i = 0, 11 do ratings[i] = Fixture.cyberdeck.program_rating end
 for i = 0, 4 do
