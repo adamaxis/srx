@@ -126,6 +126,11 @@ local function refresh(st)
     end
 end
 
+local function repaint(st, ctx)   -- rebuild the view, then a full redraw
+    refresh(st)
+    ctx.redraw(R.FULL)
+end
+
 local function update_deck_view(st, ctx)
     local record = ctx.game.deck_record()
     local slots = ctx.game.deck_slots()
@@ -205,8 +210,7 @@ local function resolve_combat_program(st, pending, ctx)
     game.deck_commit(pending.record, pending.slots)
     st.pending_combat_program = nil
     update_deck_view(st, ctx)
-    refresh(st)
-    ctx.redraw(R.FULL)
+    repaint(st, ctx)
 end
 
 local function advance_combat_program(st, ctx)
@@ -215,29 +219,40 @@ local function advance_combat_program(st, ctx)
     if pending.frames >= E.MatrixProgramTiming.RESULT_FRAMES then
         resolve_combat_program(st, pending, ctx)
     else
-        refresh(st)
-        ctx.redraw(R.FULL)
+        repaint(st, ctx)
     end
 end
 
-local function start_combat_program(st, events, ctx, program)
-    local state = st.matrix_state
-    if state.phase ~= "node" or (events & CONFIRM) == 0 then return false end
-    local game = ctx.game
-    local record = game.deck_record()
-    local slots = game.deck_slots()
+-- 0x1C754 runs the selected footer slot on A/B/C only when it holds a loaded,
+-- READY program that is idle (phase 1) or showing a finished result (>= 6).
+local function ready_slot(st, events, ctx, program)
+    local state, game = st.matrix_state, ctx.game
+    if state.phase ~= "node" or (events & CONFIRM) == 0 then return nil end
+    local record, slots = game.deck_record(), game.deck_slots()
     if type(record) ~= "table" or type(record.active) ~= "table" or
        type(slots) ~= "table" then
-        return false
+        return nil
     end
-
     local slot_index = MatrixSession.selected_program_slot(state)
     local visual = slots[slot_index]
-    if record.active[slot_index] ~= program or
+    if (program and record.active[slot_index] ~= program) or
        type(visual) ~= "table" or (visual.status or 0) < DeckRules.READY or
        not ((visual.phase or 0) == 1 or (visual.phase or 0) >= 6) then
-        return false
+        return nil
     end
+    return record, slots, slot_index, visual
+end
+
+local function decker_of(runner)
+    return { d81c = (runner.attributes.quickness +
+                     runner.attributes.intelligence) // 2,
+             computer = runner.skills.computer }
+end
+
+local function start_combat_program(st, events, ctx, program)
+    local record, slots, _, visual = ready_slot(st, events, ctx, program)
+    if not record then return false end
+    local state, game = st.matrix_state, ctx.game
     local program_refresh = state.program_refresh
     if program_refresh and
        program_refresh.stage < E.MatrixProgramRefresh.READY_STAGE then
@@ -262,15 +277,12 @@ local function start_combat_program(st, events, ctx, program)
 
     local mode = MatrixSession.program_mode_from_buttons(events)
     state.mode = mode
-    local decker = {
-        d81c = (runner.attributes.quickness +
-                runner.attributes.intelligence) // 2,
-        computer = runner.skills.computer,
-    }
+    local decker = decker_of(runner)
+    -- 0x56078 opposes the IC with persona Evasion (+9 = persona[1]).
     local deck = {
         mpcp = record.mpcp or 0,
         response = record.response or 0,
-        evasion = record.persona and record.persona[2] or 0,
+        evasion = record.persona and record.persona[1] or 0,
         ratings = record.ratings or {},
     }
     local combat_state = {
@@ -301,8 +313,7 @@ local function start_combat_program(st, events, ctx, program)
     visual.phase = E.MatrixProgramStatus.ATTACKING
     game.deck_commit(record, slots)
     update_deck_view(st, ctx)
-    refresh(st)
-    ctx.redraw(R.FULL)
+    repaint(st, ctx)
     return true
 end
 
@@ -321,23 +332,10 @@ local function start_degrade(st, events, ctx)
 end
 
 local function start_medic(st, events, ctx)
-    local state = st.matrix_state
-    if state.phase ~= "node" or (events & CONFIRM) == 0 then return false end
-    local game = ctx.game
-    local record = game.deck_record()
-    local slots = game.deck_slots()
-    if type(record) ~= "table" or type(record.active) ~= "table" or
-       type(slots) ~= "table" then
-        return false
-    end
-    local slot_index = MatrixSession.selected_program_slot(state)
-    local visual = slots[slot_index]
-    if record.active[slot_index] ~= MatrixPrograms.P.MEDIC or
-       type(visual) ~= "table" or (visual.status or 0) < DeckRules.READY or
-       not ((visual.phase or 0) == 1 or (visual.phase or 0) >= 6) then
-        return false
-    end
-
+    local record, slots, _, visual =
+        ready_slot(st, events, ctx, MatrixPrograms.P.MEDIC)
+    if not record then return false end
+    local state, game = st.matrix_state, ctx.game
     state.mode = MatrixSession.program_mode_from_buttons(events)
     local deck = {
         persona = record.persona_condition or 0,
@@ -352,33 +350,18 @@ local function start_medic(st, events, ctx)
     MatrixIcScheduler.program_result(ic_scheduler_for(state))
     game.deck_commit(record, slots)
     update_deck_view(st, ctx)
-    refresh(st)
-    ctx.redraw(R.FULL)
+    repaint(st, ctx)
     return true
 end
 
 local function start_analyze(st, events, ctx)
-    local state = st.matrix_state
-    if not st.traversal_view or state.phase ~= "node" or
-       state.analyze_transition or (events & CONFIRM) == 0 then
+    if not st.traversal_view or st.matrix_state.analyze_transition then
         return false
     end
-    local game = ctx.game
-    local record = game.deck_record()
-    local slots = game.deck_slots()
-    if type(record) ~= "table" or type(record.active) ~= "table" or
-       type(slots) ~= "table" then
-        return false
-    end
-    local slot_index = MatrixSession.selected_program_slot(state)
-    local program = record.active[slot_index]
-    local visual = slots[slot_index]
-    if program ~= MatrixPrograms.P.ANALYZE or type(visual) ~= "table" or
-       (visual.status or 0) < DeckRules.READY or
-       not ((visual.phase or 0) == 1 or (visual.phase or 0) >= 6) then
-        return false
-    end
-
+    local record, slots, slot_index, visual =
+        ready_slot(st, events, ctx, MatrixPrograms.P.ANALYZE)
+    if not record then return false end
+    local state, game = st.matrix_state, ctx.game
     local mode = MatrixSession.program_mode_from_buttons(events)
     state.mode = mode
     local party = game.party()
@@ -392,14 +375,7 @@ local function start_analyze(st, events, ctx)
         sensor = persona[3] or 0,
         ratings = record.ratings or {},
     }
-    -- The native party adapter exposes the two named attributes and the
-    -- Computer skill. Runner profile limits keep this sum within its ordinary
-    -- game range, so the port uses integer division without source-byte wrap.
-    local decker = {
-        d81c = (runner.attributes.quickness +
-                runner.attributes.intelligence) // 2,
-        computer = runner.skills.computer,
-    }
+    local decker = decker_of(runner)
     local action_state = {
         alert = state.alert,
         mode = mode,
@@ -414,8 +390,7 @@ local function start_analyze(st, events, ctx)
         MatrixIcScheduler.program_result(ic_scheduler_for(state))
         game.deck_commit(record, slots)
         update_deck_view(st, ctx)
-        refresh(st)
-        ctx.redraw(R.FULL)
+        repaint(st, ctx)
         return true
     end
 
@@ -428,8 +403,38 @@ local function start_analyze(st, events, ctx)
     -- The world loop calls the profile service after 0x1C754 dispatches the
     -- selected program, so the input VBlank also publishes its first phase.
     MatrixSession.advance_analyze_transition(state)
-    refresh(st)
-    ctx.redraw(R.FULL)
+    repaint(st, ctx)
+    return true
+end
+
+-- Deception 0x1A030 / Relocate 0x1A0C4 (table 0xE2E0A): an opposed test
+-- against the live IC; net > 0 crashes it. The 0x17C84 result code lands in
+-- the slot (6 success, 10 blocked, 11 refused once engaged, 12 no effect); a
+-- failed test unloads the program.
+local BYPASS = { [MatrixPrograms.P.DECEPTION] = MatrixPrograms.deception,
+                 [MatrixPrograms.P.RELOCATE] = MatrixPrograms.relocate }
+local function start_bypass(st, events, ctx)
+    local record, slots, slot_index, visual = ready_slot(st, events, ctx)
+    local run = record and BYPASS[record.active[slot_index]]
+    local state, game = st.matrix_state, ctx.game
+    local runner = run and game.party()[game.active_slot()]
+    local node = MatrixSession.current_node(state)
+    if not runner or not node then return false end
+    state.mode = MatrixSession.program_mode_from_buttons(events)
+    local deck = { mpcp = record.mpcp or 0, response = record.response or 0,
+                   evasion = (record.persona or {})[1] or 0,
+                   ratings = record.ratings or {} }
+    local scheduler = ic_scheduler_for(state)
+    local result = run(deck, decker_of(runner), node,
+        { alert = state.alert, mode = state.mode, smoke = state.smoke or 0 },
+        function(dice, target) return game.roll_successes(dice, target) end,
+        scheduler.combat_started)
+    visual.phase = result.fail and 7 or result.state
+    if result.unload then DeckRules.unload(record, slots, slot_index) end
+    MatrixIcScheduler.program_result(scheduler)
+    game.deck_commit(record, slots)
+    update_deck_view(st, ctx)
+    repaint(st, ctx)
     return true
 end
 
@@ -444,8 +449,7 @@ local function advance_analyze(st, ctx)
         ctx.game.deck_commit(ctx.game.deck_record(), slots)
         update_deck_view(st, ctx)
     end
-    refresh(st)
-    ctx.redraw(R.FULL)
+    repaint(st, ctx)
     return true
 end
 
@@ -647,8 +651,7 @@ local function show_random_alert(st, ctx)
             MatrixText.resolve(E.MatrixMessageId.SYSTEM_ALERT)
         st.message_delay_frames = MatrixRules.ALERT_MESSAGE_WAIT_FRAMES
     end
-    refresh(st)
-    ctx.redraw(R.FULL)
+    repaint(st, ctx)
     return true
 end
 
@@ -659,8 +662,7 @@ local function rebuild_node_view(st, ctx)
     -- ROM 0x5482C clears FFF0DC on every outer node-menu redraw. Action
     -- results and failed gates both return through this redraw.
     st.row = 0
-    refresh(st)
-    ctx.redraw(R.FULL)
+    repaint(st, ctx)
     show_random_alert(st, ctx)
 end
 
@@ -715,8 +717,7 @@ function M.enter(st, ctx)
             st.matrix_state, world_effect_gate_negative(ctx.game))
         if st.world_entry_pending then
             update_deck_view(st, ctx)
-            refresh(st)
-            ctx.redraw(R.FULL)
+            repaint(st, ctx)
             return
         end
     end
@@ -766,15 +767,13 @@ local function show_message(st, message_id, ctx)
     end
     st.transfer = nil
     st.matrix_message = MatrixText.resolve(message_id)
-    refresh(st)
-    ctx.redraw(R.FULL)
+    repaint(st, ctx)
 end
 
 local function show_file_prompt(st, file, ctx)
     st.matrix_message = nil
     st.transfer = { phase = "confirm", file = file, choice = 0 }
-    refresh(st)
-    ctx.redraw(R.FULL)
+    repaint(st, ctx)
 end
 
 local function start_transfer(st, ctx)
@@ -803,8 +802,7 @@ local function start_transfer(st, ctx)
         phase = "search",
         frames = NodeActions.SEARCH_DOT_INTERVAL_FRAMES,
                     dots = 0, return_row = st.transfer_return_row }
-    refresh(st)
-    ctx.redraw(R.FULL)
+    repaint(st, ctx)
 end
 
 local function finish_transfer_search(st, ctx)
@@ -839,8 +837,7 @@ local function advance_transfer_search(st, ctx)
         transfer.frames = transfer.dots < 4 and
                           NodeActions.SEARCH_DOT_INTERVAL_FRAMES or
                           NodeActions.SEARCH_FINAL_PAUSE_FRAMES
-        refresh(st)
-        ctx.redraw(R.FULL)
+        repaint(st, ctx)
         return
     end
     finish_transfer_search(st, ctx)
@@ -874,8 +871,7 @@ local function advance_transfer(st, events, ctx)
     if events & (P.UP | P.DOWN) ~= 0 then
         transfer.choice = 1 - transfer.choice
         st.row = transfer.choice
-        refresh(st)
-        ctx.redraw(R.FULL)
+        repaint(st, ctx)
     elseif events & P.A ~= 0 then
         if transfer.choice == 1 then
             show_message(st, NodeActions.MESSAGE_ID.DOWNLOAD_CANCELLED, ctx)
@@ -918,8 +914,7 @@ local function advance_persona_dump(st, ctx)
     dump.frames = dump.frames - 1
     if dump.frames > 0 then
         st.matrix_state.persona_dump = dump
-        refresh(st)
-        ctx.redraw(R.FULL)
+        repaint(st, ctx)
         return
     end
     if dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE then
@@ -927,8 +922,7 @@ local function advance_persona_dump(st, ctx)
         dump.frames = E.MatrixIcDumpFrames.BLACK
         dump.frame = 0
         st.matrix_state.persona_dump = dump
-        refresh(st)
-        ctx.redraw(R.FULL)
+        repaint(st, ctx)
         return
     end
     MatrixSession.finish(st.matrix_state)
@@ -952,8 +946,7 @@ function M.input(st, events, ctx)
         return advance_persona_dump(st, ctx)
     end
     if MatrixRules.advance_program_refresh(state.program_refresh) then
-        refresh(st)
-        ctx.redraw(R.FULL)
+        repaint(st, ctx)
     end
     if st.pending_combat_program then
         advance_combat_program(st, ctx)
@@ -961,8 +954,7 @@ function M.input(st, events, ctx)
     end
     local ic_changed, ic_locked = advance_ic_turn(st, ctx)
     if ic_changed then
-        refresh(st)
-        ctx.redraw(R.FULL)
+        repaint(st, ctx)
     end
     if ic_locked then return end
     if st.traversal_view and st.world_entry_pending then
@@ -987,8 +979,7 @@ function M.input(st, events, ctx)
                 -- the node-action loop draws its node, then probes 0x54A8E.
                 rebuild_node_view(st, ctx)
             else
-                refresh(st)
-                ctx.redraw(R.FULL)
+                repaint(st, ctx)
             end
             return
         end
@@ -998,14 +989,12 @@ function M.input(st, events, ctx)
         st.arrival_view_frames = st.arrival_view_frames - 1
         if st.arrival_view_frames > 0 then return end
         st.arrival_view_frames = nil
-        refresh(st)
-        ctx.redraw(R.FULL)
+        repaint(st, ctx)
         return
     end
     if service_program_loading(st, ctx) then
         update_deck_view(st, ctx)
-        refresh(st)
-        ctx.redraw(R.FULL)
+        repaint(st, ctx)
     end
     if state.analyze_transition then
         advance_analyze(st, ctx)
@@ -1035,8 +1024,7 @@ function M.input(st, events, ctx)
         end
         st.shutdown.frames = st.shutdown.step
         st.matrix_countdown = next_value
-        refresh(st)
-        ctx.redraw(R.FULL)
+        repaint(st, ctx)
         return
     end
     if st.matrix_message then
@@ -1059,8 +1047,7 @@ function M.input(st, events, ctx)
             elseif message_kind == "system_alert" then
                 -- 0x54A8E returns to the already-built node screen after the
                 -- notice; it does not consume a second random draw.
-                refresh(st)
-                ctx.redraw(R.FULL)
+                repaint(st, ctx)
             else
                 rebuild_node_view(st, ctx)
             end
@@ -1073,8 +1060,7 @@ function M.input(st, events, ctx)
         -- unless FFF0A9 forces the move (not yet modelled: forced_map).
         if not state.forced_map and
            MatrixSession.cancel_node_selection(state) then
-            refresh(st)
-            ctx.redraw(R.FULL)
+            repaint(st, ctx)
         end
         return
     end
@@ -1098,8 +1084,7 @@ function M.input(st, events, ctx)
                         record.active, slots) then
                     game.deck_commit(record, slots)
                     update_deck_view(st, ctx)
-                    refresh(st)
-                    ctx.redraw(R.FULL)
+                    repaint(st, ctx)
                 end
                 return
             end
@@ -1108,6 +1093,7 @@ function M.input(st, events, ctx)
             if start_degrade(st, events, ctx) then return end
             if start_medic(st, events, ctx) then return end
             if start_analyze(st, events, ctx) then return end
+            if start_bypass(st, events, ctx) then return end
             return
         end
 
@@ -1183,8 +1169,7 @@ function M.input(st, events, ctx)
                     st.matrix_message = MatrixText.resolve(
                         NodeActions.MESSAGE_ID.ACTION_FAILED)
                 end
-                refresh(st)
-                ctx.redraw(R.FULL)
+                repaint(st, ctx)
             end
         end
         return
@@ -1193,25 +1178,21 @@ function M.input(st, events, ctx)
     if state.phase == "link_select" then
         if events & P.RIGHT ~= 0 then
             MatrixSession.step_link(state, true)
-            refresh(st)
-            ctx.redraw(R.FULL)
+            repaint(st, ctx)
             return
         elseif events & P.LEFT ~= 0 then
             MatrixSession.step_link(state, false)
-            refresh(st)
-            ctx.redraw(R.FULL)
+            repaint(st, ctx)
             return
         end
     elseif state.phase == "goto" then
         if events & P.RIGHT ~= 0 then
             MatrixSession.step_goto(state, true)
-            refresh(st)
-            ctx.redraw(R.FULL)
+            repaint(st, ctx)
             return
         elseif events & P.LEFT ~= 0 then
             MatrixSession.step_goto(state, false)
-            refresh(st)
-            ctx.redraw(R.FULL)
+            repaint(st, ctx)
             return
         end
     end
@@ -1225,8 +1206,7 @@ function M.input(st, events, ctx)
             if st.world_entry_pending then
                 update_deck_view(st, ctx)
                 st.row = 0
-                refresh(st)
-                ctx.redraw(R.FULL)
+                repaint(st, ctx)
                 return
             end
         end

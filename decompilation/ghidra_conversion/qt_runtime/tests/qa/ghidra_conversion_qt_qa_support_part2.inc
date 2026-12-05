@@ -256,3 +256,28 @@ void seed_barrier_caster_qa(RunnerRecordFields& runner) {
     runner.inventory_item_codes.fill(0U);
     runner.inventory_phase_bytes.fill(0U);
 }
+
+// Party on the scene's initial field records, leader at the camera, and the
+// New Game Joshua record active: the shared entry-QA checkpoint seed.
+template <typename SceneInput, typename Record>
+void seed_joshua_checkpoint_qa(SaveFieldRestoreState& checkpoint,
+                               const SceneInput& scene, const Record& joshua) {
+    for (std::size_t slot = 0U; slot < checkpoint.runner_positions.size(); ++slot) {
+        const auto& spawn = scene.source_metadata.initial_field_records[slot];
+        checkpoint.runner_positions[slot] = RestoredRunnerPosition{spawn.x, spawn.y};
+    }
+    checkpoint.runner_positions[0U] =
+        RestoredRunnerPosition{checkpoint.camera_x, checkpoint.camera_y};
+    checkpoint.roster.default_record.bytes = joshua;
+    checkpoint.active_runner_slot = 0U;
+}
+
+// True when any visible dialogue text segment contains needle.
+inline bool qa_panel_text_contains(FieldSceneRuntime& field_scene,
+                                   const std::string_view needle) {
+    const auto& panel = field_scene.dialogue_panel();
+    for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
+        if (panel.text_segments[index].find(needle) != std::string_view::npos) return true;
+    }
+    return false;
+}

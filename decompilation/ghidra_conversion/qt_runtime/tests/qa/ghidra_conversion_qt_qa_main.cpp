@@ -38347,15 +38347,7 @@ int run_field_boris_greenhouse_dialogue_qa(
             std::nullopt, false);
     };
     const auto panel_contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count;
-             ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_panel_text_contains(field_scene, needle);
     };
     const auto panel_option_contains = [&field_scene](
         const std::string_view needle) {
@@ -38808,15 +38800,7 @@ int run_field_boris_greenhouse_passkey_rejection_qa(
             std::nullopt, false);
     };
     const auto panel_contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count;
-             ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_panel_text_contains(field_scene, needle);
     };
     const auto advance = [&field_scene](const std::string_view stage) {
         const auto result = field_scene.advance_stoker_dialogue_for_dump(
@@ -38939,15 +38923,7 @@ int run_field_boris_greenhouse_mach22_qa(
             std::nullopt, false);
     };
     const auto panel_contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count;
-             ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_panel_text_contains(field_scene, needle);
     };
     const auto advance = [&field_scene](const std::string_view stage) {
         const auto result = field_scene.advance_stoker_dialogue_for_dump(
@@ -39138,15 +39114,7 @@ int run_field_boris_greenhouse_strike_team_qa(
             std::nullopt, false);
     };
     const auto panel_contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count;
-             ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_panel_text_contains(field_scene, needle);
     };
     const auto boundary_count = [&source_boundaries](
                                     const std::string& boundary) {
@@ -48629,15 +48597,7 @@ int run_field_agira_purchase_qa(
     constexpr std::uint32_t kAgiraContactAndCall =
         (1U << 8U) | (1U << 21U); // FFFC2C contact 8 and call-history bit 21.
     const auto panel_contains = [&field_scene](const std::string_view needle) {
-        const auto& panel = field_scene.dialogue_panel();
-        for (std::size_t index = 0U; index < panel.text_segment_count;
-             ++index) {
-            if (panel.text_segments[index].find(needle) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_panel_text_contains(field_scene, needle);
     };
     const auto option_contains = [&field_scene](const std::string_view needle) {
         const auto& panel = field_scene.dialogue_panel();
@@ -52780,18 +52740,8 @@ int main(int argc, char** argv) {
                 // map cell south and enter it with ordinary Up movement.
                 checkpoint.camera_x = 272U * 16U;
                 checkpoint.camera_y = 80U * 16U;
-                for (std::size_t slot = 0U;
-                     slot < checkpoint.runner_positions.size(); ++slot) {
-                    const auto& spawn =
-                        scene14->source_metadata.initial_field_records[slot];
-                    checkpoint.runner_positions[slot] =
-                        RestoredRunnerPosition{spawn.x, spawn.y};
-                }
-                checkpoint.runner_positions[0U] = RestoredRunnerPosition{
-                    checkpoint.camera_x, checkpoint.camera_y};
-                checkpoint.roster.default_record.bytes =
-                    smoke_state.joshua_selection->live_joshua_record;
-                checkpoint.active_runner_slot = 0U;
+                seed_joshua_checkpoint_qa(checkpoint, *scene14,
+                    smoke_state.joshua_selection->live_joshua_record);
                 smoke_state.restored_field_state = std::move(checkpoint);
             }
             if (field_icarus_caleb_entry_qa_path.has_value() ||
@@ -52810,18 +52760,8 @@ int main(int argc, char** argv) {
                 // Start south of it and contact with ordinary Up movement.
                 checkpoint.camera_x = 16U * 16U;
                 checkpoint.camera_y = 80U * 16U;
-                for (std::size_t slot = 0U;
-                     slot < checkpoint.runner_positions.size(); ++slot) {
-                    const auto& spawn =
-                        scene12->source_metadata.initial_field_records[slot];
-                    checkpoint.runner_positions[slot] =
-                        RestoredRunnerPosition{spawn.x, spawn.y};
-                }
-                checkpoint.runner_positions[0U] = RestoredRunnerPosition{
-                    checkpoint.camera_x, checkpoint.camera_y};
-                checkpoint.roster.default_record.bytes =
-                    smoke_state.joshua_selection->live_joshua_record;
-                checkpoint.active_runner_slot = 0U;
+                seed_joshua_checkpoint_qa(checkpoint, *scene12,
+                    smoke_state.joshua_selection->live_joshua_record);
                 smoke_state.restored_field_state = std::move(checkpoint);
             }
             if (field_big_rhino_entry_qa_path.has_value()) {
@@ -52839,18 +52779,8 @@ int main(int argc, char** argv) {
                 // Y=32..63. Start south of that booth corridor and move up.
                 checkpoint.camera_x = 288U * 16U;
                 checkpoint.camera_y = 96U * 16U;
-                for (std::size_t slot = 0U;
-                     slot < checkpoint.runner_positions.size(); ++slot) {
-                    const auto& spawn =
-                        scene11->source_metadata.initial_field_records[slot];
-                    checkpoint.runner_positions[slot] =
-                        RestoredRunnerPosition{spawn.x, spawn.y};
-                }
-                checkpoint.runner_positions[0U] = RestoredRunnerPosition{
-                    checkpoint.camera_x, checkpoint.camera_y};
-                checkpoint.roster.default_record.bytes =
-                    smoke_state.joshua_selection->live_joshua_record;
-                checkpoint.active_runner_slot = 0U;
+                seed_joshua_checkpoint_qa(checkpoint, *scene11,
+                    smoke_state.joshua_selection->live_joshua_record);
                 smoke_state.restored_field_state = std::move(checkpoint);
             }
             if (field_tarislar_first_entry_qa_path.has_value() ||
@@ -52880,18 +52810,8 @@ int main(int argc, char** argv) {
                     ? 0x5400U
                     : 0x2E00U;
                 checkpoint.camera_y = 0x0D00U;
-                for (std::size_t slot = 0U;
-                     slot < checkpoint.runner_positions.size(); ++slot) {
-                    const auto& spawn =
-                        scene1->source_metadata.initial_field_records[slot];
-                    checkpoint.runner_positions[slot] =
-                        RestoredRunnerPosition{spawn.x, spawn.y};
-                }
-                checkpoint.runner_positions[0U] = RestoredRunnerPosition{
-                    checkpoint.camera_x, checkpoint.camera_y};
-                checkpoint.roster.default_record.bytes =
-                    smoke_state.joshua_selection->live_joshua_record;
-                checkpoint.active_runner_slot = 0U;
+                seed_joshua_checkpoint_qa(checkpoint, *scene1,
+                    smoke_state.joshua_selection->live_joshua_record);
                 smoke_state.restored_field_state = std::move(checkpoint);
             }
             if (field_gates_undersound_qa_path.has_value()) {
@@ -52938,18 +52858,8 @@ int main(int argc, char** argv) {
                 // y=0x060..0x07F. Start directly south and enter with Up.
                 checkpoint.camera_x = 0x1800U;
                 checkpoint.camera_y = 0x0A00U;
-                for (std::size_t slot = 0U;
-                     slot < checkpoint.runner_positions.size(); ++slot) {
-                    const auto& spawn =
-                        scene0->source_metadata.initial_field_records[slot];
-                    checkpoint.runner_positions[slot] =
-                        RestoredRunnerPosition{spawn.x, spawn.y};
-                }
-                checkpoint.runner_positions[0U] = RestoredRunnerPosition{
-                    checkpoint.camera_x, checkpoint.camera_y};
-                checkpoint.roster.default_record.bytes =
-                    smoke_state.joshua_selection->live_joshua_record;
-                checkpoint.active_runner_slot = 0U;
+                seed_joshua_checkpoint_qa(checkpoint, *scene0,
+                    smoke_state.joshua_selection->live_joshua_record);
                 smoke_state.restored_field_state = std::move(checkpoint);
             }
             if (field_renraku_offices_qa_path.has_value()) {
@@ -53025,18 +52935,8 @@ int main(int argc, char** argv) {
                 // Start 17 source map units south of scene-3 record 96.
                 checkpoint.camera_x = 0x7000U;
                 checkpoint.camera_y = 0x0700U;
-                for (std::size_t slot = 0U;
-                     slot < checkpoint.runner_positions.size(); ++slot) {
-                    const auto& spawn =
-                        scene3->source_metadata.initial_field_records[slot];
-                    checkpoint.runner_positions[slot] =
-                        RestoredRunnerPosition{spawn.x, spawn.y};
-                }
-                checkpoint.runner_positions[0U] = RestoredRunnerPosition{
-                    checkpoint.camera_x, checkpoint.camera_y};
-                checkpoint.roster.default_record.bytes =
-                    smoke_state.joshua_selection->live_joshua_record;
-                checkpoint.active_runner_slot = 0U;
+                seed_joshua_checkpoint_qa(checkpoint, *scene3,
+                    smoke_state.joshua_selection->live_joshua_record);
                 smoke_state.restored_field_state = std::move(checkpoint);
             }
             if (field_hospital_physical_entry_qa_path.has_value() ||
@@ -53070,18 +52970,8 @@ int main(int argc, char** argv) {
                 checkpoint.camera_y = (spirit_eyes_entry || mode_13_transition)
                     ? 0x0B00U
                     : (medicine_lodge_entry ? 0x0800U : 0x3A00U);
-                for (std::size_t slot = 0U;
-                     slot < checkpoint.runner_positions.size(); ++slot) {
-                    const auto& spawn =
-                        scene4->source_metadata.initial_field_records[slot];
-                    checkpoint.runner_positions[slot] =
-                        RestoredRunnerPosition{spawn.x, spawn.y};
-                }
-                checkpoint.runner_positions[0U] = RestoredRunnerPosition{
-                    checkpoint.camera_x, checkpoint.camera_y};
-                checkpoint.roster.default_record.bytes =
-                    smoke_state.joshua_selection->live_joshua_record;
-                checkpoint.active_runner_slot = 0U;
+                seed_joshua_checkpoint_qa(checkpoint, *scene4,
+                    smoke_state.joshua_selection->live_joshua_record);
                 smoke_state.restored_field_state = std::move(checkpoint);
             }
             if (field_sinsearach_gate_choice_permutation_qa_path.has_value() ||
@@ -53103,18 +52993,8 @@ int main(int argc, char** argv) {
                 // south of its gate opening so ordinary Up reaches event 0.
                 checkpoint.camera_x = 0x0D00U;
                 checkpoint.camera_y = 0x0C00U;
-                for (std::size_t slot = 0U;
-                     slot < checkpoint.runner_positions.size(); ++slot) {
-                    const auto& spawn =
-                        scene9->source_metadata.initial_field_records[slot];
-                    checkpoint.runner_positions[slot] =
-                        RestoredRunnerPosition{spawn.x, spawn.y};
-                }
-                checkpoint.runner_positions[0U] = RestoredRunnerPosition{
-                    checkpoint.camera_x, checkpoint.camera_y};
-                checkpoint.roster.default_record.bytes =
-                    smoke_state.joshua_selection->live_joshua_record;
-                checkpoint.active_runner_slot = 0U;
+                seed_joshua_checkpoint_qa(checkpoint, *scene9,
+                    smoke_state.joshua_selection->live_joshua_record);
                 smoke_state.restored_field_state = std::move(checkpoint);
             }
             if (field_owlfeather_physical_entry_qa_path.has_value()) {
