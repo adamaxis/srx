@@ -37,6 +37,8 @@ run "startup_title_intro_final_projection_tests" \
   "decompilation/gameplay/tests_lua/startup_title_intro_final_projection_tests.lua"
 run "startup_title_intro_sequence_tests" \
   "decompilation/gameplay/tests_lua/startup_title_intro_sequence_tests.lua"
+run "startup_title_setup_tests" \
+  "decompilation/gameplay/tests_lua/startup_title_setup_tests.lua"
 run "startup_title_intro_overlay_tests" \
   "decompilation/gameplay/tests_lua/startup_title_intro_overlay_tests.lua"
 run "startup_title_intro_motion_tests" \

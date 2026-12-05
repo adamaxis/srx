@@ -1,5 +1,6 @@
 #include "shadowrun_ghidra/integration/startup_integration_conversion.hpp"
 #include "startup_integration_final_intro_fixture.hpp"
+#include "title_setup_lua.hpp"
 
 #include <algorithm>
 #include <array>
@@ -362,7 +363,6 @@ StartupIntegrationCallbacks make_callbacks(
     callbacks.pre_title.step_palette_transition = [&observations] {
         record(observations, "step_palette_transition");
     };
-
     callbacks.title_setup.prepare_scene_resources = [&observations] {
         record(observations, "prepare_title_scene");
     };
@@ -376,7 +376,7 @@ StartupIntegrationCallbacks make_callbacks(
         [&observations](const std::uint16_t) {
             record(observations, "advance_title_palette");
         };
-
+    callbacks.run_title_setup_sequence = [](const auto& host) { qt_runtime::run_title_setup_sequence_lua(test_support::opening_sequence_scripts(), host); };
     callbacks.start_options.copy_start_options_resource_metadata =
         [&observations] { record(observations, "copy_start_options_metadata"); };
     callbacks.start_options.refresh_start_options_resource_metadata =

@@ -224,7 +224,6 @@ file(GLOB SHADOWRUN_MODULE_INTRO_DIRECTOR_STAGES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/title_intro/title_loop_conversion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/title_intro/title_resource_sequence_conversion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/title_intro/title_reveal_transfer_conversion.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/title_intro/title_setup_conversion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/title_intro/title_sprite_layers_conversion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/title_intro/title_sprite_refresh_conversion.cpp"
 )

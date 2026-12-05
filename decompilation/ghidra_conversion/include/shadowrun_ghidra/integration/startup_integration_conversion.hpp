@@ -8,7 +8,6 @@
 #include "shadowrun_ghidra/session/save_field_restore_conversion.hpp"
 #include "shadowrun_ghidra/session/startup_record_assets_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/boot_sequence_conversion.hpp"
-#include "shadowrun_ghidra/title_intro/title_setup_conversion.hpp"
 
 #include <cstdint>
 #include <filesystem>
@@ -92,6 +91,14 @@ struct LoadedSaveRestoreInput {
     std::uint8_t scene_profile_selector = 0;
 };
 
+// Host resource operations dispatched by the Lua title setup sequence.
+struct TitleSetupHostCallbacks {
+    std::function<void()> prepare_scene_resources;
+    std::function<void()> load_title_resources;
+    std::function<void()> load_title_font;
+    std::function<void(std::uint16_t frame_count)> advance_palette_frames;
+};
+
 struct StartupIntegrationCallbacks {
     // 0x0236 -> 0x073A display handoff.
     std::function<void()> initialize_display;
@@ -99,7 +106,8 @@ struct StartupIntegrationCallbacks {
 
     // 0x5D746 -> 0x1D7A title handoff.
     PreTitleSequenceCallbacks pre_title;
-    TitleSetupCallbacks title_setup;
+    TitleSetupHostCallbacks title_setup;
+    std::function<void(const TitleSetupHostCallbacks&)> run_title_setup_sequence;
 
     // 0x59092 -> 0x59316 startup menu tree.
     StartOptionsMenuCallbacks start_options;
@@ -136,7 +144,6 @@ struct StartupIntegrationState {
     PreTitleSequenceState pre_title;
     OpeningIntroState opening_intro;
     VblankFrameState frame;
-    TitleSetupState title_setup;
 
     StartOptionsMenuState start_options;
     SaveLoadMenuState save_load;

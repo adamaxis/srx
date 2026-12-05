@@ -12,7 +12,6 @@
 #include "shadowrun_ghidra/menus/menu_transfer_batch_conversion.hpp"
 #include "shadowrun_ghidra/integration/startup_integration_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_loop_conversion.hpp"
-#include "shadowrun_ghidra/title_intro/title_setup_conversion.hpp"
 #include "shadowrun_ghidra/world/post_intro_mode_conversion.hpp"
 #include "shadowrun_ghidra/rendering/display_service_batch_conversion.hpp"
 #include "shadowrun_ghidra/scripting/game_script_runtime.hpp"
@@ -24,6 +23,7 @@
 #include "genesis_image_compositor.hpp"
 #include "menu_b_policy_settings.hpp"
 #include "opening_final_projection_lua.hpp"
+#include "title_setup_lua.hpp"
 
 #include <deque>
 #include <unordered_map>
@@ -1289,6 +1289,9 @@ private:
             },
             no_op,
         };
+        startup_callbacks_.run_title_setup_sequence = [this](const auto& host) {
+            run_title_setup_sequence_lua(startup_scripts_, host);
+        };
 
         startup_callbacks_.start_options = {
             no_op,
@@ -1610,9 +1613,8 @@ private:
         title_loop_callbacks_.apply_text_action =
             [this](const TitleTextAction action) {
                 if (action == TitleTextAction::ShowCopyright) {
-                    draw_title_copyright([this](const auto&) {
-                        title_copyright_visible_ = true;
-                    });
+                    title_copyright_visible_ = title_text_visibility_lua(
+                        startup_scripts_, TitleTextActionId::copyright)[1];
                 }
             };
         title_loop_callbacks_.request_audio_command =
@@ -1660,16 +1662,11 @@ private:
         title_loop_callbacks_.draw_prompt_variant =
             [this](const TitlePromptVariant variant) {
                 title_prompt_variant_ = variant;
-                const auto draw_prompt = [this](
-                                             const TitleTextRenderRequest& request) {
-                    title_prompt_visible_ =
-                        request.asset == TitleTextAsset::prompt_variant_a;
-                };
-                if (variant == TitlePromptVariant::VariantB) {
-                    draw_title_prompt_variant_b(draw_prompt);
-                } else {
-                    draw_title_prompt_variant_a(draw_prompt);
-                }
+                const auto action = variant == TitlePromptVariant::VariantB
+                    ? TitleTextActionId::prompt_variant_b
+                    : TitleTextActionId::prompt_variant_a;
+                title_prompt_visible_ =
+                    title_text_visibility_lua(startup_scripts_, action)[0];
             };
         title_loop_callbacks_.render_logo_column = [this](const auto&) {
             title_logo_columns_ = title_loop_.logo.columns_revealed;

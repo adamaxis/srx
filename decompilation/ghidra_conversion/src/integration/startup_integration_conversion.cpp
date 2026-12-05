@@ -98,7 +98,8 @@ StartupIntegrationStartResult begin_pre_title_from_loaded_assets(
         !callbacks.title_setup.prepare_scene_resources ||
         !callbacks.title_setup.load_title_resources ||
         !callbacks.title_setup.load_title_font ||
-        !callbacks.title_setup.advance_palette_frames) {
+        !callbacks.title_setup.advance_palette_frames ||
+        !callbacks.run_title_setup_sequence) {
         set_phase(state, callbacks, StartupIntegrationPhase::failed);
         enter_boot_stage(state, BootStartupStage::failed);
         return StartupIntegrationStartResult::callback_unresolved;
@@ -279,7 +280,6 @@ StartupIntegrationStartResult restart_startup_attract_loop(
     state.pre_title = PreTitleSequenceState{};
     state.opening_intro = OpeningIntroState{};
     state.frame = VblankFrameState{};
-    state.title_setup = TitleSetupState{};
     state.start_options = StartOptionsMenuState{};
     state.save_load = SaveLoadMenuState{};
     state.joshua_archetype = JoshuaArchetypeMenuState{};
@@ -315,7 +315,7 @@ StartupIntegrationEvent advance_startup_boot_frame(
     state.pre_title_complete = true;
     state.boot.vblank_count = state.frame.frame_count;
     enter_boot_stage(state, BootStartupStage::title_setup);
-    setup_title_state(state.title_setup, callbacks.title_setup);
+    callbacks.run_title_setup_sequence(callbacks.title_setup);
     state.boot.title_ready = true;
     enter_boot_stage(state, BootStartupStage::title_ready);
     set_phase(state, callbacks, StartupIntegrationPhase::title_ready);

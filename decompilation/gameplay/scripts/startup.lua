@@ -264,4 +264,4 @@ function Startup.opening_text_keys()
         redmond = "opening.story.redmond",
     }
 end
-return Startup
+function Startup.title_setup_plan(flags) local S, P, A = E.TitleSetup, E.TitleSetup.PALETTE, E.TitleSetup.ACTION; assert(flags >= 0 and flags <= 0xFF, "title setup palette flags"); return { A.PREPARE_SCENE_RESOURCES, A.LOAD_TITLE_RESOURCES, A.LOAD_TITLE_FONT, A.ADVANCE_PALETTE, P.FRAMES, (flags | P.BITS) & 0xFF } end; function Startup.title_text_visibility(action) local A = E.TitleSetup.TEXT_ACTION; assert(action == A.PROMPT_VARIANT_A or action == A.PROMPT_VARIANT_B or action == A.COPYRIGHT, "title text action"); return { action == A.PROMPT_VARIANT_A and 1 or 0, action == A.COPYRIGHT and 1 or 0 } end; return Startup
