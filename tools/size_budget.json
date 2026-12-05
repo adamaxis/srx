@@ -1,11 +1,11 @@
 {
  "areas": {
-  "shipping_cpp": 136864,
+  "shipping_cpp": 136804,
   "shipping_lua_data": 19060,
   "shipping_lua_logic": 33993,
   "shipping_data": 17322,
-  "tests": 239000,
-  "build": 5115
+  "tests": 238955,
+  "build": 5114
  },
  "oversize_files": {
   "decompilation/gameplay/scripts/actor/actions.lua": 1008,
@@ -70,7 +70,7 @@
   "decompilation/ghidra_conversion/include/shadowrun_ghidra/session/recruited_runner_service_conversion.hpp": 465,
   "decompilation/ghidra_conversion/include/shadowrun_ghidra/world/world_entity_conversion.hpp": 469,
   "decompilation/ghidra_conversion/qt_runtime/src/app/frame_debug_server.hpp": 1095,
-  "decompilation/ghidra_conversion/qt_runtime/src/app/ghidra_conversion_qt_window.hpp": 3202,
+  "decompilation/ghidra_conversion/qt_runtime/src/app/ghidra_conversion_qt_window.hpp": 3199,
   "decompilation/ghidra_conversion/qt_runtime/src/dialogue/dialogue_panel.cpp": 700,
   "decompilation/ghidra_conversion/qt_runtime/src/dialogue/dialogue_panel_presenter.cpp": 513,
   "decompilation/ghidra_conversion/qt_runtime/src/dialogue/field_dialogue_runtime.cpp": 1886,
