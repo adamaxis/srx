@@ -40,11 +40,9 @@ assert(slots[0].phase == E.MatrixProgramStatus.MASKING and state.nodes[4].ic_con
 local out = MatrixNodeAction.input(screen, 0, ctx)
 assert(state.nodes[4].ic_condition == 0 and slots[0].phase == 6 and
        not MatrixSession.current_node_has_live_ic(state) and
-       not (out and out.transition == E.MenuTransition.EXIT),
-       "a Deception success crashes the IC and keeps the decker in the node")
-assert(not (state.ic_scheduler and state.ic_scheduler.combat_started),
-       "a Deception result does not arm the IC encounter (no 0x1B706)")
-
+       not (out and out.transition == E.MenuTransition.EXIT) and
+       not (state.ic_scheduler and state.ic_scheduler.combat_started),
+       "a Deception success crashes the IC, keeps the decker in, and arms nothing (no 0x1B706)")
 -- A tie (net 0) is blocked (10) and still unarmed, so Deception may run again.
 screen, state, ctx, slots, calls = fixture(MatrixPrograms.P.DECEPTION, { 2, 2, 3, 0 })
 MatrixNodeAction.input(screen, E.Pad.B, ctx)
@@ -52,25 +50,27 @@ for _ = 1, MatrixPrograms.DECEPTION_FRAMES do MatrixNodeAction.input(screen, 0, 
 assert(slots[0].phase == 10 and state.nodes[4].ic_condition > 0, "blocked Deception")
 MatrixNodeAction.input(screen, E.Pad.C, ctx)
 assert(#calls == 4 and slots[0].phase == E.MatrixProgramStatus.MASKING, "Deception retries")
-
 -- Once the encounter is armed Deception is refused (11) without rolling.
 screen, state, ctx, slots, calls = fixture(MatrixPrograms.P.DECEPTION, {})
 state.ic_scheduler = IcScheduler.new(); state.ic_scheduler.node_id = state.current_node
 IcScheduler.program_result(state.ic_scheduler)
 MatrixNodeAction.input(screen, E.Pad.A, ctx)
 assert(#calls == 0 and slots[0].phase == 11, "Deception is refused once the IC is engaged")
-
 -- No decker successes posts Failure (0x19B34), keeps the program and arms the IC.
-screen, state, ctx, slots = fixture(MatrixPrograms.P.DECEPTION, { 0 })
+screen, state, ctx, slots, calls = fixture(MatrixPrograms.P.DECEPTION, { 0 })
 local record = ctx.game.deck_record()
 MatrixNodeAction.input(screen, E.Pad.A, ctx)
 assert(slots[0].phase == 7 and record.active[0] == MatrixPrograms.P.DECEPTION and
        state.ic_scheduler.combat_started, "a failed Deception fails, stays loaded, arms")
+-- 0x1A396: a zero-hit 0x56268 roll (here after the failed Deception armed the IC) starts no attack.
+local phases = {}
+for _ = 1, 260 do MatrixNodeAction.input(screen, 0, ctx); phases[state.ic_scheduler.action_phase] = true end
+assert(#calls == 2 and not state.ic_scheduler.pending_attack and not phases[E.MatrixIcActionPhase.IC_FLASH],
+       "a zero-hit Killer turn rolls once and plays no attack")
 screen, state, ctx, slots, calls = fixture(MatrixPrograms.P.RELOCATE, {})
 MatrixNodeAction.input(screen, E.Pad.A, ctx)
 assert(#calls == 0 and slots[0].phase == 12 and not state.ic_scheduler.combat_started,
        "Relocate has no effect on Killer IC and does not arm it")
-
 -- Attack resolves at fire frame 63 with the same Evasion target.
 screen, state, ctx, slots, calls = fixture(MatrixCombat.PROGRAM.ATTACK, { 3, 0 })
 MatrixNodeAction.input(screen, E.Pad.A, ctx)

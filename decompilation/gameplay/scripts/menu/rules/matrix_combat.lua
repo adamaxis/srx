@@ -135,10 +135,12 @@ function M.trace_step(deck, node, st, roll)
     st.trace_left = 10 - (s - 1); st.trace_on = true
     return "started", 0x2800 // (math.max(st.trace_left, 1) * 0xF0)
 end
--- Attack IC 0x56268 roll + 0x562EC resolve. Returns events table.
-function M.ic_attack(deck, decker, node, st, roll)
+-- Attack IC 0x56268 hit roll (FFF0A4) at turn start; <= 0 -> d0 = -1 and 0x1A396 skips the attack.
+function M.ic_attack_hits(deck, node, st, roll) return roll(MX.ic_rating(node, st.alert), M.tn_ic(deck.bod, st)) end
+-- 0x562EC resolve (hits from M.ic_attack_hits, or rolled here). Returns events table.
+function M.ic_attack(deck, decker, node, st, roll, hits)
     local black = MX.ic_type(node, st.alert, true, true) == 8
-    local hits = roll(MX.ic_rating(node, st.alert), M.tn_ic(deck.bod, st))
+    hits = hits or M.ic_attack_hits(deck, node, st, roll)
     if hits <= 0 then return { miss = true } end
     local def = roll(M.pool(deck, decker, st.mode, true) + deck.mpcp, M.tn_decker(node.security, st))
     local net = hits - def

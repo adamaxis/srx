@@ -458,7 +458,7 @@ local function resolve_pending_ic_attack(st, scheduler)
     local pending = scheduler.pending_attack
     local event = MatrixCombat.ic_attack(
         pending.deck, pending.decker, pending.node, pending.action_state,
-        roller(pending.game))
+        roller(pending.game), pending.hits)
     pending.record.persona_condition = pending.deck.persona
     pending.record.mpcp = pending.deck.mpcp
     pending.record.response = pending.deck.response
@@ -531,18 +531,9 @@ local function advance_ic_turn(st, ctx)
         return false
     end
 
-    local persona = record.persona or {}
-    local deck = {
-        mpcp = record.mpcp or 0,
-        hardening = record.hardening or 0,
-        response = record.response or 0,
-        bod = persona[0] or 0,
-        evasion = persona[1] or 0,
-        masking = persona[2] or 0,
-        sensor = persona[3] or 0,
-        persona = record.persona_condition or 0,
-        ratings = record.ratings or {},
-    }
+    local persona, deck = record.persona or {}, opposed_deck(record)
+    deck.hardening, deck.persona = record.hardening or 0, record.persona_condition or 0
+    deck.bod, deck.masking, deck.sensor = persona[0] or 0, persona[2] or 0, persona[3] or 0
     local attributes = runner.attributes or {}
     local skills = runner.skills or {}
     local decker = {
@@ -577,12 +568,14 @@ local function advance_ic_turn(st, ctx)
             MatrixIcScheduler.stop_combat(scheduler)
         end
     elseif kind == "attack" then
-        scheduler.pending_attack = {
+        -- 0x1A396 starts the 0x1A54E attack only on a positive 0x56268 roll.
+        local hits = MatrixCombat.ic_attack_hits(deck, node, action_state, roll)
+        scheduler.pending_attack = hits > 0 and {
             game = game, record = record, slots = slots, party = party,
             runner = runner, deck = deck, decker = decker, node = node,
-            action_state = action_state, world = world,
-        }
-        MatrixIcScheduler.begin_attack_animation(scheduler)
+            action_state = action_state, world = world, hits = hits,
+        } or nil
+        if hits > 0 then MatrixIcScheduler.begin_attack_animation(scheduler) end
     elseif kind == "trace" then
         local trace_state = MatrixCombat.trace_step(
             deck, node, action_state, roll)
@@ -597,7 +590,7 @@ local function advance_ic_turn(st, ctx)
     scheduler.last_ic_type = ic_type
     world.karma_counter = action_state.karma_counter
     MatrixSession.commit_world_state(game, world)
-    return true, kind == "attack"
+    return true, scheduler.pending_attack ~= nil
 end
 
 local function service_program_loading(st, ctx)

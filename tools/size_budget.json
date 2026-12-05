@@ -2,7 +2,7 @@
  "areas": {
   "shipping_cpp": 137032,
   "shipping_lua_data": 19060,
-  "shipping_lua_logic": 33998,
+  "shipping_lua_logic": 33993,
   "shipping_data": 17322,
   "tests": 239115,
   "build": 5115
@@ -26,7 +26,7 @@
   "decompilation/gameplay/scripts/menu/matrix_session.lua": 1264,
   "decompilation/gameplay/scripts/menu/screens/cyberdeck.lua": 414,
   "decompilation/gameplay/scripts/menu/screens/magic.lua": 452,
-  "decompilation/gameplay/scripts/menu/screens/matrix_node_action.lua": 1224,
+  "decompilation/gameplay/scripts/menu/screens/matrix_node_action.lua": 1217,
   "decompilation/gameplay/scripts/menu/screens/pocket_secretary.lua": 499,
   "decompilation/gameplay/scripts/run_registry.lua": 800,
   "decompilation/gameplay/scripts/run_support.lua": 735,
