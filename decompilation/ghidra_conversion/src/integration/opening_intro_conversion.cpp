@@ -83,7 +83,12 @@ void emit_text(const OpeningIntroCallbacks& callbacks,
 bool has_source_frame_callbacks(const OpeningIntroCallbacks& callbacks) {
     return static_cast<bool>(callbacks.wait_for_vblank) &&
            static_cast<bool>(callbacks.sample_controller) &&
-           static_cast<bool>(callbacks.latch_controller_events);
+           static_cast<bool>(callbacks.latch_controller_events) &&
+           static_cast<bool>(callbacks.animation_children.reset_motion) &&
+           static_cast<bool>(callbacks.animation_children.advance_motion) &&
+           static_cast<bool>(callbacks.animation_children.reset_dual_sprites) &&
+           static_cast<bool>(callbacks.animation_children.stop_dual_sprites) &&
+           static_cast<bool>(callbacks.animation_children.advance_dual_sprites);
 }
 
 void begin_source_frame(OpeningIntroState& state,
@@ -252,11 +257,12 @@ void emit_scroll_fill(const OpeningIntroCallbacks& callbacks,
     source_boundary(callbacks, "0x5B00A.fill_transition_tiles");
 }
 
-void reset_animation_children(OpeningIntroState& state) {
+void reset_animation_children(OpeningIntroState& state,
+                             const OpeningIntroCallbacks& callbacks) {
     state.overlay = {};
     reset_title_intro_persistent_sequence(state.persistent);
-    reset_title_intro_motion(state.motion);
-    reset_title_intro_dual_sprites(state.dual);
+    callbacks.animation_children.reset_motion(state.motion);
+    callbacks.animation_children.reset_dual_sprites(state.dual);
     reset_opening_intro_timed_sprites(state.timed);
     reset_title_intro_targeted_sweep(state.targeted_sweep);
     reset_title_intro_linear_sweep_a(state.linear_sweep_a);
@@ -504,18 +510,13 @@ const OpeningIntroSourcePlan& opening_intro_source_plan() {
             {sprite(OpeningIntroSpriteFamily::ambush_actor, 0), 0x003CU},
             {sprite(OpeningIntroSpriteFamily::ambush_actor, 1), 0x0018U},
         }};
-        result.motion_phases = {{
-            {sprite(OpeningIntroSpriteFamily::ambush_muzzle, 0), 0x003CU,
-             0x0001U, 0x0000U},
-            {sprite(OpeningIntroSpriteFamily::ambush_muzzle, 1), 0x0006U,
-             0x011AU, 0x0004U},
-            {sprite(OpeningIntroSpriteFamily::ambush_muzzle, 1), 0x000CU,
-             0x0000U, 0x0006U},
-            {sprite(OpeningIntroSpriteFamily::ambush_muzzle, 1), 0x0012U,
-             0x0000U, 0x0008U},
-            {sprite(OpeningIntroSpriteFamily::ambush_muzzle, 1), 0x003CU,
-             0x0001U, 0x0000U},
-        }};
+        result.motion_sprites = {
+            sprite(OpeningIntroSpriteFamily::ambush_muzzle, 0),
+            sprite(OpeningIntroSpriteFamily::ambush_muzzle, 1),
+            sprite(OpeningIntroSpriteFamily::ambush_muzzle, 1),
+            sprite(OpeningIntroSpriteFamily::ambush_muzzle, 1),
+            sprite(OpeningIntroSpriteFamily::ambush_muzzle, 1),
+        };
         result.dual_sprites = {
             sprite(OpeningIntroSpriteFamily::ambush_flash, 0),
             sprite(OpeningIntroSpriteFamily::ambush_flash, 1),
@@ -660,7 +661,7 @@ void emit_late_sprite(const OpeningIntroCallbacks& callbacks,
 }
 
 void emit_positioned_sprite(const OpeningIntroCallbacks& callbacks,
-                            const TitleIntroPositionedSpriteRequest& request) {
+                            const OpeningIntroSpriteRequest& request) {
     emit_sprite(callbacks, request.sprite_descriptor, request.x, request.y,
                 request.palette_flags);
 }
@@ -781,7 +782,7 @@ void reset_stage2_animation(OpeningIntroState& state,
     state.linear_sweep_a = {};
     state.linear_sweep_b = {};
     state.final_projection = {};
-    reset_animation_children(state);
+    reset_animation_children(state, callbacks);
     source_boundary(callbacks, "0x59ED8-0x59F0E.reset_intro_animation_children");
 }
 
@@ -820,7 +821,7 @@ void advance_animation_services(OpeningIntroState& state,
                      state.entity_colors, 1U, 0x0EEEU);
                  // 0x5A252 sets 0xFFF146=4, which 0x5A4C2 reads: spell flashes
                  // end as this actor's hit/death palette sequence begins.
-                 stop_title_intro_dual_sprites(state.dual);
+                 callbacks.animation_children.stop_dual_sprites(state.dual);
                  source_boundary(callbacks,
                                  "0x5A2D0.persistent_stage_four_transition");
              },
@@ -846,24 +847,19 @@ void advance_animation_services(OpeningIntroState& state,
              }});
     };
     animation_callbacks.advance_motion = [&] {
-        advance_title_intro_motion(
-            state.motion, plan.motion_phases,
-            // 0x5A45C adds FFF124 >> 8, the 0x59FFC pan accumulator that
-            // 0x59FB0 does not clear [C: emulator +1311..+1337 muzzle shot].
-            state.overlay.scroll_accumulator,
-            {[&callbacks](const auto& request) {
-                 emit_positioned_sprite(callbacks, request);
-             }});
+        // 0x5A45C adds FFF124 >> 8, the 0x59FFC pan accumulator that
+        // 0x59FB0 does not clear [C: emulator +1311..+1337 muzzle shot].
+        const auto request = callbacks.animation_children.advance_motion(
+            state.motion, plan.motion_sprites, state.overlay.scroll_accumulator);
+        if (request) emit_positioned_sprite(callbacks, *request);
     };
     animation_callbacks.advance_dual_sprites = [&] {
-        advance_title_intro_dual_sprites(
-            state.dual, plan.dual_sprites,
-            {[&callbacks](const auto& request) {
-                 emit_positioned_sprite(callbacks, request);
-             },
-             [&callbacks](const auto& request) {
-                 emit_positioned_sprite(callbacks, request);
-             }});
+        const auto requests = callbacks.animation_children.advance_dual_sprites(
+            state.dual, plan.dual_sprites);
+        if (requests) {
+            emit_positioned_sprite(callbacks, requests->at(0U));
+            emit_positioned_sprite(callbacks, requests->at(1U));
+        }
     };
     animation_callbacks.advance_timed_sprites = [&] {
         if (callbacks.advance_timed_sprites) {

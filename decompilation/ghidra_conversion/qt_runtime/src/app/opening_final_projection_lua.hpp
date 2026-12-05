@@ -3,6 +3,7 @@
 #include "shadowrun_ghidra/integration/opening_intro_conversion.hpp"
 #include "shadowrun_ghidra/scripting/game_script_runtime.hpp"
 #include "opening_sequence_lua.hpp"
+#include "opening_motion_lua.hpp"
 #include "opening_overlay_lua.hpp"
 #include "opening_timed_sprites_lua.hpp"
 
@@ -17,7 +18,7 @@
 
 namespace shadowrun::ghidra_conversion::qt_runtime {
 
-inline std::optional<TitleIntroPositionedSpriteRequest> advance_opening_final_projection_lua(
+inline std::optional<integration::OpeningIntroSpriteRequest> advance_opening_final_projection_lua(
     scripting::GameScriptRuntime& scripts, integration::OpeningIntroFinalProjectionState& state,
     const std::array<std::uint32_t, integration::kOpeningIntroFinalProjectionSpriteCount>& descriptors) {
     std::vector<std::int64_t> arguments{state.current_frame, state.animation_start_frame,
@@ -51,12 +52,13 @@ inline std::optional<TitleIntroPositionedSpriteRequest> advance_opening_final_pr
     if ((*result)[6] == 0) {
         return std::nullopt;
     }
-    return TitleIntroPositionedSpriteRequest{state.sprite_descriptor, state.x,
+    return integration::OpeningIntroSpriteRequest{state.sprite_descriptor, state.x,
         static_cast<std::uint16_t>((*result)[4]), static_cast<std::uint16_t>((*result)[5])};
 }
 
 inline std::vector<std::string> bind_opening_intro_lua_callbacks(
     scripting::GameScriptRuntime& scripts, integration::OpeningIntroCallbacks& callbacks) {
+    bind_opening_intro_motion_lua_callbacks(scripts, callbacks.animation_children);
     const auto actions = scripts.string_list(
         "startup", "title_intro_animation_actions");
     if (!actions ||

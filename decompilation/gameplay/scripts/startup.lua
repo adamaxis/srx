@@ -19,11 +19,7 @@ local TITLE_INTRO_ANIMATION_TIMELINE = {
 }
 function Startup.title_intro_animation_timeline() return TITLE_INTRO_ANIMATION_TIMELINE end
 
-function Startup.title_intro_animation_actions()
-    local actions = {}
-    for _, event in ipairs(TITLE_INTRO_ANIMATION_TIMELINE) do actions[#actions + 1] = event.action end
-    return actions
-end
+function Startup.title_intro_animation_actions() local actions = {}; for _, event in ipairs(TITLE_INTRO_ANIMATION_TIMELINE) do actions[#actions + 1] = event.action end; return actions end
 function Startup.advance_title_intro_timed_sprites(current_frame, next_event_frame, descriptor_index, current_descriptor, ...)
     local descriptors, T = { ... }, E.TitleIntroTimedSprite; assert(#descriptors == T.DESCRIPTOR_COUNT, "title intro timed sprite descriptor count")
     if next_event_frame <= current_frame then
@@ -37,21 +33,37 @@ function Startup.advance_title_intro_sequence(current, next_frame, stage, ...)
     local row = S.STAGES[stage + 1]; local advance = row ~= nil and current >= next_frame; row = advance and row or S.IDLE
     return { advance and (current + row.DELAY) % S.WORD_MODULUS or next_frame, advance and stage + 1 or stage, row.FIRST, row.SECOND, row.SPRITE ~= 0 and descriptors[row.SPRITE] or 0, S.SPRITE_DESTINATION, S.SPRITE_COLUMNS, S.SPRITE_ROWS, S.SPRITE_PALETTE_FLAGS, S.SPRITE_ROW_DELTA, S.SPRITE_STREAM_STRIDE, S.TRANSITION_AUDIO, S.TRANSITION_START_COLOR, S.TRANSITION_COLOR, S.ANCHOR_X, S.ANCHOR_Y }
 end
+function Startup.reset_title_intro_motion() return { 0, 0 } end
+function Startup.advance_title_intro_motion(current, start, next_frame, phase, sprite, position, step, scroll, ...)
+    local descriptors, M, result, x, y, flags = { ... }, E.TitleIntroMotion, E.TitleIntroMotionResult.NO_OP, 0, 0, 0; assert(#descriptors == #M.PHASES, "title intro motion descriptor count")
+    if next_frame <= current then
+        if phase >= #M.PHASES then return { next_frame, phase, sprite, position, step, result, x, y, flags } end
+        local row = M.PHASES[phase + 1]; sprite, next_frame = descriptors[phase + 1], (current + row.DELAY) % M.WORD_MODULUS
+        if row.POSITION ~= 0 then position = row.POSITION end; step, phase = row.STEP, phase + 1
+        if phase >= #M.PHASES then phase = 1; if (current - start) % M.WORD_MODULUS > M.FINISH_ELAPSED then phase = #M.PHASES; return { next_frame, phase, sprite, position, step, E.TitleIntroMotionResult.FINISHED, x, y, flags } end end
+    end
+    position, result = (position + step) % M.WORD_MODULUS, E.TitleIntroMotionResult.SPRITE
+    return { next_frame, phase, sprite, position, step, result, (position + (scroll >> 8)) % M.WORD_MODULUS, M.Y, M.PALETTE_FLAGS }
+end
+function Startup.control_title_intro_dual_sprites(action, next_frame, phase, active) local C = E.TitleIntroDualSpriteControl; assert(action == C.RESET or action == C.STOP, "title intro dual sprite control"); if action == C.RESET then return { 0, 0, 1 } end; return { next_frame, phase, 0 } end
+function Startup.advance_title_intro_dual_sprites(current, next_frame, phase, left, right, active, ...)
+    local sprites, D = { ... }, E.TitleIntroDualSprite; assert(#sprites == D.SPRITE_COUNT and (active == 0 or active == 1), "title intro dual sprite state")
+    if active == 0 or phase >= D.PHASE_COUNT then return { next_frame, phase, left, right, active, 0, D.LEFT_X, D.LEFT_Y, D.PALETTE_FLAGS, D.RIGHT_X, D.RIGHT_Y, D.PALETTE_FLAGS } end
+    if next_frame <= current then left, right, next_frame, phase = sprites[phase + 1], sprites[phase + D.PHASE_COUNT + 1], (current + D.FRAME_INTERVAL) % D.WORD_MODULUS, (phase + 1) % D.PHASE_COUNT end
+    return { next_frame, phase, left, right, active, 1, D.LEFT_X, D.LEFT_Y, D.PALETTE_FLAGS, D.RIGHT_X, D.RIGHT_Y, D.PALETTE_FLAGS }
+end
 function Startup.advance_title_intro_overlay(current, start, next_frame, phase, scroll, horizontal, dirty, ...)
-    local args, O = { ... }, E.TitleIntroOverlay; assert(#args == #O.PHASES + 1, "title intro overlay descriptor count")
-    local elapsed = (current - start) % O.WORD_MODULUS; local action, sprite, audio, header, clear, written = E.TitleIntroOverlayAction.NONE, 0, 0, 0, 0, false
+    local args, O = { ... }, E.TitleIntroOverlay; assert(#args == #O.PHASES + 1, "title intro overlay descriptor count"); local elapsed = (current - start) % O.WORD_MODULUS; local action, sprite, audio, header, clear, written = E.TitleIntroOverlayAction.NONE, 0, 0, 0, 0, false
     if elapsed == O.FINAL_ELAPSED then horizontal, written, action, sprite, audio, header, clear = 0, true, E.TitleIntroOverlayAction.FINAL, args[#args], O.FINAL_AUDIO, 1, 1
     elseif elapsed < O.FINAL_ELAPSED then
         if elapsed >= O.SCROLL_START then scroll, horizontal, written, dirty = (scroll + O.SCROLL_INCREMENT) % O.WORD_MODULUS, ((scroll + O.SCROLL_INCREMENT) % O.WORD_MODULUS) >> 8, true, dirty | O.SCROLL_DIRTY_BIT end
         if current >= next_frame then local row = O.PHASES[phase + 1]; next_frame, phase, sprite, action = (current + row.DELAY) % O.WORD_MODULUS, (phase + 1) % #O.PHASES, args[row.SPRITE], E.TitleIntroOverlayAction.PHASE end
     end
-    local request = action == E.TitleIntroOverlayAction.FINAL and { O.FINAL_DESTINATION, O.FINAL_COLUMNS, O.FINAL_ROWS, O.FINAL_FLAGS, O.FINAL_ROW_DELTA, O.FINAL_STREAM_STRIDE } or { O.PHASE_DESTINATION, O.PHASE_COLUMNS, O.PHASE_ROWS, O.PHASE_FLAGS, O.PHASE_ROW_DELTA, O.PHASE_STREAM_STRIDE }
-    return { next_frame, phase, scroll, horizontal, written and 1 or 0, dirty, action, sprite, request[1], request[2], request[3], request[4], request[5], request[6], audio, header, clear }
+    local request = action == E.TitleIntroOverlayAction.FINAL and { O.FINAL_DESTINATION, O.FINAL_COLUMNS, O.FINAL_ROWS, O.FINAL_FLAGS, O.FINAL_ROW_DELTA, O.FINAL_STREAM_STRIDE } or { O.PHASE_DESTINATION, O.PHASE_COLUMNS, O.PHASE_ROWS, O.PHASE_FLAGS, O.PHASE_ROW_DELTA, O.PHASE_STREAM_STRIDE }; return { next_frame, phase, scroll, horizontal, written and 1 or 0, dirty, action, sprite, request[1], request[2], request[3], request[4], request[5], request[6], audio, header, clear }
 end
 function Startup.advance_title_intro_final_projection(current_frame, animation_start_frame, next_event_frame, phase, sprite_descriptor, x, ...)
     local descriptors, F = { ... }, E.TitleIntroFinalProjection; assert(#descriptors == F.DESCRIPTOR_COUNT, "title intro final projection descriptor count")
-    if current_frame >= next_event_frame then
-        local elapsed = (current_frame - animation_start_frame) % 0x10000
+    if current_frame >= next_event_frame then local elapsed = (current_frame - animation_start_frame) % 0x10000
         if elapsed < F.FIRST_FRAME_WAIT or phase >= F.DESCRIPTOR_COUNT then return { next_event_frame, phase, sprite_descriptor, x, F.Y, F.PALETTE_FLAGS, F.NO_DRAW } end
         local delay = ({ F.FIRST_DELAY, F.SECOND_DELAY, F.THIRD_DELAY })[phase + 1]
         sprite_descriptor, next_event_frame, phase = descriptors[phase + 1], (current_frame + delay) % 0x10000, phase + 1
@@ -60,34 +72,18 @@ function Startup.advance_title_intro_final_projection(current_frame, animation_s
 end
 function Startup.title_intro_final_text_assets() local A = E.TitleIntroFinalProjection.TEXT_ASSET; return { A.LANDING, A.FLAG_CAB, A.LAST_CREDSTICK, A.TRANSACTION, A.MOTEL, A.REDMOND } end
 function Startup.title_intro_final_text_destinations() local D = E.TitleIntroFinalProjection.TEXT_DESTINATION; return { D.LANDING, D.FLAG_CAB, D.LAST_CREDSTICK, D.TRANSACTION, D.MOTEL, D.REDMOND } end
-function Startup.reset_opening_tail_rotor()
-    opening_tail_rotor.phase = E.OpeningTailRotor.INITIAL_PHASE
-    return { opening_tail_rotor.phase }
-end
+function Startup.reset_opening_tail_rotor() opening_tail_rotor.phase = E.OpeningTailRotor.INITIAL_PHASE; return { opening_tail_rotor.phase } end
 function Startup.advance_opening_tail_rotor(source_frame)
-    if source_frame % E.OpeningTailRotor.ROTATE_INTERVAL == 0 then
-        opening_tail_rotor.phase =
-            (opening_tail_rotor.phase + 1) % E.OpeningTailRotor.PHASE_COUNT
-    end
+    if source_frame % E.OpeningTailRotor.ROTATE_INTERVAL == 0 then opening_tail_rotor.phase = (opening_tail_rotor.phase + 1) % E.OpeningTailRotor.PHASE_COUNT end
     return { opening_tail_rotor.phase }
 end
 
-function Startup.reset_title_circuit_lights(strobe_phase)
-    title_circuit_lights.phase = strobe_phase % E.TitleCircuitLight.PRE_TITLE_PHASE_COUNT
-    title_circuit_lights.countdown = E.TitleCircuitLight.TITLE_ENTRY_COUNTDOWN
-    return { title_circuit_lights.phase, title_circuit_lights.countdown }
-end
+function Startup.reset_title_circuit_lights(strobe_phase) title_circuit_lights.phase = strobe_phase % E.TitleCircuitLight.PRE_TITLE_PHASE_COUNT; title_circuit_lights.countdown = E.TitleCircuitLight.TITLE_ENTRY_COUNTDOWN; return { title_circuit_lights.phase, title_circuit_lights.countdown } end
 
 function Startup.advance_title_circuit_lights(completion_state)
     if completion_state == E.TitleCircuitLight.ACTIVE_COMPLETION_STATE then
         title_circuit_lights.countdown = title_circuit_lights.countdown - 1
-        if title_circuit_lights.countdown < 0 then
-            title_circuit_lights.countdown = E.TitleCircuitLight.COUNTDOWN_RELOAD
-            title_circuit_lights.phase = title_circuit_lights.phase + 1
-            if title_circuit_lights.phase >= E.TitleCircuitLight.PHASE_COUNT then
-                title_circuit_lights.phase = 0
-            end
-        end
+        if title_circuit_lights.countdown < 0 then title_circuit_lights.countdown = E.TitleCircuitLight.COUNTDOWN_RELOAD; title_circuit_lights.phase = (title_circuit_lights.phase + 1) % E.TitleCircuitLight.PHASE_COUNT end
     end
     return { title_circuit_lights.phase, title_circuit_lights.countdown }
 end
@@ -250,10 +246,8 @@ end
 
 -- One-frame audio setup gaps: after 0x53126 until the next audio command.
 function Startup.opening_audio_waits()
-    return {
-        -- New Game 0x07F0: 8 frames from 0x53126 end (3554) to 0x2900 song (3562). [C]
-        ["field.opening_auto_walk.scene_music"] = "8",
-    }
+    -- New Game 0x07F0: 8 frames from 0x53126 end (3554) to 0x2900 song (3562). [C]
+    return { ["field.opening_auto_walk.scene_music"] = "8" }
 end
 
 -- Opening-story copy is shared source text; the native cutscene owns placement and timing.

@@ -14,7 +14,7 @@
 
 namespace shadowrun::ghidra_conversion::qt_runtime {
 
-inline std::optional<TitleIntroPositionedSpriteRequest>
+inline std::optional<integration::OpeningIntroSpriteRequest>
 advance_opening_timed_sprites_lua(
     scripting::GameScriptRuntime& scripts,
     integration::OpeningIntroTimedSpriteState& state,
@@ -45,11 +45,11 @@ advance_opening_timed_sprites_lua(
     if ((*result)[3] == 0) {
         return std::nullopt;
     }
-    return TitleIntroPositionedSpriteRequest{
+    return integration::OpeningIntroSpriteRequest{
         state.current_sprite_descriptor, state.x, state.y, 0x6000U};
 }
 
-inline std::function<std::optional<TitleIntroPositionedSpriteRequest>(
+inline std::function<std::optional<integration::OpeningIntroSpriteRequest>(
     integration::OpeningIntroTimedSpriteState&,
     const std::array<std::uint32_t,
                      integration::kOpeningIntroTimedSpriteCount>&)>

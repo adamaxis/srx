@@ -1,7 +1,6 @@
 #pragma once
 
 #include "shadowrun_ghidra/title_intro/title_intro_late_conversion.hpp"
-#include "shadowrun_ghidra/title_intro/title_intro_motion_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_persistent_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_schedule_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_stage_conversion.hpp"
@@ -185,13 +184,6 @@ constexpr std::uint16_t kPostIntroCabTotalFrames =
 const char* opening_intro_stage_name(OpeningIntroStage stage);
 const char* opening_intro_scene_name(OpeningIntroScene scene);
 
-struct OpeningIntroSpriteRequest {
-    std::uint32_t sprite_descriptor = 0;
-    std::uint16_t x = 0;
-    std::uint16_t y = 0;
-    std::uint16_t palette_flags = 0;
-};
-
 struct OpeningIntroTextRequest {
     std::uint32_t text_asset = 0;
     std::uint16_t destination_word = 0;
@@ -213,9 +205,8 @@ struct OpeningIntroSourcePlan {
         sequence_sprite_descriptors{};
     std::array<TitleIntroPersistentPhase, kTitleIntroPersistentPhaseCount>
         persistent_phases{};
-    std::array<TitleIntroMotionPhase, kTitleIntroMotionPhaseCount>
-        motion_phases{};
-    std::array<std::uint32_t, kTitleIntroDualSpriteCount> dual_sprites{};
+    std::array<std::uint32_t, kOpeningIntroMotionSpriteCount> motion_sprites{};
+    std::array<std::uint32_t, kOpeningIntroDualSpriteCount> dual_sprites{};
     std::array<std::uint32_t, kOpeningIntroTimedSpriteCount> timed_sprites{};
     std::array<TitleIntroTargetedSweepPhase,
                 kTitleIntroTargetedSweepPhaseCount>
@@ -291,11 +282,11 @@ struct OpeningIntroCallbacks {
     std::function<void(std::string_view)> source_boundary;
     // Lua supplies the source-ordered animation service actions each frame.
     std::vector<std::string> animation_service_order;
-    std::function<std::optional<TitleIntroPositionedSpriteRequest>(
+    std::function<std::optional<OpeningIntroSpriteRequest>(
         OpeningIntroTimedSpriteState&,
         const std::array<std::uint32_t, kOpeningIntroTimedSpriteCount>&)>
         advance_timed_sprites;
-    std::function<std::optional<TitleIntroPositionedSpriteRequest>(
+    std::function<std::optional<OpeningIntroSpriteRequest>(
         OpeningIntroFinalProjectionState&,
         const std::array<std::uint32_t,
                          kOpeningIntroFinalProjectionSpriteCount>&)>
@@ -307,6 +298,7 @@ struct OpeningIntroCallbacks {
     std::function<OpeningIntroOverlayResult(OpeningIntroOverlayState&,
         const std::array<std::uint32_t, kOpeningIntroOverlayPhaseCount>&,
         std::uint32_t)> advance_overlay;
+    OpeningIntroAnimationChildCallbacks animation_children;
     // Read only where the matching ROM child loop checks FFDDC2, not as a
     // free-running per-frame skip policy.
     std::function<bool()> stop_requested;
@@ -365,8 +357,8 @@ struct OpeningIntroState {
     // palette line. Keeping these typed source words in the integration state
     // lets a host presentation reproduce the fade without recreating CRAM.
     TitleIntroEntityColorState entity_colors{};
-    TitleIntroMotionState motion{};
-    TitleIntroDualSpriteState dual{};
+    OpeningIntroMotionState motion{};
+    OpeningIntroDualSpriteState dual{};
     OpeningIntroTimedSpriteState timed{};
     TitleIntroTargetedSweepState targeted_sweep{};
     TitleIntroLinearSweepState linear_sweep_a{};

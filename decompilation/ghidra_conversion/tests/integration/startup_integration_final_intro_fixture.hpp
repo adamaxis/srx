@@ -3,6 +3,7 @@
 #include "shadowrun_ghidra/integration/opening_intro_conversion.hpp"
 #include "shadowrun_ghidra/scripting/game_script_runtime.hpp"
 #include "opening_sequence_lua.hpp"
+#include "opening_motion_lua.hpp"
 #include "opening_overlay_lua.hpp"
 
 #include <array>
@@ -24,6 +25,8 @@ inline scripting::GameScriptRuntime& opening_sequence_scripts() {
 
 inline void bind_opening_lua_fixture(OpeningIntroCallbacks& callbacks) {
     auto& scripts = opening_sequence_scripts();
+    qt_runtime::bind_opening_intro_motion_lua_callbacks(scripts,
+                                                        callbacks.animation_children);
     callbacks.advance_sequence = [&scripts](auto& sequence,
                                              const auto& descriptors) {
         return qt_runtime::advance_opening_sequence_lua(scripts, sequence,
@@ -39,7 +42,7 @@ inline void bind_opening_lua_fixture(OpeningIntroCallbacks& callbacks) {
 
 inline void bind_final_intro_fixture_callbacks(OpeningIntroCallbacks& callbacks) {
     callbacks.advance_final_projection = [](auto&, const auto&)
-        -> std::optional<TitleIntroPositionedSpriteRequest> { return std::nullopt; };
+        -> std::optional<OpeningIntroSpriteRequest> { return std::nullopt; };
     callbacks.render_final_text_batch = [](const auto& render_text) {
         constexpr std::array<OpeningIntroTextAsset,
                              kOpeningIntroFinalTextBatchCount> assets{{

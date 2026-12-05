@@ -222,7 +222,7 @@ StartupIntegrationCallbacks make_callbacks(
         "targeted_sweep", "linear_sweep_a", "linear_sweep_b", "final_projection"};
     callbacks.opening_intro.advance_timed_sprites =
         [](const OpeningIntroTimedSpriteState& state, const auto& descriptors) {
-            return TitleIntroPositionedSpriteRequest{
+            return OpeningIntroSpriteRequest{
                 descriptors.front(), state.x, state.y, 0x6000U};
         };
     test_support::bind_opening_lua_fixture(callbacks.opening_intro);

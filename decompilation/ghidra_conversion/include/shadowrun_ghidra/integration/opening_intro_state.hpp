@@ -6,6 +6,8 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <optional>
 
 namespace shadowrun::ghidra_conversion::integration {
 
@@ -14,7 +16,52 @@ constexpr std::size_t kOpeningIntroTimedSpriteCount = 6U;
 constexpr std::size_t kOpeningIntroFinalProjectionSpriteCount = 3U;
 constexpr std::size_t kOpeningIntroSequencePhaseCount = 4U;
 constexpr std::size_t kOpeningIntroOverlayPhaseCount = 6U;
+constexpr std::size_t kOpeningIntroMotionSpriteCount = 5U;
+constexpr std::size_t kOpeningIntroDualSpriteCount = 8U;
+constexpr std::size_t kOpeningIntroDualSpritePhaseCount = 4U;
 constexpr std::uint16_t kOpeningIntroFinalProjectionStartX = 0x0193U;
+
+struct OpeningIntroSpriteRequest {
+    std::uint32_t sprite_descriptor = 0;
+    std::uint16_t x = 0;
+    std::uint16_t y = 0;
+    std::uint16_t palette_flags = 0;
+};
+
+struct OpeningIntroMotionState {
+    std::uint16_t current_frame = 0U;
+    std::uint16_t animation_start_frame = 0U;
+    std::uint16_t next_event_frame = 0U;
+    std::uint16_t phase = 0U;
+    std::uint32_t sprite_descriptor = 0U;
+    std::uint16_t position = 0U;
+    std::uint16_t position_step = 0U;
+};
+
+struct OpeningIntroDualSpriteState {
+    std::uint16_t current_frame = 0U;
+    std::uint16_t next_event_frame = 0U;
+    std::uint16_t phase = 0U;
+    std::uint32_t left_sprite_descriptor = 0U;
+    std::uint32_t right_sprite_descriptor = 0U;
+    bool active = false;
+};
+
+enum class OpeningIntroDualSpriteControl : std::uint8_t { reset, stop };
+
+struct OpeningIntroAnimationChildCallbacks {
+    std::function<void(OpeningIntroMotionState&)> reset_motion;
+    std::function<std::optional<OpeningIntroSpriteRequest>(
+        OpeningIntroMotionState&,
+        const std::array<std::uint32_t, kOpeningIntroMotionSpriteCount>&,
+        std::uint16_t)> advance_motion;
+    std::function<void(OpeningIntroDualSpriteState&)> reset_dual_sprites;
+    std::function<void(OpeningIntroDualSpriteState&)> stop_dual_sprites;
+    std::function<std::optional<std::array<OpeningIntroSpriteRequest, 2>>(
+        OpeningIntroDualSpriteState&,
+        const std::array<std::uint32_t, kOpeningIntroDualSpriteCount>&)>
+        advance_dual_sprites;
+};
 
 struct OpeningIntroOverlayState {
     std::uint16_t current_frame = 0U;
