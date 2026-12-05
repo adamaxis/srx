@@ -5334,6 +5334,15 @@ void FieldSceneRuntime::advance_default_field_actors(
         }
     }
 
+    // Source RNG for actor think and the 0x16B98 death pickup roll.
+    const auto source_random_bound = [this](const std::uint16_t bound)
+        -> std::optional<std::uint16_t> {
+        const auto choice = bound == 0U
+            ? -1 : sample_source_random_bound(field_random_seed_, bound);
+        if (choice < 0 || choice >= bound) return std::nullopt;
+        return static_cast<std::uint16_t>(choice);
+    };
+
     // 0x0A8EA services the FF0400..FF0A00 record pool in slot order [C].
     for (auto* actor_record : ordered_actors) {
         auto& actor = *actor_record;
@@ -5470,6 +5479,9 @@ void FieldSceneRuntime::advance_default_field_actors(
                 // template bytes +0x56/+0x57; this adapter does not yet retain
                 // those bytes, so leave the conditional result unresolved.
                 context.death_drop_facts = drop_facts;
+                // 0xAB2E rolls 0x16B98 for every C0B2 corpse (pedestrians too);
+                // without the RNG the Lua roll raised and the body was retired.
+                context.ai_random_bound = source_random_bound;
             }
             context.world_position = scripting::ScriptWorldPosition{
                 actor.world_position.x, actor.world_position.y};
@@ -5693,19 +5705,7 @@ void FieldSceneRuntime::advance_default_field_actors(
                     target.combatant, target.movement_state.heading);
             }
 
-            context.ai_random_bound = [this](const std::uint16_t bound)
-                -> std::optional<std::uint16_t> {
-                if (bound == 0U) {
-                    return std::nullopt;
-                }
-                const auto choice =
-                    sample_source_random_bound(field_random_seed_, bound);
-                if (choice < 0 || choice >= bound) {
-                    return std::nullopt;
-                }
-                return static_cast<std::uint16_t>(choice);
-            };
-
+            context.ai_random_bound = source_random_bound;
             context.action_line_clear = [this, &actor](
                 const std::uint16_t target_x,
                 const std::uint16_t target_y) {

@@ -3492,183 +3492,183 @@ int run_field_obstruction_route_qa(
     return 0;
 }
 
-// Scene 2's ROM two-Weenr encounter, both members killed by live aimed
-// Warhawk fire. ROM 0xA93E/0xAB02 marks each finished C0B2 corpse DEAD
-// (+0x10 bit 6) and 0xA91C..0xA922 then skips all behavior service; only the
-// spell-death (0xA9A6) and Wendigo (0xA9DE/0xAA14) continuations reach
-// 0x1E514. 0xAB3E..0xAB68 resets service records after the last member
-// (FFE177 -> 0) without clearing +0x10 bit 0. While the corpse stays inside
-// the projection window its +0xC screen word is nonzero, so the per-frame
-// 0x1DEA0 sweep (called at 0x1DE7C) leaves it drawn. GPGX from
-// playtest46_gpgx_hit_10263.state: flags 0x35 -> 0x75 at +16 updates, then
-// held 0x75 on screen for 1800 updates.
+// ROM 0xAB02 rolls the 0x16B98 pickup (0xAB2E) then marks a finished C0B2
+// corpse DEAD (+0x10 bit 6); 0xA91C skips its service and, while on screen,
+// 0x1DEA0 keeps it. Only spell death (0xA9A6) and Wendigo (0xA9DE/0xAA14)
+// reach 0x1E514. GPGX playtest46_gpgx_hit_10263.state: flags 0x35 -> 0x75,
+// held on screen 1800 updates. Cases: Scene 2 Weenr pair killed by live
+// Warhawk fire; a kind-11 pedestrian after the 0x03168 Scene 5 west edge walk.
 int run_field_corpse_persistence_qa(
     FieldSceneRuntime& field_scene,
     const StartupIntegrationState& startup_state,
     const std::filesystem::path& asset_root,
     const std::filesystem::path& output,
     const std::vector<std::string>& source_boundaries) {
-    (void)asset_root;
+    (void)asset_root, (void)source_boundaries;
     std::error_code error;
-    std::filesystem::create_directories(output, error);
-    if (error) {
-        std::cerr << "corpse persistence QA: cannot create output\n";
-        return 3;
-    }
+    if (!std::filesystem::create_directories(output, error) && error) return 3;
     clear_qa_bitmap_artifacts(output, error);
     auto fresh_state = startup_state;
     fresh_state.restored_field_state.reset();
-    if (!field_scene.bootstrap_for_scene_dump(fresh_state, 2U) ||
-        field_scene.field_scene_reference_for_dump() != 2U) {
-        std::cerr << "corpse persistence QA: Scene 2 reset failed: "
-                  << field_scene.failure() << '\n';
+    const auto boot = [&](std::uint16_t scene) {
+        return field_scene.bootstrap_for_scene_dump(fresh_state, scene) &&
+               field_scene.field_scene_reference_for_dump() == scene;
+    };
+    if (!boot(2U)) {
+        std::cerr << "corpse persistence QA: Scene 2 reset: " << field_scene.failure() << '\n';
         return 3;
     }
     field_scene.set_source_random_seed_for_dump(0U);
-    const auto spawned = field_scene.resolve_and_spawn_field_encounter_for_dump(
-        1U, 2U, 0x1234U);
-    if (spawned != 2U) {
-        std::cerr << "corpse persistence QA: ROM Weenr pair did not spawn ("
-                  << spawned << ")\n";
+    if (const auto spawned = field_scene.resolve_and_spawn_field_encounter_for_dump(
+            1U, 2U, 0x1234U); spawned != 2U) {
+        std::cerr << "corpse persistence QA: Weenr pair spawn " << spawned << '\n';
         return 3;
     }
-    constexpr std::uint8_t kButtonB = 0x10U;
-    constexpr std::uint8_t kButtonA = 0x40U;
+    constexpr std::uint8_t kButtonB = 0x10U, kButtonA = 0x40U, kPadLeft = 0x04U;
     constexpr std::uint16_t kMemberCount = 2U;
     auto& runner = field_scene.active_runner_record();
     runner.flags = static_cast<std::uint16_t>(runner.flags | 0x0300U);
-    runner.inventory_item_codes[0] = 5U;
+    runner.inventory_item_codes[0] = runner.equipped_item_code = 5U;
     runner.equipped_inventory_slot = 0;
-    runner.equipped_item_code = 5U;
-    for (std::size_t skill = 1U; skill <= 4U; ++skill) {
-        runner.skills[skill] = 10U;
-    }
-    runner.ammo_rounds = 60U;
-    runner.ammo_clips = 5U;
+    for (std::size_t skill = 1U; skill <= 4U; ++skill) runner.skills[skill] = 10U;
+    runner.ammo_rounds = 60U, runner.ammo_clips = 5U;
     field_scene.refresh_field_hud_for_dump();
 
     std::ofstream log(output / "corpse-timeline.tsv", std::ios::trunc);
-    log << "frame\tphase\tactive_count\tvisible\ta0\ta1\n";
     std::uint32_t frame = 0U;
     const auto describe = [&field_scene](std::uint16_t order) {
-        std::ostringstream text;
         const auto life = field_scene.default_actor_lifecycle_for_dump(order);
-        if (!life.has_value()) {
-            text << "gone";
-            return text.str();
-        }
-        text << (life->dead ? "dead" : "live") << ':'
-             << field_scene.default_actor_animation_id_for_dump(order)
-                    .value_or("-")
-             << ':'
-             << static_cast<unsigned>(
-                    field_scene.default_actor_animation_frame_for_dump(order)
-                        .value_or(255U))
-             << ":hp="
-             << static_cast<unsigned>(
-                    field_scene.default_actor_physical_meter_for_dump(order)
-                        .value_or(255U));
-        return text.str();
-    };
-    const auto trace = [&](const char* phase) {
-        log << frame << '\t' << phase << '\t'
-            << field_scene.active_default_actor_positions_for_dump().size()
-            << '\t' << field_scene.visible_default_actor_count_for_dump()
-            << '\t' << describe(0U) << '\t' << describe(1U) << '\n';
+        return !life.has_value() ? std::string{"gone"} :
+            std::string{life->dead ? "dead:" : "live:"} +
+            field_scene.default_actor_animation_id_for_dump(order).value_or("-") + ":hp=" +
+            std::to_string(field_scene.default_actor_physical_meter_for_dump(order).value_or(255U));
     };
     const auto step = [&](std::uint8_t pad, const char* phase) {
         field_scene.set_controller_port_byte(pad);
         field_scene.advance_frame();
-        ++frame;
-        trace(phase);
+        log << ++frame << '\t' << phase << '\t'
+            << field_scene.visible_default_actor_count_for_dump() << '\t'
+            << describe(0U) << '\t' << describe(1U) << '\n';
     };
     const auto save = [&output, &field_scene](const std::string& name) {
         return save_qa_image(output, name, render_qa_field(field_scene));
     };
-    const auto dead_count = [&field_scene]() {
-        std::size_t count = 0U;
-        for (std::uint16_t order = 0U; order < kMemberCount; ++order) {
-            const auto life = field_scene.default_actor_lifecycle_for_dump(order);
-            if (life.has_value() && life->dead) ++count;
-        }
-        return count;
+    const auto is_dead = [&field_scene](std::uint16_t order) {
+        const auto life = field_scene.default_actor_lifecycle_for_dump(order);
+        return life.has_value() && life->dead;
+    };
+    // A held corpse stays active, DEAD, in its down pose, drawable and still.
+    const auto corpse_held = [&field_scene](std::uint16_t order,
+                                            const SceneRunnerPosition& at) {
+        const auto life = field_scene.default_actor_lifecycle_for_dump(order);
+        const auto now = field_scene.default_actor_world_position_for_dump(order);
+        return life.has_value() && life->active && life->dead &&
+            field_scene.default_actor_animation_id_for_dump(order) ==
+                std::optional<std::string>{"down"} &&
+            field_scene.default_actor_sprite_available_for_dump(order) &&
+            now.has_value() && now->x == at.x && now->y == at.y;
     };
     save("00-encounter-entry.bmp");
     // Live fight: B cycles the ROM target list, A fires the aimed Warhawk.
-    std::array<std::optional<std::uint32_t>, kMemberCount> dead_frame{};
     std::array<std::optional<SceneRunnerPosition>, kMemberCount> corpse_at{};
     bool saved_alive = false;
-    while (frame < 6000U && dead_count() < kMemberCount) {
+    while (frame < 6000U && !(is_dead(0U) && is_dead(1U))) {
         if (!field_scene.selected_default_actor_id_for_dump().has_value()) {
             step(kButtonB, "select");
             step(0U, "select");
             continue;
         }
-        if (!saved_alive) {
-            saved_alive = save("01-alive-before-fight.bmp");
-        }
+        if (!saved_alive) saved_alive = save("01-alive-before-fight.bmp");
         step(kButtonA, "fight");
         for (std::uint16_t order = 0U; order < kMemberCount; ++order) {
-            const auto life = field_scene.default_actor_lifecycle_for_dump(order);
-            if (!dead_frame[order].has_value() && life.has_value() &&
-                life->dead) {
-                dead_frame[order] = frame;
-                corpse_at[order] =
-                    field_scene.default_actor_world_position_for_dump(order);
+            if (!corpse_at[order].has_value() && is_dead(order)) {
+                corpse_at[order] = field_scene.default_actor_world_position_for_dump(order);
                 save("02-actor" + std::to_string(order) + "-dead.bmp");
             }
         }
         if (runner.ammo_rounds < 6U) runner.ammo_rounds = 60U;
     }
-    if (dead_count() < kMemberCount) {
-        std::cerr << "corpse persistence QA: live fight did not kill both "
-                     "Weenrs frames=" << frame << " a0=" << describe(0U)
-                  << " a1=" << describe(1U) << '\n';
+    if (!corpse_at[0].has_value() || !corpse_at[1].has_value()) {
+        std::cerr << "corpse persistence QA: Weenrs not both killed frames=" << frame
+                  << " a0=" << describe(0U) << " a1=" << describe(1U) << '\n';
         return 3;
     }
     const auto both_dead_frame = frame;
-    save("03-both-dead.bmp");
     // Hold still for ten seconds of field updates after the last death.
-    constexpr std::uint32_t kCorpseHoldFrames = 600U;
-    bool all_held = true;
     std::string failure;
-    for (std::uint32_t pass = 0U; pass < kCorpseHoldFrames; ++pass) {
+    for (std::uint32_t pass = 0U; pass < 600U && failure.empty(); ++pass) {
         step(0U, "hold");
-        if (pass == 59U) save("04-dead-plus-60.bmp");
-        if (pass == 299U) save("05-dead-plus-300.bmp");
         for (std::uint16_t order = 0U; order < kMemberCount; ++order) {
-            const auto life = field_scene.default_actor_lifecycle_for_dump(order);
-            const auto at =
-                field_scene.default_actor_world_position_for_dump(order);
-            const bool held = life.has_value() && life->active && life->dead &&
-                field_scene.default_actor_animation_id_for_dump(order) ==
-                    std::optional<std::string>{"down"} &&
-                field_scene.default_actor_sprite_available_for_dump(order) &&
-                at.has_value() && corpse_at[order].has_value() &&
-                at->x == corpse_at[order]->x && at->y == corpse_at[order]->y &&
-                field_scene.visible_default_actor_count_for_dump() >=
-                    kMemberCount;
-            if (!held && all_held) {
-                all_held = false;
-                failure = "actor " + std::to_string(order) +
-                          " corpse lost " + std::to_string(pass + 1U) +
-                          " frames after the last death: " + describe(order);
+            if (failure.empty() && (!corpse_held(order, *corpse_at[order]) ||
+                field_scene.visible_default_actor_count_for_dump() < kMemberCount)) {
+                failure = "actor " + std::to_string(order) + " corpse lost " +
+                    std::to_string(pass + 1U) + " frames after the last death: " +
+                    describe(order);
                 save("06-corpse-lost.bmp");
             }
         }
     }
     save("07-dead-plus-600.bmp");
-    std::size_t retire_boundaries = 0U;
-    for (const auto& boundary : source_boundaries) {
-        if (boundary == "field.actor.record_deactivated") ++retire_boundaries;
-    }
     std::cout << "corpse probe: both_dead_frame=" << both_dead_frame
-              << " a0_dead=" << dead_frame[0].value_or(0U)
-              << " a1_dead=" << dead_frame[1].value_or(0U)
               << " visible_after=" << field_scene.visible_default_actor_count_for_dump()
               << " active_after=" << field_scene.active_default_actor_positions_for_dump().size()
-              << " record_deactivated=" << retire_boundaries << '\n';
-    if (!all_held) {
+              << '\n';
+    // Case 2: walk west out of Scene 5 until Scene 0 publishes a pedestrian.
+    if (!failure.empty() || !boot(5U)) {
+        std::cerr << "corpse persistence QA: " << failure << field_scene.failure() << '\n';
+        return 3;
+    }
+    field_scene.set_source_random_seed_for_dump(1U);
+    std::optional<std::uint16_t> walker;
+    for (std::uint32_t pass = 0U; pass < 1200U && !walker.has_value(); ++pass) {
+        field_scene.set_controller_port_byte(kPadLeft);
+        field_scene.advance_frame();
+        for (std::uint16_t order = 0U; order < 3U &&
+             field_scene.field_scene_reference_for_dump() != 5U; ++order) {
+            const auto life = field_scene.default_actor_lifecycle_for_dump(order);
+            if (life.has_value() && life->active &&
+                field_scene.default_actor_script_profile_for_dump(order) ==
+                    std::optional<std::string>{"pedestrian_k0b_none00"} &&
+                field_scene.default_actor_record_slot_for_dump(order).has_value() &&
+                field_scene.default_actor_sprite_available_for_dump(order)) {
+                walker = order;
+                break;
+            }
+        }
+    }
+    // Lethal-hit stand-in: +0x4C == 0 enters 0xB330 via the 0xAA4C check.
+    if (!walker.has_value() ||
+        !field_scene.set_default_actor_physical_meter_for_dump(*walker, 0U)) {
+        std::cerr << "corpse persistence QA: no pedestrian after the edge walk\n";
+        return 3;
+    }
+    const auto victim = *field_scene.default_actor_world_position_for_dump(*walker);
+    field_scene.set_field_entity_world_position_for_dump(victim.x - 0x200U, victim.y);
+    field_scene.set_field_camera_world_position_for_dump(victim.x - 0x800U, victim.y - 0x600U);
+    save("08-pedestrian-lethal-hit.bmp");
+    std::optional<SceneRunnerPosition> walker_at;
+    std::uint32_t walker_dead_after = 0U;
+    for (std::uint32_t pass = 0U; pass < 900U && failure.empty(); ++pass) {
+        field_scene.set_controller_port_byte(0U);
+        field_scene.advance_frame();
+        const auto life = field_scene.default_actor_lifecycle_for_dump(*walker);
+        if (!walker_at.has_value() && life.has_value() && life->active && life->dead) {
+            walker_dead_after = pass + 1U;
+            walker_at = field_scene.default_actor_world_position_for_dump(*walker);
+            save("09-pedestrian-dead.bmp");
+        } else if (!life.has_value() || !life->active ||
+                   (walker_at.has_value() && (!corpse_held(*walker, *walker_at) ||
+                    field_scene.visible_default_actor_count_for_dump() == 0U))) {
+            failure = "pedestrian corpse lost " + std::to_string(pass + 1U) +
+                " frames after the lethal hit; failure=" + field_scene.failure();
+            save("09-pedestrian-corpse-lost.bmp");
+        }
+    }
+    save("10-pedestrian-corpse-held.bmp");
+    if (failure.empty() && (!walker_at.has_value() || !field_scene.failure().empty()))
+        failure = "pedestrian never held DEAD; failure=" + field_scene.failure();
+    std::cout << "corpse probe: pedestrian dead_after=" << walker_dead_after << '\n';
+    if (!failure.empty()) {
         std::cerr << "corpse persistence QA: " << failure << '\n';
         return 3;
     }
