@@ -14,6 +14,9 @@ local MatrixRunCatalog = require("data.matrix_run_catalog")
 
 local M = { window = E.WindowPlane.OFF }
 local CONFIRM = P.A | P.B | P.C
+local function roller(game)   -- 0xDBA success roll through the host RNG
+    return function(dice, target) return game.roll_successes(dice, target) end
+end
 -- Node options that pass the shared 0x55F44/0xDBA runner gate in 0x548A0.
 local GATED_ACTIONS = { enter_system = true, leave_node = true, go_to_node = true, cancel_alert = true,
     crash_system = true, turn_off_node = true, erase = true, lockout = true, transfer_data = true }
@@ -158,6 +161,13 @@ local function update_deck_view(st, ctx)
         and MatrixSession.program_status_label(active_slot.phase) or ""
 end
 
+local function commit_deck(st, ctx, record, slots)   -- store, refresh the footer, redraw
+    ctx.game.deck_commit(record, slots)
+    update_deck_view(st, ctx)
+    repaint(st, ctx)
+    return true
+end
+
 local function ic_scheduler_for(state)
     local scheduler = state.ic_scheduler
     if type(scheduler) ~= "table" or
@@ -176,9 +186,7 @@ local function resolve_combat_program(st, pending, ctx)
     local combat_state = pending.combat_state
     local net, result_state = MatrixCombat.run_program(
         pending.deck, pending.decker, pending.node, combat_state,
-        pending.program, function(dice, target)
-            return game.roll_successes(dice, target)
-        end)
+        pending.program, roller(game))
     if net > 0 then
         if pending.program == MatrixCombat.PROGRAM.ATTACK then
             MatrixCombat.attack(pending.node, combat_state, net, party)
@@ -207,10 +215,8 @@ local function resolve_combat_program(st, pending, ctx)
     end
     pending.visual.phase = result_state
     MatrixIcScheduler.program_result(ic_scheduler_for(st.matrix_state))
-    game.deck_commit(pending.record, pending.slots)
     st.pending_combat_program = nil
-    update_deck_view(st, ctx)
-    repaint(st, ctx)
+    commit_deck(st, ctx, pending.record, pending.slots)
 end
 
 local function advance_combat_program(st, ctx)
@@ -249,6 +255,12 @@ local function decker_of(runner)
              computer = runner.skills.computer }
 end
 
+-- 0x56078 opposes the IC with persona Evasion (deck +9 = persona[1]).
+local function opposed_deck(record)
+    return { mpcp = record.mpcp or 0, response = record.response or 0,
+             evasion = (record.persona or {})[1] or 0, ratings = record.ratings or {} }
+end
+
 local function start_combat_program(st, events, ctx, program)
     local record, slots, _, visual = ready_slot(st, events, ctx, program)
     if not record then return false end
@@ -277,14 +289,7 @@ local function start_combat_program(st, events, ctx, program)
 
     local mode = MatrixSession.program_mode_from_buttons(events)
     state.mode = mode
-    local decker = decker_of(runner)
-    -- 0x56078 opposes the IC with persona Evasion (+9 = persona[1]).
-    local deck = {
-        mpcp = record.mpcp or 0,
-        response = record.response or 0,
-        evasion = record.persona and record.persona[1] or 0,
-        ratings = record.ratings or {},
-    }
+    local decker, deck = decker_of(runner), opposed_deck(record)
     local combat_state = {
         alert = state.alert,
         mode = mode,
@@ -311,10 +316,7 @@ local function start_combat_program(st, events, ctx, program)
     state.program_refresh = MatrixRules.new_program_refresh(
         deck.response, decker.d81c)
     visual.phase = E.MatrixProgramStatus.ATTACKING
-    game.deck_commit(record, slots)
-    update_deck_view(st, ctx)
-    repaint(st, ctx)
-    return true
+    return commit_deck(st, ctx, record, slots)
 end
 
 local function start_attack(st, events, ctx)
@@ -342,16 +344,11 @@ local function start_medic(st, events, ctx)
         ratings = record.ratings or {},
     }
     local result = MatrixPrograms.medic(
-        deck, function(dice, target)
-            return game.roll_successes(dice, target)
-        end)
+        deck, roller(game))
     record.persona_condition = deck.persona
     visual.phase = result.state or 7
     MatrixIcScheduler.program_result(ic_scheduler_for(state))
-    game.deck_commit(record, slots)
-    update_deck_view(st, ctx)
-    repaint(st, ctx)
-    return true
+    return commit_deck(st, ctx, record, slots)
 end
 
 local function start_analyze(st, events, ctx)
@@ -383,15 +380,12 @@ local function start_analyze(st, events, ctx)
     }
     local result = MatrixPrograms.analyze(
         deck, decker, node, action_state,
-        function(dice, target) return game.roll_successes(dice, target) end)
+        roller(game))
     if result.fail then
         visual.phase = 7
         DeckRules.unload(record, slots, slot_index)
         MatrixIcScheduler.program_result(ic_scheduler_for(state))
-        game.deck_commit(record, slots)
-        update_deck_view(st, ctx)
-        repaint(st, ctx)
-        return true
+        return commit_deck(st, ctx, record, slots)
     end
 
     MatrixSession.merge_current_node_analysis_level(
@@ -407,35 +401,42 @@ local function start_analyze(st, events, ctx)
     return true
 end
 
--- Deception 0x1A030 / Relocate 0x1A0C4 (table 0xE2E0A): an opposed test
--- against the live IC; net > 0 crashes it. The 0x17C84 result code lands in
--- the slot (6 success, 10 blocked, 11 refused once engaged, 12 no effect); a
--- failed test unloads the program.
+-- Deception 0x1A030 / Relocate 0x1A0C4 (table 0xE2E0A) roll at once; refused,
+-- immune and failed tests post 11/12/7, otherwise 0x19A6E shows Masking (4)
+-- until the program service posts the result (6 IC crashed, 10 blocked).
 local BYPASS = { [MatrixPrograms.P.DECEPTION] = MatrixPrograms.deception,
                  [MatrixPrograms.P.RELOCATE] = MatrixPrograms.relocate }
 local function start_bypass(st, events, ctx)
     local record, slots, slot_index, visual = ready_slot(st, events, ctx)
-    local run = record and BYPASS[record.active[slot_index]]
+    local run = record and not st.pending_bypass and BYPASS[record.active[slot_index]]
     local state, game = st.matrix_state, ctx.game
     local runner = run and game.party()[game.active_slot()]
     local node = MatrixSession.current_node(state)
     if not runner or not node then return false end
     state.mode = MatrixSession.program_mode_from_buttons(events)
-    local deck = { mpcp = record.mpcp or 0, response = record.response or 0,
-                   evasion = (record.persona or {})[1] or 0,
-                   ratings = record.ratings or {} }
     local scheduler = ic_scheduler_for(state)
-    local result = run(deck, decker_of(runner), node,
+    local result = run(opposed_deck(record), decker_of(runner), node,
         { alert = state.alert, mode = state.mode, smoke = state.smoke or 0 },
-        function(dice, target) return game.roll_successes(dice, target) end,
+        roller(game),
         scheduler.combat_started)
-    visual.phase = result.fail and 7 or result.state
-    if result.unload then DeckRules.unload(record, slots, slot_index) end
-    MatrixIcScheduler.program_result(scheduler)
-    game.deck_commit(record, slots)
-    update_deck_view(st, ctx)
-    repaint(st, ctx)
-    return true
+    visual.phase = result.net and E.MatrixProgramStatus.MASKING or result.state
+    if result.net then
+        st.pending_bypass = { result = result, node = node, visual = visual,
+                              record = record, slots = slots }
+    end
+    if result.arm then MatrixIcScheduler.program_result(scheduler) end
+    return commit_deck(st, ctx, record, slots)
+end
+
+local function advance_bypass(st, ctx)
+    local pending = st.pending_bypass
+    pending.result.frames = pending.result.frames - 1
+    if pending.result.frames > 0 then return end
+    st.pending_bypass = nil
+    local result = MatrixPrograms.bypass_resolve(pending.node, pending.result)
+    pending.visual.phase = result.state
+    if result.arm then MatrixIcScheduler.program_result(ic_scheduler_for(st.matrix_state)) end
+    commit_deck(st, ctx, pending.record, pending.slots)
 end
 
 local function advance_analyze(st, ctx)
@@ -457,9 +458,7 @@ local function resolve_pending_ic_attack(st, scheduler)
     local pending = scheduler.pending_attack
     local event = MatrixCombat.ic_attack(
         pending.deck, pending.decker, pending.node, pending.action_state,
-        function(dice, target)
-            return pending.game.roll_successes(dice, target)
-        end)
+        roller(pending.game))
     pending.record.persona_condition = pending.deck.persona
     pending.record.mpcp = pending.deck.mpcp
     pending.record.response = pending.deck.response
@@ -567,9 +566,7 @@ local function advance_ic_turn(st, ctx)
         trace_on = scheduler.trace_on == true,
         trace_left = scheduler.trace_left or 0,
     }
-    local function roll(dice, target)
-        return game.roll_successes(dice, target)
-    end
+    local roll = roller(game)
 
     if kind == "passive" then
         local result = MatrixCombat.passive_step(
@@ -755,9 +752,7 @@ local function action_succeeds(st, ctx)
     local deck = game.deck_record()
     return NodeActions.gate_runner_action(
         runner, deck, state.mode, node, state,
-        function(dice, target)
-            return game.roll_successes(dice, target)
-        end)
+        roller(game))
 end
 
 local function show_message(st, message_id, ctx)
@@ -948,6 +943,7 @@ function M.input(st, events, ctx)
     if MatrixRules.advance_program_refresh(state.program_refresh) then
         repaint(st, ctx)
     end
+    if st.pending_bypass then advance_bypass(st, ctx) end
     if st.pending_combat_program then
         advance_combat_program(st, ctx)
         return
@@ -1082,9 +1078,7 @@ function M.input(st, events, ctx)
                 if MatrixSession.step_program_slot(
                         state, events & P.RIGHT ~= 0,
                         record.active, slots) then
-                    game.deck_commit(record, slots)
-                    update_deck_view(st, ctx)
-                    repaint(st, ctx)
+                    commit_deck(st, ctx, record, slots)
                 end
                 return
             end

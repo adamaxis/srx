@@ -39,24 +39,28 @@ function M.sleaze(deck, decker, node, st, roll, encounter)
     if net > 0 then st.sleazed = true; st.sleaze = net; return { ok = true, frames = 0x78 } end
     return { state = 10 }
 end
--- Deception 0x1A030: refused once encountered (11); Barrier (1) / Black (8) immune (12). Net > 0 -> IC crashed (0x1A154).
+-- Deception 0x1A030: refused once encountered (11) / Barrier (1) or Black (8) immune (12), both arm FFDF84 (0x1B706).
+-- No decker successes: 0x19B34 status 7, armed. Else the opposed net (FFF0AA) waits for the 0x1BB6A service
+-- (FFE0CA 0x2D then 0x3C: resolves on call 107) and 0x1A09C: net > 0 crashes the IC (0x1A154, 6), else 10; unarmed.
+M.DECEPTION_FRAMES, M.RELOCATE_FRAMES = 107, 85   -- Relocate 0x1BCE8: +0x13 to 13 every 2nd call, then FFE052 0x3C
 function M.deception(deck, decker, node, st, roll, encounter)
-    if encounter then return { state = 11 } end
-    local t = itype(node, st); if t == 1 or t == 8 then return { state = 12 } end
+    if encounter then return { state = 11, arm = true } end
+    local t = itype(node, st); if t == 1 or t == 8 then return { state = 12, arm = true } end
     local s = C.decker_test(deck, decker, node, st, P.DECEPTION, roll)
-    if s < 0 then return { fail = true, unload = true } end
-    local net = C.opposed(deck, node, st, s, roll)
-    if net > 0 then node.ic_condition = 0; return { state = 6, crashed = true } end
-    return { state = 10 }
+    if s < 0 then return { state = 7, arm = true } end
+    return { net = C.opposed(deck, node, st, s, roll), frames = M.DECEPTION_FRAMES }
 end
--- Relocate 0x1A0C4: only vs Trace IC (types 6/7, else 12). Net > 0 -> trace bar rewinds (FFE0C8) and IC crashed.
+-- Relocate 0x1A0C4: only vs Trace IC (types 6/7, else 12); no successes: status 7. Neither arms. Else 0x1A106 after
+-- the service: net > 0 crashes the IC (trace rewind FFE0C8, 6); else 0x1B706 arms and 10.
 function M.relocate(deck, decker, node, st, roll)
     local t = itype(node, st); if t ~= 6 and t ~= 7 then return { state = 12 } end
     local s = C.decker_test(deck, decker, node, st, P.RELOCATE, roll)
-    if s < 0 then return { fail = true, unload = true } end
-    local net = C.opposed(deck, node, st, s, roll)
-    if net > 0 then node.ic_condition = 0; st.trace_rewind = true; return { state = 6, crashed = true } end
-    return { state = 10 }
+    if s < 0 then return { state = 7 } end
+    return { net = C.opposed(deck, node, st, s, roll), frames = M.RELOCATE_FRAMES, relocate = true }
+end
+function M.bypass_resolve(node, pending)
+    if pending.net > 0 then node.ic_condition = 0; return { state = 6, crashed = true } end
+    return { state = 10, arm = pending.relocate }
 end
 -- Analyze 0x19D26 tests the runner, then 0x56064 compares the roll against
 -- node security + 6. Return the semantic discovery result; the Matrix session
