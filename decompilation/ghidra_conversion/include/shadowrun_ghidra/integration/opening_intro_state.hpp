@@ -13,7 +13,39 @@ constexpr std::size_t kOpeningIntroAnimationServiceCount = 8U;
 constexpr std::size_t kOpeningIntroTimedSpriteCount = 6U;
 constexpr std::size_t kOpeningIntroFinalProjectionSpriteCount = 3U;
 constexpr std::size_t kOpeningIntroSequencePhaseCount = 4U;
+constexpr std::size_t kOpeningIntroOverlayPhaseCount = 6U;
 constexpr std::uint16_t kOpeningIntroFinalProjectionStartX = 0x0193U;
+
+struct OpeningIntroOverlayState {
+    std::uint16_t current_frame = 0U;
+    std::uint16_t animation_start_frame = 0U;
+    std::uint16_t next_sprite_frame = 0U;
+    std::uint16_t phase_index = 0U;
+    std::uint16_t scroll_accumulator = 0U;
+    std::uint16_t horizontal_scroll = 0U;
+    bool horizontal_scroll_written = false;
+    std::uint8_t dirty_flags = 0U;
+};
+
+enum class OpeningIntroOverlayAction : std::uint8_t {
+    none = 0U,
+    phase = 1U,
+    final_overlay = 2U,
+};
+
+struct OpeningIntroOverlayResult {
+    OpeningIntroOverlayAction action = OpeningIntroOverlayAction::none;
+    std::uint32_t sprite_descriptor = 0U;
+    std::uint16_t destination_word = 0U;
+    std::uint16_t columns = 0U;
+    std::uint16_t rows = 0U;
+    std::uint16_t tile_flags = 0U;
+    std::uint16_t row_delta = 0U;
+    std::uint16_t stream_stride = 0U;
+    std::uint16_t audio_event = 0U;
+    bool write_transfer_header = false;
+    bool clear_left_region = false;
+};
 
 struct OpeningIntroSequenceState {
     std::uint16_t current_frame = 0U;

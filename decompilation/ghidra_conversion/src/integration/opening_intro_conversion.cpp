@@ -1,4 +1,5 @@
 #include "shadowrun_ghidra/integration/opening_intro_conversion.hpp"
+#include "opening_intro_overlay_actions.hpp"
 #include "shadowrun_ghidra/world/post_intro_mode_conversion.hpp"
 
 #include <algorithm>
@@ -215,32 +216,20 @@ void clear_stage_loop_center_text(const OpeningIntroCallbacks& callbacks) {
         [&callbacks](const auto& request) { emit_title_intro_text(callbacks, request); });
 }
 
-void emit_overlay_stream(const OpeningIntroCallbacks& callbacks,
-                         const TitleIntroSpriteStreamRequest& request) {
-    if (request.sprite_descriptor == kUnavailableSprite) {
-        source_boundary(callbacks, "opening_intro.overlay.source_stream_without_direct_asset");
-        return;
-    }
-    // Import records the source name-table origin; Qt places the direct image
-    // there, so coordinates are typed tokens rather than a replayed VDP stream.
-    emit_sprite(callbacks, request.sprite_descriptor, 0U, 0U,
-                request.tile_flags);
-}
-
 void emit_sequence_stream(const OpeningIntroCallbacks& callbacks,
-                          const TitleIntroSpriteStreamRequest& request) {
-    if (request.sprite_descriptor == kUnavailableSprite) {
+                          const std::uint32_t descriptor,
+                          const std::uint16_t palette_flags) {
+    if (descriptor == kUnavailableSprite) {
         source_boundary(callbacks, "opening_intro.sequence.source_stream_without_direct_asset");
         return;
     }
-    emit_sprite(callbacks, request.sprite_descriptor, 152U, 128U,
-                request.tile_flags);
+    emit_sprite(callbacks, descriptor, 152U, 128U, palette_flags);
 }
 
 void apply_sequence_action(const OpeningIntroSequenceAction action, const OpeningIntroSequenceResult& result, OpeningIntroState& state, const OpeningIntroCallbacks& callbacks) {
     switch (action) {
     case OpeningIntroSequenceAction::none: break;
-    case OpeningIntroSequenceAction::render_sprite: emit_sequence_stream(callbacks, {result.sprite_descriptor, result.destination_word, result.columns, result.rows, result.palette_flags, result.row_delta, result.stream_stride}); break;
+    case OpeningIntroSequenceAction::render_sprite: emit_sequence_stream(callbacks, result.sprite_descriptor, result.palette_flags); break;
     case OpeningIntroSequenceAction::play_audio: if (callbacks.play_sound_effect) callbacks.play_sound_effect(result.audio_event); break;
     case OpeningIntroSequenceAction::stage_transition: set_title_intro_entity_color_words(state.entity_colors, 0U, result.transition_color); source_boundary(callbacks, "0x5A124.sequence_stage_four_transition"); break;
     case OpeningIntroSequenceAction::repeated_stage: step_title_intro_entity_color_words(state.entity_colors, 0U); source_boundary(callbacks, "0x5A16E.sequence_repeated_stage"); break;
@@ -264,7 +253,7 @@ void emit_scroll_fill(const OpeningIntroCallbacks& callbacks,
 }
 
 void reset_animation_children(OpeningIntroState& state) {
-    reset_title_intro_overlay_schedule(state.overlay.schedule);
+    state.overlay = {};
     reset_title_intro_persistent_sequence(state.persistent);
     reset_title_intro_motion(state.motion);
     reset_title_intro_dual_sprites(state.dual);
@@ -630,14 +619,14 @@ const OpeningIntroSourcePlan& opening_intro_source_plan() {
 
         // 0x5A080 selects six 0x1728 streams; importer names each region,
         // while conversion keeps source cadence and host descriptor.
-        result.overlay_phases = {{
-            {sprite(OpeningIntroSpriteFamily::wilderness_overlay, 0), 0x000CU},
-            {sprite(OpeningIntroSpriteFamily::wilderness_overlay, 1), 0x000CU},
-            {sprite(OpeningIntroSpriteFamily::wilderness_overlay, 2), 0x000CU},
-            {sprite(OpeningIntroSpriteFamily::wilderness_overlay, 3), 0x0018U},
-            {sprite(OpeningIntroSpriteFamily::wilderness_overlay, 4), 0x0018U},
-            {sprite(OpeningIntroSpriteFamily::wilderness_overlay, 5), 0x000CU},
-        }};
+        result.overlay_sprite_descriptors = {
+            sprite(OpeningIntroSpriteFamily::wilderness_overlay, 0),
+            sprite(OpeningIntroSpriteFamily::wilderness_overlay, 1),
+            sprite(OpeningIntroSpriteFamily::wilderness_overlay, 2),
+            sprite(OpeningIntroSpriteFamily::wilderness_overlay, 3),
+            sprite(OpeningIntroSpriteFamily::wilderness_overlay, 4),
+            sprite(OpeningIntroSpriteFamily::wilderness_overlay, 5),
+        };
         result.final_overlay_descriptor =
             sprite(OpeningIntroSpriteFamily::wilderness_final_overlay, 0);
         result.wilderness_map_descriptors = {{
@@ -861,7 +850,7 @@ void advance_animation_services(OpeningIntroState& state,
             state.motion, plan.motion_phases,
             // 0x5A45C adds FFF124 >> 8, the 0x59FFC pan accumulator that
             // 0x59FB0 does not clear [C: emulator +1311..+1337 muzzle shot].
-            state.overlay.schedule.scroll_accumulator,
+            state.overlay.scroll_accumulator,
             {[&callbacks](const auto& request) {
                  emit_positioned_sprite(callbacks, request);
              }});
@@ -1393,33 +1382,18 @@ OpeningIntroAdvanceResult advance_opening_intro_frame(
         // -> eight animation services. Keep those calls visibly separate.
         state.overlay.current_frame = static_cast<std::uint16_t>(state.source_frame);
         state.overlay.animation_start_frame = state.stage2.animation_start_frame;
-        advance_title_intro_overlay(
-            state.overlay, plan.overlay_phases, plan.final_overlay_descriptor,
-            {[&callbacks](const std::uint16_t event) {
-                 if (callbacks.play_sound_effect) {
-                     callbacks.play_sound_effect(event);
-                 }
-             },
-             [&callbacks] {
-                 source_boundary(callbacks, "0x59F8E.write_transfer_header");
-             },
-             [&callbacks] {
-                 if (callbacks.clear_wilderness_left_region) {
-                     callbacks.clear_wilderness_left_region();
-                 }
-                 source_boundary(callbacks,
-                                 "0x59F8E.clear_wilderness_left_region");
-             },
-             [&callbacks](const auto& request) {
-                 emit_overlay_stream(callbacks, request);
-             }});
+        if (!callbacks.advance_overlay) {
+            source_boundary(callbacks,
+                            "opening_intro.overlay.lua_callback_unresolved");
+        } else {
+            const auto result = callbacks.advance_overlay(
+                state.overlay, plan.overlay_sprite_descriptors,
+                plan.final_overlay_descriptor);
+            apply_opening_overlay_result(result, state, callbacks);
+        }
         // 0x59FFC-0x5A00C pans Plane A right (0xAA/256 px per frame) from
         // elapsed 0x120, and 0x59FB0 resets it at 0x168 [C: emulator
         // FFDD08 +1252..+1323].
-            if (state.overlay.horizontal_scroll_written) {
-            state.stage2.x_offset =
-                static_cast<std::int16_t>(state.overlay.horizontal_scroll);
-        }
         state.sequence.current_frame =
             static_cast<std::uint16_t>(state.source_frame);
         if (!callbacks.advance_sequence) {

@@ -1897,13 +1897,6 @@ target_link_libraries(shadowrun_ghidra_conversion_qt_title_intro_late_test
 add_test(NAME shadowrun_ghidra_conversion_qt_title_intro_late_qa
          COMMAND shadowrun_ghidra_conversion_qt_title_intro_late_test)
 
-add_executable(shadowrun_ghidra_conversion_qt_title_intro_overlay_test
-    ../tests/title_intro/title_intro_overlay_conversion_test.cpp)
-target_link_libraries(shadowrun_ghidra_conversion_qt_title_intro_overlay_test
-    PRIVATE shadowrun_ghidra_conversion_modules)
-add_test(NAME shadowrun_ghidra_conversion_qt_title_intro_overlay_qa
-         COMMAND shadowrun_ghidra_conversion_qt_title_intro_overlay_test)
-
 # Keep the pre-title and first title-roll boundaries separate from the longer
 # startup walk: the ROM fades SEGA to black, fades FASA in, holds for 0x79
 # VBlanks, fades back out, then holds title on black for 0x5A updates before

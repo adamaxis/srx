@@ -225,7 +225,7 @@ StartupIntegrationCallbacks make_callbacks(
             return TitleIntroPositionedSpriteRequest{
                 descriptors.front(), state.x, state.y, 0x6000U};
         };
-    test_support::bind_opening_sequence_fixture(callbacks.opening_intro);
+    test_support::bind_opening_lua_fixture(callbacks.opening_intro);
     test_support::bind_final_intro_fixture_callbacks(callbacks.opening_intro);
     callbacks.initialize_display = [&observations] { record(observations, "display"); };
     callbacks.vdp_ready = {

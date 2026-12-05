@@ -3,6 +3,7 @@
 #include "shadowrun_ghidra/integration/opening_intro_conversion.hpp"
 #include "shadowrun_ghidra/scripting/game_script_runtime.hpp"
 #include "opening_sequence_lua.hpp"
+#include "opening_overlay_lua.hpp"
 
 #include <array>
 #include <filesystem>
@@ -21,12 +22,18 @@ inline scripting::GameScriptRuntime& opening_sequence_scripts() {
     return scripts;
 }
 
-inline void bind_opening_sequence_fixture(OpeningIntroCallbacks& callbacks) {
+inline void bind_opening_lua_fixture(OpeningIntroCallbacks& callbacks) {
     auto& scripts = opening_sequence_scripts();
     callbacks.advance_sequence = [&scripts](auto& sequence,
                                              const auto& descriptors) {
         return qt_runtime::advance_opening_sequence_lua(scripts, sequence,
                                                         descriptors);
+    };
+    callbacks.advance_overlay = [&scripts](auto& overlay,
+                                            const auto& descriptors,
+                                            const auto final_descriptor) {
+        return qt_runtime::advance_opening_overlay_lua(
+            scripts, overlay, descriptors, final_descriptor);
     };
 }
 

@@ -2,7 +2,6 @@
 
 #include "shadowrun_ghidra/title_intro/title_intro_late_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_motion_conversion.hpp"
-#include "shadowrun_ghidra/title_intro/title_intro_overlay_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_persistent_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_schedule_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_stage_conversion.hpp"
@@ -203,8 +202,8 @@ struct OpeningIntroSourcePlan {
     std::vector<TitleIntroScheduleEntry> opening_schedule;
     std::vector<TitleIntroScheduleEntry> stage2_schedule;
 
-    std::array<TitleIntroOverlayPhase, kTitleIntroOverlayPhaseCount>
-        overlay_phases{};
+    std::array<std::uint32_t, kOpeningIntroOverlayPhaseCount>
+        overlay_sprite_descriptors{};
     std::uint32_t final_overlay_descriptor = 0;
     // 0x5B4A8's three initial Plane-A name-table blocks. These remain
     // separate source layers; the runtime never consumes a composite
@@ -305,6 +304,9 @@ struct OpeningIntroCallbacks {
         OpeningIntroSequenceState&,
         const std::array<std::uint32_t, kOpeningIntroSequencePhaseCount>&)>
         advance_sequence;
+    std::function<OpeningIntroOverlayResult(OpeningIntroOverlayState&,
+        const std::array<std::uint32_t, kOpeningIntroOverlayPhaseCount>&,
+        std::uint32_t)> advance_overlay;
     // Read only where the matching ROM child loop checks FFDDC2, not as a
     // free-running per-frame skip policy.
     std::function<bool()> stop_requested;
@@ -356,7 +358,7 @@ struct OpeningIntroState {
     OpeningIntroTrividAnimationState trivid_animation{};
     OpeningIntroStageLoopState stage_loop{};
 
-    TitleIntroOverlayState overlay{};
+    OpeningIntroOverlayState overlay{};
     OpeningIntroSequenceState sequence{};
     TitleIntroPersistentSequenceState persistent{};
     // 0x5A0B2 fades entity 0's palette line and 0x5A252 fades entity 1's

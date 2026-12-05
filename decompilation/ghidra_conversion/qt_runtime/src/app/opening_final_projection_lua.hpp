@@ -3,6 +3,7 @@
 #include "shadowrun_ghidra/integration/opening_intro_conversion.hpp"
 #include "shadowrun_ghidra/scripting/game_script_runtime.hpp"
 #include "opening_sequence_lua.hpp"
+#include "opening_overlay_lua.hpp"
 #include "opening_timed_sprites_lua.hpp"
 
 #include <array>
@@ -72,6 +73,12 @@ inline std::vector<std::string> bind_opening_intro_lua_callbacks(
     callbacks.advance_sequence = [&scripts](auto& state,
                                              const auto& descriptors) {
         return advance_opening_sequence_lua(scripts, state, descriptors);
+    };
+    callbacks.advance_overlay = [&scripts](auto& state,
+                                            const auto& descriptors,
+                                            const auto final_descriptor) {
+        return advance_opening_overlay_lua(scripts, state, descriptors,
+                                           final_descriptor);
     };
     callbacks.render_final_text_batch = [&scripts](const auto& render_text) {
         const auto assets = scripts.call_integers(

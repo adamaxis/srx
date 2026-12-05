@@ -24,16 +24,11 @@ function Startup.title_intro_animation_actions()
     for _, event in ipairs(TITLE_INTRO_ANIMATION_TIMELINE) do actions[#actions + 1] = event.action end
     return actions
 end
-function Startup.advance_title_intro_timed_sprites(
-    current_frame, next_event_frame, descriptor_index, current_descriptor, ...)
-    local descriptors, T = { ... }, E.TitleIntroTimedSprite
-    assert(#descriptors == T.DESCRIPTOR_COUNT, "title intro timed sprite descriptor count")
+function Startup.advance_title_intro_timed_sprites(current_frame, next_event_frame, descriptor_index, current_descriptor, ...)
+    local descriptors, T = { ... }, E.TitleIntroTimedSprite; assert(#descriptors == T.DESCRIPTOR_COUNT, "title intro timed sprite descriptor count")
     if next_event_frame <= current_frame then
-        if descriptor_index >= T.DESCRIPTOR_COUNT then
-            return { next_event_frame, descriptor_index, current_descriptor, T.NO_DRAW }
-        end
-        current_descriptor = descriptors[descriptor_index + 1]
-        next_event_frame, descriptor_index = current_frame + T.FRAME_INTERVAL, descriptor_index + 1
+        if descriptor_index >= T.DESCRIPTOR_COUNT then return { next_event_frame, descriptor_index, current_descriptor, T.NO_DRAW } end
+        current_descriptor = descriptors[descriptor_index + 1]; next_event_frame, descriptor_index = current_frame + T.FRAME_INTERVAL, descriptor_index + 1
     end
     return { next_event_frame, descriptor_index, current_descriptor, T.DRAW }
 end
@@ -42,23 +37,27 @@ function Startup.advance_title_intro_sequence(current, next_frame, stage, ...)
     local row = S.STAGES[stage + 1]; local advance = row ~= nil and current >= next_frame; row = advance and row or S.IDLE
     return { advance and (current + row.DELAY) % S.WORD_MODULUS or next_frame, advance and stage + 1 or stage, row.FIRST, row.SECOND, row.SPRITE ~= 0 and descriptors[row.SPRITE] or 0, S.SPRITE_DESTINATION, S.SPRITE_COLUMNS, S.SPRITE_ROWS, S.SPRITE_PALETTE_FLAGS, S.SPRITE_ROW_DELTA, S.SPRITE_STREAM_STRIDE, S.TRANSITION_AUDIO, S.TRANSITION_START_COLOR, S.TRANSITION_COLOR, S.ANCHOR_X, S.ANCHOR_Y }
 end
-function Startup.advance_title_intro_final_projection(
-    current_frame, animation_start_frame, next_event_frame, phase,
-    sprite_descriptor, x, ...)
-    local descriptors, F = { ... }, E.TitleIntroFinalProjection
-    assert(#descriptors == F.DESCRIPTOR_COUNT, "title intro final projection descriptor count")
+function Startup.advance_title_intro_overlay(current, start, next_frame, phase, scroll, horizontal, dirty, ...)
+    local args, O = { ... }, E.TitleIntroOverlay; assert(#args == #O.PHASES + 1, "title intro overlay descriptor count")
+    local elapsed = (current - start) % O.WORD_MODULUS; local action, sprite, audio, header, clear, written = E.TitleIntroOverlayAction.NONE, 0, 0, 0, 0, false
+    if elapsed == O.FINAL_ELAPSED then horizontal, written, action, sprite, audio, header, clear = 0, true, E.TitleIntroOverlayAction.FINAL, args[#args], O.FINAL_AUDIO, 1, 1
+    elseif elapsed < O.FINAL_ELAPSED then
+        if elapsed >= O.SCROLL_START then scroll, horizontal, written, dirty = (scroll + O.SCROLL_INCREMENT) % O.WORD_MODULUS, ((scroll + O.SCROLL_INCREMENT) % O.WORD_MODULUS) >> 8, true, dirty | O.SCROLL_DIRTY_BIT end
+        if current >= next_frame then local row = O.PHASES[phase + 1]; next_frame, phase, sprite, action = (current + row.DELAY) % O.WORD_MODULUS, (phase + 1) % #O.PHASES, args[row.SPRITE], E.TitleIntroOverlayAction.PHASE end
+    end
+    local request = action == E.TitleIntroOverlayAction.FINAL and { O.FINAL_DESTINATION, O.FINAL_COLUMNS, O.FINAL_ROWS, O.FINAL_FLAGS, O.FINAL_ROW_DELTA, O.FINAL_STREAM_STRIDE } or { O.PHASE_DESTINATION, O.PHASE_COLUMNS, O.PHASE_ROWS, O.PHASE_FLAGS, O.PHASE_ROW_DELTA, O.PHASE_STREAM_STRIDE }
+    return { next_frame, phase, scroll, horizontal, written and 1 or 0, dirty, action, sprite, request[1], request[2], request[3], request[4], request[5], request[6], audio, header, clear }
+end
+function Startup.advance_title_intro_final_projection(current_frame, animation_start_frame, next_event_frame, phase, sprite_descriptor, x, ...)
+    local descriptors, F = { ... }, E.TitleIntroFinalProjection; assert(#descriptors == F.DESCRIPTOR_COUNT, "title intro final projection descriptor count")
     if current_frame >= next_event_frame then
         local elapsed = (current_frame - animation_start_frame) % 0x10000
-        if elapsed < F.FIRST_FRAME_WAIT or phase >= F.DESCRIPTOR_COUNT then
-            return { next_event_frame, phase, sprite_descriptor, x, F.Y, F.PALETTE_FLAGS, F.NO_DRAW }
-        end
+        if elapsed < F.FIRST_FRAME_WAIT or phase >= F.DESCRIPTOR_COUNT then return { next_event_frame, phase, sprite_descriptor, x, F.Y, F.PALETTE_FLAGS, F.NO_DRAW } end
         local delay = ({ F.FIRST_DELAY, F.SECOND_DELAY, F.THIRD_DELAY })[phase + 1]
         sprite_descriptor, next_event_frame, phase = descriptors[phase + 1], (current_frame + delay) % 0x10000, phase + 1
     end
-    x = (x + F.X_STEP) % 0x10000
-    return { next_event_frame, phase, sprite_descriptor, x, F.Y, F.PALETTE_FLAGS, F.DRAW }
+    return { next_event_frame, phase, sprite_descriptor, (x + F.X_STEP) % 0x10000, F.Y, F.PALETTE_FLAGS, F.DRAW }
 end
-
 function Startup.title_intro_final_text_assets() local A = E.TitleIntroFinalProjection.TEXT_ASSET; return { A.LANDING, A.FLAG_CAB, A.LAST_CREDSTICK, A.TRANSACTION, A.MOTEL, A.REDMOND } end
 function Startup.title_intro_final_text_destinations() local D = E.TitleIntroFinalProjection.TEXT_DESTINATION; return { D.LANDING, D.FLAG_CAB, D.LAST_CREDSTICK, D.TRANSACTION, D.MOTEL, D.REDMOND } end
 function Startup.reset_opening_tail_rotor()
