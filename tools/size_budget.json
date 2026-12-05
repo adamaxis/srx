@@ -4,7 +4,7 @@
   "shipping_lua_data": 19066,
   "shipping_lua_logic": 34031,
   "shipping_data": 17322,
-  "tests": 239529,
+  "tests": 239496,
   "build": 5141
  },
  "oversize_files": {
@@ -70,7 +70,7 @@
   "decompilation/ghidra_conversion/include/shadowrun_ghidra/session/recruited_runner_service_conversion.hpp": 465,
   "decompilation/ghidra_conversion/include/shadowrun_ghidra/world/world_entity_conversion.hpp": 469,
   "decompilation/ghidra_conversion/qt_runtime/src/app/frame_debug_server.hpp": 1095,
-  "decompilation/ghidra_conversion/qt_runtime/src/app/ghidra_conversion_qt_window.hpp": 3205,
+  "decompilation/ghidra_conversion/qt_runtime/src/app/ghidra_conversion_qt_window.hpp": 3203,
   "decompilation/ghidra_conversion/qt_runtime/src/dialogue/dialogue_panel.cpp": 700,
   "decompilation/ghidra_conversion/qt_runtime/src/dialogue/dialogue_panel_presenter.cpp": 513,
   "decompilation/ghidra_conversion/qt_runtime/src/dialogue/field_dialogue_runtime.cpp": 1886,
@@ -116,7 +116,7 @@
   "decompilation/ghidra_conversion/src/field/field_entity_render_batch_conversion.cpp": 651,
   "decompilation/ghidra_conversion/src/field/field_hud_conversion.cpp": 432,
   "decompilation/ghidra_conversion/src/integration/field_session_source_assets_conversion.cpp": 586,
-  "decompilation/ghidra_conversion/src/integration/opening_intro_conversion.cpp": 1576,
+  "decompilation/ghidra_conversion/src/integration/opening_intro_conversion.cpp": 1575,
   "decompilation/ghidra_conversion/src/integration/startup_integration_conversion.cpp": 571,
   "decompilation/ghidra_conversion/src/menus/attributes_skills_menu_conversion.cpp": 469,
   "decompilation/ghidra_conversion/src/menus/equipment_combat_bar_conversion.cpp": 863,
