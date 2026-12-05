@@ -69,4 +69,19 @@ inline std::array<bool, 2> title_text_visibility_lua(
     return {values->at(0U) != 0, values->at(1U) != 0};
 }
 
+inline PreTitleLogoStrobeStep advance_pre_title_logo_strobe_lua(scripting::GameScriptRuntime& scripts, const std::int16_t countdown, const std::uint8_t phase, const std::uint8_t fade_steps) {
+    const auto values = scripts.call_integers("startup", "advance_pre_title_logo_strobe", {countdown, phase, fade_steps});
+    if (!values || values->size() != 14U) throw std::runtime_error("startup Lua pre-title strobe is invalid: " + scripts.failure());
+    PreTitleLogoStrobeStep result{};
+    result.countdown = static_cast<std::int16_t>(values->at(0U)); result.phase = static_cast<std::uint8_t>(values->at(1U));
+    result.figure_palette_fade_steps = static_cast<std::uint8_t>(values->at(2U)); result.dirty_flags = static_cast<std::uint8_t>(values->at(3U));
+    result.publish_palette = values->at(4U) != 0; result.step_entity_colors = values->at(5U) != 0;
+    for (std::size_t index = 0U; index < result.color_words.size(); ++index) result.color_words[index] = static_cast<std::uint16_t>(values->at(6U + index));
+    return result;
+}
+
+inline void bind_pre_title_logo_strobe_lua(scripting::GameScriptRuntime& scripts, PreTitleAnimationCallbacks& animation) {
+    animation.advance_logo_strobe = [&scripts](const auto countdown, const auto phase, const auto fade_steps) { return advance_pre_title_logo_strobe_lua(scripts, countdown, phase, fade_steps); };
+}
+
 } // namespace shadowrun::ghidra_conversion::qt_runtime

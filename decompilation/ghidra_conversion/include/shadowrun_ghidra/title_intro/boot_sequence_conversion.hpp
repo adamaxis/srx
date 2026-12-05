@@ -131,6 +131,16 @@ struct PreTitleLogoStrobePalette {
     std::array<std::uint16_t, 8> color_words{};
 };
 
+struct PreTitleLogoStrobeStep {
+    std::int16_t countdown = 0;
+    std::uint8_t phase = 0;
+    std::uint8_t figure_palette_fade_steps = 0;
+    std::uint8_t dirty_flags = 0;
+    bool publish_palette = false;
+    bool step_entity_colors = false;
+    std::array<std::uint16_t, 8> color_words{};
+};
+
 enum class PreTitleSpriteBatchSource {
     sega_guy_primary,
     sega_guy_secondary,
@@ -190,6 +200,9 @@ struct PreTitleResourceCallbacks {
 
 // Direct child-call boundaries recovered from 0x5D938, 0x5D996, and 0x5D8BA.
 struct PreTitleAnimationCallbacks {
+    std::function<PreTitleLogoStrobeStep(std::int16_t, std::uint8_t,
+                                         std::uint8_t)>
+        advance_logo_strobe;
     std::function<void(const PreTitleSpriteBatch&)> publish_sprite_batch;
     std::function<void()> clear_last_sprite_sequence;
     std::function<void(const PreTitleLogoStrobePalette&)>
@@ -220,13 +233,6 @@ enum class PreTitleSequenceResult {
     source_complete,
     callback_unresolved,
 };
-
-// ROM 0x5D8BA: update the five-tick logo strobe cadence and publish the
-// eight source palette words selected by its phase. The host receives typed
-// color data rather than the source CRAM address.
-void advance_pre_title_logo_strobe(
-    PreTitleSequenceState& state,
-    const PreTitleSequenceCallbacks& callbacks);
 
 // ROM 0x5D938 -> 0x5D996: set the sprite-update markers, build the two
 // five-record Sega-guy lists, advance the six-phase logo projection when its

@@ -255,9 +255,7 @@ if (NOT SHADOWRUN_GHIDRA_QT_FRONTEND)
         # Generated srx:: enums (enums.hpp) are header-only; any test may name them.
         target_include_directories(${test_target} PRIVATE
             "${CMAKE_CURRENT_SOURCE_DIR}/qt_runtime/src/srx_refactor")
-        if(test_name STREQUAL "gameplay_script_menu_route" OR
-           test_name STREQUAL "matrix_lua_rules" OR
-           test_name STREQUAL "entity_combat")
+        if(test_name STREQUAL "gameplay_script_menu_route" OR test_name STREQUAL "matrix_lua_rules" OR test_name STREQUAL "entity_combat" OR test_name STREQUAL "boot_sequence")
             target_link_libraries(${test_target}
                 PRIVATE shadowrun_gameplay_script_runtime)
         elseif(test_name STREQUAL "conversion_workbench" OR
@@ -289,7 +287,7 @@ if (NOT SHADOWRUN_GHIDRA_QT_FRONTEND)
                 SHADOWRUN_US_ROM_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/../input/shadowrun_genesis_us.bin\")
         endif()
         if(test_name STREQUAL "gameplay_script_menu_route" OR
-           test_name STREQUAL "matrix_lua_rules")
+           test_name STREQUAL "matrix_lua_rules" OR test_name STREQUAL "boot_sequence")
             target_compile_definitions(${test_target} PRIVATE
                 SHADOWRUN_GAMEPLAY_SCRIPT_ROOT=\"${CMAKE_CURRENT_SOURCE_DIR}/../gameplay/scripts\")
         endif()

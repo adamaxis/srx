@@ -23,7 +23,7 @@
 #include "genesis_image_compositor.hpp"
 #include "menu_b_policy_settings.hpp"
 #include "opening_final_projection_lua.hpp"
-#include "title_setup_lua.hpp"
+#include "startup_lua.hpp"
 
 #include <deque>
 #include <unordered_map>
@@ -1185,7 +1185,7 @@ private:
         pending_title_controller_word_ = 0U;
         pending_start_options_controller_byte_ = 0U;
         field_controller_nibble_ = 0U;
-        field_controller_port_byte_ = 0U;
+        field_controller_port_byte_ = 0U; bind_pre_title_logo_strobe_lua(startup_scripts_, startup_callbacks_.pre_title.animation);
     }
 
     void configure_startup_callbacks() {

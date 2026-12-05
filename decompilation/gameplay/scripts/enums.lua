@@ -588,8 +588,8 @@ E.PreTitleLogoReveal = {
     SHIMMER_PHASE_COUNT = 6,
     STAGE_HIDDEN = 0,
     STAGE_REVEAL = 1,
-    STAGE_COMPLETE = 2,
-} -- [C] Timing from 0x5D746; independent counter/phase frames are in
+    STAGE_COMPLETE = 2, STROBE = { COUNTDOWN_RELOAD = 4, PHASE_COUNT = 8, DIRTY_PALETTE = 0x01, FIGURE_FADE_STEPS = 7, COLORS = { 0x0080, 0x0060, 0x0040, 0x0020, 0, 0, 0, 0, 0x0080, 0x0060, 0x0040, 0x0020, 0, 0, 0 } },
+} -- [C] ROM 0x5D746 reveal timing; 0x5D8BA selects the sliding window at 0x5DCE6, while 0x5B2E2 steps figure colors toward black.
   -- docs/ghidra/visual-audits/boot-sega-logo-reveal.md.
 E.OpeningOrcSequence = { HIT_PALETTE_STAGE = 5, FIRST_FADE_STAGE = 6, CENTER_CLEAR_STAGE = 12 } -- [C] 0x5A124/0x5A146 white; 0x5A16E fade; 0x5A1B4/0x5A1BE center clear.
 E.OpeningOrcPaletteMode = {

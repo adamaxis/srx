@@ -1,5 +1,6 @@
 #include "shadowrun_ghidra/title_intro/boot_sequence_conversion.hpp"
 #include "shadowrun_ghidra/core/random_conversion.hpp"
+#include "../../qt_runtime/src/app/startup_lua.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -8,7 +9,8 @@
 
 int main() {
     using namespace shadowrun::ghidra_conversion;
-
+    scripting::GameScriptRuntime scripts;
+    if (!scripts.load_package(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT)) return 2;
     PreTitleSequenceState pre_title{};
     // ROM 0x5D746 consumes one shared FFF9F8 draw for each of 224 scanlines
     // across 0x151 frames. A zeroed-RAM cold boot therefore reaches 0xD29F
@@ -132,6 +134,7 @@ int main() {
             ++sprite_builds;
             sprite_batches.push_back(batch);
         };
+    pre_title_callbacks.animation.advance_logo_strobe = [&scripts](const std::int16_t c, const std::uint8_t p, const std::uint8_t f) { return qt_runtime::advance_pre_title_logo_strobe_lua(scripts, c, p, f); };
     pre_title_callbacks.animation.clear_last_sprite_sequence =
         [&cleared_sprite_sequences] { ++cleared_sprite_sequences; };
     pre_title_callbacks.animation.publish_logo_strobe_palette =
@@ -251,7 +254,6 @@ int main() {
             return 8;
         }
     }
-
     PreTitleSequenceState phase_state{};
     phase_state.sega_phase_delay = -1;
     phase_state.logo_phase_countdown = 0;
@@ -293,7 +295,6 @@ int main() {
         phase_batches[2].records.front().y != 0x0109) {
         return 3;
     }
-
     PreTitleSequenceState lightning_exit_state{};
     lightning_exit_state.sega_phase_delay = -1;
     lightning_exit_state.logo_strobe_active = true;
@@ -306,17 +307,16 @@ int main() {
     if (lightning_exit_state.sega_lightning_batches_active) {
         return 6;
     }
-
     PreTitleSequenceState fade_state{};
     fade_state.strobe_countdown = 0;
     std::size_t figure_palette_fade_calls = 0U;
-    PreTitleSequenceCallbacks fade_callbacks{};
-    fade_callbacks.animation.publish_logo_strobe_palette =
-        [](const PreTitleLogoStrobePalette&) {};
-    fade_callbacks.animation.step_entity_color_words =
-        [&figure_palette_fade_calls] { ++figure_palette_fade_calls; };
     for (std::uint8_t vblank = 1U; vblank <= 38U; ++vblank) {
-        advance_pre_title_logo_strobe(fade_state, fade_callbacks);
+        const auto step = qt_runtime::advance_pre_title_logo_strobe_lua(
+            scripts, fade_state.strobe_countdown, fade_state.strobe_phase,
+            fade_state.figure_palette_fade_steps);
+        fade_state.strobe_countdown = step.countdown;
+        fade_state.figure_palette_fade_steps = step.figure_palette_fade_steps;
+        if (step.step_entity_colors) ++figure_palette_fade_calls;
         const auto expected_calls = vblank < 3U
                                         ? 0U
                                         : static_cast<std::size_t>(
@@ -358,16 +358,11 @@ int main() {
         PreTitleSequenceState strobe_state{};
         strobe_state.strobe_countdown = 0;
         strobe_state.strobe_phase = static_cast<std::uint8_t>(previous_phase);
-        PreTitleLogoStrobePalette published{};
-        PreTitleSequenceCallbacks strobe_callbacks{};
-        strobe_callbacks.animation.publish_logo_strobe_palette =
-            [&published](const PreTitleLogoStrobePalette& palette) {
-                published = palette;
-            };
-        advance_pre_title_logo_strobe(strobe_state, strobe_callbacks);
+        const auto step = qt_runtime::advance_pre_title_logo_strobe_lua(
+            scripts, strobe_state.strobe_countdown, strobe_state.strobe_phase, 0U);
         const auto next_phase = (previous_phase + 1U) % 8U;
-        if (published.phase != next_phase ||
-            published.color_words != expected_strobes[next_phase]) {
+        if (!step.publish_palette || step.phase != next_phase ||
+            step.color_words != expected_strobes[next_phase]) {
             return 6;
         }
     }

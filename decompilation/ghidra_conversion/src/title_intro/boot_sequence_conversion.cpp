@@ -8,14 +8,6 @@
 namespace shadowrun::ghidra_conversion {
 namespace {
 
-// ROM 0x5DCE6 contains fifteen words. 0x5D8BA selects an eight-word window
-// by advancing the source pointer one word for each of the eight phases.
-constexpr std::array<std::uint16_t, 15> kPreTitleLogoStrobeColorTable{
-    0x0080U, 0x0060U, 0x0040U, 0x0020U, 0x0000U,
-    0x0000U, 0x0000U, 0x0000U, 0x0080U, 0x0060U,
-    0x0040U, 0x0020U, 0x0000U, 0x0000U, 0x0000U,
-};
-
 const std::vector<SpriteSourceRecord> kPreTitleSegaGuyPrimarySource{
     {-15, -63, 6, 0x811BU},
     {-23, -39, 11, 0x8163U},
@@ -168,6 +160,7 @@ bool has_pre_title_callbacks(const PreTitleSequenceCallbacks& callbacks) {
            static_cast<bool>(resources.write_pre_title_grid) &&
            static_cast<bool>(resources.reset_vdp_upload_state) &&
            static_cast<bool>(callbacks.wait_for_vblank) &&
+           static_cast<bool>(animation.advance_logo_strobe) &&
            static_cast<bool>(animation.publish_sprite_batch) &&
            static_cast<bool>(animation.clear_last_sprite_sequence) &&
            static_cast<bool>(animation.publish_logo_strobe_palette) &&
@@ -211,35 +204,6 @@ std::vector<std::string> required_boot_asset_aliases() {
         aliases.push_back("title.sprite." + std::to_string(index));
     }
     return aliases;
-}
-
-void advance_pre_title_logo_strobe(
-    PreTitleSequenceState& state,
-    const PreTitleSequenceCallbacks& callbacks) {
-    --state.strobe_countdown;
-    if (state.strobe_countdown < 0) {
-        state.strobe_countdown = 4;
-        state.strobe_phase = static_cast<std::uint8_t>(state.strobe_phase + 1U);
-        if (state.strobe_phase >= 8U) {
-            state.strobe_phase = 0U;
-        }
-        PreTitleLogoStrobePalette palette{};
-        palette.phase = state.strobe_phase;
-        std::copy_n(kPreTitleLogoStrobeColorTable.begin() +
-                        static_cast<std::size_t>(state.strobe_phase),
-                    palette.color_words.size(), palette.color_words.begin());
-        callbacks.animation.publish_logo_strobe_palette(palette);
-        state.dirty_flags = static_cast<std::uint8_t>(state.dirty_flags | 0x01U);
-    } else if (state.strobe_countdown == 2) {
-        callbacks.animation.step_entity_color_words();
-        // 0x5B2E2 visits the fifteen figure colors and subtracts one 3-bit
-        // CRAM level from each nonzero component. Seven calls fully clear a
-        // Genesis component; keep those source palette steps as typed state.
-        if (state.figure_palette_fade_steps <
-            kPreTitleFigurePaletteLevelsToBlack) {
-            ++state.figure_palette_fade_steps;
-        }
-    }
 }
 
 void advance_pre_title_animation(
@@ -432,7 +396,21 @@ PreTitleSequenceResult advance_pre_title_sequence_frame(
 
     callbacks.wait_for_vblank();
     if (state.logo_strobe_active) {
-        advance_pre_title_logo_strobe(state, callbacks);
+        const auto result = callbacks.animation.advance_logo_strobe(
+            state.strobe_countdown, state.strobe_phase,
+            state.figure_palette_fade_steps);
+        state.strobe_countdown = result.countdown;
+        state.strobe_phase = result.phase;
+        state.figure_palette_fade_steps = result.figure_palette_fade_steps;
+        state.dirty_flags = static_cast<std::uint8_t>(
+            state.dirty_flags | result.dirty_flags);
+        if (result.publish_palette) {
+            callbacks.animation.publish_logo_strobe_palette(
+                {result.phase, result.color_words});
+        }
+        if (result.step_entity_colors) {
+            callbacks.animation.step_entity_color_words();
+        }
     }
     fill_pre_title_horizontal_scroll(state, callbacks);
     advance_pre_title_animation(state, callbacks);
