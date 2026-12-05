@@ -10,6 +10,30 @@
 namespace shadowrun::ghidra_conversion::integration {
 
 constexpr std::size_t kOpeningIntroAnimationServiceCount = 8U;
+constexpr std::size_t kOpeningIntroTimedSpriteCount = 6U;
+
+struct OpeningIntroTimedSpriteState {
+    std::uint16_t current_frame = 0;
+    std::uint16_t next_event_frame = 0;
+    std::uint16_t descriptor_index = 0;
+    std::uint32_t current_sprite_descriptor = 0;
+    std::uint16_t x = 0;
+    std::uint16_t y = 0;
+};
+
+inline void reset_opening_intro_timed_sprites(
+    OpeningIntroTimedSpriteState& state) {
+    state.next_event_frame = 0U;
+    state.descriptor_index = static_cast<std::uint16_t>(kOpeningIntroTimedSpriteCount);
+}
+
+inline void begin_opening_intro_timed_sprites(
+    OpeningIntroTimedSpriteState& state, const std::uint16_t x,
+    const std::uint16_t y) {
+    state.next_event_frame = state.descriptor_index = 0U;
+    state.x = x;
+    state.y = y;
+}
 
 struct OpeningIntroTrividAssets {
     std::array<std::uint32_t, kTitleIntroStageTextCount> text_assets{};

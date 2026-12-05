@@ -9,13 +9,13 @@
 #include "shadowrun_ghidra/title_intro/title_intro_sequence_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_stage_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_sweeps_conversion.hpp"
-#include "shadowrun_ghidra/title_intro/title_intro_timed_sprites_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_transfer_conversion.hpp"
 #include "shadowrun_ghidra/integration/opening_intro_state.hpp"
 
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -216,7 +216,7 @@ struct OpeningIntroSourcePlan {
     std::array<TitleIntroMotionPhase, kTitleIntroMotionPhaseCount>
         motion_phases{};
     std::array<std::uint32_t, kTitleIntroDualSpriteCount> dual_sprites{};
-    std::array<std::uint32_t, kTitleIntroTimedSpriteCount> timed_sprites{};
+    std::array<std::uint32_t, kOpeningIntroTimedSpriteCount> timed_sprites{};
     std::array<TitleIntroTargetedSweepPhase,
                 kTitleIntroTargetedSweepPhaseCount>
         targeted_sweep_phases{};
@@ -289,6 +289,10 @@ struct OpeningIntroCallbacks {
     std::function<void(std::string_view)> source_boundary;
     // Lua supplies the source-ordered animation service actions each frame.
     std::vector<std::string> animation_service_order;
+    std::function<std::optional<TitleIntroPositionedSpriteRequest>(
+        OpeningIntroTimedSpriteState&,
+        const std::array<std::uint32_t, kOpeningIntroTimedSpriteCount>&)>
+        advance_timed_sprites;
     // Read only where the matching ROM child loop checks FFDDC2, not as a
     // free-running per-frame skip policy.
     std::function<bool()> stop_requested;
@@ -349,7 +353,7 @@ struct OpeningIntroState {
     TitleIntroEntityColorState entity_colors{};
     TitleIntroMotionState motion{};
     TitleIntroDualSpriteState dual{};
-    TitleIntroTimedSpriteState timed{};
+    OpeningIntroTimedSpriteState timed{};
     TitleIntroTargetedSweepState targeted_sweep{};
     TitleIntroLinearSweepState linear_sweep_a{};
     TitleIntroLinearSweepState linear_sweep_b{};

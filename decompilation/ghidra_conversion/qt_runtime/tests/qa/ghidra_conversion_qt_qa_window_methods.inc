@@ -2912,8 +2912,8 @@
             return fail("the source timed body anchor was skipped");
         }
 
-        std::array<bool, kTitleIntroTimedSpriteCount> effect_frames{};
-        std::array<std::uint32_t, kTitleIntroTimedSpriteCount> effect_source_frames{};
+        std::array<bool, kOpeningIntroTimedSpriteCount> effect_frames{};
+        std::array<std::uint32_t, kOpeningIntroTimedSpriteCount> effect_source_frames{};
         std::uint32_t effect_updates = 0U;
         bool final_head_fade_saved = false;
         while (std::any_of(effect_frames.begin(), effect_frames.end(),

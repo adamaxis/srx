@@ -267,7 +267,7 @@ void reset_animation_children(OpeningIntroState& state) {
     reset_title_intro_persistent_sequence(state.persistent);
     reset_title_intro_motion(state.motion);
     reset_title_intro_dual_sprites(state.dual);
-    reset_title_intro_timed_sprites(state.timed);
+    reset_opening_intro_timed_sprites(state.timed);
     reset_title_intro_targeted_sweep(state.targeted_sweep);
     reset_title_intro_linear_sweep_a(state.linear_sweep_a);
     reset_title_intro_linear_sweep_b(state.linear_sweep_b);
@@ -845,7 +845,7 @@ void advance_animation_services(OpeningIntroState& state,
              [&state, &callbacks](const std::uint16_t x, const std::uint16_t y) {
                  source_boundary(callbacks,
                                  "0x5A338.persistent_stage_nine_anchor");
-                 begin_title_intro_timed_sprites(state.timed, x, y);
+                 begin_opening_intro_timed_sprites(state.timed, x, y);
              },
              [&callbacks](const auto&) {
                  if (callbacks.clear_wilderness_right_map) {
@@ -879,11 +879,10 @@ void advance_animation_services(OpeningIntroState& state,
              }});
     };
     animation_callbacks.advance_timed_sprites = [&] {
-        advance_title_intro_timed_sprites(
-            state.timed, plan.timed_sprites,
-            {[&callbacks](const auto& request) {
-                 emit_positioned_sprite(callbacks, request);
-             }});
+        if (callbacks.advance_timed_sprites) {
+            if (const auto request = callbacks.advance_timed_sprites(state.timed, plan.timed_sprites))
+                emit_positioned_sprite(callbacks, *request);
+        }
     };
     animation_callbacks.advance_targeted_sweep = [&] {
         advance_title_intro_targeted_sweep(
@@ -1435,7 +1434,7 @@ OpeningIntroAdvanceResult advance_opening_intro_frame(
              },
              [&state, &callbacks](const std::uint16_t x, const std::uint16_t y) {
                  source_boundary(callbacks, "0x5A196.sequence_stage_nine_anchor");
-                 begin_title_intro_timed_sprites(state.timed, x, y);
+                 begin_opening_intro_timed_sprites(state.timed, x, y);
              },
              [&callbacks](const auto&) {
                  if (callbacks.clear_wilderness_center_map) {

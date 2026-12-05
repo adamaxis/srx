@@ -218,12 +218,14 @@ StartupIntegrationCallbacks make_callbacks(
     StartupIntegrationCallbacks callbacks{};
     callbacks.opening_intro.animation_service_order = {
         "persistent_sequence", "motion", "dual_sprites", "timed_sprites",
-        "targeted_sweep", "linear_sweep_a", "linear_sweep_b",
-        "final_projection"};
+        "targeted_sweep", "linear_sweep_a", "linear_sweep_b", "final_projection"};
+    callbacks.opening_intro.advance_timed_sprites =
+        [](const OpeningIntroTimedSpriteState& state, const auto& descriptors) {
+            return TitleIntroPositionedSpriteRequest{
+                descriptors.front(), state.x, state.y, 0x6000U};
+        };
 
-    callbacks.initialize_display = [&observations] {
-        record(observations, "display");
-    };
+    callbacks.initialize_display = [&observations] { record(observations, "display"); };
     callbacks.vdp_ready = {
         [&observations](const std::uint32_t) {
             record(observations, "vdp_warmup");
@@ -236,9 +238,7 @@ StartupIntegrationCallbacks make_callbacks(
 
     callbacks.pre_title.resources.clear_plane_a = [&observations] { record(observations, "clear_plane_a"); };
     callbacks.pre_title.resources.clear_plane_b = [&observations] { record(observations, "clear_plane_b"); };
-    callbacks.pre_title.resources.prepare_title_resources = [&observations] {
-        record(observations, "prepare_title_resources");
-    };
+    callbacks.pre_title.resources.prepare_title_resources = [&observations] { record(observations, "prepare_title_resources"); };
     callbacks.pre_title.resources.write_resource_stream =
         [&observations](const std::array<
                             std::uint16_t,

@@ -1,17 +1,12 @@
--- Stable choice identifiers for the three title-screen cursor menus.
--- The native startup controller owns selection, input timing, and transitions.
+-- Title-screen choice IDs; native startup owns selection, timing, and transitions.
 local Startup = {}
 local E = require("enums")
 local ScreenEffects = require("effects.screen_effects")
 
--- 0x1D7A leaves the phase/countdown used by the pre-title strobe intact;
--- 0x2634 then advances that state while DD5A is 2. The host keeps only the
--- values needed to render the current circuit frame; Lua owns the cadence.
+-- Lua owns circuit cadence; 0x1D7A preserves strobe state, 0x2634 advances it under DD5A=2, and the host keeps render values.
 local title_circuit_lights = { phase = 0, countdown = 0 }
 
--- 0x5B08E rotates airport CRAM entries 17..19 every eight source VBlanks.
--- The same palette line colors Plane-A's tail fan and the rotor on the landed
--- 0x5B1B6 movement sprite; Lua owns the shared phase for both presentations.
+-- Lua shares 0x5B08E's eight-VBlank palette phase for the tail fan and landed 0x5B1B6 rotor.
 local opening_tail_rotor = { phase = E.OpeningTailRotor.INITIAL_PHASE }
 local sega_logo_reveal_effect
 
@@ -35,6 +30,22 @@ function Startup.title_intro_animation_actions()
         actions[#actions + 1] = event.action
     end
     return actions
+end
+
+function Startup.advance_title_intro_timed_sprites(
+    current_frame, next_event_frame, descriptor_index, current_descriptor, ...)
+    local descriptors = { ... }
+    assert(#descriptors == E.TitleIntroTimedSprite.DESCRIPTOR_COUNT,
+           "title intro timed sprite descriptor count")
+    if next_event_frame <= current_frame then
+        if descriptor_index >= E.TitleIntroTimedSprite.DESCRIPTOR_COUNT then
+            return { next_event_frame, descriptor_index, current_descriptor, E.TitleIntroTimedSprite.NO_DRAW }
+        end
+        current_descriptor = descriptors[descriptor_index + 1]
+        next_event_frame = current_frame + E.TitleIntroTimedSprite.FRAME_INTERVAL
+        descriptor_index = descriptor_index + 1
+    end
+    return { next_event_frame, descriptor_index, current_descriptor, E.TitleIntroTimedSprite.DRAW }
 end
 
 function Startup.reset_opening_tail_rotor()
@@ -105,9 +116,7 @@ function Startup.create_sega_logo_reveal()
     return pack_sega_logo_reveal(sega_logo_reveal_effect)
 end
 
--- 0x5D746 supplies one update per VBlank; its delay-gated counter tick is
--- delegated to the reusable effect module. The host supplies the shared
--- 0x0D44 line samples for the logo's 32 screen rows.
+-- 0x5D746 updates per VBlank; effect module owns delay cadence while host supplies 0x0D44 samples for 32 logo rows.
 function Startup.update_sega_logo_reveal(counter_eligible, source_logo_phase, ...)
     if sega_logo_reveal_effect == nil then
         Startup.create_sega_logo_reveal()
@@ -125,10 +134,7 @@ function Startup.update_sega_logo_reveal(counter_eligible, source_logo_phase, ..
     return pack_sega_logo_reveal(sega_logo_reveal_effect)
 end
 
--- ROM 0x5A0B2 advances the four orc map patches before 0x5A146 installs the
--- white hit palette. Stages 5..11 own the nine-update palette fade; 0x5A1BE
--- clears the center block at stage 12. The host asks this typed policy which
--- palette state to present; source artwork remains untouched before the hit.
+-- 0x5A0B2 patches precede white hit at 0x5A146; stages 5..11 fade and 0x5A1BE clears center at 12; host displays typed state without editing source art.
 function Startup.opening_orc_palette_mode(sequence_stage)
     if sequence_stage >= E.OpeningOrcSequence.CENTER_CLEAR_STAGE then
         return { E.OpeningOrcPaletteMode.CLEARED }
@@ -164,8 +170,7 @@ function Startup.archetypes()
     }
 end
 
--- Portraits are presentation content attached to stable archetype IDs. The
--- selected archetype's gameplay record remains the extracted ROM template.
+-- Portraits attach to archetype IDs; gameplay records remain extracted templates.
 function Startup.archetype_portraits()
     return {
         samurai = "menu.field.runner.portrait.0",
@@ -174,8 +179,7 @@ function Startup.archetype_portraits()
     }
 end
 
--- ROM-derived title, archetype, and save/load copy lives in the shared text
--- resource. Keep this module as the screen's semantic binding layer.
+-- ROM-derived title/archetype/save copy is shared text; this binds screen semantics.
 function Startup.text_keys()
     return {
         options_title = "startup.options.title",
@@ -194,9 +198,7 @@ function Startup.text_keys()
     }
 end
 
--- Holds keyed by source boundary: freeze the picture or show black while the
--- ROM blocks on 0x53126/0x131C/0x12F6 or decode work; counts follow FFDF88
--- emulator traces and call structure (docs/ghidra/visual-audits/opening-intro-timeline.md).
+-- Boundary holds freeze/show black through blocking calls; counts follow FFDF88 traces and call structure (docs/ghidra/visual-audits/opening-intro-timeline.md).
 local OPENING_HOLD = {
     AUDIO_FADE_0x53126 = 18,     -- 0x53126: six steps, wait_for_vblank_frames(2)
     PALETTE_PASSES_0x131C = 34,  -- 0x131C / 0x12F6: 17 passes x 2 VBlanks
@@ -208,8 +210,7 @@ function Startup.opening_intro_timeline()
     return {
         -- 0x5AF62 -> 0x1406: 34 palette + 22 decode frames; trace spans 56. [C]
         ["0x5AF62.load_title_font"] = "black." .. (H.PALETTE_PASSES_0x131C + 22),
-        -- 0x7BA -> 0x1A9E -> 0x1D7A: another 34 palette + 35 decode, then
-        -- 0x12F6 before 0x1AC6's delay; trace lag 720..754, reveal 880. [C]
+        -- 0x7BA -> 0x1A9E -> 0x1D7A: +34 palette/+35 decode, then 0x12F6 before 0x1AC6; trace lag 720..754, reveal 880. [C]
         ["boot.title_setup"] =
             "black." .. (H.PALETTE_PASSES_0x131C + 35 + H.PALETTE_PASSES_0x131C),
         -- Seattle tail: 10 full-song frames after last visual change, incl. deferral. [H]
@@ -244,8 +245,7 @@ function Startup.opening_audio_waits()
     }
 end
 
--- Opening-story copy is source text; the native cutscene owns when and where
--- each typed story record is drawn.
+-- Opening-story copy is shared source text; the native cutscene owns placement and timing.
 function Startup.opening_text_keys()
     return {
         time = "opening.story.time",

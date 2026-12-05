@@ -23,6 +23,7 @@
 #include "frame_debug_server.hpp"
 #include "genesis_image_compositor.hpp"
 #include "menu_b_policy_settings.hpp"
+#include "opening_timed_sprites_lua.hpp"
 
 #include <deque>
 #include <unordered_map>
@@ -902,13 +903,8 @@ private:
         const auto archetype_portraits = startup_scripts_.string_map("startup", "archetype_portraits");
         const auto text_keys = startup_scripts_.string_map("startup", "text_keys");
         const auto opening_text_keys = startup_scripts_.string_map("startup", "opening_text_keys");
-        const auto opening_animation_actions = startup_scripts_.string_list(
-            "startup", "title_intro_animation_actions");
-        if (!opening_animation_actions.has_value() ||
-            opening_animation_actions->size() != kOpeningIntroAnimationServiceCount) {
-            throw std::runtime_error("startup Lua animation timeline is unresolved");
-        }
-        startup_callbacks_.opening_intro.animation_service_order = *opening_animation_actions;
+        startup_callbacks_.opening_intro.animation_service_order =
+            opening_intro_animation_service_order(startup_scripts_);
         load_opening_presentation_holds(startup_scripts_.string_map("startup", "opening_intro_timeline"));
         load_opening_audio_waits(startup_scripts_.string_map("startup", "opening_audio_waits"));
         load_opening_orc_palette_modes();
@@ -1390,6 +1386,8 @@ private:
             }
         };
         startup_callbacks_.opening_intro.advance_palette_fade = no_op;
+        startup_callbacks_.opening_intro.advance_timed_sprites =
+            opening_timed_sprite_lua_callback(startup_scripts_);
         startup_callbacks_.opening_intro.enter_post_intro_mode = no_op;
         startup_callbacks_.opening_intro.clear_presentation = [this] {
             opening_sprites_.clear();

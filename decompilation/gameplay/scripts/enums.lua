@@ -607,8 +607,8 @@ E.OpeningTailRotor = {
     PHASE_COUNT = 3,
     ROTATE_INTERVAL = 8,
     INITIAL_PHASE = 0,
-} -- [C] 0x5B08E rotates shared airport CRAM entries 17..19 every eight VBlanks.
--- 0x5B1B6 draws the landed sprite on the same palette line 1.
+} -- [C] 0x5B08E rotates shared airport CRAM entries 17..19 every eight VBlanks; 0x5B1B6 uses the line for the landed sprite.
+E.TitleIntroTimedSprite = { DESCRIPTOR_COUNT = 6, FRAME_INTERVAL = 8, NO_DRAW = 0, DRAW = 1 } -- [C] 0x5A59C: six descriptors, eight-frame deadlines.
 -- Music sequence ids, same GEMS id space as E.SoundId; started through
 -- play_music 0x530EA (stop same id, then start; gated by FFFC08) [C].
 E.MusicId = {
