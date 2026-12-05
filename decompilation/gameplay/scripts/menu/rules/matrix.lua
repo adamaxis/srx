@@ -271,22 +271,29 @@ function M.matrix_delay(response, d81c) return (0x1D - (6 + 4 * response + d81c)
 function M.new_program_refresh(response, d81c)
     return {
         stage = 0,
-        timer = E.MatrixProgramRefresh.FIRST_STAGE_FRAMES,
+        timer = E.MatrixProgramRefresh.FIRST_STAGE_FRAMES - 1,
         interval = M.matrix_delay(response, d81c),
         elapsed_frames = 0,
+        ready_delay = 0,
+        ready = false,
     }
 end
 
 function M.advance_program_refresh(refresh)
-    if type(refresh) ~= "table" or
-       refresh.stage >= E.MatrixProgramRefresh.READY_STAGE then
-        return false
-    end
+    if type(refresh) ~= "table" or refresh.ready then return false end
     refresh.elapsed_frames = refresh.elapsed_frames + 1
+    if refresh.stage >= E.MatrixProgramRefresh.READY_STAGE then
+        refresh.ready_delay = refresh.ready_delay - 1
+        if refresh.ready_delay <= 0 then refresh.ready = true end
+        return refresh.ready
+    end
     refresh.timer = refresh.timer - 1
-    if refresh.timer > 0 then return false end
+    if refresh.timer >= 0 then return false end
     refresh.stage = refresh.stage + 1
-    refresh.timer = refresh.interval
+    refresh.timer = refresh.interval - 1
+    if refresh.stage >= E.MatrixProgramRefresh.READY_STAGE then
+        refresh.ready_delay = E.MatrixProgramRefresh.READY_DELAY_FRAMES
+    end
     return true
 end
 return M

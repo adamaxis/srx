@@ -56,7 +56,7 @@ function M.tick(state, node, alert)
 
     state.interval_frames = state.interval_frames + 1
     local interval = MatrixCombat.ic_interval(node, alert)
-    if state.interval_frames < interval then return false end
+    if state.interval_frames <= interval then return false end
     state.interval_frames = 0
     state.actions_started = (state.actions_started or 0) + 1
     return true

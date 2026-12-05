@@ -267,8 +267,7 @@ local function start_combat_program(st, events, ctx, program)
     if not record then return false end
     local state, game = st.matrix_state, ctx.game
     local program_refresh = state.program_refresh
-    if program_refresh and
-       program_refresh.stage < E.MatrixProgramRefresh.READY_STAGE then
+    if program_refresh and not program_refresh.ready then
         return true
     end
 
@@ -592,6 +591,16 @@ local function advance_ic_turn(st, ctx)
     world.karma_counter = action_state.karma_counter
     MatrixSession.commit_world_state(game, world)
     return true, scheduler.pending_attack ~= nil
+end
+
+local function advance_matrix_frame(st, ctx)
+    local state = st.matrix_state
+    state.realtime_frame = (state.realtime_frame or 0) + 1
+    local changed = MatrixRules.advance_program_refresh(state.program_refresh)
+    local ic_changed = advance_ic_turn(st, ctx)
+    if st.pending_bypass then advance_bypass(st, ctx) end
+    if st.pending_combat_program then advance_combat_program(st, ctx) end
+    return changed or ic_changed
 end
 
 local function service_program_loading(st, ctx)
@@ -931,19 +940,8 @@ function M.input(st, events, ctx)
     if st.matrix_dump then
         return advance_persona_dump(st, ctx)
     end
-    if MatrixRules.advance_program_refresh(state.program_refresh) then
-        repaint(st, ctx)
-    end
-    if st.pending_bypass then advance_bypass(st, ctx) end
-    if st.pending_combat_program then
-        advance_combat_program(st, ctx)
-        return
-    end
-    local ic_changed, ic_locked = advance_ic_turn(st, ctx)
-    if ic_changed then
-        repaint(st, ctx)
-    end
-    if ic_locked then return end
+    if advance_matrix_frame(st, ctx) then repaint(st, ctx) end
+    if st.matrix_dump then return end
     if st.traversal_view and st.world_entry_pending then
         local entry_phase = state.world_entry and state.world_entry.phase
         if MatrixSession.advance_world_entry(state) then

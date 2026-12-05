@@ -913,7 +913,7 @@ E.MatrixProgramAnimation = {
     NO_BEAM = -1,
 }
 E.MatrixProgramRefresh = {
-    NONE = -1, FIRST_STAGE_FRAMES = 8, READY_STAGE = 12,
+    NONE = -1, FIRST_STAGE_FRAMES = 3, READY_STAGE = 12, READY_DELAY_FRAMES = 2,
 } -- FFF0E4 refresh counter: first update at 0x17EEE; stop at 12 [C]
 E.MatrixIcAlertBonus = {
     NONE = 0, PASSIVE = 1, ACTIVE = 2,
