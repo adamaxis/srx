@@ -281,4 +281,15 @@ struct OpeningIntroStageCallbacks {
     std::function<std::vector<std::uint16_t>(std::uint16_t, std::uint16_t)> service_steps;
 };
 
+enum class OpeningIntroSweepKind : std::uint8_t { targeted = 1U, linear_a, linear_b };
+constexpr std::size_t kOpeningIntroTargetedSweepPhaseCount = 7U;
+constexpr std::size_t kOpeningIntroLinearSweepPhaseCount = 8U;
+struct OpeningIntroSweepState { std::uint16_t current_frame = 0U; std::uint16_t next_event_frame = 0U; std::uint16_t phase = 0U; std::uint32_t sprite_descriptor = 0U; std::uint16_t current_x = 0U; std::uint16_t base_y = 0U; std::uint16_t target_x = 0U; };
+struct OpeningIntroSweepCallbacks {
+    std::function<void(OpeningIntroSweepState&)> reset;
+    std::function<std::optional<OpeningIntroSpriteRequest>(OpeningIntroSweepState&, const std::array<std::uint32_t, kOpeningIntroTargetedSweepPhaseCount>&)> advance_targeted;
+    std::function<std::optional<OpeningIntroSpriteRequest>(OpeningIntroSweepState&, const std::array<std::uint32_t, kOpeningIntroLinearSweepPhaseCount>&, OpeningIntroSweepKind)> advance_linear;
+    bool complete() const { return static_cast<bool>(reset) && static_cast<bool>(advance_targeted) && static_cast<bool>(advance_linear); }
+};
+
 } // namespace shadowrun::ghidra_conversion::integration

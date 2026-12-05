@@ -8,6 +8,7 @@
 #include "opening_schedule_lua.hpp"
 #include "opening_late_lua.hpp"
 #include "opening_stage_lua.hpp"
+#include "opening_sweeps_lua.hpp"
 #include "opening_overlay_lua.hpp"
 #include "opening_timed_sprites_lua.hpp"
 
@@ -67,6 +68,7 @@ inline std::vector<std::string> bind_opening_intro_lua_callbacks(
     bind_opening_schedule_lua_callbacks(scripts, callbacks);
     bind_opening_late_lua_callbacks(scripts, callbacks);
     bind_opening_stage_lua_callbacks(scripts, callbacks);
+    bind_opening_sweep_lua_callbacks(scripts, callbacks);
     const auto actions = scripts.string_list(
         "startup", "title_intro_animation_actions");
     if (!actions ||

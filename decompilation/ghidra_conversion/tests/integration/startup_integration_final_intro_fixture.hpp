@@ -8,6 +8,7 @@
 #include "opening_schedule_lua.hpp"
 #include "opening_late_lua.hpp"
 #include "opening_stage_lua.hpp"
+#include "opening_sweeps_lua.hpp"
 #include "opening_overlay_lua.hpp"
 
 #include <array>
@@ -36,6 +37,7 @@ inline void bind_opening_lua_fixture(OpeningIntroCallbacks& callbacks) {
     qt_runtime::bind_opening_schedule_lua_callbacks(scripts, callbacks);
     qt_runtime::bind_opening_late_lua_callbacks(scripts, callbacks);
     qt_runtime::bind_opening_stage_lua_callbacks(scripts, callbacks);
+    qt_runtime::bind_opening_sweep_lua_callbacks(scripts, callbacks);
     callbacks.advance_sequence = [&scripts](auto& sequence,
                                              const auto& descriptors) {
         return qt_runtime::advance_opening_sequence_lua(scripts, sequence,

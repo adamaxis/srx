@@ -102,7 +102,8 @@ bool has_source_frame_callbacks(const OpeningIntroCallbacks& callbacks) {
            static_cast<bool>(callbacks.stage_intro.reset_projection) &&
            static_cast<bool>(callbacks.stage_intro.reset_timed_sprites) &&
            static_cast<bool>(callbacks.stage_intro.advance_frame) &&
-           static_cast<bool>(callbacks.stage_intro.service_steps);
+           static_cast<bool>(callbacks.stage_intro.service_steps) &&
+           callbacks.sweeps.complete();
 }
 
 void begin_source_frame(OpeningIntroState& state,
@@ -263,9 +264,9 @@ void reset_animation_children(OpeningIntroState& state,
     callbacks.animation_children.reset_motion(state.motion);
     callbacks.animation_children.reset_dual_sprites(state.dual);
     reset_opening_intro_timed_sprites(state.timed);
-    reset_title_intro_targeted_sweep(state.targeted_sweep);
-    reset_title_intro_linear_sweep_a(state.linear_sweep_a);
-    reset_title_intro_linear_sweep_b(state.linear_sweep_b);
+    callbacks.sweeps.reset(state.targeted_sweep);
+    callbacks.sweeps.reset(state.linear_sweep_a);
+    callbacks.sweeps.reset(state.linear_sweep_b);
     state.final_projection.next_event_frame = 0U;
     state.final_projection.phase = 0U;
     state.final_projection.x = kOpeningIntroFinalProjectionStartX;
@@ -532,47 +533,24 @@ const OpeningIntroSourcePlan& opening_intro_source_plan() {
             sprite(OpeningIntroSpriteFamily::trivid_timed, 2),
         }};
 
-        result.targeted_sweep_phases = {{
-            {sprite(OpeningIntroSpriteFamily::projectile_b, 0), 0x00BBU,
-             0x002AU, 0x0040U},
-            {sprite(OpeningIntroSpriteFamily::projectile_b, 1), 0x00A3U,
-             0x0030U, 0x0040U},
-            {sprite(OpeningIntroSpriteFamily::projectile_b, 2), 0x0113U,
-             0x004EU, 0x0145U},
-            {sprite(OpeningIntroSpriteFamily::projectile_b, 3), 0x00E3U,
-             0x0030U, 0x0183U},
-            {sprite(OpeningIntroSpriteFamily::projectile_b, 4), 0x00F8U,
-             0x006AU, 0x0040U},
-            {sprite(OpeningIntroSpriteFamily::projectile_b, 5), 0x0105U,
-             0x002AU, 0x0104U},
-            {sprite(OpeningIntroSpriteFamily::projectile_b, 6), 0x00BCU,
-             0x003CU, 0x0040U},
+        result.targeted_sweep_sprites = {{
+            sprite(OpeningIntroSpriteFamily::projectile_b, 0),
+            sprite(OpeningIntroSpriteFamily::projectile_b, 1),
+            sprite(OpeningIntroSpriteFamily::projectile_b, 2),
+            sprite(OpeningIntroSpriteFamily::projectile_b, 3),
+            sprite(OpeningIntroSpriteFamily::projectile_b, 4),
+            sprite(OpeningIntroSpriteFamily::projectile_b, 5),
+            sprite(OpeningIntroSpriteFamily::projectile_b, 6),
         }};
 
-        // 0x5A7AA/0x5A888 rows are {descriptor,y,delay}; Y retains bit 8
-        // (0x116/0x12A/0x120/0x10C); A delays 0x30/0x3C, B 0x36/0x48 [C].
-        const std::array<std::uint16_t, kTitleIntroLinearSweepPhaseCount>
-            linear_a_y{{0x00ACU, 0x00E6U, 0x00BBU, 0x0116U, 0x00B1U,
-                       0x012AU, 0x00ACU, 0x0116U}};
-        const std::array<std::uint16_t, kTitleIntroLinearSweepPhaseCount>
-            linear_b_y{{0x0120U, 0x00D7U, 0x0094U, 0x00A6U, 0x010CU,
-                       0x00E2U, 0x00C4U, 0x00F8U}};
-        const std::array<std::uint16_t, kTitleIntroLinearSweepPhaseCount>
-            linear_a_delays{{0x0030U, 0x003CU, 0x0030U, 0x003CU, 0x0030U,
-                             0x003CU, 0x0030U, 0x003CU}};
-        const std::array<std::uint16_t, kTitleIntroLinearSweepPhaseCount>
-            linear_b_delays{{0x0036U, 0x0048U, 0x0036U, 0x0048U, 0x0036U,
-                             0x0048U, 0x0036U, 0x0048U}};
-        for (std::size_t index = 0; index < kTitleIntroLinearSweepPhaseCount;
+        for (std::size_t index = 0; index < kOpeningIntroLinearSweepPhaseCount;
              ++index) {
-            result.linear_sweep_a_phases[index] = {
-                sprite(OpeningIntroSpriteFamily::projectile_c,
-                       static_cast<std::uint8_t>(index)),
-                linear_a_y[index], linear_a_delays[index]};
-            result.linear_sweep_b_phases[index] = {
-                sprite(OpeningIntroSpriteFamily::projectile_d,
-                       static_cast<std::uint8_t>(index)),
-                linear_b_y[index], linear_b_delays[index]};
+            result.linear_sweep_a_sprites[index] = sprite(
+                OpeningIntroSpriteFamily::projectile_c,
+                static_cast<std::uint8_t>(index));
+            result.linear_sweep_b_sprites[index] = sprite(
+                OpeningIntroSpriteFamily::projectile_d,
+                static_cast<std::uint8_t>(index));
         }
 
         result.final_projection_descriptors = {{
@@ -685,7 +663,7 @@ void apply_persistent_sequence_frame(
 }
 
 void emit_sweep_sprite(const OpeningIntroCallbacks& callbacks,
-                       const TitleIntroSweepSpriteRequest& request) {
+                       const OpeningIntroSpriteRequest& request) {
     emit_sprite(callbacks, request.sprite_descriptor, request.x, request.y,
                 request.palette_flags);
 }
@@ -839,25 +817,21 @@ void advance_animation_services(OpeningIntroState& state,
         }
     };
     animation_callbacks.advance_targeted_sweep = [&] {
-        advance_title_intro_targeted_sweep(
-            state.targeted_sweep, plan.targeted_sweep_phases,
-            [&callbacks](const auto& request) {
-                emit_sweep_sprite(callbacks, request);
-            });
+        const auto request = callbacks.sweeps.advance_targeted(
+            state.targeted_sweep, plan.targeted_sweep_sprites);
+        if (request) emit_sweep_sprite(callbacks, *request);
     };
     animation_callbacks.advance_linear_sweep_a = [&] {
-        advance_title_intro_linear_sweep_a(
-            state.linear_sweep_a, plan.linear_sweep_a_phases,
-            [&callbacks](const auto& request) {
-                emit_sweep_sprite(callbacks, request);
-            });
+        const auto request = callbacks.sweeps.advance_linear(
+            state.linear_sweep_a, plan.linear_sweep_a_sprites,
+            OpeningIntroSweepKind::linear_a);
+        if (request) emit_sweep_sprite(callbacks, *request);
     };
     animation_callbacks.advance_linear_sweep_b = [&] {
-        advance_title_intro_linear_sweep_b(
-            state.linear_sweep_b, plan.linear_sweep_b_phases,
-            [&callbacks](const auto& request) {
-                emit_sweep_sprite(callbacks, request);
-            });
+        const auto request = callbacks.sweeps.advance_linear(
+            state.linear_sweep_b, plan.linear_sweep_b_sprites,
+            OpeningIntroSweepKind::linear_b);
+        if (request) emit_sweep_sprite(callbacks, *request);
     };
     animation_callbacks.advance_final_projection = [&] {
         if (!callbacks.advance_final_projection) {

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "shadowrun_ghidra/title_intro/title_intro_sweeps_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_transfer_conversion.hpp"
 #include "shadowrun_ghidra/integration/opening_intro_state.hpp"
 
@@ -201,13 +200,12 @@ struct OpeningIntroSourcePlan {
     std::array<std::uint32_t, kOpeningIntroMotionSpriteCount> motion_sprites{};
     std::array<std::uint32_t, kOpeningIntroDualSpriteCount> dual_sprites{};
     std::array<std::uint32_t, kOpeningIntroTimedSpriteCount> timed_sprites{};
-    std::array<TitleIntroTargetedSweepPhase,
-                kTitleIntroTargetedSweepPhaseCount>
-        targeted_sweep_phases{};
-    std::array<TitleIntroLinearSweepPhase, kTitleIntroLinearSweepPhaseCount>
-        linear_sweep_a_phases{};
-    std::array<TitleIntroLinearSweepPhase, kTitleIntroLinearSweepPhaseCount>
-        linear_sweep_b_phases{};
+    std::array<std::uint32_t, kOpeningIntroTargetedSweepPhaseCount>
+        targeted_sweep_sprites{};
+    std::array<std::uint32_t, kOpeningIntroLinearSweepPhaseCount>
+        linear_sweep_a_sprites{};
+    std::array<std::uint32_t, kOpeningIntroLinearSweepPhaseCount>
+        linear_sweep_b_sprites{};
     std::array<std::uint32_t, kOpeningIntroFinalProjectionSpriteCount>
         final_projection_descriptors{};
 
@@ -295,6 +293,7 @@ struct OpeningIntroCallbacks {
         OpeningIntroScheduleState&, OpeningIntroScheduleKind)> advance_schedule;
     OpeningIntroLateCallbacks late_intro;
     OpeningIntroStageCallbacks stage_intro;
+    OpeningIntroSweepCallbacks sweeps;
     OpeningIntroAnimationChildCallbacks animation_children;
     // Read only where the matching ROM child loop checks FFDDC2, not as a
     // free-running per-frame skip policy.
@@ -357,9 +356,9 @@ struct OpeningIntroState {
     OpeningIntroMotionState motion{};
     OpeningIntroDualSpriteState dual{};
     OpeningIntroTimedSpriteState timed{};
-    TitleIntroTargetedSweepState targeted_sweep{};
-    TitleIntroLinearSweepState linear_sweep_a{};
-    TitleIntroLinearSweepState linear_sweep_b{};
+    OpeningIntroSweepState targeted_sweep{};
+    OpeningIntroSweepState linear_sweep_a{};
+    OpeningIntroSweepState linear_sweep_b{};
     OpeningIntroFinalProjectionState final_projection{};
 };
 
