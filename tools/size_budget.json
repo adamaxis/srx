@@ -1,11 +1,11 @@
 {
  "areas": {
-  "shipping_cpp": 136804,
+  "shipping_cpp": 136803,
   "shipping_lua_data": 19060,
   "shipping_lua_logic": 33993,
   "shipping_data": 17322,
-  "tests": 238955,
-  "build": 5114
+  "tests": 238950,
+  "build": 5112
  },
  "oversize_files": {
   "decompilation/gameplay/scripts/actor/actions.lua": 1008,
@@ -129,7 +129,7 @@
   "decompilation/ghidra_conversion/src/scripting/game_script_runtime.cpp": 17958,
   "decompilation/ghidra_conversion/src/scripting/world_content_tsv_loader.cpp": 2843,
   "decompilation/ghidra_conversion/src/session/recruited_runner_service_conversion.cpp": 879,
-  "decompilation/ghidra_conversion/src/title_intro/boot_sequence_conversion.cpp": 515,
+  "decompilation/ghidra_conversion/src/title_intro/boot_sequence_conversion.cpp": 493,
   "decompilation/ghidra_conversion/src/title_intro/title_intro_transfer_conversion.cpp": 528,
   "decompilation/ghidra_conversion/src/title_intro/title_loop_conversion.cpp": 519,
   "decompilation/ghidra_conversion/src/world/world_entity_conversion.cpp": 802,
