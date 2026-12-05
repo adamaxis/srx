@@ -1,4 +1,5 @@
 #include "shadowrun_ghidra/integration/startup_integration_conversion.hpp"
+#include "startup_integration_final_intro_fixture.hpp"
 
 #include <algorithm>
 #include <array>
@@ -224,7 +225,7 @@ StartupIntegrationCallbacks make_callbacks(
             return TitleIntroPositionedSpriteRequest{
                 descriptors.front(), state.x, state.y, 0x6000U};
         };
-
+    test_support::bind_final_intro_fixture_callbacks(callbacks.opening_intro);
     callbacks.initialize_display = [&observations] { record(observations, "display"); };
     callbacks.vdp_ready = {
         [&observations](const std::uint32_t) {
@@ -235,7 +236,6 @@ StartupIntegrationCallbacks make_callbacks(
             record(observations, "vdp_settle");
         },
     };
-
     callbacks.pre_title.resources.clear_plane_a = [&observations] { record(observations, "clear_plane_a"); };
     callbacks.pre_title.resources.clear_plane_b = [&observations] { record(observations, "clear_plane_b"); };
     callbacks.pre_title.resources.prepare_title_resources = [&observations] { record(observations, "prepare_title_resources"); };

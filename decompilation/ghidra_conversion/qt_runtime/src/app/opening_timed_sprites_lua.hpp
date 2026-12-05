@@ -14,13 +14,6 @@
 
 namespace shadowrun::ghidra_conversion::qt_runtime {
 
-inline std::vector<std::string> opening_intro_animation_service_order(scripting::GameScriptRuntime& scripts) {
-    const auto actions = scripts.string_list("startup", "title_intro_animation_actions");
-    if (!actions || actions->size() != integration::kOpeningIntroAnimationServiceCount) {
-        throw std::runtime_error("startup Lua animation timeline is unresolved");
-    }
-    return *actions;
-}
 inline std::optional<TitleIntroPositionedSpriteRequest>
 advance_opening_timed_sprites_lua(
     scripting::GameScriptRuntime& scripts,

@@ -608,7 +608,7 @@ E.OpeningTailRotor = {
     ROTATE_INTERVAL = 8,
     INITIAL_PHASE = 0,
 } -- [C] 0x5B08E rotates shared airport CRAM entries 17..19 every eight VBlanks; 0x5B1B6 uses the line for the landed sprite.
-E.TitleIntroTimedSprite = { DESCRIPTOR_COUNT = 6, FRAME_INTERVAL = 8, NO_DRAW = 0, DRAW = 1 } -- [C] 0x5A59C: six descriptors, eight-frame deadlines.
+E.TitleIntroTimedSprite = { DESCRIPTOR_COUNT = 6, FRAME_INTERVAL = 8, NO_DRAW = 0, DRAW = 1 }; E.TitleIntroFinalProjection = { DESCRIPTOR_COUNT = 3, FIRST_FRAME_WAIT = 6, FIRST_DELAY = 3, SECOND_DELAY = 6, THIRD_DELAY = 9, START_X = 0x0193, X_STEP = 4, Y = 0x013C, PALETTE_FLAGS = 0x6000, NO_DRAW = 0, DRAW = 1, TEXT_ASSET = { LANDING = 16, FLAG_CAB = 17, LAST_CREDSTICK = 18, TRANSACTION = 19, MOTEL = 20, REDMOND = 21 }, TEXT_DESTINATION = { LANDING = 0x2906, FLAG_CAB = 0x2986, LAST_CREDSTICK = 0x2A06, TRANSACTION = 0x2A86, MOTEL = 0x2B86, REDMOND = 0x2C06 } } -- [C] 0x5A59C and 0x5A8C8..0x5A96A: timed sprites, final projection, and text rows.
 -- Music sequence ids, same GEMS id space as E.SoundId; started through
 -- play_music 0x530EA (stop same id, then start; gated by FFFC08) [C].
 E.MusicId = {

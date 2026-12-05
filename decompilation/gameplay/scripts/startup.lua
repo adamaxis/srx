@@ -12,41 +12,53 @@ local sega_logo_reveal_effect
 
 local EACH_INTRO_FRAME = "each"
 local TITLE_INTRO_ANIMATION_TIMELINE = {
-    { frame = EACH_INTRO_FRAME, action = "persistent_sequence", args = {} },
-    { frame = EACH_INTRO_FRAME, action = "motion", args = {} },
-    { frame = EACH_INTRO_FRAME, action = "dual_sprites", args = {} },
-    { frame = EACH_INTRO_FRAME, action = "timed_sprites", args = {} },
-    { frame = EACH_INTRO_FRAME, action = "targeted_sweep", args = {} },
-    { frame = EACH_INTRO_FRAME, action = "linear_sweep_a", args = {} },
-    { frame = EACH_INTRO_FRAME, action = "linear_sweep_b", args = {} },
-    { frame = EACH_INTRO_FRAME, action = "final_projection", args = {} },
+    { frame = EACH_INTRO_FRAME, action = "persistent_sequence", args = {} }, { frame = EACH_INTRO_FRAME, action = "motion", args = {} },
+    { frame = EACH_INTRO_FRAME, action = "dual_sprites", args = {} }, { frame = EACH_INTRO_FRAME, action = "timed_sprites", args = {} },
+    { frame = EACH_INTRO_FRAME, action = "targeted_sweep", args = {} }, { frame = EACH_INTRO_FRAME, action = "linear_sweep_a", args = {} },
+    { frame = EACH_INTRO_FRAME, action = "linear_sweep_b", args = {} }, { frame = EACH_INTRO_FRAME, action = "final_projection", args = {} },
 }
 
 function Startup.title_intro_animation_timeline() return TITLE_INTRO_ANIMATION_TIMELINE end
 
 function Startup.title_intro_animation_actions()
     local actions = {}
-    for _, event in ipairs(TITLE_INTRO_ANIMATION_TIMELINE) do
-        actions[#actions + 1] = event.action
-    end
+    for _, event in ipairs(TITLE_INTRO_ANIMATION_TIMELINE) do actions[#actions + 1] = event.action end
     return actions
 end
 
 function Startup.advance_title_intro_timed_sprites(
     current_frame, next_event_frame, descriptor_index, current_descriptor, ...)
-    local descriptors = { ... }
-    assert(#descriptors == E.TitleIntroTimedSprite.DESCRIPTOR_COUNT,
-           "title intro timed sprite descriptor count")
+    local descriptors, T = { ... }, E.TitleIntroTimedSprite
+    assert(#descriptors == T.DESCRIPTOR_COUNT, "title intro timed sprite descriptor count")
     if next_event_frame <= current_frame then
-        if descriptor_index >= E.TitleIntroTimedSprite.DESCRIPTOR_COUNT then
-            return { next_event_frame, descriptor_index, current_descriptor, E.TitleIntroTimedSprite.NO_DRAW }
+        if descriptor_index >= T.DESCRIPTOR_COUNT then
+            return { next_event_frame, descriptor_index, current_descriptor, T.NO_DRAW }
         end
         current_descriptor = descriptors[descriptor_index + 1]
-        next_event_frame = current_frame + E.TitleIntroTimedSprite.FRAME_INTERVAL
-        descriptor_index = descriptor_index + 1
+        next_event_frame, descriptor_index = current_frame + T.FRAME_INTERVAL, descriptor_index + 1
     end
-    return { next_event_frame, descriptor_index, current_descriptor, E.TitleIntroTimedSprite.DRAW }
+    return { next_event_frame, descriptor_index, current_descriptor, T.DRAW }
 end
+
+function Startup.advance_title_intro_final_projection(
+    current_frame, animation_start_frame, next_event_frame, phase,
+    sprite_descriptor, x, ...)
+    local descriptors, F = { ... }, E.TitleIntroFinalProjection
+    assert(#descriptors == F.DESCRIPTOR_COUNT, "title intro final projection descriptor count")
+    if current_frame >= next_event_frame then
+        local elapsed = (current_frame - animation_start_frame) % 0x10000
+        if elapsed < F.FIRST_FRAME_WAIT or phase >= F.DESCRIPTOR_COUNT then
+            return { next_event_frame, phase, sprite_descriptor, x, F.Y, F.PALETTE_FLAGS, F.NO_DRAW }
+        end
+        local delay = ({ F.FIRST_DELAY, F.SECOND_DELAY, F.THIRD_DELAY })[phase + 1]
+        sprite_descriptor, next_event_frame, phase = descriptors[phase + 1], (current_frame + delay) % 0x10000, phase + 1
+    end
+    x = (x + F.X_STEP) % 0x10000
+    return { next_event_frame, phase, sprite_descriptor, x, F.Y, F.PALETTE_FLAGS, F.DRAW }
+end
+
+function Startup.title_intro_final_text_assets() local A = E.TitleIntroFinalProjection.TEXT_ASSET; return { A.LANDING, A.FLAG_CAB, A.LAST_CREDSTICK, A.TRANSACTION, A.MOTEL, A.REDMOND } end
+function Startup.title_intro_final_text_destinations() local D = E.TitleIntroFinalProjection.TEXT_DESTINATION; return { D.LANDING, D.FLAG_CAB, D.LAST_CREDSTICK, D.TRANSACTION, D.MOTEL, D.REDMOND } end
 
 function Startup.reset_opening_tail_rotor()
     opening_tail_rotor.phase = E.OpeningTailRotor.INITIAL_PHASE
@@ -248,27 +260,13 @@ end
 -- Opening-story copy is shared source text; the native cutscene owns placement and timing.
 function Startup.opening_text_keys()
     return {
-        time = "opening.story.time",
-        place = "opening.story.place",
-        team_cover = "opening.story.team_cover",
-        team_runners = "opening.story.team_runners",
-        team_wilderness = "opening.story.team_wilderness",
-        without_warning = "opening.story.without_warning",
-        ambushed = "opening.story.ambushed",
-        massacre = "opening.story.massacre",
-        captured = "opening.story.captured",
-        slain = "opening.story.slain",
-        tri_vid_recovered = "opening.story.tri_vid_recovered",
-        national_news = "opening.story.national_news",
-        brother_last_die = "opening.story.brother_last_die",
-        spending = "opening.story.spending",
-        vow = "opening.story.vow",
-        brother_death = "opening.story.brother_death",
-        landing = "opening.story.landing",
-        flag_cab = "opening.story.flag_cab",
-        last_credstick = "opening.story.last_credstick",
-        transaction = "opening.story.transaction",
-        motel = "opening.story.motel",
+        time = "opening.story.time", place = "opening.story.place", team_cover = "opening.story.team_cover",
+        team_runners = "opening.story.team_runners", team_wilderness = "opening.story.team_wilderness", without_warning = "opening.story.without_warning",
+        ambushed = "opening.story.ambushed", massacre = "opening.story.massacre", captured = "opening.story.captured",
+        slain = "opening.story.slain", tri_vid_recovered = "opening.story.tri_vid_recovered", national_news = "opening.story.national_news",
+        brother_last_die = "opening.story.brother_last_die", spending = "opening.story.spending", vow = "opening.story.vow",
+        brother_death = "opening.story.brother_death", landing = "opening.story.landing", flag_cab = "opening.story.flag_cab",
+        last_credstick = "opening.story.last_credstick", transaction = "opening.story.transaction", motel = "opening.story.motel",
         redmond = "opening.story.redmond",
     }
 end

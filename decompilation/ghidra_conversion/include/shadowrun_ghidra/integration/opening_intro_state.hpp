@@ -11,6 +11,17 @@ namespace shadowrun::ghidra_conversion::integration {
 
 constexpr std::size_t kOpeningIntroAnimationServiceCount = 8U;
 constexpr std::size_t kOpeningIntroTimedSpriteCount = 6U;
+constexpr std::size_t kOpeningIntroFinalProjectionSpriteCount = 3U;
+constexpr std::uint16_t kOpeningIntroFinalProjectionStartX = 0x0193U;
+
+struct OpeningIntroFinalProjectionState {
+    std::uint16_t current_frame = 0;
+    std::uint16_t animation_start_frame = 0;
+    std::uint16_t next_event_frame = 0;
+    std::uint16_t phase = 0;
+    std::uint32_t sprite_descriptor = 0;
+    std::uint16_t x = kOpeningIntroFinalProjectionStartX;
+};
 
 struct OpeningIntroTimedSpriteState {
     std::uint16_t current_frame = 0;

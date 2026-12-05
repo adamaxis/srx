@@ -1,6 +1,5 @@
 #pragma once
 
-#include "shadowrun_ghidra/title_intro/title_intro_final_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_late_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_motion_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_overlay_conversion.hpp"
@@ -134,6 +133,9 @@ enum class OpeningIntroTextAsset : std::uint8_t {
     blank,
 };
 
+constexpr std::uint16_t kOpeningIntroFinalTextPaletteFlags = 0xE000U;
+constexpr std::size_t kOpeningIntroFinalTextBatchCount = 6U;
+
 constexpr std::uint32_t kOpeningIntroTextHandleTag = 0xB6000000U;
 
 std::uint32_t opening_intro_text_handle(OpeningIntroTextAsset asset);
@@ -224,9 +226,8 @@ struct OpeningIntroSourcePlan {
         linear_sweep_a_phases{};
     std::array<TitleIntroLinearSweepPhase, kTitleIntroLinearSweepPhaseCount>
         linear_sweep_b_phases{};
-    std::array<TitleIntroFinalProjectionPhase,
-                kTitleIntroFinalProjectionPhaseCount>
-        final_projection_phases{};
+    std::array<std::uint32_t, kOpeningIntroFinalProjectionSpriteCount>
+        final_projection_descriptors{};
 
     std::array<TitleIntroStageTimedPhase, kTitleIntroStageTimedPhaseCount>
         stage_timed_phases{};
@@ -286,6 +287,9 @@ struct OpeningIntroCallbacks {
     // terminal Michael death image is installed.
     std::function<void()> clear_wilderness_left_region;
     std::function<void(const OpeningIntroTextRequest&)> render_text;
+    std::function<void(
+        const std::function<void(const OpeningIntroTextRequest&)>&)>
+        render_final_text_batch;
     std::function<void(std::string_view)> source_boundary;
     // Lua supplies the source-ordered animation service actions each frame.
     std::vector<std::string> animation_service_order;
@@ -293,6 +297,11 @@ struct OpeningIntroCallbacks {
         OpeningIntroTimedSpriteState&,
         const std::array<std::uint32_t, kOpeningIntroTimedSpriteCount>&)>
         advance_timed_sprites;
+    std::function<std::optional<TitleIntroPositionedSpriteRequest>(
+        OpeningIntroFinalProjectionState&,
+        const std::array<std::uint32_t,
+                         kOpeningIntroFinalProjectionSpriteCount>&)>
+        advance_final_projection;
     // Read only where the matching ROM child loop checks FFDDC2, not as a
     // free-running per-frame skip policy.
     std::function<bool()> stop_requested;
@@ -357,7 +366,7 @@ struct OpeningIntroState {
     TitleIntroTargetedSweepState targeted_sweep{};
     TitleIntroLinearSweepState linear_sweep_a{};
     TitleIntroLinearSweepState linear_sweep_b{};
-    TitleIntroFinalProjectionState final_projection{};
+    OpeningIntroFinalProjectionState final_projection{};
 };
 
 enum class OpeningIntroStartResult {

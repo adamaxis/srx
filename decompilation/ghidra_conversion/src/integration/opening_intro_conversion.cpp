@@ -177,14 +177,6 @@ void emit_title_intro_text(
               request.palette_flags);
 }
 
-void emit_title_intro_text(
-    const OpeningIntroCallbacks& callbacks,
-    const TitleIntroTextRenderRequest& request) {
-    const auto asset = opening_intro_text_asset(request.text_asset);
-    emit_text(callbacks, asset, request.destination_word,
-              request.palette_flags);
-}
-
 void render_stage2_story_text(const OpeningIntroCallbacks& callbacks) {
     // At stage-2 pass 0x164, leaf routines own destinations; this supplies assets.
     render_title_intro_scroll_text_batch(
@@ -207,14 +199,12 @@ void render_stage_loop_middle_text(const OpeningIntroCallbacks& callbacks) {
 }
 
 void render_stage_loop_final_text(const OpeningIntroCallbacks& callbacks) {
-    render_title_intro_text_batch(
-        {opening_intro_text_handle(OpeningIntroTextAsset::landing),
-         opening_intro_text_handle(OpeningIntroTextAsset::flag_cab),
-         opening_intro_text_handle(OpeningIntroTextAsset::last_credstick),
-         opening_intro_text_handle(OpeningIntroTextAsset::transaction),
-         opening_intro_text_handle(OpeningIntroTextAsset::motel),
-         opening_intro_text_handle(OpeningIntroTextAsset::redmond)},
-        [&callbacks](const auto& request) { emit_title_intro_text(callbacks, request); });
+    if (callbacks.render_final_text_batch) {
+        callbacks.render_final_text_batch(callbacks.render_text);
+    } else {
+        source_boundary(callbacks,
+                        "opening_intro.final_text_batch_unresolved");
+    }
 }
 
 void clear_stage_loop_center_text(const OpeningIntroCallbacks& callbacks) {
@@ -271,7 +261,9 @@ void reset_animation_children(OpeningIntroState& state) {
     reset_title_intro_targeted_sweep(state.targeted_sweep);
     reset_title_intro_linear_sweep_a(state.linear_sweep_a);
     reset_title_intro_linear_sweep_b(state.linear_sweep_b);
-    reset_title_intro_final_projection(state.final_projection);
+    state.final_projection.next_event_frame = 0U;
+    state.final_projection.phase = 0U;
+    state.final_projection.x = kOpeningIntroFinalProjectionStartX;
 }
 
 } // namespace
@@ -595,10 +587,10 @@ const OpeningIntroSourcePlan& opening_intro_source_plan() {
                 linear_b_y[index], linear_b_delays[index]};
         }
 
-        result.final_projection_phases = {{
-            {sprite(OpeningIntroSpriteFamily::michael, 0), 0x0003U},
-            {sprite(OpeningIntroSpriteFamily::michael, 1), 0x0006U},
-            {sprite(OpeningIntroSpriteFamily::michael, 2), 0x0009U},
+        result.final_projection_descriptors = {{
+            sprite(OpeningIntroSpriteFamily::michael, 0),
+            sprite(OpeningIntroSpriteFamily::michael, 1),
+            sprite(OpeningIntroSpriteFamily::michael, 2),
         }};
 
         // 0x5B180 and 0x5B270.
@@ -681,12 +673,6 @@ void emit_persistent_sprite(
 
 void emit_sweep_sprite(const OpeningIntroCallbacks& callbacks,
                        const TitleIntroSweepSpriteRequest& request) {
-    emit_sprite(callbacks, request.sprite_descriptor, request.x, request.y,
-                request.palette_flags);
-}
-
-void emit_final_sprite(const OpeningIntroCallbacks& callbacks,
-                       const TitleIntroFinalSpriteRequest& request) {
     emit_sprite(callbacks, request.sprite_descriptor, request.x, request.y,
                 request.palette_flags);
 }
@@ -906,11 +892,16 @@ void advance_animation_services(OpeningIntroState& state,
             });
     };
     animation_callbacks.advance_final_projection = [&] {
-        advance_title_intro_final_projection(
-            state.final_projection, plan.final_projection_phases,
-            [&callbacks](const auto& request) {
-                emit_final_sprite(callbacks, request);
-            });
+        if (!callbacks.advance_final_projection) {
+            source_boundary(callbacks,
+                            "opening_intro.final_projection_unresolved");
+            return;
+        }
+        const auto request = callbacks.advance_final_projection(
+            state.final_projection, plan.final_projection_descriptors);
+        if (request) {
+            emit_positioned_sprite(callbacks, *request);
+        }
     };
     const std::array<
         std::pair<std::string_view, std::function<void()>>,
