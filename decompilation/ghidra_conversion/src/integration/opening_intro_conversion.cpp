@@ -84,6 +84,8 @@ bool has_source_frame_callbacks(const OpeningIntroCallbacks& callbacks) {
     return static_cast<bool>(callbacks.wait_for_vblank) &&
            static_cast<bool>(callbacks.sample_controller) &&
            static_cast<bool>(callbacks.latch_controller_events) &&
+           static_cast<bool>(callbacks.animation_children.reset_persistent_sequence) &&
+           static_cast<bool>(callbacks.animation_children.advance_persistent_sequence) &&
            static_cast<bool>(callbacks.animation_children.reset_motion) &&
            static_cast<bool>(callbacks.animation_children.advance_motion) &&
            static_cast<bool>(callbacks.animation_children.reset_dual_sprites) &&
@@ -260,7 +262,7 @@ void emit_scroll_fill(const OpeningIntroCallbacks& callbacks,
 void reset_animation_children(OpeningIntroState& state,
                              const OpeningIntroCallbacks& callbacks) {
     state.overlay = {};
-    reset_title_intro_persistent_sequence(state.persistent);
+    callbacks.animation_children.reset_persistent_sequence(state.persistent);
     callbacks.animation_children.reset_motion(state.motion);
     callbacks.animation_children.reset_dual_sprites(state.dual);
     reset_opening_intro_timed_sprites(state.timed);
@@ -504,11 +506,11 @@ const OpeningIntroSourcePlan& opening_intro_source_plan() {
         };
 
         // 0x5A398, 0x5A482, and 0x5A562.
-        result.persistent_phases = {{
-            {sprite(OpeningIntroSpriteFamily::ambush_actor, 0), 0x003CU},
-            {sprite(OpeningIntroSpriteFamily::ambush_actor, 1), 0x0024U},
-            {sprite(OpeningIntroSpriteFamily::ambush_actor, 0), 0x003CU},
-            {sprite(OpeningIntroSpriteFamily::ambush_actor, 1), 0x0018U},
+        result.persistent_sprite_descriptors = {{
+            sprite(OpeningIntroSpriteFamily::ambush_actor, 0),
+            sprite(OpeningIntroSpriteFamily::ambush_actor, 1),
+            sprite(OpeningIntroSpriteFamily::ambush_actor, 0),
+            sprite(OpeningIntroSpriteFamily::ambush_actor, 1),
         }};
         result.motion_sprites = {
             sprite(OpeningIntroSpriteFamily::ambush_muzzle, 0),
@@ -668,9 +670,40 @@ void emit_positioned_sprite(const OpeningIntroCallbacks& callbacks,
 
 void emit_persistent_sprite(
     const OpeningIntroCallbacks& callbacks,
-    const TitleIntroPersistentSpriteRequest& request) {
+    const OpeningIntroSpriteRequest& request) {
     emit_sprite(callbacks, request.sprite_descriptor, request.x, request.y,
                 request.palette_flags);
+}
+
+void apply_persistent_sequence_frame(
+    const OpeningIntroPersistentFrame& frame, OpeningIntroState& state,
+    const OpeningIntroCallbacks& callbacks) {
+    using Action = OpeningIntroPersistentActionKind;
+    for (std::size_t index = 0U; index < frame.action_count; ++index) {
+        const auto& action = frame.actions[index];
+        switch (action.kind) {
+        case Action::play_audio:
+            if (callbacks.play_sound_effect) callbacks.play_sound_effect(action.first);
+            break;
+        case Action::stage_transition:
+            set_title_intro_entity_color_words(state.entity_colors, action.first, action.second); callbacks.animation_children.stop_dual_sprites(state.dual);
+            source_boundary(callbacks, "0x5A2D0.persistent_stage_four_transition");
+            break;
+        case Action::repeated_stage:
+            step_title_intro_entity_color_words(state.entity_colors, 1U);
+            source_boundary(callbacks, "0x5A328.persistent_repeated_stage");
+            break;
+        case Action::set_anchor:
+            source_boundary(callbacks, "0x5A338.persistent_stage_nine_anchor");
+            begin_opening_intro_timed_sprites(state.timed, action.first, action.second);
+            break;
+        case Action::final_overlay:
+            if (callbacks.clear_wilderness_right_map) callbacks.clear_wilderness_right_map();
+            source_boundary(callbacks, "0x5A350.persistent_final_overlay");
+            break;
+        }
+    }
+    if (frame.sprite) emit_persistent_sprite(callbacks, *frame.sprite);
 }
 
 void emit_sweep_sprite(const OpeningIntroCallbacks& callbacks,
@@ -809,42 +842,9 @@ void advance_animation_services(OpeningIntroState& state,
         state.stage2.animation_start_frame;
     OpeningIntroAnimationServices animation_callbacks{};
     animation_callbacks.advance_persistent_sequence = [&] {
-        advance_title_intro_persistent_sequence(
-            state.persistent, plan.persistent_phases,
-            {[&callbacks](const std::uint16_t event) {
-                 if (callbacks.play_sound_effect) {
-                     callbacks.play_sound_effect(event);
-                 }
-             },
-             [&state, &callbacks](const std::uint16_t, const std::uint16_t) {
-                 set_title_intro_entity_color_words(
-                     state.entity_colors, 1U, 0x0EEEU);
-                 // 0x5A252 sets 0xFFF146=4, which 0x5A4C2 reads: spell flashes
-                 // end as this actor's hit/death palette sequence begins.
-                 callbacks.animation_children.stop_dual_sprites(state.dual);
-                 source_boundary(callbacks,
-                                 "0x5A2D0.persistent_stage_four_transition");
-             },
-             [&state, &callbacks] {
-                 step_title_intro_entity_color_words(state.entity_colors, 1U);
-                 source_boundary(callbacks,
-                                 "0x5A328.persistent_repeated_stage");
-             },
-             [&state, &callbacks](const std::uint16_t x, const std::uint16_t y) {
-                 source_boundary(callbacks,
-                                 "0x5A338.persistent_stage_nine_anchor");
-                 begin_opening_intro_timed_sprites(state.timed, x, y);
-             },
-             [&callbacks](const auto&) {
-                 if (callbacks.clear_wilderness_right_map) {
-                     callbacks.clear_wilderness_right_map();
-                 }
-                 source_boundary(callbacks,
-                                 "0x5A350.persistent_final_overlay");
-             },
-             [&callbacks](const auto& request) {
-                 emit_persistent_sprite(callbacks, request);
-             }});
+        const auto frame = callbacks.animation_children.advance_persistent_sequence(
+            state.persistent, plan.persistent_sprite_descriptors);
+        apply_persistent_sequence_frame(frame, state, callbacks);
     };
     animation_callbacks.advance_motion = [&] {
         // 0x5A45C adds FFF124 >> 8, the 0x59FFC pan accumulator that

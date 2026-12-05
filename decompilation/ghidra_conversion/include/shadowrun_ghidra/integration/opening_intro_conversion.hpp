@@ -1,7 +1,6 @@
 #pragma once
 
 #include "shadowrun_ghidra/title_intro/title_intro_late_conversion.hpp"
-#include "shadowrun_ghidra/title_intro/title_intro_persistent_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_schedule_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_stage_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_sweeps_conversion.hpp"
@@ -203,8 +202,8 @@ struct OpeningIntroSourcePlan {
     std::array<std::uint32_t, 3> wilderness_map_descriptors{};
     std::array<std::uint32_t, kOpeningIntroSequencePhaseCount>
         sequence_sprite_descriptors{};
-    std::array<TitleIntroPersistentPhase, kTitleIntroPersistentPhaseCount>
-        persistent_phases{};
+    std::array<std::uint32_t, kOpeningIntroPersistentPhaseCount>
+        persistent_sprite_descriptors{};
     std::array<std::uint32_t, kOpeningIntroMotionSpriteCount> motion_sprites{};
     std::array<std::uint32_t, kOpeningIntroDualSpriteCount> dual_sprites{};
     std::array<std::uint32_t, kOpeningIntroTimedSpriteCount> timed_sprites{};
@@ -352,7 +351,7 @@ struct OpeningIntroState {
 
     OpeningIntroOverlayState overlay{};
     OpeningIntroSequenceState sequence{};
-    TitleIntroPersistentSequenceState persistent{};
+    OpeningIntroPersistentState persistent{};
     // 0x5A0B2 fades entity 0's palette line and 0x5A252 fades entity 1's
     // palette line. Keeping these typed source words in the integration state
     // lets a host presentation reproduce the fade without recreating CRAM.

@@ -43,6 +43,8 @@ run "startup_title_intro_motion_tests" \
   "decompilation/gameplay/tests_lua/startup_title_intro_motion_tests.lua"
 run "startup_title_intro_dual_sprites_tests" \
   "decompilation/gameplay/tests_lua/startup_title_intro_dual_sprites_tests.lua"
+run "startup_title_intro_persistent_tests" \
+  "decompilation/gameplay/tests_lua/startup_title_intro_persistent_tests.lua"
 run "matrix_node_approach_tests" \
   "decompilation/gameplay/tests_lua/matrix_node_approach_tests.lua"
 run "matrix_node_approach_logic_tests" \

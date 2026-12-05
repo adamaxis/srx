@@ -22,15 +22,11 @@ function Startup.title_intro_animation_timeline() return TITLE_INTRO_ANIMATION_T
 function Startup.title_intro_animation_actions() local actions = {}; for _, event in ipairs(TITLE_INTRO_ANIMATION_TIMELINE) do actions[#actions + 1] = event.action end; return actions end
 function Startup.advance_title_intro_timed_sprites(current_frame, next_event_frame, descriptor_index, current_descriptor, ...)
     local descriptors, T = { ... }, E.TitleIntroTimedSprite; assert(#descriptors == T.DESCRIPTOR_COUNT, "title intro timed sprite descriptor count")
-    if next_event_frame <= current_frame then
-        if descriptor_index >= T.DESCRIPTOR_COUNT then return { next_event_frame, descriptor_index, current_descriptor, T.NO_DRAW } end
-        current_descriptor = descriptors[descriptor_index + 1]; next_event_frame, descriptor_index = current_frame + T.FRAME_INTERVAL, descriptor_index + 1
-    end
+    if next_event_frame <= current_frame then if descriptor_index >= T.DESCRIPTOR_COUNT then return { next_event_frame, descriptor_index, current_descriptor, T.NO_DRAW } end; current_descriptor = descriptors[descriptor_index + 1]; next_event_frame, descriptor_index = current_frame + T.FRAME_INTERVAL, descriptor_index + 1 end
     return { next_event_frame, descriptor_index, current_descriptor, T.DRAW }
 end
 function Startup.advance_title_intro_sequence(current, next_frame, stage, ...)
-    local descriptors, S = { ... }, E.TitleIntroSequence; assert(#descriptors == S.PHASE_COUNT, "title intro sequence descriptor count")
-    local row = S.STAGES[stage + 1]; local advance = row ~= nil and current >= next_frame; row = advance and row or S.IDLE
+    local descriptors, S = { ... }, E.TitleIntroSequence; assert(#descriptors == S.PHASE_COUNT, "title intro sequence descriptor count"); local row = S.STAGES[stage + 1]; local advance = row ~= nil and current >= next_frame; row = advance and row or S.IDLE
     return { advance and (current + row.DELAY) % S.WORD_MODULUS or next_frame, advance and stage + 1 or stage, row.FIRST, row.SECOND, row.SPRITE ~= 0 and descriptors[row.SPRITE] or 0, S.SPRITE_DESTINATION, S.SPRITE_COLUMNS, S.SPRITE_ROWS, S.SPRITE_PALETTE_FLAGS, S.SPRITE_ROW_DELTA, S.SPRITE_STREAM_STRIDE, S.TRANSITION_AUDIO, S.TRANSITION_START_COLOR, S.TRANSITION_COLOR, S.ANCHOR_X, S.ANCHOR_Y }
 end
 function Startup.reset_title_intro_motion() return { 0, 0 } end
@@ -51,6 +47,20 @@ function Startup.advance_title_intro_dual_sprites(current, next_frame, phase, le
     if active == 0 or phase >= D.PHASE_COUNT then return { next_frame, phase, left, right, active, 0, D.LEFT_X, D.LEFT_Y, D.PALETTE_FLAGS, D.RIGHT_X, D.RIGHT_Y, D.PALETTE_FLAGS } end
     if next_frame <= current then left, right, next_frame, phase = sprites[phase + 1], sprites[phase + D.PHASE_COUNT + 1], (current + D.FRAME_INTERVAL) % D.WORD_MODULUS, (phase + 1) % D.PHASE_COUNT end
     return { next_frame, phase, left, right, active, 1, D.LEFT_X, D.LEFT_Y, D.PALETTE_FLAGS, D.RIGHT_X, D.RIGHT_Y, D.PALETTE_FLAGS }
+end
+function Startup.reset_title_intro_persistent_sequence() return { 0, 0 } end
+function Startup.advance_title_intro_persistent_sequence(current, next_frame, stage, sprite, ...)
+    local sprites, P, A, O = { ... }, E.TitleIntroPersistent, E.TitleIntroPersistentAction, E.TitleIntroPersistentOutcome; assert(#sprites == #P.PHASES, "title intro persistent descriptor count")
+    if stage >= P.COMPLETION_STAGE then return { next_frame, stage, sprite, O.NO_OP, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, sprite, 0, 0, 0 } end
+    local before, due, outcome, count, first, first_a, first_b, first_c, second, second_a, second_b, second_c = stage, next_frame <= current, O.NO_OP, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    if due then
+        if stage < #P.PHASES then local row = P.PHASES[stage + 1]; sprite, next_frame, stage = sprites[row.SPRITE], (current + row.DELAY) % P.WORD_MODULUS, stage + 1
+        elseif stage == P.TRANSITION_STAGE then first, first_a, second, second_a, second_b, stage, next_frame = A.PLAY_AUDIO, P.TRANSITION_AUDIO, A.STAGE_TRANSITION, P.TRANSITION_COLOR_LINE, P.TRANSITION_COLOR, stage + 1, (current + P.STAGE_DELAY) % P.WORD_MODULUS
+        else first, stage, next_frame = A.REPEATED_STAGE, stage + 1, (current + P.STAGE_DELAY) % P.WORD_MODULUS; if stage == P.ANCHOR_STAGE then second, second_a, second_b = A.SET_ANCHOR, P.ANCHOR_X, P.ANCHOR_Y elseif stage >= P.COMPLETION_STAGE then second, second_a, second_b, second_c = A.FINAL_OVERLAY, P.FINAL_DESTINATION, P.FINAL_COLUMNS, P.FINAL_ROWS end end
+        count = first ~= 0 and (second ~= 0 and 2 or 1) or 0
+        outcome = stage >= P.COMPLETION_STAGE and O.FINAL or before < #P.PHASES and O.PHASE or O.REPEATED
+    end
+    return { next_frame, stage, sprite, outcome, count, first, first_a, first_b, first_c, second, second_a, second_b, second_c, 1, sprite, P.SPRITE_X, P.SPRITE_Y, P.SPRITE_PALETTE_FLAGS }
 end
 function Startup.advance_title_intro_overlay(current, start, next_frame, phase, scroll, horizontal, dirty, ...)
     local args, O = { ... }, E.TitleIntroOverlay; assert(#args == #O.PHASES + 1, "title intro overlay descriptor count"); local elapsed = (current - start) % O.WORD_MODULUS; local action, sprite, audio, header, clear, written = E.TitleIntroOverlayAction.NONE, 0, 0, 0, 0, false
@@ -156,25 +166,15 @@ function Startup.opening_orc_palette_mode(sequence_stage)
 end
 
 function Startup.options()
-    return { "new_game", "load_game" }, "startup.options.title", {
-        "startup.option.new_game",
-        "startup.option.load_game",
-    }
+    return { "new_game", "load_game" }, "startup.options.title", { "startup.option.new_game", "startup.option.load_game" }
 end
 
 function Startup.save_slots()
-    return { "slot_one", "slot_two" }, nil, {
-        "startup.option.slot_one",
-        "startup.option.slot_two",
-    }
+    return { "slot_one", "slot_two" }, nil, { "startup.option.slot_one", "startup.option.slot_two" }
 end
 
 function Startup.archetypes()
-    return { "samurai", "decker", "gator_shaman" }, nil, {
-        "startup.option.samurai",
-        "startup.option.decker",
-        "startup.option.gator_shaman",
-    }
+    return { "samurai", "decker", "gator_shaman" }, nil, { "startup.option.samurai", "startup.option.decker", "startup.option.gator_shaman" }
 end
 
 -- Portraits attach to archetype IDs; gameplay records remain extracted templates.

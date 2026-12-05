@@ -19,6 +19,7 @@ constexpr std::size_t kOpeningIntroOverlayPhaseCount = 6U;
 constexpr std::size_t kOpeningIntroMotionSpriteCount = 5U;
 constexpr std::size_t kOpeningIntroDualSpriteCount = 8U;
 constexpr std::size_t kOpeningIntroDualSpritePhaseCount = 4U;
+constexpr std::size_t kOpeningIntroPersistentPhaseCount = 4U;
 constexpr std::uint16_t kOpeningIntroFinalProjectionStartX = 0x0193U;
 
 struct OpeningIntroSpriteRequest {
@@ -26,6 +27,34 @@ struct OpeningIntroSpriteRequest {
     std::uint16_t x = 0;
     std::uint16_t y = 0;
     std::uint16_t palette_flags = 0;
+};
+
+struct OpeningIntroPersistentState {
+    std::uint16_t current_frame = 0U;
+    std::uint16_t next_event_frame = 0U;
+    std::uint16_t stage = 0U;
+    std::uint32_t current_sprite_descriptor = 0U;
+};
+
+enum class OpeningIntroPersistentOutcome : std::uint8_t {
+    no_op, phase, transition, repeated, final,
+};
+enum class OpeningIntroPersistentActionKind : std::uint8_t {
+    play_audio, stage_transition, repeated_stage, set_anchor, final_overlay,
+};
+
+struct OpeningIntroPersistentAction {
+    OpeningIntroPersistentActionKind kind = OpeningIntroPersistentActionKind::play_audio;
+    std::uint16_t first = 0U;
+    std::uint16_t second = 0U;
+    std::uint16_t third = 0U;
+};
+
+struct OpeningIntroPersistentFrame {
+    OpeningIntroPersistentOutcome outcome = OpeningIntroPersistentOutcome::no_op;
+    std::array<OpeningIntroPersistentAction, 2> actions{};
+    std::uint8_t action_count = 0U;
+    std::optional<OpeningIntroSpriteRequest> sprite;
 };
 
 struct OpeningIntroMotionState {
@@ -50,6 +79,11 @@ struct OpeningIntroDualSpriteState {
 enum class OpeningIntroDualSpriteControl : std::uint8_t { reset, stop };
 
 struct OpeningIntroAnimationChildCallbacks {
+    std::function<void(OpeningIntroPersistentState&)> reset_persistent_sequence;
+    std::function<OpeningIntroPersistentFrame(
+        OpeningIntroPersistentState&,
+        const std::array<std::uint32_t, kOpeningIntroPersistentPhaseCount>&)>
+        advance_persistent_sequence;
     std::function<void(OpeningIntroMotionState&)> reset_motion;
     std::function<std::optional<OpeningIntroSpriteRequest>(
         OpeningIntroMotionState&,

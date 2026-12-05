@@ -4,6 +4,7 @@
 #include "shadowrun_ghidra/scripting/game_script_runtime.hpp"
 #include "opening_sequence_lua.hpp"
 #include "opening_motion_lua.hpp"
+#include "opening_persistent_lua.hpp"
 #include "opening_overlay_lua.hpp"
 
 #include <array>
@@ -27,6 +28,8 @@ inline void bind_opening_lua_fixture(OpeningIntroCallbacks& callbacks) {
     auto& scripts = opening_sequence_scripts();
     qt_runtime::bind_opening_intro_motion_lua_callbacks(scripts,
                                                         callbacks.animation_children);
+    qt_runtime::bind_opening_intro_persistent_lua_callbacks(scripts,
+                                                           callbacks.animation_children);
     callbacks.advance_sequence = [&scripts](auto& sequence,
                                              const auto& descriptors) {
         return qt_runtime::advance_opening_sequence_lua(scripts, sequence,
