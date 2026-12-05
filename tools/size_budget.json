@@ -1,10 +1,10 @@
 {
  "areas": {
-  "shipping_cpp": 137288,
-  "shipping_lua_data": 19063,
+  "shipping_cpp": 137182,
+  "shipping_lua_data": 19060,
   "shipping_lua_logic": 34022,
   "shipping_data": 17322,
-  "tests": 239356,
+  "tests": 239325,
   "build": 5124
  },
  "oversize_files": {
@@ -116,7 +116,7 @@
   "decompilation/ghidra_conversion/src/field/field_entity_render_batch_conversion.cpp": 651,
   "decompilation/ghidra_conversion/src/field/field_hud_conversion.cpp": 432,
   "decompilation/ghidra_conversion/src/integration/field_session_source_assets_conversion.cpp": 586,
-  "decompilation/ghidra_conversion/src/integration/opening_intro_conversion.cpp": 1529,
+  "decompilation/ghidra_conversion/src/integration/opening_intro_conversion.cpp": 1485,
   "decompilation/ghidra_conversion/src/integration/startup_integration_conversion.cpp": 571,
   "decompilation/ghidra_conversion/src/menus/attributes_skills_menu_conversion.cpp": 469,
   "decompilation/ghidra_conversion/src/menus/equipment_combat_bar_conversion.cpp": 863,
@@ -142,7 +142,7 @@
   "decompilation/ghidra_conversion/tests/field/field_hud_conversion_test.cpp": 522,
   "decompilation/ghidra_conversion/tests/gameplay_script_menu_route_conversion_test.cpp": 5247,
   "decompilation/ghidra_conversion/tests/integration/field_runtime_coordinator_conversion_test.cpp": 437,
-  "decompilation/ghidra_conversion/tests/integration/startup_integration_conversion_test.cpp": 1598,
+  "decompilation/ghidra_conversion/tests/integration/startup_integration_conversion_test.cpp": 1594,
   "decompilation/ghidra_conversion/tests/menus/attributes_skills_profile_permutation_conversion_test.cpp": 665,
   "decompilation/ghidra_conversion/tests/menus/equipment_combat_bar_conversion_test.cpp": 1354,
   "decompilation/ghidra_conversion/tests/menus/magic_menu_conversion_test.cpp": 612,
