@@ -237,6 +237,18 @@ void emit_sequence_stream(const OpeningIntroCallbacks& callbacks,
                 request.tile_flags);
 }
 
+void apply_sequence_action(const OpeningIntroSequenceAction action, const OpeningIntroSequenceResult& result, OpeningIntroState& state, const OpeningIntroCallbacks& callbacks) {
+    switch (action) {
+    case OpeningIntroSequenceAction::none: break;
+    case OpeningIntroSequenceAction::render_sprite: emit_sequence_stream(callbacks, {result.sprite_descriptor, result.destination_word, result.columns, result.rows, result.palette_flags, result.row_delta, result.stream_stride}); break;
+    case OpeningIntroSequenceAction::play_audio: if (callbacks.play_sound_effect) callbacks.play_sound_effect(result.audio_event); break;
+    case OpeningIntroSequenceAction::stage_transition: set_title_intro_entity_color_words(state.entity_colors, 0U, result.transition_color); source_boundary(callbacks, "0x5A124.sequence_stage_four_transition"); break;
+    case OpeningIntroSequenceAction::repeated_stage: step_title_intro_entity_color_words(state.entity_colors, 0U); source_boundary(callbacks, "0x5A16E.sequence_repeated_stage"); break;
+    case OpeningIntroSequenceAction::set_anchor: source_boundary(callbacks, "0x5A196.sequence_stage_nine_anchor"); begin_opening_intro_timed_sprites(state.timed, result.anchor_x, result.anchor_y); break;
+    case OpeningIntroSequenceAction::final_overlay: if (callbacks.clear_wilderness_center_map) callbacks.clear_wilderness_center_map(); source_boundary(callbacks, "0x5A1BE.sequence_final_overlay"); break;
+    }
+}
+
 void emit_stage_stream(const OpeningIntroCallbacks& callbacks) {
     source_boundary(callbacks, "0x5AA96.render_hud_sprite_stream");
 }
@@ -253,7 +265,6 @@ void emit_scroll_fill(const OpeningIntroCallbacks& callbacks,
 
 void reset_animation_children(OpeningIntroState& state) {
     reset_title_intro_overlay_schedule(state.overlay.schedule);
-    reset_title_intro_sequence(state.sequence);
     reset_title_intro_persistent_sequence(state.persistent);
     reset_title_intro_motion(state.motion);
     reset_title_intro_dual_sprites(state.dual);
@@ -264,6 +275,7 @@ void reset_animation_children(OpeningIntroState& state) {
     state.final_projection.next_event_frame = 0U;
     state.final_projection.phase = 0U;
     state.final_projection.x = kOpeningIntroFinalProjectionStartX;
+    state.sequence = {};
 }
 
 } // namespace
@@ -489,12 +501,12 @@ const OpeningIntroSourcePlan& opening_intro_source_plan() {
 
         // 0x5A0B2 reads each pointer and delay from the six-byte records at
         // 0x5A1D2. The source hold lengths are 12, 24, 60, then 12 updates.
-        result.sequence_phases = {{
-            {sprite(OpeningIntroSpriteFamily::background_patch, 0), 0x000CU},
-            {sprite(OpeningIntroSpriteFamily::background_patch, 1), 0x0018U},
-            {sprite(OpeningIntroSpriteFamily::background_patch, 2), 0x003CU},
-            {sprite(OpeningIntroSpriteFamily::background_patch, 3), 0x000CU},
-        }};
+        result.sequence_sprite_descriptors = {
+            sprite(OpeningIntroSpriteFamily::background_patch, 0),
+            sprite(OpeningIntroSpriteFamily::background_patch, 1),
+            sprite(OpeningIntroSpriteFamily::background_patch, 2),
+            sprite(OpeningIntroSpriteFamily::background_patch, 3),
+        };
 
         // 0x5A398, 0x5A482, and 0x5A562.
         result.persistent_phases = {{
@@ -1408,36 +1420,17 @@ OpeningIntroAdvanceResult advance_opening_intro_frame(
             state.stage2.x_offset =
                 static_cast<std::int16_t>(state.overlay.horizontal_scroll);
         }
-        state.sequence.current_frame = static_cast<std::uint16_t>(state.source_frame);
-        advance_title_intro_sequence(
-            state.sequence, plan.sequence_phases,
-            {[&callbacks](const auto& request) {
-                 emit_sequence_stream(callbacks, request);
-             },
-             [&state, &callbacks](const std::uint16_t, const std::uint16_t) {
-                 set_title_intro_entity_color_words(
-                     state.entity_colors, 0U, 0x0EEEU);
-                 source_boundary(callbacks, "0x5A124.sequence_stage_four_transition");
-             },
-             [&state, &callbacks] {
-                 step_title_intro_entity_color_words(state.entity_colors, 0U);
-                 source_boundary(callbacks, "0x5A16E.sequence_repeated_stage");
-             },
-             [&state, &callbacks](const std::uint16_t x, const std::uint16_t y) {
-                 source_boundary(callbacks, "0x5A196.sequence_stage_nine_anchor");
-                 begin_opening_intro_timed_sprites(state.timed, x, y);
-             },
-             [&callbacks](const auto&) {
-                 if (callbacks.clear_wilderness_center_map) {
-                     callbacks.clear_wilderness_center_map();
-                 }
-                 source_boundary(callbacks, "0x5A1BE.sequence_final_overlay");
-             },
-             [&callbacks](const std::uint16_t event) {
-                 if (callbacks.play_sound_effect) {
-                     callbacks.play_sound_effect(event);
-                 }
-             }});
+        state.sequence.current_frame =
+            static_cast<std::uint16_t>(state.source_frame);
+        if (!callbacks.advance_sequence) {
+            source_boundary(callbacks,
+                            "opening_intro.sequence.lua_callback_unresolved");
+        } else {
+            const auto result = callbacks.advance_sequence(
+                state.sequence, plan.sequence_sprite_descriptors);
+            apply_sequence_action(result.first, result, state, callbacks);
+            apply_sequence_action(result.second, result, state, callbacks);
+        }
         sample_and_latch(callbacks);
         advance_title_intro_schedule(
             state.schedule, plan.stage2_schedule,

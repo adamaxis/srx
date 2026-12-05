@@ -12,7 +12,41 @@ namespace shadowrun::ghidra_conversion::integration {
 constexpr std::size_t kOpeningIntroAnimationServiceCount = 8U;
 constexpr std::size_t kOpeningIntroTimedSpriteCount = 6U;
 constexpr std::size_t kOpeningIntroFinalProjectionSpriteCount = 3U;
+constexpr std::size_t kOpeningIntroSequencePhaseCount = 4U;
 constexpr std::uint16_t kOpeningIntroFinalProjectionStartX = 0x0193U;
+
+struct OpeningIntroSequenceState {
+    std::uint16_t current_frame = 0U;
+    std::uint16_t next_event_frame = 0U;
+    std::uint16_t stage = 0U;
+};
+
+enum class OpeningIntroSequenceAction : std::uint8_t {
+    none = 0U,
+    render_sprite = 1U,
+    play_audio = 2U,
+    stage_transition = 3U,
+    repeated_stage = 4U,
+    set_anchor = 5U,
+    final_overlay = 6U,
+};
+
+struct OpeningIntroSequenceResult {
+    OpeningIntroSequenceAction first = OpeningIntroSequenceAction::none;
+    OpeningIntroSequenceAction second = OpeningIntroSequenceAction::none;
+    std::uint32_t sprite_descriptor = 0U;
+    std::uint16_t destination_word = 0U;
+    std::uint16_t columns = 0U;
+    std::uint16_t rows = 0U;
+    std::uint16_t palette_flags = 0U;
+    std::uint16_t row_delta = 0U;
+    std::uint16_t stream_stride = 0U;
+    std::uint16_t audio_event = 0U;
+    std::uint16_t transition_start_color = 0U;
+    std::uint16_t transition_color = 0U;
+    std::uint16_t anchor_x = 0U;
+    std::uint16_t anchor_y = 0U;
+};
 
 struct OpeningIntroFinalProjectionState {
     std::uint16_t current_frame = 0;

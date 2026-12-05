@@ -2733,12 +2733,9 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_stoker_collision_t
 # through scene-2 movement, collision, dialogue, and clean return.
 add_executable(shadowrun_ghidra_conversion_qt_startup_integration_test
     ../tests/integration/startup_integration_conversion_test.cpp)
-target_link_libraries(
-    shadowrun_ghidra_conversion_qt_startup_integration_test
-    PRIVATE shadowrun_ghidra_conversion_runtime)
-target_compile_definitions(
-    shadowrun_ghidra_conversion_qt_startup_integration_test PRIVATE
-    SHADOWRUN_CONVERSION_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../../assets")
+target_link_libraries(shadowrun_ghidra_conversion_qt_startup_integration_test PRIVATE shadowrun_ghidra_conversion_runtime shadowrun_gameplay_script_runtime)
+target_include_directories(shadowrun_ghidra_conversion_qt_startup_integration_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/app")
+target_compile_definitions(shadowrun_ghidra_conversion_qt_startup_integration_test PRIVATE SHADOWRUN_CONVERSION_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../../assets" SHADOWRUN_GAMEPLAY_SCRIPT_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/scripts")
 add_test(NAME shadowrun_ghidra_conversion_qt_startup_integration_qa
          COMMAND shadowrun_ghidra_conversion_qt_startup_integration_test)
 

@@ -17,7 +17,6 @@ local TITLE_INTRO_ANIMATION_TIMELINE = {
     { frame = EACH_INTRO_FRAME, action = "targeted_sweep", args = {} }, { frame = EACH_INTRO_FRAME, action = "linear_sweep_a", args = {} },
     { frame = EACH_INTRO_FRAME, action = "linear_sweep_b", args = {} }, { frame = EACH_INTRO_FRAME, action = "final_projection", args = {} },
 }
-
 function Startup.title_intro_animation_timeline() return TITLE_INTRO_ANIMATION_TIMELINE end
 
 function Startup.title_intro_animation_actions()
@@ -25,7 +24,6 @@ function Startup.title_intro_animation_actions()
     for _, event in ipairs(TITLE_INTRO_ANIMATION_TIMELINE) do actions[#actions + 1] = event.action end
     return actions
 end
-
 function Startup.advance_title_intro_timed_sprites(
     current_frame, next_event_frame, descriptor_index, current_descriptor, ...)
     local descriptors, T = { ... }, E.TitleIntroTimedSprite
@@ -39,7 +37,11 @@ function Startup.advance_title_intro_timed_sprites(
     end
     return { next_event_frame, descriptor_index, current_descriptor, T.DRAW }
 end
-
+function Startup.advance_title_intro_sequence(current, next_frame, stage, ...)
+    local descriptors, S = { ... }, E.TitleIntroSequence; assert(#descriptors == S.PHASE_COUNT, "title intro sequence descriptor count")
+    local row = S.STAGES[stage + 1]; local advance = row ~= nil and current >= next_frame; row = advance and row or S.IDLE
+    return { advance and (current + row.DELAY) % S.WORD_MODULUS or next_frame, advance and stage + 1 or stage, row.FIRST, row.SECOND, row.SPRITE ~= 0 and descriptors[row.SPRITE] or 0, S.SPRITE_DESTINATION, S.SPRITE_COLUMNS, S.SPRITE_ROWS, S.SPRITE_PALETTE_FLAGS, S.SPRITE_ROW_DELTA, S.SPRITE_STREAM_STRIDE, S.TRANSITION_AUDIO, S.TRANSITION_START_COLOR, S.TRANSITION_COLOR, S.ANCHOR_X, S.ANCHOR_Y }
+end
 function Startup.advance_title_intro_final_projection(
     current_frame, animation_start_frame, next_event_frame, phase,
     sprite_descriptor, x, ...)
@@ -59,12 +61,10 @@ end
 
 function Startup.title_intro_final_text_assets() local A = E.TitleIntroFinalProjection.TEXT_ASSET; return { A.LANDING, A.FLAG_CAB, A.LAST_CREDSTICK, A.TRANSACTION, A.MOTEL, A.REDMOND } end
 function Startup.title_intro_final_text_destinations() local D = E.TitleIntroFinalProjection.TEXT_DESTINATION; return { D.LANDING, D.FLAG_CAB, D.LAST_CREDSTICK, D.TRANSACTION, D.MOTEL, D.REDMOND } end
-
 function Startup.reset_opening_tail_rotor()
     opening_tail_rotor.phase = E.OpeningTailRotor.INITIAL_PHASE
     return { opening_tail_rotor.phase }
 end
-
 function Startup.advance_opening_tail_rotor(source_frame)
     if source_frame % E.OpeningTailRotor.ROTATE_INTERVAL == 0 then
         opening_tail_rotor.phase =

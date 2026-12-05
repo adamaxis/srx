@@ -5,7 +5,6 @@
 #include "shadowrun_ghidra/title_intro/title_intro_overlay_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_persistent_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_schedule_conversion.hpp"
-#include "shadowrun_ghidra/title_intro/title_intro_sequence_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_stage_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_sweeps_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_transfer_conversion.hpp"
@@ -211,8 +210,8 @@ struct OpeningIntroSourcePlan {
     // separate source layers; the runtime never consumes a composite
     // wilderness background plate.
     std::array<std::uint32_t, 3> wilderness_map_descriptors{};
-    std::array<TitleIntroSequencePhase, kTitleIntroSequencePhaseCount>
-        sequence_phases{};
+    std::array<std::uint32_t, kOpeningIntroSequencePhaseCount>
+        sequence_sprite_descriptors{};
     std::array<TitleIntroPersistentPhase, kTitleIntroPersistentPhaseCount>
         persistent_phases{};
     std::array<TitleIntroMotionPhase, kTitleIntroMotionPhaseCount>
@@ -302,6 +301,10 @@ struct OpeningIntroCallbacks {
         const std::array<std::uint32_t,
                          kOpeningIntroFinalProjectionSpriteCount>&)>
         advance_final_projection;
+    std::function<OpeningIntroSequenceResult(
+        OpeningIntroSequenceState&,
+        const std::array<std::uint32_t, kOpeningIntroSequencePhaseCount>&)>
+        advance_sequence;
     // Read only where the matching ROM child loop checks FFDDC2, not as a
     // free-running per-frame skip policy.
     std::function<bool()> stop_requested;
@@ -354,7 +357,7 @@ struct OpeningIntroState {
     OpeningIntroStageLoopState stage_loop{};
 
     TitleIntroOverlayState overlay{};
-    TitleIntroSequenceState sequence{};
+    OpeningIntroSequenceState sequence{};
     TitleIntroPersistentSequenceState persistent{};
     // 0x5A0B2 fades entity 0's palette line and 0x5A252 fades entity 1's
     // palette line. Keeping these typed source words in the integration state
