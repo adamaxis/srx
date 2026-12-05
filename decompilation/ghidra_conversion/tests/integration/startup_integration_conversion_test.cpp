@@ -927,30 +927,20 @@ int main() {
         return 27;
     }
     const auto timed_phase_0 = opening_intro_sprite_group(
-        opening_plan.stage_timed_phases[0].sprite_descriptor);
+        opening_plan.stage_timed_sprites[0]);
     const auto timed_phase_1 = opening_intro_sprite_group(
-        opening_plan.stage_timed_phases[1].sprite_descriptor);
+        opening_plan.stage_timed_sprites[1]);
     const auto timed_phase_2 = opening_intro_sprite_group(
-        opening_plan.stage_timed_phases[2].sprite_descriptor);
+        opening_plan.stage_timed_sprites[2]);
     const auto wilderness_map_left = opening_intro_sprite_group(
         opening_plan.wilderness_map_descriptors[0]);
     const auto wilderness_map_center = opening_intro_sprite_group(
         opening_plan.wilderness_map_descriptors[1]);
     const auto wilderness_map_right = opening_intro_sprite_group(
         opening_plan.wilderness_map_descriptors[2]);
-    if (opening_plan.stage_timed_phases.size() != 3U ||
-        timed_phase_0.family != OpeningIntroSpriteFamily::trivid_timed ||
+    if (timed_phase_0.family != OpeningIntroSpriteFamily::trivid_timed ||
         timed_phase_0.variant != 0U || timed_phase_1.variant != 1U ||
         timed_phase_2.variant != 2U ||
-        opening_plan.stage_timed_phases[0].x != 0x0128U ||
-        opening_plan.stage_timed_phases[0].y != 0x0113U ||
-        opening_plan.stage_timed_phases[1].x != 0x011FU ||
-        opening_plan.stage_timed_phases[1].y != 0x0129U ||
-        opening_plan.stage_timed_phases[2].x != 0x0113U ||
-        opening_plan.stage_timed_phases[2].y != 0x0145U ||
-        opening_plan.stage_timed_phases[0].delay_frames != 6U ||
-        opening_plan.stage_timed_phases[1].delay_frames != 6U ||
-        opening_plan.stage_timed_phases[2].delay_frames != 6U ||
         wilderness_map_left.family !=
             OpeningIntroSpriteFamily::wilderness_map_left ||
         wilderness_map_center.family !=

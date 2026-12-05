@@ -65,6 +65,11 @@ function Startup.reset_title_intro_landing() local L = E.TitleIntroLate.LANDING;
 function Startup.advance_title_intro_late_animation(frame, pulse_next, pulse_phase, pulse_sprite, pulse_x, landing_start, landing_next, landing_phase, landing_sprite, landing_x, landing_y, movement_sprite, special_sprite, service_dirty, ...) local M, L, descriptors, output = E.TitleIntroLate.PULSE, E.TitleIntroLate.LANDING, { ... }, {}; assert(#descriptors == M.PHASE_COUNT, "title intro pulse descriptor count"); if pulse_x >= M.WINDOW_X then if frame >= pulse_next then pulse_sprite, pulse_next = descriptors[pulse_phase + 1], (frame + M.FRAME_STEP) % E.TitleIntroLate.WORD_MODULUS; pulse_phase = (pulse_phase + 1) % #descriptors end; output = { pulse_next, pulse_phase, pulse_sprite, 1, (pulse_x + M.X_ORIGIN) % E.TitleIntroLate.WORD_MODULUS, M.Y, M.PALETTE } else output = { pulse_next, pulse_phase, pulse_sprite, 0, 0, 0, 0 } end; local elapsed = (frame - landing_start) % E.TitleIntroLate.WORD_MODULUS; if elapsed <= L.LEAD_IN then return { output[1], output[2], output[3], output[4], output[5], output[6], output[7], landing_next, landing_phase, landing_sprite, landing_x, landing_y, 0, 0, 0, 0, L.PALETTE, 1, 1, service_dirty | E.TitleIntroLate.SERVICE_DIRTY } end; if frame >= landing_next and landing_phase < #L.PHASES then local phase = L.PHASES[landing_phase + 1]; landing_sprite, landing_next, landing_phase = movement_sprite, (frame + phase.DELAY) % E.TitleIntroLate.WORD_MODULUS, landing_phase + 1 end; local phase = L.PHASES[math.max(1, math.min(landing_phase, #L.PHASES))]; landing_x, landing_y = (landing_x + phase.X) % E.TitleIntroLate.WORD_MODULUS, (landing_y + phase.Y) % E.TitleIntroLate.WORD_MODULUS; local x, y = (landing_x >> 8) % E.TitleIntroLate.WORD_MODULUS, ((landing_y >> 8) + L.Y_OFFSET) % E.TitleIntroLate.WORD_MODULUS; local sprite = y >= L.SPECIAL_Y_MIN and y < L.SPECIAL_Y_MAX and special_sprite or landing_sprite; return { output[1], output[2], output[3], output[4], output[5], output[6], output[7], landing_next, landing_phase, landing_sprite, landing_x, landing_y, 1, sprite, x, y, L.PALETTE, 1, 1, service_dirty | E.TitleIntroLate.SERVICE_DIRTY } end
 function Startup.set_title_intro_entity_colors(entity_index, value, ...) local C, words = E.TitleIntroLate.ENTITY_COLOR, { ... }; assert(#words == C.COUNT * C.WORDS and entity_index >= 0 and entity_index < C.COUNT, "title intro entity color state"); for index = entity_index * C.WORDS + 1, (entity_index + 1) * C.WORDS do words[index] = value end; return words end
 function Startup.step_title_intro_entity_colors(entity_index, ...) local C, words = E.TitleIntroLate.ENTITY_COLOR, { ... }; assert(#words == C.COUNT * C.WORDS and entity_index >= 0 and entity_index < C.COUNT, "title intro entity color state"); for index = entity_index * C.WORDS + 1, (entity_index + 1) * C.WORDS do local word = words[index]; if (word & C.GREEN_MASK) ~= 0 then word = word - C.GREEN_STEP end; if (word & C.BLUE_MASK) ~= 0 then word = word - C.BLUE_STEP end; if (word & C.RED_MASK) ~= 0 then word = word - C.RED_STEP end; words[index] = word % 0x10000 end; return words end
+function Startup.title_intro_stage_text_batch(...) local S, assets, rows = E.TitleIntroStage.TEXT, { ... }, {}; assert(#assets == #S.DESTINATIONS, "title intro stage text batch"); for index, destination in ipairs(S.DESTINATIONS) do rows[#rows + 1] = assets[index]; rows[#rows + 1] = destination; rows[#rows + 1] = S.PALETTE end; return rows end
+function Startup.reset_title_intro_stage_projection() local P = E.TitleIntroStage.PROJECTION; return { P.RESET_X, P.RESET_Y } end
+function Startup.reset_title_intro_stage_timed_sprites() return { 0, 0 } end
+function Startup.advance_title_intro_stage_frame(current, start, next_frame, phase, descriptor, x, y, projection_x, projection_y, dirty, base_sprite, moving_sprite, ...) local S, T, phases, sprites, elapsed = E.TitleIntroStage.SERVICE, E.TitleIntroStage.TIMED, E.TitleIntroStage.TIMED.PHASES, { ... }, (current - start) % E.TitleIntroStage.WORD_MODULUS; assert(#sprites == T.PHASE_COUNT, "title intro stage sprite descriptor count"); if elapsed >= T.START_ELAPSED and current >= next_frame and phase < T.PHASE_COUNT then local row = phases[phase + 1]; descriptor, x, y, next_frame, phase = sprites[phase + 1], row.X, row.Y, (current + row.DELAY) % E.TitleIntroStage.WORD_MODULUS, phase + 1 end; local requests = {}; if elapsed >= T.START_ELAPSED then requests[#requests + 1] = { descriptor, x, y, T.PALETTE } end; local P = E.TitleIntroStage.PROJECTION; requests[#requests + 1] = { base_sprite, P.BASE_X, P.BASE_Y, P.BASE_PALETTE }; requests[#requests + 1] = { moving_sprite, P.X + (projection_x >> 8), P.Y + (projection_y >> 8), P.PALETTE }; projection_x, projection_y = (projection_x + P.X_STEP) % E.TitleIntroStage.WORD_MODULUS, (projection_y + P.Y_STEP) % E.TitleIntroStage.WORD_MODULUS; local result = { next_frame, phase, descriptor, x, y, projection_x, projection_y, S.MODE, 1, dirty | S.DIRTY, #requests }; for _, request in ipairs(requests) do for _, value in ipairs(request) do result[#result + 1] = value end end; return result end
+function Startup.title_intro_stage_service_steps(current, start) local S = E.TitleIntroStage.SERVICE; local elapsed = (current - start) % E.TitleIntroStage.WORD_MODULUS; return { elapsed > S.FIRST_ELAPSED and (elapsed & S.MASK) == 0 and S.STEP_COUNT or 0 } end
 function Startup.advance_title_intro_overlay(current, start, next_frame, phase, scroll, horizontal, dirty, ...)
     local args, O = { ... }, E.TitleIntroOverlay; assert(#args == #O.PHASES + 1, "title intro overlay descriptor count"); local elapsed = (current - start) % O.WORD_MODULUS; local action, sprite, audio, header, clear, written = E.TitleIntroOverlayAction.NONE, 0, 0, 0, 0, false
     if elapsed == O.FINAL_ELAPSED then horizontal, written, action, sprite, audio, header, clear = 0, true, E.TitleIntroOverlayAction.FINAL, args[#args], O.FINAL_AUDIO, 1, 1
@@ -204,14 +209,12 @@ function Startup.text_keys()
         save_success_2 = "startup.message.save_success.2",
     }
 end
-
 -- Boundary holds freeze/show black through blocking calls; counts follow FFDF88 traces and call structure (docs/ghidra/visual-audits/opening-intro-timeline.md).
 local OPENING_HOLD = {
     AUDIO_FADE_0x53126 = 18,     -- 0x53126: six steps, wait_for_vblank_frames(2)
     PALETTE_PASSES_0x131C = 34,  -- 0x131C / 0x12F6: 17 passes x 2 VBlanks
 }
 Startup.OPENING_HOLD = OPENING_HOLD
-
 function Startup.opening_intro_timeline()
     local H = OPENING_HOLD
     return {
@@ -243,13 +246,11 @@ function Startup.opening_intro_timeline()
         ["field.opening_auto_walk.consumed"] = "black." .. (H.AUDIO_FADE_0x53126 + 20),
     }
 end
-
 -- One-frame audio setup gaps: after 0x53126 until the next audio command.
 function Startup.opening_audio_waits()
     -- New Game 0x07F0: 8 frames from 0x53126 end (3554) to 0x2900 song (3562). [C]
     return { ["field.opening_auto_walk.scene_music"] = "8" }
 end
-
 -- Opening-story copy is shared source text; the native cutscene owns placement and timing.
 function Startup.opening_text_keys()
     return {
@@ -263,5 +264,4 @@ function Startup.opening_text_keys()
         redmond = "opening.story.redmond",
     }
 end
-
 return Startup

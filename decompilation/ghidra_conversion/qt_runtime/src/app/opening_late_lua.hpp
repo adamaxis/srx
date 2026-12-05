@@ -38,7 +38,7 @@ inline void opening_late_copy_colors(
     }
 }
 
-inline std::vector<integration::OpeningIntroLateTextRow>
+inline std::vector<integration::OpeningIntroTextRow>
 opening_late_text_rows(scripting::GameScriptRuntime& scripts,
                        const integration::OpeningIntroLateTextBatch batch,
                        const std::vector<std::uint32_t>& assets) {
@@ -49,7 +49,7 @@ opening_late_text_rows(scripting::GameScriptRuntime& scripts,
     if (!values || values->size() != assets.size() * 3U) {
         throw std::runtime_error("startup Lua intro text rows are unresolved: " + scripts.failure());
     }
-    std::vector<integration::OpeningIntroLateTextRow> rows;
+    std::vector<integration::OpeningIntroTextRow> rows;
     for (std::size_t index = 0U; index < assets.size(); ++index) {
         const auto asset = values->at(index * 3U);
         if (asset < 0 || asset > std::numeric_limits<std::uint32_t>::max()) {

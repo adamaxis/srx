@@ -1,7 +1,5 @@
 #pragma once
 
-#include "shadowrun_ghidra/title_intro/title_intro_stage_conversion.hpp"
-
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -30,7 +28,7 @@ struct OpeningIntroSpriteRequest {
 };
 
 enum class OpeningIntroLateTextBatch : std::uint8_t { middle = 1, center, late, scroll };
-struct OpeningIntroLateTextRow { std::uint32_t asset = 0; std::uint16_t destination = 0; std::uint16_t palette = 0; };
+struct OpeningIntroTextRow { std::uint32_t asset = 0; std::uint16_t destination = 0; std::uint16_t palette = 0; };
 struct OpeningIntroScrollState { std::int16_t x_offset = 0; bool transition_fill_started = false; std::uint16_t fade_counter = 0; std::uint8_t dirty_flags = 0; };
 struct OpeningIntroPulseState { std::int16_t x_offset = 0; std::uint16_t current_frame = 0; std::uint16_t next_event_frame = 0; std::uint16_t phase = 0; std::uint32_t sprite_descriptor = 0; };
 struct OpeningIntroLandingState { std::uint16_t current_frame = 0; std::uint16_t animation_start_frame = 0; std::uint16_t next_event_frame = 0; std::uint16_t phase = 0; std::uint32_t sprite_descriptor = 0; std::uint16_t x_accumulator = 0x7C00U; std::uint16_t y_accumulator = 0xB700U; };
@@ -221,16 +219,19 @@ inline void begin_opening_intro_timed_sprites(
     state.y = y;
 }
 
-struct OpeningIntroTrividAssets {
-    std::array<std::uint32_t, kTitleIntroStageTextCount> text_assets{};
-};
+constexpr std::size_t kOpeningIntroStageTextCount = 3U;
+constexpr std::size_t kOpeningIntroStageTimedPhaseCount = 3U;
+struct OpeningIntroStageTimedState { std::uint16_t current_frame = 0U; std::uint16_t animation_start_frame = 0U; std::uint16_t next_event_frame = 0U; std::uint16_t phase = 0U; std::uint32_t current_sprite_descriptor = 0U; std::uint16_t x = 0U; std::uint16_t y = 0U; };
+struct OpeningIntroStageProjectionState { std::uint16_t x_accumulator = 0U; std::uint16_t y_accumulator = 0U; };
+struct OpeningIntroStageFrameState { std::uint16_t scene_mode = 0U; bool entity_record_pending = false; std::uint8_t dirty_flags = 0U; };
+struct OpeningIntroTrividAssets { std::array<std::uint32_t, kOpeningIntroStageTextCount> text_assets{}; };
 
 struct OpeningIntroTrividAnimationState {
     std::uint16_t current_frame = 0;
     std::uint16_t animation_start_frame = 0;
-    TitleIntroStageFrameState frame_state{};
-    TitleIntroStageTimedState timed_state{};
-    TitleIntroStageProjectionState projection_state{};
+    OpeningIntroStageFrameState frame_state{};
+    OpeningIntroStageTimedState timed_state{};
+    OpeningIntroStageProjectionState projection_state{};
 };
 
 // ROM 0x59D7C countdown reaches its story-text branch at this elapsed index.
@@ -263,13 +264,21 @@ struct OpeningIntroStageLoopState {
 };
 
 struct OpeningIntroLateCallbacks {
-    std::function<std::vector<OpeningIntroLateTextRow>(OpeningIntroLateTextBatch, const std::vector<std::uint32_t>&)> render_text_batch;
+    std::function<std::vector<OpeningIntroTextRow>(OpeningIntroLateTextBatch, const std::vector<std::uint32_t>&)> render_text_batch;
     std::function<bool(OpeningIntroScrollState&)> advance_scroll;
     std::function<bool(OpeningIntroScrollState&)> advance_scroll_fade;
     std::function<void(OpeningIntroLandingState&)> reset_landing;
     std::function<std::vector<OpeningIntroSpriteRequest>(OpeningIntroAnimationServiceState&, OpeningIntroPulseState&, const std::array<std::uint32_t, kOpeningIntroPulsePhaseCount>&, OpeningIntroLandingState&, std::uint32_t, std::uint32_t)> advance_animation;
     std::function<void(OpeningIntroEntityColorState&, std::size_t, std::uint16_t)> set_entity_colors;
     std::function<void(OpeningIntroEntityColorState&, std::size_t)> step_entity_colors;
+};
+
+struct OpeningIntroStageCallbacks {
+    std::function<std::vector<OpeningIntroTextRow>(const std::array<std::uint32_t, kOpeningIntroStageTextCount>&)> render_text_batch;
+    std::function<void(OpeningIntroStageProjectionState&)> reset_projection;
+    std::function<void(OpeningIntroStageTimedState&)> reset_timed_sprites;
+    std::function<std::vector<OpeningIntroSpriteRequest>(OpeningIntroStageFrameState&, OpeningIntroStageTimedState&, OpeningIntroStageProjectionState&, const std::array<std::uint32_t, kOpeningIntroStageTimedPhaseCount>&, std::uint32_t, std::uint32_t)> advance_frame;
+    std::function<std::vector<std::uint16_t>(std::uint16_t, std::uint16_t)> service_steps;
 };
 
 } // namespace shadowrun::ghidra_conversion::integration

@@ -49,6 +49,8 @@ run "startup_title_intro_schedule_tests" \
   "decompilation/gameplay/tests_lua/startup_title_intro_schedule_tests.lua"
 run "startup_title_intro_late_tests" \
   "decompilation/gameplay/tests_lua/startup_title_intro_late_tests.lua"
+run "startup_title_intro_stage_tests" \
+  "decompilation/gameplay/tests_lua/startup_title_intro_stage_tests.lua"
 run "matrix_node_approach_tests" \
   "decompilation/gameplay/tests_lua/matrix_node_approach_tests.lua"
 run "matrix_node_approach_logic_tests" \

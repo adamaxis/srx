@@ -1,6 +1,5 @@
 #pragma once
 
-#include "shadowrun_ghidra/title_intro/title_intro_stage_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_sweeps_conversion.hpp"
 #include "shadowrun_ghidra/title_intro/title_intro_transfer_conversion.hpp"
 #include "shadowrun_ghidra/integration/opening_intro_state.hpp"
@@ -212,8 +211,8 @@ struct OpeningIntroSourcePlan {
     std::array<std::uint32_t, kOpeningIntroFinalProjectionSpriteCount>
         final_projection_descriptors{};
 
-    std::array<TitleIntroStageTimedPhase, kTitleIntroStageTimedPhaseCount>
-        stage_timed_phases{};
+    std::array<std::uint32_t, kOpeningIntroStageTimedPhaseCount>
+        stage_timed_sprites{};
     std::array<std::uint32_t, kOpeningIntroPulsePhaseCount> pulse_descriptors{};
 
     OpeningIntroTrividAssets trivid_assets{};
@@ -295,6 +294,7 @@ struct OpeningIntroCallbacks {
     std::function<OpeningIntroScheduleAdvance(
         OpeningIntroScheduleState&, OpeningIntroScheduleKind)> advance_schedule;
     OpeningIntroLateCallbacks late_intro;
+    OpeningIntroStageCallbacks stage_intro;
     OpeningIntroAnimationChildCallbacks animation_children;
     // Read only where the matching ROM child loop checks FFDDC2, not as a
     // free-running per-frame skip policy.

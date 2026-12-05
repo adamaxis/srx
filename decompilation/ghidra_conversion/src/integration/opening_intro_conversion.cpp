@@ -97,7 +97,12 @@ bool has_source_frame_callbacks(const OpeningIntroCallbacks& callbacks) {
            static_cast<bool>(callbacks.late_intro.reset_landing) &&
            static_cast<bool>(callbacks.late_intro.advance_animation) &&
            static_cast<bool>(callbacks.late_intro.set_entity_colors) &&
-           static_cast<bool>(callbacks.late_intro.step_entity_colors);
+           static_cast<bool>(callbacks.late_intro.step_entity_colors) &&
+           static_cast<bool>(callbacks.stage_intro.render_text_batch) &&
+           static_cast<bool>(callbacks.stage_intro.reset_projection) &&
+           static_cast<bool>(callbacks.stage_intro.reset_timed_sprites) &&
+           static_cast<bool>(callbacks.stage_intro.advance_frame) &&
+           static_cast<bool>(callbacks.stage_intro.service_steps);
 }
 
 void begin_source_frame(OpeningIntroState& state,
@@ -167,14 +172,6 @@ OpeningIntroScheduleAdvance advance_opening_schedule(
     return result;
 }
 
-void emit_title_intro_text(
-    const OpeningIntroCallbacks& callbacks,
-    const TitleIntroStageTextRequest& request) {
-    const auto asset = opening_intro_text_asset(request.text_asset);
-    emit_text(callbacks, asset, request.destination_word,
-              request.palette_flags);
-}
-
 void render_late_text_batch(const OpeningIntroCallbacks& callbacks,
                             const OpeningIntroLateTextBatch batch,
                             const std::vector<std::uint32_t>& assets) {
@@ -182,6 +179,13 @@ void render_late_text_batch(const OpeningIntroCallbacks& callbacks,
     for (const auto& row : callbacks.late_intro.render_text_batch(batch, assets)) {
         emit_text(callbacks, row.asset, row.destination, row.palette);
     }
+}
+
+void render_stage_text_batch(const OpeningIntroCallbacks& callbacks,
+                             const OpeningIntroTrividAssets& assets) {
+    if (!callbacks.stage_intro.render_text_batch) return;
+    for (const auto& row : callbacks.stage_intro.render_text_batch(assets.text_assets))
+        emit_text(callbacks, row.asset, row.destination, row.palette);
 }
 
 void render_stage2_story_text(const OpeningIntroCallbacks& callbacks) {
@@ -522,13 +526,10 @@ const OpeningIntroSourcePlan& opening_intro_source_plan() {
             sprite(OpeningIntroSpriteFamily::ambush_body, 4),
             sprite(OpeningIntroSpriteFamily::ambush_body, 5),
         }};
-        result.stage_timed_phases = {{
-            {sprite(OpeningIntroSpriteFamily::trivid_timed, 0), 0x0128U,
-             0x0113U, 0x0006U},
-            {sprite(OpeningIntroSpriteFamily::trivid_timed, 1), 0x011FU,
-             0x0129U, 0x0006U},
-            {sprite(OpeningIntroSpriteFamily::trivid_timed, 2), 0x0113U,
-             0x0145U, 0x0006U},
+        result.stage_timed_sprites = {{
+            sprite(OpeningIntroSpriteFamily::trivid_timed, 0),
+            sprite(OpeningIntroSpriteFamily::trivid_timed, 1),
+            sprite(OpeningIntroSpriteFamily::trivid_timed, 2),
         }};
 
         result.targeted_sweep_phases = {{
@@ -617,10 +618,11 @@ const OpeningIntroSourcePlan& opening_intro_source_plan() {
 
 namespace {
 
-void emit_stage_sprite(const OpeningIntroCallbacks& callbacks,
-                       const TitleIntroStageSpriteRequest& request) {
-    emit_sprite(callbacks, request.sprite_descriptor, request.x, request.y,
-                request.palette_flags);
+void emit_stage_requests(const OpeningIntroCallbacks& callbacks,
+                         const std::vector<OpeningIntroSpriteRequest>& requests) {
+    for (const auto& request : requests)
+        emit_sprite(callbacks, request.sprite_descriptor, request.x, request.y,
+                    request.palette_flags);
 }
 
 void service_late_intro_animation(OpeningIntroStageLoopState& state,
@@ -935,9 +937,7 @@ void install_orchestrator(OpeningIntroState& state,
     invoke(callbacks.clear_presentation);
     source_boundary(callbacks, "0x5AA96.reset_upload_and_clear_planes");
     source_boundary(callbacks, "0x5AA96.decode_trivid_source_streams");
-    render_title_intro_stage_text_batch(
-        plan.trivid_assets.text_assets,
-        [&callbacks](const auto& request) { emit_title_intro_text(callbacks, request); });
+    render_stage_text_batch(callbacks, plan.trivid_assets);
     callbacks.wait_for_vblank();
     ++state.source_frame;
     source_boundary(callbacks, "0x5AA96.copy_trivid_palette");
@@ -950,19 +950,19 @@ void install_orchestrator(OpeningIntroState& state,
         static_cast<std::uint16_t>(state.source_frame);
     state.trivid_animation.animation_start_frame =
         static_cast<std::uint16_t>(state.source_frame);
-    reset_title_intro_stage_projection(state.trivid_animation.projection_state);
-    reset_title_intro_stage_timed_sprites(state.trivid_animation.timed_state);
+    callbacks.stage_intro.reset_projection(
+        state.trivid_animation.projection_state);
+    callbacks.stage_intro.reset_timed_sprites(
+        state.trivid_animation.timed_state);
     state.trivid_animation.timed_state.current_frame =
         static_cast<std::uint16_t>(state.source_frame);
     state.trivid_animation.timed_state.animation_start_frame =
         static_cast<std::uint16_t>(state.source_frame);
-    service_title_intro_stage_frame(
+    emit_stage_requests(callbacks, callbacks.stage_intro.advance_frame(
         state.trivid_animation.frame_state, state.trivid_animation.timed_state,
-        plan.stage_timed_phases,
+        state.trivid_animation.projection_state, plan.stage_timed_sprites,
         opening_intro_sprite_handle(OpeningIntroSpriteFamily::trivid_left, 0),
-        state.trivid_animation.projection_state,
-        opening_intro_sprite_handle(OpeningIntroSpriteFamily::trivid_right, 0),
-        [&callbacks](const auto& request) { emit_stage_sprite(callbacks, request); });
+        opening_intro_sprite_handle(OpeningIntroSpriteFamily::trivid_right, 0)));
 
     callbacks.wait_for_vblank();
     ++state.source_frame;
@@ -1004,24 +1004,21 @@ void advance_orchestrator_frame(OpeningIntroState& state,
         static_cast<std::uint16_t>(state.source_frame);
     state.trivid_animation.timed_state.current_frame =
         static_cast<std::uint16_t>(state.source_frame);
-    service_title_intro_stage_frame(
+    emit_stage_requests(callbacks, callbacks.stage_intro.advance_frame(
         state.trivid_animation.frame_state, state.trivid_animation.timed_state,
-        plan.stage_timed_phases,
+        state.trivid_animation.projection_state, plan.stage_timed_sprites,
         opening_intro_sprite_handle(OpeningIntroSpriteFamily::trivid_left, 0),
-        state.trivid_animation.projection_state,
-        opening_intro_sprite_handle(OpeningIntroSpriteFamily::trivid_right, 0),
-        [&callbacks](const auto& request) { emit_stage_sprite(callbacks, request); });
-    advance_title_intro_stage_service_steps(
-        state.trivid_animation.current_frame,
-        state.trivid_animation.animation_start_frame,
-        [&state, &callbacks](const std::uint16_t palette_line) {
+        opening_intro_sprite_handle(OpeningIntroSpriteFamily::trivid_right, 0)));
+    for (const auto palette_line : callbacks.stage_intro.service_steps(
+             state.trivid_animation.current_frame,
+             state.trivid_animation.animation_start_frame)) {
             // One service step darkens palette lines 0..3; count it once.
             if (palette_line == 0U &&
                 state.trivid_color_steps < kTrividColorStepsToBlack) {
                 ++state.trivid_color_steps;
             }
             source_boundary(callbacks, "0x5AB96.service_trivid_color_step");
-        });
+    }
 }
 
 void install_stage_loop(OpeningIntroState& state,
