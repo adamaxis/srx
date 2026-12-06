@@ -1,7 +1,6 @@
+local Profiles = require("data.matrix_entry_profiles")
 local M = {}
-
 local round = function(value) return math.floor(value + 0.5) end
-
 local function sample_for(profile, elapsed)
     if type(profile.projection_track) == "string" then
         local index = 0
@@ -23,9 +22,10 @@ local function sample_for(profile, elapsed)
     end
     return selected
 end
-
 function M.for_entry(node, profile, entry)
-    if type(node) ~= "table" or type(profile) ~= "table" or type(entry) ~= "table" then return nil end
+    if type(node) ~= "table" then return nil end
+    profile = profile or Profiles[node.function_id == 0 and "primary" or "compact"]
+    if not entry then return profile.default_canvas end
     if node.function_id ~= profile.model_id or node.colour ~= profile.palette_theme then return profile.default_canvas end
     local sample = sample_for(profile, entry.sequence_vblanks or 0)
     if not sample then return profile.default_canvas end

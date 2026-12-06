@@ -1,9 +1,7 @@
--- Native presentation timing recovered from the US ROM and calibrated against
--- the independent 30fps longplay; the runtime consumes named facts only.
+-- Native presentation timing: US ROM and independent 30fps longplay calibration.
 -- A 61-VBlank setup (0x177FC) precedes the entry stream (0x2679E): nonzero
 -- nodes take 239 VBlanks / 56 states, zero nodes 179 / 56. Projection bounds
 -- are measured from Section 21 frames 004730..004830 (visual calibration).
--- Jack-in is black for the first 54 setup VBlanks (GPGX rom_r0 frames 2..55).
 -- A node hop first runs an 18-VBlank post-commit service (0x1ADE6 -> 0x53126)
 -- and so is black for 72 (rom_r1 frames 6..76; S4 sheet black A+60, lit A+72).
 return {
@@ -11,6 +9,7 @@ return {
     setup_vblanks = 61,
     setup_black_vblanks = 54,
     primary = {
+        default_canvas = { x = 104, y = 48, width = 112, height = 64 },
         duration_vblanks = 179,
         -- The primary 112x64 System Access Network image has one independent
         -- settled Green-4 reference at Section 15 frame 004440. This is a
@@ -31,6 +30,7 @@ return {
         },
     },
     compact = {
+        default_canvas = { x = 110, y = 28, width = 96, height = 80 },
         duration_vblanks = 239,
         published_at_vblank = {
             3, 6, 9, 13, 17, 21, 24, 27, 31, 34, 37, 41, 44, 47,
