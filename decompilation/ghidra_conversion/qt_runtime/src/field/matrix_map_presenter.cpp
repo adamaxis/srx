@@ -341,21 +341,12 @@ bool paint_matrix_traversal_view(
     // stream. Lua carries those counters and the measured model canvas; this
     // presenter only places the already extracted image. The System 2 SPU
     // projection is calibrated to independent Section 21 frames 004730-004830.
-    if (view.world_entry_phase != 0) {
-        if (view.model_canvas_width > 0 && view.model_canvas_height > 0) {
-            painter.drawImage(
-                QRect(view.model_canvas_x, view.model_canvas_y,
-                      view.model_canvas_width, view.model_canvas_height),
-                world_models[model_id][palette_id]);
-        } else if (!(model_id == 2U && view.palette_theme == 2 &&
-                     view.world_entry_sequence_duration == 239)) {
-            // Other model IDs have no same-state growth capture yet. Keep
-            // their existing provisional placement visible after setup.
-            const QPoint model_origin = model_id == 0U ? QPoint(104, 48)
-                                                       : QPoint(110, 28);
-            painter.drawImage(model_origin,
-                              world_models[model_id][palette_id]);
-        }
+    if (view.world_entry_phase != 0 && view.model_canvas_width > 0 &&
+        view.model_canvas_height > 0) {
+        painter.drawImage(
+            QRect(view.model_canvas_x, view.model_canvas_y,
+                  view.model_canvas_width, view.model_canvas_height),
+            world_models[model_id][palette_id]);
     }
 
     const QImage* world_effect = nullptr;

@@ -13,6 +13,7 @@ local WORLD_EFFECT_MODES = require("data.matrix_world_effect_modes")
 local NODE_APPROACH = require("data.matrix_node_approach")
 local WORLD_EFFECT_REACTION_DELTAS = WORLD_EFFECT_MODES.reaction_deltas
 local WORLD_ENTRY = require("data.matrix_entry_profiles")
+local MatrixApproachProjection = require("menu.rules.matrix_approach_projection")
 
 local M = { active = nil }
 local world_effect_animation
@@ -563,53 +564,6 @@ function M.advance_world_entry(state)
     return true
 end
 
-local function model_canvas_for_entry(state, entry)
-    local node = M.current_node(state)
-    local profile = entry and WORLD_ENTRY[entry.profile_id]
-    if not node or not profile or node.function_id ~= profile.model_id or
-       node.colour ~= profile.palette_theme or
-       type(profile.projection_samples) ~= "table" then
-        return nil
-    end
-
-    local samples = profile.projection_samples
-    local elapsed = entry.sequence_vblanks or 0
-    if elapsed < samples[1].vblank then return nil end
-    local before, after = samples[#samples], samples[#samples]
-    for index = 2, #samples do
-        if elapsed <= samples[index].vblank then
-            before, after = samples[index - 1], samples[index]
-            break
-        end
-    end
-    local span = after.vblank - before.vblank
-    local amount = span > 0 and
-                   (elapsed - before.vblank) / span or 0
-    local function interpolate(key)
-        local value = before[key] + (after[key] - before[key]) * amount
-        return math.floor(value + 0.5)
-    end
-    local x, y = interpolate("x"), interpolate("y")
-    local width, height = interpolate("width"), interpolate("height")
-    local source = profile.source_green_bounds
-    if width <= 0 or height <= 0 or not source then return nil end
-
-    -- Convert the independently measured green-pixel extent into the named
-    -- source image canvas. The source bounds are counted from the extracted
-    -- 96x80 model; the host still draws that image directly with nearest
-    -- neighbor sampling and does not reconstruct Genesis tile output.
-    local scale_x = width / source.width
-    local scale_y = height / source.height
-    local round = function(value) return math.floor(value + 0.5) end
-    local canvas = profile.source_canvas or { width = 96, height = 80 }
-    return {
-        x = x - round(source.x * scale_x),
-        y = y - round(source.y * scale_y),
-        width = round(canvas.width * scale_x),
-        height = round(canvas.height * scale_y),
-    }
-end
-
 world_effect_animation = function(state, node, node_discovered)
     -- 0x19B40 selects the current node's IC type through E31A7; 0x1A908
     -- installs that mode record, or the 1AA10 fallback for an unseen node.
@@ -938,7 +892,8 @@ function M.traversal_view(state, active_program_label,
     local entry_profile = entry and WORLD_ENTRY[entry.profile_id] or nil
     local entry_phase = entry and entry.phase == "setup" and 0 or
                         entry and entry.phase == "motion" and 1 or 2
-    local model_canvas = model_canvas_for_entry(state, entry)
+    local model_canvas = MatrixApproachProjection.for_entry(
+        M.current_node(state), entry_profile, entry)
     local effect_mode_frames = NODE_APPROACH.effect_modes[effect_animation.mode]
     local effect_frame = effect_mode_frames and
         effect_mode_frames.frames[effect_animation.phase + 1] or nil
