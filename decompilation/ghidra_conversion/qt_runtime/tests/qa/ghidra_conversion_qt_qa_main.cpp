@@ -55586,9 +55586,10 @@ int main(int argc, char** argv) {
                             }
                         }
                     }
-                    if (changed_mid_sprite_pixels == 0) {
-                        std::cerr << "Matrix active-IC QA: mode-6 mid-approach "
-                                     "SAT region did not change rendered frame\n";
+                    // GPGX: no approach IC; mode-07 compares a different node model.
+                    if (active_mid_view.ic_visible || (field_matrix_active_ic_mode07_qa ? changed_mid_sprite_pixels == 0 : changed_mid_sprite_pixels != 0)) {
+                        std::cerr << "Matrix active-IC QA: mid-approach "
+                                     "IC pixels appeared before arrival\n";
                         return 3;
                     }
 
@@ -55678,8 +55679,7 @@ int main(int argc, char** argv) {
                         return 3;
                     }
 
-                    // 0x1ADE6 stops servicing 0x1AA40 when the approach
-                    // completes; 0x54662 then holds the node-action screen.
+                    // The legacy source-record phase remains held after entry.
                     // Check its first later defense-screen VBlank keeps the
                     // selected ROM SAT sprite visible without advancing it.
                     field_scene.advance_frame();

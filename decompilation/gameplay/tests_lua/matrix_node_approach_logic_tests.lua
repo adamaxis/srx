@@ -1,4 +1,5 @@
 package.path = "decompilation/gameplay/scripts/?.lua;decompilation/gameplay/scripts/?/init.lua;" .. package.path
+
 local E = require("enums")
 local Approach = require("data.matrix_node_approach")
 local EntryProfiles = require("data.matrix_entry_profiles")
@@ -150,8 +151,8 @@ MatrixNodeAction.input(screen, E.Pad.A, context)
 assert(screen.world_entry_pending and handoff_state.world_entry.phase == "setup", "link commit starts hop entry")
 for tick = 1, EntryProfiles.hop_service_vblanks + EntryProfiles.setup_vblanks do
     local view = MatrixSession.traversal_view(handoff_state)
-    assert(view.display_black == (tick <= 72) and view.world_entry_setup_vblanks == math.max(0, tick - 19),
-           "node hop stays black for 72 VBlanks at tick " .. tick)
+    assert(view.display_black == (tick >= 37 and tick <= 73) and view.world_entry_setup_vblanks == math.max(0, tick - 19),
+           "GPGX hop holds map through 36 and black through 73 at tick " .. tick)
     MatrixNodeAction.input(screen, 0, context)
 end
 assert(handoff_state.world_entry.phase == "motion", "hop setup ends after 79 VBlanks")

@@ -14,6 +14,7 @@ local NODE_APPROACH = require("data.matrix_node_approach")
 local WORLD_EFFECT_REACTION_DELTAS = WORLD_EFFECT_MODES.reaction_deltas
 local WORLD_ENTRY = require("data.matrix_entry_profiles")
 local MatrixApproachProjection = require("menu.rules.matrix_approach_projection")
+local MatrixEntryTimeline = require("menu.rules.matrix_entry_timeline")
 
 local M = { active = nil }
 local world_effect_animation
@@ -468,44 +469,16 @@ function M.current_node_discovered(state)
 end; function M.reveal_node_without_ic(state, game) if M.current_node_has_live_ic(state) then return false end; if not M.set_current_node_analysis_level(state, E.MatrixNodeKnowledge.FULL) then return false end; if game then M.commit_map_knowledge(game, state) end; return true end
 
 function M.begin_world_entry(state, world_effect_gate_negative, is_hop)
-    if type(state) ~= "table" or state.phase ~= "node" then
-        return false
-    end
-    if world_effect_gate_negative ~= nil and
-       type(world_effect_gate_negative) ~= "boolean" then
-        return false
-    end
-    if world_effect_gate_negative ~= nil then
-        state.world_effect_gate_negative = world_effect_gate_negative
-    end
+    if type(state) ~= "table" or state.phase ~= "node" then return false end
+    if world_effect_gate_negative ~= nil and type(world_effect_gate_negative) ~= "boolean" then return false end
+    if world_effect_gate_negative ~= nil then state.world_effect_gate_negative = world_effect_gate_negative end
     local node = M.current_node(state)
     if not node then return false end
-    -- ROM 0x2679E selects the short stream only when the selected node's
-    -- first FF1100 byte is zero; every nonzero node uses the compact stream.
     local profile_id = node.function_id == 0 and "primary" or "compact"
-    local profile = WORLD_ENTRY[profile_id]
-    if type(profile) ~= "table" then return false end
-    local source_frames = profile_id == "compact" and
-        NODE_APPROACH.qa_compact_entry.frames or nil
-    local first_source_frame = source_frames and source_frames[1] or nil
-    state.world_entry = {
-        profile_id = profile_id,
-        phase = "setup",
-        -- A hop starts negative: it counts through the post-commit service.
-        setup_vblanks = is_hop and -WORLD_ENTRY.hop_service_vblanks or 0,
-        sequence_vblanks = 0,
-        published_frame = 0,
-        source_frames = source_frames,
-        camera_x = first_source_frame and first_source_frame.camera_x or 0,
-        camera_y = first_source_frame and first_source_frame.camera_y or 0,
-        screen_x = first_source_frame and first_source_frame.screen_x or 0,
-        screen_y = first_source_frame and first_source_frame.screen_y or 0,
-        horizontal_samples = 0,
-        vertical_samples = 0,
-        scale_step_x = 0,
-        scale_step_y = 0,
-    }
-    -- Capture the effect mode (0x1ADE6) now; 0x54662 raises the rank later.
+    if type(WORLD_ENTRY[profile_id]) ~= "table" then return false end
+    local source_frames = profile_id == "compact" and NODE_APPROACH.qa_compact_entry.frames or nil
+    state.world_entry = MatrixEntryTimeline.new(profile_id, source_frames, is_hop, state.realtime_frame)
+    M.reveal_node_without_ic(state)
     state.world_effect_animation = nil
     world_effect_animation(state, node, M.current_node_discovered(state))
     state.analyze_runner_idle = false
@@ -513,55 +486,9 @@ function M.begin_world_entry(state, world_effect_gate_negative, is_hop)
 end
 
 function M.advance_world_entry(state)
-    if type(state) ~= "table" or type(state.world_entry) ~= "table" then
-        return false
-    end
-    local entry = state.world_entry
-    local profile = WORLD_ENTRY[entry.profile_id]
-    if type(profile) ~= "table" or entry.phase == "settled" then
-        return false
-    end
-    if entry.phase == "setup" then
-        entry.setup_vblanks = entry.setup_vblanks + 1
-        if entry.setup_vblanks >= WORLD_ENTRY.setup_vblanks then
-            entry.setup_vblanks = WORLD_ENTRY.setup_vblanks
-            entry.phase = "motion"
-        end
-        return true
-    end
-
-    entry.sequence_vblanks = math.min(
-        profile.duration_vblanks, entry.sequence_vblanks + 1)
-    if type(entry.source_frames) == "table" then
-        while entry.published_frame < #entry.source_frames and
-              entry.source_frames[entry.published_frame + 1].vblank <=
-                  entry.sequence_vblanks do
-            entry.published_frame = entry.published_frame + 1
-            local source_frame = entry.source_frames[entry.published_frame]
-            entry.camera_x = source_frame.camera_x
-            entry.camera_y = source_frame.camera_y
-            -- 0x268E6 places the first local-(0,0) packet at camera minus
-            -- the Genesis 128-pixel SAT bias. Scale-step values are the
-            -- frame's increments to FFE1A2/FFE1A4, not output pixel sizes.
-            entry.screen_x = source_frame.screen_x
-            entry.screen_y = source_frame.screen_y
-            entry.horizontal_samples = source_frame.horizontal_samples
-            entry.vertical_samples = source_frame.vertical_samples
-            entry.scale_step_x = source_frame.scale_step_x
-            entry.scale_step_y = source_frame.scale_step_y
-        end
-    else
-        while entry.published_frame < #profile.published_at_vblank and
-              profile.published_at_vblank[entry.published_frame + 1] <=
-                  entry.sequence_vblanks do
-            entry.published_frame = entry.published_frame + 1
-        end
-    end
-    if entry.sequence_vblanks >= profile.duration_vblanks then
-        entry.phase = "settled"
-        entry.published_frame = #profile.published_at_vblank
-    end
-    return true
+    local entry = type(state) == "table" and state.world_entry
+    local profile = entry and WORLD_ENTRY[entry.profile_id]
+    return type(profile) == "table" and MatrixEntryTimeline.advance(entry, profile) or false
 end
 
 world_effect_animation = function(state, node, node_discovered)
@@ -889,11 +816,13 @@ function M.traversal_view(state, active_program_label,
     local effect_animation = world_effect_animation(
         state, node, M.current_node_discovered(state))
     local entry = state.world_entry
+    local entry_visual = MatrixEntryTimeline.view(entry, state.realtime_frame, M.current_node_has_live_ic(state))
     local entry_profile = entry and WORLD_ENTRY[entry.profile_id] or nil
     local entry_phase = entry and entry.phase == "setup" and 0 or
                         entry and entry.phase == "motion" and 1 or 2
     local model_canvas = MatrixApproachProjection.for_entry(
         M.current_node(state), entry_profile, entry)
+    if not entry_visual.node_visible then model_canvas = nil end
     local effect_mode_frames = NODE_APPROACH.effect_modes[effect_animation.mode]
     local effect_frame = effect_mode_frames and
         effect_mode_frames.frames[effect_animation.phase + 1] or nil
@@ -954,6 +883,10 @@ function M.traversal_view(state, active_program_label,
         palette_theme = status.analysis_level > 0 and
                         status.palette_theme or 0,
         world_effect_mode = effect_animation.mode,
+        hud_visible = entry_visual.hud_visible,
+        ic_visible = entry_visual.ic_visible and M.current_node_has_live_ic(state),
+        persona_pose = entry_visual.persona_pose,
+        model_flash = entry and entry.is_hop and M.current_node_has_live_ic(state) and entry_visual.pulse_frame >= 0 and E.MatrixNodeFlash.WHITE or E.MatrixNodeFlash.NONE,
         world_effect_phase = effect_animation.phase,
         world_effect_sprite_frame_address = effect_frame and
                                              effect_frame.address or 0,
@@ -972,8 +905,7 @@ function M.traversal_view(state, active_program_label,
         persona_dump_frame = persona_dump_frame,
         action_mode = state.mode or E.MatrixModeResult.BALANCED,
         world_entry_phase = entry_phase,
-        display_black = entry ~= nil and entry.phase == "setup" and
-            (entry.setup_vblanks or 0) < WORLD_ENTRY.setup_black_vblanks,
+        display_black = entry_visual.display_black,
         world_entry_setup_vblanks = entry and
                                     math.max(0, entry.setup_vblanks) or 0,
         world_entry_sequence_vblanks = entry and

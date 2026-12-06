@@ -4840,22 +4840,16 @@ struct GameScriptRuntime::Impl {
                     const auto world_effect_sprite_records =
                         read_world_effect_sprite_records(
                             view_index, "world_effect_sprite_records");
-                    const auto action_mode =
-                        read_optional(view_index, "action_mode");
-                    const auto ic_action_phase =
-                        read_optional(view_index, "ic_action_phase");
-                    const auto ic_action_phase_frame =
-                        read_optional(view_index, "ic_action_phase_frame");
-                    const auto ic_projectile_x =
-                        read_optional(view_index, "ic_projectile_x");
-                    const auto ic_projectile_y =
-                        read_optional(view_index, "ic_projectile_y");
-                    const auto persona_condition =
-                        read_optional(view_index, "persona_condition");
-                    const auto persona_dump_phase =
-                        read_optional(view_index, "persona_dump_phase");
-                    const auto persona_dump_frame =
-                        read_optional(view_index, "persona_dump_frame");
+                    const auto action_mode = read_optional(view_index, "action_mode");
+                    const auto ic_action_phase = read_optional(view_index, "ic_action_phase");
+                    const auto ic_action_phase_frame = read_optional(view_index, "ic_action_phase_frame");
+                    const auto ic_projectile_x = read_optional(view_index, "ic_projectile_x");
+                    const auto ic_projectile_y = read_optional(view_index, "ic_projectile_y");
+                    const auto persona_condition = read_optional(view_index, "persona_condition");
+                    const auto persona_dump_phase = read_optional(view_index, "persona_dump_phase");
+                    const auto persona_dump_frame = read_optional(view_index, "persona_dump_frame");
+                    const auto persona_pose = read_optional(view_index, "persona_pose").value_or(static_cast<int>(MatrixPersonaPose::fly));
+                    const auto model_flash = read_optional(view_index, "model_flash").value_or(0);
                     const auto program_refresh_stage =
                         read_optional(view_index, "program_refresh_stage");
                     const auto program_attack_frame =
@@ -5005,6 +4999,8 @@ struct GameScriptRuntime::Impl {
                         world_effect_sprite_records->size() ==
                             static_cast<std::size_t>(
                                 *world_effect_sprite_record_count) &&
+                        persona_pose >= static_cast<int>(MatrixPersonaPose::fly) && persona_pose <= static_cast<int>(MatrixPersonaPose::dive) &&
+                        model_flash >= 0 && model_flash <= 255 &&
                         action_mode.has_value() && *action_mode >= -1 &&
                         *action_mode <= 1 &&
                         ic_action_phase.has_value() &&
@@ -5153,6 +5149,10 @@ struct GameScriptRuntime::Impl {
                         view.analyze_runner_phase = *analyze_runner_phase;
                         view.world_entry_phase = *world_entry_phase;
                         view.display_black = display_black.value_or(false);
+                        view.hud_visible = read_optional_bool(view_index, "hud_visible").value_or(true);
+                        view.ic_visible = read_optional_bool(view_index, "ic_visible").value_or(true);
+                        view.persona_pose = static_cast<MatrixPersonaPose>(persona_pose);
+                        view.model_flash = model_flash;
                         view.world_entry_setup_vblanks =
                             *world_entry_setup_vblanks;
                         view.world_entry_sequence_vblanks =

@@ -1,17 +1,12 @@
 local Profiles = require("data.matrix_entry_profiles")
 local M = {}
+
 local round = function(value) return math.floor(value + 0.5) end
-local function sample_for(profile, elapsed)
-    if type(profile.projection_track) == "string" then
-        local index = 0
-        for row in profile.projection_track:gmatch("[^;]+") do
-            if index == elapsed then
-                local frame, x, y, width, height = row:match("(%d+),(%d+),(%d+),(%d+),(%d+)")
-                return { vblank = tonumber(frame), x = tonumber(x), y = tonumber(y), width = tonumber(width), height = tonumber(height) }
-            end
-            index = index + 1
-        end
-        return nil
+
+local function sample_for(profile, elapsed, captured)
+    if captured and type(profile.projection_track) == "table" then
+        local track, index = profile.projection_track, math.min(elapsed + 1, #profile.projection_track.x)
+        return { x = track.x[index], y = track.y[index], width = track.width[index], height = track.height[index] }
     end
     local samples = profile.projection_samples
     if type(samples) ~= "table" then return nil end
@@ -22,14 +17,16 @@ local function sample_for(profile, elapsed)
     end
     return selected
 end
+
 function M.for_entry(node, profile, entry)
     if type(node) ~= "table" then return nil end
     profile = profile or Profiles[node.function_id == 0 and "primary" or "compact"]
-    if not entry then return profile.default_canvas end
-    if node.function_id ~= profile.model_id or node.colour ~= profile.palette_theme then return profile.default_canvas end
-    local sample = sample_for(profile, entry.sequence_vblanks or 0)
-    if not sample then return profile.default_canvas end
-    if sample.width <= 0 or sample.height <= 0 then if profile.projection_track then return nil else return profile.default_canvas end end
+    if not entry or not profile.projection_track and (node.function_id ~= profile.model_id or node.colour ~= profile.palette_theme) then return profile.default_canvas end
+    local calibrated = not entry.is_hop and node.function_id == profile.model_id and node.colour == profile.palette_theme
+    local sample = sample_for(profile, entry.sequence_vblanks or 0, not calibrated)
+    if not sample then if calibrated then return nil end; return profile.default_canvas end
+    if not calibrated then return sample end
+    if sample.width <= 0 or sample.height <= 0 then return nil end
     local source = profile.source_green_bounds
     if not source then return profile.default_canvas end
     local canvas = profile.source_canvas or { width = 96, height = 80 }

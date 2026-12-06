@@ -1,5 +1,4 @@
--- Lua route for ROM 0x54662's Matrix node-action loop.
--- Start enters the 0x1822C deck loop; returning from it restores this node.
+-- Matrix node-action route (ROM 0x54662); deck return restores this node.
 local E = require("enums")
 local P, R, T = E.Pad, E.MenuRegion, E.MenuTransition
 local MatrixSession = require("menu.matrix_session")
@@ -11,9 +10,12 @@ local MatrixIcScheduler = require("menu.rules.matrix_ic_scheduler")
 local DeckRules = require("menu.rules.deck")
 local MatrixPrograms = require("menu.rules.matrix_programs")
 local MatrixRunCatalog = require("data.matrix_run_catalog")
+local EntryTimeline = require("menu.rules.matrix_entry_timeline")
+local EntryProfiles = require("data.matrix_entry_profiles")
 
 local M = { window = E.WindowPlane.OFF }
 local CONFIRM = P.A | P.B | P.C
+local MAP_VIEW_FIELDS = { "title", "text", "labels", "row", "matrix_map_cells", "matrix_map_labels", "matrix_map_persona_cell", "matrix_map_cursor_cell" }
 local function roller(game)   -- 0xDBA success roll through the host RNG
     return function(dice, target) return game.roll_successes(dice, target) end
 end
@@ -79,6 +81,12 @@ local function refresh(st)
         return
     end
 
+    local entry_map = st.world_entry_pending and EntryTimeline.view(state.world_entry, state.realtime_frame).show_map
+    if entry_map and st.entry_map then
+        for _, key in ipairs(MAP_VIEW_FIELDS) do st[key] = st.entry_map[key] end
+        return
+    end
+    st.entry_map = nil
     if state.phase == "link_select" or state.phase == "goto" then
         st.title = state.phase == "goto" and "Go To Node" or
                    (state.pending_action == "enter_system" and
@@ -86,9 +94,7 @@ local function refresh(st)
         st.text = MatrixSession.node_cursor_text(state)
         st.labels = { "Confirm Destination" }
         st.row = 0
-        -- ROM 0x53704 (links) / 0x53864 (Go To) draw the 0x532BC system map
-        -- with the persona sprite on the current node and the "?" cursor on
-        -- the highlighted destination.
+        -- ROM 0x53704/0x53864: persona at current node, cursor at destination.
         st.matrix_map_cells = MatrixSession.map_visual_cells(state)
         st.matrix_map_labels = MatrixSession.map_labels()
         st.matrix_map_persona_cell, st.matrix_map_cursor_cell =
@@ -112,9 +118,7 @@ local function refresh(st)
     st.labels = {}
     if st.matrix_traversal_view or
        MatrixSession.current_node_has_live_ic(state) then
-        -- While flying in or while IC is live the ROM shows only the 3D
-        -- view (0x1AE84 combat loop); the 0x54662 node menu and its
-        -- options do not exist until the IC is gone.
+        -- ROM 0x1AE84: node-menu options wait until the IC is gone.
         st.row = 0
         return
     end
@@ -952,12 +956,10 @@ function M.input(st, events, ctx)
             if next_phase == "settled" then
                 st.world_entry_pending = false
                 MatrixSession.reveal_node_without_ic(state, game)
-                -- The sequence's final VBlank still shows the 3D node
-                -- (longplay frame 4830 = VBlank 239; rom_map f800-f851 keep
-                -- the world view until black). Hold that view for its
-                -- frame before the 0x54662 node menu replaces it.
+                -- Longplay f4830: retain the finished world view until menu handoff.
                 if not MatrixSession.current_node_has_live_ic(state) then
-                    st.arrival_view_frames = 1
+                    local timeline = EntryProfiles.hop_timeline
+                    st.arrival_view_frames = state.world_entry.is_hop and (timeline.dive_frames + timeline.wipe_frames) or 1
                 end
                 -- 0x1ADE6 enters 0x54662 only after the world sequence ends;
                 -- the node-action loop draws its node, then probes 0x54A8E.
@@ -1179,6 +1181,8 @@ function M.input(st, events, ctx)
         end
     end
 
+    local held_map = {}
+    for _, key in ipairs(MAP_VIEW_FIELDS) do held_map[key] = st[key] end
     if events & CONFIRM ~= 0 and
        MatrixSession.commit_node_selection(state) then
         MatrixSession.commit_map_knowledge(ctx.game, state)
@@ -1186,6 +1190,7 @@ function M.input(st, events, ctx)
             st.world_entry_pending = MatrixSession.begin_world_entry(
                 state, world_effect_gate_negative(ctx.game), true)
             if st.world_entry_pending then
+                st.entry_map = held_map
                 update_deck_view(st, ctx)
                 st.row = 0
                 repaint(st, ctx)

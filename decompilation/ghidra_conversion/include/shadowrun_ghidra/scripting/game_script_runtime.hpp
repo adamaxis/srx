@@ -717,6 +717,7 @@ enum class ScriptMatrixPersonaDumpPhase : int {
     static_noise = 1,
     black = 2,
 };
+enum class MatrixPersonaPose : int { fly = 0, combat = 1, dive = 2 };
 
 struct ScriptMatrixTraversalView {
     struct WorldEffectSpriteRecord {
@@ -728,11 +729,12 @@ struct ScriptMatrixTraversalView {
     };
     ScriptMatrixWorldModelId world_model_id =
         ScriptMatrixWorldModelId::system_access_network;
-    // ROM 0x19DF2 selects palette row 0 for an unknown node and rows 1..4
-    // for a known node's security color.
+    // Lua selects the model palette and presentation layers.
     int palette_theme = 0;
-    // 0x1A908 selects an IC mode 0..8, -1 selects the 0x1AA10 fallback,
-    // and 0x45 suppresses this world-effect layer.
+    bool hud_visible = true;
+    bool ic_visible = true;
+    MatrixPersonaPose persona_pose = MatrixPersonaPose::fly;
+    int model_flash = 0;
     int world_effect_mode = 0x45;
     int world_effect_phase = 0;
     // Lua resolves the ROM frame table before publishing this draw snapshot.
@@ -742,8 +744,7 @@ struct ScriptMatrixTraversalView {
     std::vector<WorldEffectSpriteRecord> world_effect_sprite_records;
     // ROM 0x199D6 copies C/A/B confirmation into FFF0B7 (-1/0/1).
     int action_mode = 0;
-    // Lua publishes the FFE076 IC attack pose and the ROM-timed projectile
-    // center; the presenter draws the current persona condition from FFFBCA.
+    // Lua publishes the IC attack pose and projectile center.
     ScriptMatrixIcActionPhase ic_action_phase =
         ScriptMatrixIcActionPhase::idle;
     int ic_action_phase_frame = 0;
@@ -753,12 +754,8 @@ struct ScriptMatrixTraversalView {
     ScriptMatrixPersonaDumpPhase persona_dump_phase =
         ScriptMatrixPersonaDumpPhase::none;
     int persona_dump_frame = 0;
-      // Analyze's FFE00C countdown selects one of four paired ring layers;
-      // the attached behavior-A runner changes pose after five service calls.
-      int analyze_effect_phase = -1;
-      int analyze_runner_phase = -1;
-    // Lua owns the 61-VBlank setup and the selected 179/239-VBlank entry
-    // profile. Qt only presents the resulting source-timed model canvas.
+    int analyze_effect_phase = -1;
+    int analyze_runner_phase = -1;
     int world_entry_phase = 2;
     int world_entry_setup_vblanks = 0;
     // 0x177FC builds the HUD with the display black (first 54 VBlanks).

@@ -8,7 +8,6 @@ extern "C" {
 #ifdef SHADOWRUN_MATRIX_MAP_QT_TEST
 #include "matrix_datastore_facts.hpp"
 #include "matrix_map_presenter.hpp"
-
 #include <QColor>
 #include <QImage>
 #include <QPainter>
@@ -1542,11 +1541,6 @@ int main(const int argc, char** argv) {
     debug_unlock_consumptions = unlocks_before_semantic_route;
     closed_count = closes_before_semantic_route;
 
-    // Exercise the debug-only Matrix entry as a live route, not as an
-    // isolated Lua function. The picker clamps 0..24, waits 20 frames, then
-    // enters the source Cyberdeck loop. The separate node-action rules are
-    // exercised below through a controlled route seam because the Matrix
-    // world-view handoff after the deck is not integrated yet.
     party[0].attributes.quickness = 12;
     party[0].attributes.intelligence = 12;
     party[0].skills.computer = 12;
@@ -1792,6 +1786,11 @@ int main(const int argc, char** argv) {
     check(node_actual.save(QString::fromStdString(node_artifact.string()), "BMP"),
           "write live Matrix node-entry-screen.bmp artifact", failures);
     if (node_menu_render_only) {
+        const auto open_node_fixture = [&](auto& fixture, const auto& arguments) {
+            (void)fixture.load_package(std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
+            fixture.set_menu_route_bindings(matrix_visual_bindings);
+            return fixture.open_menu_route(kMatrixNodeAction, arguments);
+        };
         constexpr auto kAttackProgram = ScriptCyberdeckProgramId::attack;
         const auto attack_program_id = static_cast<std::int8_t>(kAttackProgram);
         matrix_deck.active_programs[0] = attack_program_id;
@@ -1911,25 +1910,17 @@ int main(const int argc, char** argv) {
                   matrix_deck_slots[0].phase != live_ic_attack_phase_before,
               "live-IC A fires the slotted Attack program without entering a node action",
               failures);
-        // 0x1AE84: while IC lives only the combat view exists, so the
-        // route publishes no node-menu options or menu stream.
         check(live_ic_route.top_option_labels.empty(),
               "live IC publishes no node-menu options", failures);
-        // Go To from the cleared CPU to slave module 1 (IC condition 10):
-        // arrival is the combat loop, so no node-menu options appear.
         {
             GameScriptRuntime arrival_runtime;
-            (void)arrival_runtime.load_package(
-                std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
-            arrival_runtime.set_menu_route_bindings(matrix_visual_bindings);
             ScriptMenuRouteStartArguments arrival_arguments{};
             arrival_arguments.matrix_system_id = 0U;
             arrival_arguments.matrix_node_id = 4U;
             arrival_arguments.matrix_previous_node_id = 0U;
             arrival_arguments.matrix_node_ic_condition = 0U;
             arrival_arguments.matrix_node_analysis_level = 0U;
-            (void)arrival_runtime.open_menu_route(kMatrixNodeAction,
-                                                  arrival_arguments);
+            (void)open_node_fixture(arrival_runtime, arrival_arguments);
             forced_roll_successes = 2;
             arrival_runtime.advance_menu_route(kPadConfirm); // Go To Node.
             for (int step = 0; step < 6; ++step) {
@@ -1949,19 +1940,13 @@ int main(const int argc, char** argv) {
                   "Go To arrival at a live-IC node shows only the combat view",
                   failures);
         }
-        // An empty program slot: A/B/C fire nothing and never fall through
-        // to the 0x548A0 node-action gate.
         {
             const auto saved_slots = matrix_deck_slots;
             const auto saved_active = matrix_deck.active_programs;
             matrix_deck.active_programs =
                 std::array<std::int8_t, 5U>{-1, -1, -1, -1, -1};
             GameScriptRuntime empty_slot_runtime;
-            (void)empty_slot_runtime.load_package(
-                std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
-            empty_slot_runtime.set_menu_route_bindings(matrix_visual_bindings);
-            const bool empty_opened = empty_slot_runtime.open_menu_route(
-                kMatrixNodeAction, live_ic_arguments);
+            const bool empty_opened = open_node_fixture(empty_slot_runtime, live_ic_arguments);
             const auto rolls = action_rolls.size();
             const auto commits = matrix_deck_commits;
             forced_roll_successes = 2;
@@ -1979,10 +1964,6 @@ int main(const int argc, char** argv) {
             matrix_deck_slots = saved_slots;
         }
 
-        // ROM 0x54662 node menus against Genesis Plus GX captures of the
-        // same System 0 nodes (Test Deck route, Pick System 00). Pixels are
-        // compared as 3-bit CRAM levels (v / 32 maps both the asset scale
-        // level*255/7 and the emulator's RGB565 scale to the same level).
         const std::filesystem::path flow_references(
             SHADOWRUN_MATRIX_FLOW_REFERENCE_DIR);
         struct RomNodeMenuFixture {
@@ -2002,7 +1983,7 @@ int main(const int argc, char** argv) {
             {"DS", "rom_ds2_f00001_ds_node_menu.png", 5U, true,
              {"Leave Node", "Transfer Data", "Erase"}},
         }};
-        const auto cram_level_image = [](const QImage& image) {
+        const auto cram_level_image = [](const QImage& image) { // Normalize both RGB scales to 3-bit CRAM levels.
             std::vector<int> levels;
             const auto rgb = image.convertToFormat(QImage::Format_RGB32);
             levels.reserve(static_cast<std::size_t>(320 * 224 * 3));
@@ -2084,9 +2065,6 @@ int main(const int argc, char** argv) {
         }
         matrix_world_state.field.alarm = false;
 
-        // ROM 0x53704 (Enter System/Leave Node links) and 0x53864 (CPU Go
-        // To Node) replace the node menu with the 0x532BC system map, the
-        // persona sprite (SAT 0x15FBFA) and the "?" cursor (SAT 0x15FC04).
         const auto map_image = [&node_assets](const std::string& relative) {
             return QImage(QString::fromStdString(
                 (node_assets / relative).string()));
@@ -2146,16 +2124,12 @@ int main(const int argc, char** argv) {
                 // rom_ds1 reached the CPU from the SAN over link 0; take the
                 // same route so the map knowledge matches (0x53782 commit).
                 GameScriptRuntime prelude;
-                (void)prelude.load_package(
-                    std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
-                prelude.set_menu_route_bindings(matrix_visual_bindings);
                 ScriptMenuRouteStartArguments prelude_arguments{};
                 prelude_arguments.matrix_system_id = 0U;
                 prelude_arguments.matrix_node_id = *fixture.previous;
                 prelude_arguments.matrix_node_ic_condition = 0U;
                 prelude_arguments.matrix_node_analysis_level = 4U;
-                (void)prelude.open_menu_route(kMatrixNodeAction,
-                                              prelude_arguments);
+                (void)open_node_fixture(prelude, prelude_arguments);
                 forced_roll_successes = 2;
                 prelude.advance_menu_route(kPadConfirm);
                 prelude.advance_menu_route(kPadConfirm);
@@ -2244,11 +2218,6 @@ int main(const int argc, char** argv) {
         }
         matrix_world_state.field.alarm = false;
 
-        // ROM 0x54838: with no live IC the node menu owns A/B/C. A runs the
-        // highlighted option through the 0x548A0 gate; it never dispatches
-        // the slotted program (programs only run in the 0x1AE84 combat
-        // loop), and Left/Right are not read. rom_ds2: Down at f14 puts the
-        // cursor on Transfer Data (f19), A at f37 starts the 0x54D3A search.
         {
             const QImage ds_reference(QString::fromStdString(
                 (flow_references / "rom_ds2_f00019_ds_transfer_row.png")
@@ -2359,16 +2328,12 @@ int main(const int argc, char** argv) {
                 (std::filesystem::path(
                      SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
                  "rom-node-menu-DS-search.png").string()), "PNG");
-            // IOP: Down + A runs Lockout (0x548A0 gate, then its message).
             matrix_world_state.field.alarm = false;
             GameScriptRuntime iop_runtime;
-            (void)iop_runtime.load_package(
-                std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
-            iop_runtime.set_menu_route_bindings(matrix_visual_bindings);
             ScriptMenuRouteStartArguments iop_arguments = ds_arguments;
             iop_arguments.matrix_node_id = 6U;
             const bool iop_opened =
-                iop_runtime.open_menu_route(kMatrixNodeAction, iop_arguments);
+                open_node_fixture(iop_runtime, iop_arguments);
             const auto iop_commits = matrix_deck_commits;
             iop_runtime.advance_menu_route(kPadDown);
             forced_roll_successes = 2;
@@ -2379,13 +2344,8 @@ int main(const int argc, char** argv) {
                       matrix_deck_commits == iop_commits,
                   "A at a no-IC IOP runs the highlighted Lockout",
                   failures);
-            // Leave Node (row 0) opens the 0x53704 map instead.
             GameScriptRuntime leave_runtime;
-            (void)leave_runtime.load_package(
-                std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
-            leave_runtime.set_menu_route_bindings(matrix_visual_bindings);
-            (void)leave_runtime.open_menu_route(kMatrixNodeAction,
-                                                iop_arguments);
+            (void)open_node_fixture(leave_runtime, iop_arguments);
             forced_roll_successes = 2;
             leave_runtime.advance_menu_route(kPadConfirm);
             const auto leave_route = leave_runtime.menu_route_snapshot();
@@ -2393,6 +2353,46 @@ int main(const int argc, char** argv) {
                       leave_route.top_matrix_pending_action == "leave_node" &&
                       leave_route.top_matrix_map_cells_present,
                   "A on Leave Node opens the system map", failures);
+        }
+        QImage isolated_layer(320, 224, QImage::Format_ARGB32), empty_icon(24, 16, QImage::Format_ARGB32);
+        isolated_layer.fill(Qt::transparent); empty_icon.fill(Qt::transparent);
+        std::array<QImage, 4> approach_backgrounds{};
+        approach_backgrounds[0] = isolated_layer; approach_backgrounds[0].fill(Qt::black);
+        std::array<std::array<QImage, 5>, 6> approach_models{};
+        approach_models[1][0] = QImage(QString::fromStdString(
+            (node_assets / "cyberspace/matrix/world-model-1-security-color-0.png").string()));
+        auto approach = route;
+        auto& approach_view = approach.top_matrix_traversal_view.emplace();
+        approach_view.world_model_id = shadowrun::ghidra_conversion::scripting::ScriptMatrixWorldModelId::central_processing_unit;
+        approach_view.world_entry_phase = 1; approach_view.hud_visible = false; approach_view.ic_visible = false;
+        const auto nonblack_bounds = [](const QImage& image) {
+            QRect bounds;
+            for (int y = 0; y < image.height(); ++y) for (int x = 0; x < image.width(); ++x) {
+                if ((image.pixel(x, y) & 0xFFFFFFU) != 0U) bounds = bounds.united(QRect(x, y, 1, 1));
+            }
+            return bounds;
+        };
+        struct ApproachCapture { const char* image; QPoint origin; QRect canvas; };
+        for (const auto& capture : std::array<ApproachCapture, 3>{{
+                 {"04", {157, 99}, {158, 99, 4, 5}}, {"33", {138, 70}, {138, 70, 43, 43}},
+                 {"75", {110, 28}, {110, 28, 96, 80}}}}) {
+            approach_view.model_canvas_x = capture.canvas.x(); approach_view.model_canvas_y = capture.canvas.y();
+            approach_view.model_canvas_width = capture.canvas.width(); approach_view.model_canvas_height = capture.canvas.height();
+            QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black);
+            QPainter painter(&actual);
+            const auto painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {},
+                isolated_layer, isolated_layer, {}, {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach);
+            painter.end();
+            const auto reference = std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() /
+                "tests_lua/fixtures/matrix_approach" / (std::string("approach_render_") + capture.image + ".png");
+            const QImage independent(QString::fromStdString(reference.string()));
+            const auto expected = nonblack_bounds(independent).translated(capture.origin);
+            const auto actual_bounds = nonblack_bounds(actual.copy(0, 0, 320, 176));
+            (void)actual.save(QString::fromStdString((std::filesystem::path(SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) / ("approach-" + std::string(capture.image) + ".png")).string()), "PNG");
+            check(painted && independent.size() == QSize(96, 80) && !expected.isNull() &&
+                      std::abs(actual_bounds.x() - expected.x()) <= 1 && std::abs(actual_bounds.y() - expected.y()) <= 1 &&
+                      std::abs(actual_bounds.width() - expected.width()) <= 2 && std::abs(actual_bounds.height() - expected.height()) <= 2,
+                  "Matrix approach CPU render bounds match independent ROM frames 150/250/377", failures);
         }
         matrix_world_state.field.alarm = false;
         return failures == 0 ? 0 : 1;

@@ -1,0 +1,63 @@
+package.path = "decompilation/gameplay/scripts/?.lua;decompilation/gameplay/scripts/?/init.lua;" .. package.path
+local E = require("enums")
+local Session = require("menu.matrix_session")
+local Screen = require("menu.screens.matrix_node_action")
+local Capture = dofile("decompilation/gameplay/tests_lua/fixtures/matrix_approach_capture.lua")
+local record, slots = { active = {}, ratings = {}, persona_condition = 10 }, {}
+local party = { [0] = { attributes = { intelligence = 6 }, skills = { computer = 6 } } }
+local game = setmetatable({ deck_record = function() return record end, deck_slots = function() return slots end,
+    party = function() return party end, active_slot = function() return 0 end,
+    roll_successes = function() return 10 end, source_random_bound = function() return 9 end, matrix_alert_random_bound = function() return 9 end,
+}, { __index = function() return function() end end })
+local function hop(beaten)
+local ok, state = Session.begin(0, false, 0)
+if beaten then state.nodes[4].ic_condition = 0 end -- t_rehop: the earlier fight already crashed this IC.
+assert(ok, "ROM System 0 starts at SAN")
+local screen, ctx = Screen.new({ matrix_state = state }), { game = game, redraw = function() end }
+Screen.enter(screen, ctx)
+screen.traversal_view = true
+Screen.input(screen, E.Pad.A, ctx)
+assert(state.phase == "link_select", "SAN Enter System opens real map input")
+local held_map = { title = screen.title, text = screen.text, labels = screen.labels, row = screen.row, matrix_map_cells = screen.matrix_map_cells, matrix_map_labels = screen.matrix_map_labels, matrix_map_persona_cell = screen.matrix_map_persona_cell, matrix_map_cursor_cell = screen.matrix_map_cursor_cell }
+Screen.input(screen, E.Pad.A, ctx)
+assert(state.current_node == 4 and state.world_entry, "pad A commits SAN to CPU")
+return screen, state, ctx, held_map
+end
+local screen, state, ctx, held_map = hop(false)
+for frame = 1, 391 do
+    local view = Session.traversal_view(state)
+    assert(view.display_black == (frame >= 37 and frame <= 73), "ROM map/black/world boundary f" .. frame)
+    assert(view.hud_visible == (frame >= 120), "ROM HUD visibility f" .. frame)
+    assert(view.ic_visible == (frame >= 384), "ROM IC appearance f" .. frame)
+    assert(view.model_flash == ((frame >= 384 and frame <= 390) and E.MatrixNodeFlash.WHITE or E.MatrixNodeFlash.NONE), "ROM seven-frame node flash f" .. frame)
+    assert(view.persona_pose == (frame >= 384 and E.MatrixPersonaPose.COMBAT_BACK or E.MatrixPersonaPose.FLY), "ROM fly/combat pose f" .. frame)
+    assert((screen.matrix_map_cells ~= nil) == (frame <= 36), "ROM post-confirm map hold f" .. frame)
+    if frame <= 36 then for key, value in pairs(held_map) do assert(screen[key] == value, "ROM retained map " .. key .. " f" .. frame) end else assert(screen.matrix_map_labels == nil and screen.matrix_map_cursor_cell == nil and screen.matrix_map_persona_cell == nil, "ROM map sprites cleared after f36") end
+    if frame < 138 then assert(view.model_canvas_width == 0, "node absent before f138") end
+    if frame >= 138 and frame <= 377 then
+        local index = frame - Capture.first_frame + 1
+        local render = Capture.render_index[index] + 1
+        assert(math.abs(view.model_canvas_x - Capture.node_x[index]) <= 1 and
+               math.abs(view.model_canvas_y - Capture.node_y[index]) <= 1,
+               "ROM per-frame node origin f" .. frame)
+        assert(math.abs(view.model_canvas_width - Capture.width[render]) <= 2 and
+               math.abs(view.model_canvas_height - Capture.height[render]) <= 2,
+               "ROM per-frame node size f" .. frame)
+    end
+    Screen.input(screen, 0, ctx)
+end
+Session.finish(state)
+screen, state, ctx = hop(true)
+for frame = 1, 568 do
+    local view = Session.traversal_view(state)
+    assert(not view.ic_visible and view.palette_theme == state.nodes[4].colour, "beaten approach stays coloured without IC f" .. frame)
+    if frame >= 384 and frame < 538 then
+        assert(view.persona_pose == E.MatrixPersonaPose.DIVE and screen.matrix_traversal_view, "beaten node dives before menu f" .. frame)
+    elseif frame >= 538 and frame < 568 then
+        assert(view.model_canvas_width == 0 and view.display_black, "ROM node disappears for wipe at f538")
+    end
+    if frame == 568 then assert(not screen.matrix_traversal_view and #screen.labels > 0, "beaten node opens menu after dive/wipe") end
+    Screen.input(screen, 0, ctx)
+end
+Session.finish(state)
+print("matrix_approach_projection_tests: pad SAN->CPU frames 1..391 match independent ROM timeline/track")

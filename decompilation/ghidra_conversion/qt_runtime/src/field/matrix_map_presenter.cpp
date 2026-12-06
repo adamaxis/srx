@@ -326,27 +326,23 @@ bool paint_matrix_traversal_view(
     }
     painter.save();
     painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
-    // The ROM selects the model palette from the knowledge rank: row 0 for
-    // an unknown node, then rows 1..4 for its security color. Applying that
-    // palette to the floor would recolor a ROM-blue viewport.
-    // The independent traversal frames (for example longplay frame 004440)
-    // show the blue grid even when the SAN status reads Green-4.
+    // The floor stays blue independently of the node's knowledge palette.
     painter.drawImage(QPoint(0, 0), backgrounds[0]);
-    // The ROM writes these status brackets as two small Plane-A grid batches
-    // after the Plane-B floor/footer. Keep the extracted HUD above the floor
-    // and below the selected object/effect and runner sprite layers.
-    painter.drawImage(QPoint(0, 0), hud_frame);
+    if (view.hud_visible) painter.drawImage(QPoint(0, 0), hud_frame);
 
-    // ROM 0x177FC's 61-VBlank HUD setup precedes 0x2679E's selected entry
-    // stream. Lua carries those counters and the measured model canvas; this
-    // presenter only places the already extracted image. The System 2 SPU
-    // projection is calibrated to independent Section 21 frames 004730-004830.
     if (view.world_entry_phase != 0 && view.model_canvas_width > 0 &&
         view.model_canvas_height > 0) {
+        auto model = world_models[model_id][palette_id];
+        if (view.model_flash > 0) {
+            model = model.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+            QPainter flash(&model);
+            flash.setCompositionMode(QPainter::CompositionMode_SourceAtop);
+            flash.fillRect(model.rect(), QColor(255, 255, 255, view.model_flash));
+        }
         painter.drawImage(
             QRect(view.model_canvas_x, view.model_canvas_y,
                   view.model_canvas_width, view.model_canvas_height),
-            world_models[model_id][palette_id]);
+            model);
     }
 
     const QImage* world_effect = nullptr;
@@ -379,28 +375,21 @@ bool paint_matrix_traversal_view(
         flash_painter.fillRect(flashed_world_effect.rect(), Qt::white);
         world_effect = &flashed_world_effect;
     }
-    if (world_effect != nullptr &&
+    if (view.ic_visible && world_effect != nullptr &&
         world_effect->size() == QSize(kScreenWidth, kScreenHeight)) {
         if (view.world_effect_mode >= 0 &&
             !view.world_effect_sprite_records.empty()) {
-            // 0x268E6 writes SAT entries in list order: FFDD28/FFDD2A plus
-            // each signed record offset, SAT size bits, and pattern word
-            // rebased by 0x393. The extracted frame supplies the pixels;
-            // source and destination rectangles select only each SAT piece.
+            // Draw each published SAT piece from the extracted frame.
             for (const auto& piece :
                  make_matrix_world_effect_sat_pieces(view)) {
                 painter.drawImage(piece.screen_bounds, *world_effect,
                                   piece.screen_bounds);
             }
         } else {
-            // The 0x1AA10 fallback has no selected source sprite list.
             painter.drawImage(QPoint(0, 0), *world_effect);
         }
     }
 
-    // 0x1C866 selects one of the 12 SAT lists and sends its 0x493..0x4AF
-    // patterns through 0x1378. The current reference Attack uses pointer
-    // table 0x1C926; the other table is retained separately for its selector.
     if (view.program_attack_beam_step >= 0 &&
         static_cast<std::size_t>(view.program_attack_beam_step) <
             program_attack_beam_table.size()) {
@@ -411,10 +400,8 @@ bool paint_matrix_traversal_view(
         }
     }
 
-    // The compact 239-VBlank entry finishes on FFDF8C figure phase four.
-    // This extracted 320x224 host layer preserves the four independently
-    // selected ROM sprite groups at their source screen coordinates.
-    const QImage* runner_layer = &runner;
+    const QImage* runner_layer = view.persona_pose == scripting::MatrixPersonaPose::combat &&
+        analyze_runner_idle.size() == QSize(kScreenWidth, kScreenHeight) ? &analyze_runner_idle : &runner;
     if (view.program_attack_arm_raised &&
         analyze_runner_phase_1.size() == QSize(kScreenWidth, kScreenHeight)) {
         runner_layer = &analyze_runner_phase_1;
@@ -447,9 +434,7 @@ bool paint_matrix_traversal_view(
         painter.drawRect(QRect(x - 1, y - 3, 2, 6));
     }
 
-    // Analyze's two ring lists are appended after Behavior A's runner lists
-    // by the 0x1BEBA/0x1C136 path. Keep them as separately extracted images
-    // and select only while Lua owns an active source-timed transition.
+    // Lua selects the active Analyze ring and runner layers.
     if (view.analyze_effect_phase >= 0 &&
         static_cast<std::size_t>(view.analyze_effect_phase) <
             analyze_rings.size()) {
@@ -508,60 +493,57 @@ bool paint_matrix_traversal_view(
         }
     };
 
-    // ROM name-table addresses are converted to screen cells: $C086 active
-    // program, $C108 its FFF0E8 state, $C0B0 node function, $C0B8 security
-    // band, $C0C6 difficulty, $C12E file class, $C1AE/$C22E IC rows, and
-    // $C208 system alert. Lua supplies semantic analysis levels for the
-    // file-class, security, difficulty, and IC visibility gates.
-    if (!view.active_program_label.empty()) {
-        draw_text(24, 8, view.active_program_label);
-        draw_text(32, 16, view.active_program_status_label);
-    }
-    if (view.program_refresh_stage >= 0 &&
-        view.program_refresh_stage <= kMatrixProgramRefreshMaxStage) {
-        const std::string label = "Refresh";
-        for (std::size_t index = 0U; index < label.size(); ++index) {
-            const auto glyph = static_cast<int>(
-                static_cast<unsigned char>(label[index]) - 0x20U);
-            const QRect source((glyph % 16) * 8, (glyph / 16) * 8, 8, 8);
-            painter.drawImage(
-                QRect(kMatrixProgramRefreshLabelX +
-                          static_cast<int>(index) * 6,
-                      kMatrixProgramRefreshY, 6, 8),
-                font, source);
+    if (view.hud_visible) {
+        if (!view.active_program_label.empty()) {
+            draw_text(24, 8, view.active_program_label);
+            draw_text(32, 16, view.active_program_status_label);
         }
-        // 0x17F3C draws the seven-cell, 56x8 bar after the five-cell label.
-        // Use the extracted Matrix HUD font color from palette line 3 (0xE2E9A).
-        const QColor refresh_color = font.pixelColor(17, 24);
-        const QRect bar(kMatrixProgramRefreshBarX, kMatrixProgramRefreshY,
-                        kMatrixProgramRefreshBarWidth, 8);
-        painter.setPen(refresh_color);
-        painter.setBrush(Qt::NoBrush);
-        painter.drawRect(bar.adjusted(0, 0, -1, -1));
-        const QRect bar_interior = bar.adjusted(1, 1, -1, -1);
-        painter.fillRect(bar_interior, Qt::black);
-        const auto filled_width =
-            (bar_interior.width() * view.program_refresh_stage) /
-            kMatrixProgramRefreshMaxStage;
-        painter.fillRect(QRect(bar_interior.x(), bar_interior.y(),
-                               filled_width, bar_interior.height()),
-                         refresh_color);
+        if (view.program_refresh_stage >= 0 &&
+            view.program_refresh_stage <= kMatrixProgramRefreshMaxStage) {
+            const std::string label = "Refresh";
+            for (std::size_t index = 0U; index < label.size(); ++index) {
+                const auto glyph = static_cast<int>(
+                    static_cast<unsigned char>(label[index]) - 0x20U);
+                const QRect source((glyph % 16) * 8, (glyph / 16) * 8, 8, 8);
+                painter.drawImage(
+                    QRect(kMatrixProgramRefreshLabelX +
+                              static_cast<int>(index) * 6,
+                          kMatrixProgramRefreshY, 6, 8),
+                    font, source);
+            }
+            // 0x17F3C draws the seven-cell, 56x8 bar after the five-cell label.
+            // Use the extracted Matrix HUD font color from palette line 3 (0xE2E9A).
+            const QColor refresh_color = font.pixelColor(17, 24);
+            const QRect bar(kMatrixProgramRefreshBarX, kMatrixProgramRefreshY,
+                            kMatrixProgramRefreshBarWidth, 8);
+            painter.setPen(refresh_color);
+            painter.setBrush(Qt::NoBrush);
+            painter.drawRect(bar.adjusted(0, 0, -1, -1));
+            const QRect bar_interior = bar.adjusted(1, 1, -1, -1);
+            painter.fillRect(bar_interior, Qt::black);
+            const auto filled_width =
+                (bar_interior.width() * view.program_refresh_stage) /
+                kMatrixProgramRefreshMaxStage;
+            painter.fillRect(QRect(bar_interior.x(), bar_interior.y(),
+                                   filled_width, bar_interior.height()),
+                             refresh_color);
+        }
+        draw_text(192, 8, view.function_label);
+        draw_text(224, 8, view.alert_band_label);
+        draw_text(280, 8, view.action_difficulty_label);
+        draw_text(184, 16, view.file_class_label);
+        draw_text(184, 24, view.ice_label);
+        if (!view.ice_rating_label.empty()) {
+            draw_text(184 + view.ice_rating_column * 8, 24,
+                      view.ice_rating_label);
+        }
+        draw_text(184, 32, view.second_ice_label);
+        if (!view.second_ice_rating_label.empty()) {
+            draw_text(184 + view.second_ice_rating_column * 8, 32,
+                      view.second_ice_rating_label);
+        }
+        draw_text(32, 32, view.alert_label);
     }
-    draw_text(192, 8, view.function_label);
-    draw_text(224, 8, view.alert_band_label);
-    draw_text(280, 8, view.action_difficulty_label);
-    draw_text(184, 16, view.file_class_label);
-    draw_text(184, 24, view.ice_label);
-    if (!view.ice_rating_label.empty()) {
-        draw_text(184 + view.ice_rating_column * 8, 24,
-                  view.ice_rating_label);
-    }
-    draw_text(184, 32, view.second_ice_label);
-    if (!view.second_ice_rating_label.empty()) {
-        draw_text(184 + view.second_ice_rating_column * 8, 32,
-                  view.second_ice_rating_label);
-    }
-    draw_text(32, 32, view.alert_label);
     // FFFBCA is the persona condition. The ten source condition units are
     // reflected as a live meter beside the lower-left persona portrait.
     const QRect persona_meter(40, 190, 32, 6);
