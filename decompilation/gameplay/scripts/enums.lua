@@ -959,7 +959,7 @@ E.MatrixIcComboId = {
 E.MatrixWorldEffectMode = {
     MODE_00 = 0x00, MODE_01 = 0x01, MODE_02 = 0x02,
     MODE_03 = 0x03, MODE_04 = 0x04, MODE_05 = 0x05,
-    MODE_06 = 0x06, MODE_07 = 0x07, MODE_08 = 0x08,
+    MODE_06 = 0x06, MODE_07 = 0x07, MODE_08 = 0x08, CRASH = 9,
     NO_MODE = 0xFF,
 } -- [C] selector values at ROM 0xE31A7; records at 0x1A9CE
 E.MatrixWorldModelId = {
@@ -968,7 +968,7 @@ E.MatrixWorldModelId = {
 } -- [C] node function IDs index world-model records at ROM 0xE2EDA
 -- Signed view used by ROM branches after FFF0B7 is loaded into a signed word.
 E.MatrixModeResult = { ATTACK = -1, BALANCED = 0, DEFENSE = 1 }; E.MatrixNodeKnowledge = { UNKNOWN = 0, FULL = 4 } -- node visibility at 0x17C3C [C]
-E.MatrixPersonaPose = { FLY = 0, COMBAT_BACK = 1, DIVE = 2 }; E.MatrixNodeFlash = { NONE = 0, WHITE = 255 }
+E.MatrixPersonaPose = { FLY = 0, COMBAT_BACK = 1, DIVE = 2 }; E.MatrixNodeFlash = { NONE = 0, WHITE = 255 }; E.MatrixIcExitPhase = { NONE = 0, EXPLOSION = 1, DIVE = 2, WIPE = 3, MENU = 4 }
 -- Native Matrix run lifecycle translated from the source run word and its
 -- completion gate into explicit gameplay state.
 E.MatrixRunStatus = {

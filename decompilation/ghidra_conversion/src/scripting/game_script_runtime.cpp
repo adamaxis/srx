@@ -5135,32 +5135,31 @@ struct GameScriptRuntime::Impl {
                         view.ic_projectile_x = *ic_projectile_x;
                         view.ic_projectile_y = *ic_projectile_y;
                         view.persona_condition = *persona_condition;
-                        view.persona_dump_phase =
-                            static_cast<ScriptMatrixPersonaDumpPhase>(
-                                *persona_dump_phase);
+                        view.persona_dump_phase = static_cast<ScriptMatrixPersonaDumpPhase>(*persona_dump_phase);
                         view.persona_dump_frame = *persona_dump_frame;
                         view.program_refresh_stage = *program_refresh_stage;
                         view.program_attack_frame = *program_attack_frame;
-                        view.program_attack_arm_raised =
-                            *program_attack_arm_raised;
-                        view.program_attack_beam_step =
-                            *program_attack_beam_step;
+                        view.program_attack_arm_raised = *program_attack_arm_raised;
+                        view.program_attack_beam_step = *program_attack_beam_step;
                         view.analyze_effect_phase = *analyze_effect_phase;
                         view.analyze_runner_phase = *analyze_runner_phase;
                         view.world_entry_phase = *world_entry_phase;
                         view.display_black = display_black.value_or(false);
                         view.hud_visible = read_optional_bool(view_index, "hud_visible").value_or(true);
                         view.ic_visible = read_optional_bool(view_index, "ic_visible").value_or(true);
+                        view.ic_asset_mode = read_optional(view_index, "ic_asset_mode").value_or(-1);
+                        view.ic_asset_frame = read_optional(view_index, "ic_asset_frame").value_or(-1);
+                        view.ic_offset_x = read_optional(view_index, "ic_offset_x").value_or(0);
+                        view.ic_offset_y = read_optional(view_index, "ic_offset_y").value_or(0);
+                        view.deck_portrait_visible = read_optional_bool(view_index, "deck_portrait_visible").value_or(false);
+                        view.deck_portrait_x = read_optional(view_index, "deck_portrait_x").value_or(0);
+                        view.deck_portrait_y = read_optional(view_index, "deck_portrait_y").value_or(0);
                         view.persona_pose = static_cast<MatrixPersonaPose>(persona_pose);
                         view.model_flash = model_flash;
-                        view.world_entry_setup_vblanks =
-                            *world_entry_setup_vblanks;
-                        view.world_entry_sequence_vblanks =
-                            *world_entry_sequence_vblanks;
-                        view.world_entry_sequence_duration =
-                            *world_entry_sequence_duration;
-                        view.world_entry_published_frame =
-                            *world_entry_published_frame;
+                        view.world_entry_setup_vblanks = *world_entry_setup_vblanks;
+                        view.world_entry_sequence_vblanks = *world_entry_sequence_vblanks;
+                        view.world_entry_sequence_duration = *world_entry_sequence_duration;
+                        view.world_entry_published_frame = *world_entry_published_frame;
                         view.world_entry_camera_x = *world_entry_camera_x;
                         view.world_entry_camera_y = *world_entry_camera_y;
                         view.world_entry_screen_x = *world_entry_screen_x;

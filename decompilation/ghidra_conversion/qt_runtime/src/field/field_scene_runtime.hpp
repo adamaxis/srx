@@ -2946,7 +2946,7 @@ private:
     QImage matrix_map_link_cursor_;
     std::array<QImage, 4> matrix_traversal_backgrounds_{};
     std::array<std::array<QImage, 5>, 6> matrix_world_models_{};
-    std::array<std::vector<QImage>, 9> matrix_traversal_world_effect_modes_{};
+    std::array<std::vector<QImage>, 10> matrix_traversal_world_effect_modes_{};
     std::vector<QImage> matrix_traversal_world_effect_fallback_;
     std::array<std::array<QImage, 12>, 2> matrix_traversal_attack_beam_tables_{};
     QImage matrix_traversal_hud_frame_;

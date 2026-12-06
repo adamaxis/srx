@@ -5774,12 +5774,8 @@ shadowrun::graphics::RgbaImage compose_matrix_analyze_ring_phase(
 shadowrun::graphics::RgbaImage compose_matrix_world_effect_record_phase(
     const std::vector<std::uint8_t>& rom,
     const std::size_t mode_record,
-    const std::size_t phase) {
-    // Offline import for one record selected by 0x1A908/0x19B40. The
-    // negative selector uses the separate default record at 0x1AA10.
-    // 0x1AA40 builds its sprites at (0x120,0xD0) with tile base 0x694 and
-    // palette attributes 0x2000, so the host image is anchored at (160,80)
-    // and decoded with CRAM line 1 from 0xE2E5A.
+    const std::size_t phase, const std::size_t override_table = 0U) {
+    // Offline ROM sprite import; normal 0x1A9CE/0x1AA10 and crash 0xF1C46 share descriptors.
     constexpr std::size_t kFrameWidth = 320U;
     constexpr std::size_t kFrameHeight = 224U;
     constexpr std::size_t kTilesPerRow = 16U;
@@ -5789,9 +5785,8 @@ shadowrun::graphics::RgbaImage compose_matrix_world_effect_record_phase(
     if (mode_record > rom.size() || rom.size() - mode_record < 6U) {
         throw std::runtime_error("Matrix world-effect mode record is truncated");
     }
-    const auto phase_count = static_cast<std::size_t>(rom[mode_record + 1U]);
-    const auto phase_table = static_cast<std::size_t>(
-        read_big_endian_long(rom, mode_record + 2U));
+    const auto phase_count = override_table != 0U ? 6U : static_cast<std::size_t>(rom[mode_record + 1U]);
+    const auto phase_table = override_table != 0U ? override_table : static_cast<std::size_t>(read_big_endian_long(rom, mode_record + 2U));
     if (phase_count == 0U || phase >= phase_count ||
         phase_table > rom.size() ||
         phase_count > (rom.size() - phase_table) / 4U) {
@@ -5903,13 +5898,13 @@ shadowrun::graphics::RgbaImage compose_matrix_world_effect_mode_phase(
     const std::size_t mode,
     const std::size_t phase) {
     constexpr std::size_t kModeTable = 0x1A9CEU;
-    constexpr std::size_t kModeCount = 9U;
+    constexpr std::size_t kModeCount = 10U;
     if (mode >= kModeCount || kModeTable + (mode + 1U) * 4U > rom.size()) {
         throw std::invalid_argument("Matrix world-effect mode is invalid");
     }
-    const auto mode_record = static_cast<std::size_t>(
+    const auto mode_record = mode == 9U ? 0x1AA10U : static_cast<std::size_t>(
         read_big_endian_long(rom, kModeTable + mode * 4U));
-    return compose_matrix_world_effect_record_phase(rom, mode_record, phase);
+    return compose_matrix_world_effect_record_phase(rom, mode_record, phase, mode == 9U ? 0xF1C46U : 0U);
 }
 
 shadowrun::graphics::RgbaImage decode_matrix_map_font(
@@ -7711,15 +7706,15 @@ void extract_all_assets(const std::vector<std::uint8_t>& rom,
             false, manifest, written, missing, blank);
     }
     constexpr std::size_t kWorldEffectModeTable = 0x1A9CEU;
-    constexpr std::size_t kWorldEffectModeCount = 9U;
+    constexpr std::size_t kWorldEffectModeCount = 10U;
     for (std::size_t mode = 0U; mode < kWorldEffectModeCount; ++mode) {
-        const auto mode_record = static_cast<std::size_t>(
+        const auto mode_record = mode == 9U ? 0x1AA10U : static_cast<std::size_t>(
             read_big_endian_long(rom, kWorldEffectModeTable + mode * 4U));
         if (mode_record > rom.size() || rom.size() - mode_record < 6U) {
             throw std::runtime_error(
                 "Matrix world-effect mode record is truncated");
         }
-        const auto cadence = rom[mode_record];
+        const auto cadence = mode == 9U ? 5U : rom[mode_record];
         const auto phase_count = static_cast<std::size_t>(
             rom[mode_record + 1U]);
         for (std::size_t phase = 0U; phase < phase_count; ++phase) {
@@ -13033,6 +13028,21 @@ int main(int argc, char** argv) {
             std::cout << "four 304-tile Matrix field-mode atlases written to "
                       << argv[2]
                       << " using palette pointers at 0x166448\n";
+            return 0;
+        } catch (const std::exception& error) {
+            std::cerr << "error: " << error.what() << "\n";
+            return 1;
+        }
+    }
+    if (argc == 4 && std::string(argv[3]) == "--matrix-ic-crash") {
+        try {
+            const auto rom = read_file(argv[1]);
+            const std::filesystem::path root(argv[2]);
+            std::filesystem::create_directories(root);
+            for (std::size_t phase = 0U; phase < 6U; ++phase) {
+                write_png32((root / ("traversal-world-effect-mode-9-phase-" + std::to_string(phase) + ".png")).string(),
+                            compose_matrix_world_effect_mode_phase(rom, 9U, phase));
+            }
             return 0;
         } catch (const std::exception& error) {
             std::cerr << "error: " << error.what() << "\n";

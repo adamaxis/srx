@@ -6,30 +6,10 @@ return {
     selector_table_address = 0x0E31A7, -- 0x19B40 indexes by node IC combo [C]
     selector_table_bytes = { 0x00, 0xFF, 0x01, 0xFF, 0x02, 0xFF, 0x03, 0xFF, 0x08, 0xFF, 0x06, 0xFF, 0x07, 0xFF, 0x00, 0x06, 0x00, 0x07, 0x01, 0x06, 0x01, 0x07, 0x00, 0x02, 0x00, 0x03, 0x00, 0x08, 0x01, 0x02, 0x01, 0x03, 0x01, 0x08, 0x00, 0x04, 0x00, 0x05, 0x01, 0x04, 0x01, 0x05, 0x02, 0x04, 0x02, 0x05, 0x03, 0x04, 0x03, 0x05, 0x08, 0x04, 0x08, 0x05 },
     ic_combos = {
-        [E.MatrixIcComboId.COMBO_00] = {
-            rom_address = 0x0E31A7,
-            bytes = { 0x00, 0xFF },
-            normal_mode = E.MatrixWorldEffectMode.MODE_00,
-            alternate_mode = E.MatrixWorldEffectMode.NO_MODE,
-        },
-        [E.MatrixIcComboId.COMBO_01] = {
-            rom_address = 0x0E31A9,
-            bytes = { 0x01, 0xFF },
-            normal_mode = E.MatrixWorldEffectMode.MODE_01,
-            alternate_mode = E.MatrixWorldEffectMode.NO_MODE,
-        },
-        [E.MatrixIcComboId.COMBO_02] = {
-            rom_address = 0x0E31AB,
-            bytes = { 0x02, 0xFF },
-            normal_mode = E.MatrixWorldEffectMode.MODE_02,
-            alternate_mode = E.MatrixWorldEffectMode.NO_MODE,
-        },
-        [E.MatrixIcComboId.COMBO_03] = {
-            rom_address = 0x0E31AD,
-            bytes = { 0x03, 0xFF },
-            normal_mode = E.MatrixWorldEffectMode.MODE_03,
-            alternate_mode = E.MatrixWorldEffectMode.NO_MODE,
-        },
+        [E.MatrixIcComboId.COMBO_00] = { rom_address = 0x0E31A7, bytes = { 0x00, 0xFF }, normal_mode = E.MatrixWorldEffectMode.MODE_00, alternate_mode = E.MatrixWorldEffectMode.NO_MODE, },
+        [E.MatrixIcComboId.COMBO_01] = { rom_address = 0x0E31A9, bytes = { 0x01, 0xFF }, normal_mode = E.MatrixWorldEffectMode.MODE_01, alternate_mode = E.MatrixWorldEffectMode.NO_MODE, },
+        [E.MatrixIcComboId.COMBO_02] = { rom_address = 0x0E31AB, bytes = { 0x02, 0xFF }, normal_mode = E.MatrixWorldEffectMode.MODE_02, alternate_mode = E.MatrixWorldEffectMode.NO_MODE, },
+        [E.MatrixIcComboId.COMBO_03] = { rom_address = 0x0E31AD, bytes = { 0x03, 0xFF }, normal_mode = E.MatrixWorldEffectMode.MODE_03, alternate_mode = E.MatrixWorldEffectMode.NO_MODE, },
         [E.MatrixIcComboId.COMBO_04] = {
             rom_address = 0x0E31AF,
             bytes = { 0x08, 0xFF },

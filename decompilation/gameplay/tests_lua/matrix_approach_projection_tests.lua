@@ -24,11 +24,12 @@ assert(state.current_node == 4 and state.world_entry, "pad A commits SAN to CPU"
 return screen, state, ctx, held_map
 end
 local screen, state, ctx, held_map = hop(false)
-for frame = 1, 391 do
+for frame = 1, 450 do
     local view = Session.traversal_view(state)
     assert(view.display_black == (frame >= 37 and frame <= 73), "ROM map/black/world boundary f" .. frame)
     assert(view.hud_visible == (frame >= 120), "ROM HUD visibility f" .. frame)
     assert(view.ic_visible == (frame >= 384), "ROM IC appearance f" .. frame)
+    if frame >= 384 then assert(view.ic_asset_mode == -1 and view.ic_asset_frame == ({1,2,3,4,5,0})[((frame - 384) // 11) % 6 + 1], "pad-driven IC spin/bob frame " .. frame) end
     assert(view.model_flash == ((frame >= 384 and frame <= 390) and E.MatrixNodeFlash.WHITE or E.MatrixNodeFlash.NONE), "ROM seven-frame node flash f" .. frame)
     assert(view.persona_pose == (frame >= 384 and E.MatrixPersonaPose.COMBAT_BACK or E.MatrixPersonaPose.FLY), "ROM fly/combat pose f" .. frame)
     assert((screen.matrix_map_cells ~= nil) == (frame <= 36), "ROM post-confirm map hold f" .. frame)
@@ -60,4 +61,4 @@ for frame = 1, 568 do
     Screen.input(screen, 0, ctx)
 end
 Session.finish(state)
-print("matrix_approach_projection_tests: pad SAN->CPU frames 1..391 match independent ROM timeline/track")
+print("matrix_approach_projection_tests: pad SAN->CPU frames 1..450 match independent ROM timeline/track")

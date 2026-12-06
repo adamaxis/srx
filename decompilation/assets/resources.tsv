@@ -9174,3 +9174,9 @@ field.entities.effects.barrier.frame.3	field/entities/effects/barrier-frame-3.pn
 intro.aircraft.tail_rotor.phase.0	intro/aircraft-tail-rotor-phase-0.png	image	0	0
 intro.aircraft.tail_rotor.phase.1	intro/aircraft-tail-rotor-phase-1.png	image	0	0
 intro.aircraft.tail_rotor.phase.2	intro/aircraft-tail-rotor-phase-2.png	image	0	0
+cyberspace.matrix.traversal.world.effect.mode.9.phase.0	cyberspace/matrix/traversal-world-effect-mode-9-phase-0.png	image	0	0
+cyberspace.matrix.traversal.world.effect.mode.9.phase.1	cyberspace/matrix/traversal-world-effect-mode-9-phase-1.png	image	0	0
+cyberspace.matrix.traversal.world.effect.mode.9.phase.2	cyberspace/matrix/traversal-world-effect-mode-9-phase-2.png	image	0	0
+cyberspace.matrix.traversal.world.effect.mode.9.phase.3	cyberspace/matrix/traversal-world-effect-mode-9-phase-3.png	image	0	0
+cyberspace.matrix.traversal.world.effect.mode.9.phase.4	cyberspace/matrix/traversal-world-effect-mode-9-phase-4.png	image	0	0
+cyberspace.matrix.traversal.world.effect.mode.9.phase.5	cyberspace/matrix/traversal-world-effect-mode-9-phase-5.png	image	0	0

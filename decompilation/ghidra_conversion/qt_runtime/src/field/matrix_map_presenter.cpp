@@ -281,7 +281,7 @@ bool paint_matrix_traversal_view(
     QPainter& painter,
     const std::array<QImage, 4>& backgrounds,
     const std::array<std::array<QImage, 5>, 6>& world_models,
-    const std::array<std::vector<QImage>, 9>& world_effect_modes,
+    const std::array<std::vector<QImage>, 10>& world_effect_modes,
     const std::vector<QImage>& world_effect_fallback,
     const QImage& hud_frame,
     const QImage& runner,
@@ -295,7 +295,7 @@ bool paint_matrix_traversal_view(
     const std::array<QImage, 16>& program_icons,
     const QImage& empty_program_icon,
     const std::array<QImage, 7>& slot_status_images,
-    const scripting::ScriptMenuRouteSnapshot& state) {
+    const scripting::ScriptMenuRouteSnapshot& state, const QImage& deck_portrait) {
     if (state.top_screen != static_cast<std::uint16_t>(
                                 srx::MenuScreen::MATRIX_NODE_ACTION) ||
         !state.top_matrix_node_status.has_value() ||
@@ -346,20 +346,18 @@ bool paint_matrix_traversal_view(
     }
 
     const QImage* world_effect = nullptr;
-    if (view.world_effect_mode == -1) {
-        if (view.world_effect_phase >= 0 &&
-            static_cast<std::size_t>(view.world_effect_phase) <
-                world_effect_fallback.size()) {
-            world_effect = &world_effect_fallback[
-                static_cast<std::size_t>(view.world_effect_phase)];
-        }
-    } else if (view.world_effect_mode >= 0 &&
-               view.world_effect_mode <
-                   static_cast<int>(world_effect_modes.size())) {
-        const auto mode = static_cast<std::size_t>(view.world_effect_mode);
-        const auto phase = static_cast<std::size_t>(view.world_effect_phase);
-        if (view.world_effect_sprite_list_address != 0U &&
-            view.world_effect_sprite_record_count > 0 &&
+    const bool has_ic_draw = view.ic_asset_frame >= 0;
+    const auto effect_mode = has_ic_draw ? view.ic_asset_mode : view.world_effect_mode;
+    const auto effect_phase = has_ic_draw ? view.ic_asset_frame : view.world_effect_phase;
+    if (effect_mode == -1 && effect_phase >= 0 &&
+        static_cast<std::size_t>(effect_phase) < world_effect_fallback.size()) {
+        world_effect = &world_effect_fallback[static_cast<std::size_t>(effect_phase)];
+    } else if (effect_mode >= 0 && effect_phase >= 0 &&
+               effect_mode < static_cast<int>(world_effect_modes.size())) {
+        const auto mode = static_cast<std::size_t>(effect_mode);
+        const auto phase = static_cast<std::size_t>(effect_phase);
+        if ((has_ic_draw || (view.world_effect_sprite_list_address != 0U &&
+                            view.world_effect_sprite_record_count > 0)) &&
             phase < world_effect_modes[mode].size()) {
             world_effect = &world_effect_modes[mode][phase];
         }
@@ -377,8 +375,10 @@ bool paint_matrix_traversal_view(
     }
     if (view.ic_visible && world_effect != nullptr &&
         world_effect->size() == QSize(kScreenWidth, kScreenHeight)) {
-        if (view.world_effect_mode >= 0 &&
-            !view.world_effect_sprite_records.empty()) {
+        if (has_ic_draw) {
+            painter.drawImage(QPoint(view.ic_offset_x, view.ic_offset_y), *world_effect);
+        } else if (view.world_effect_mode >= 0 &&
+                   !view.world_effect_sprite_records.empty()) {
             // Draw each published SAT piece from the extracted frame.
             for (const auto& piece :
                  make_matrix_world_effect_sat_pieces(view)) {
@@ -451,9 +451,7 @@ bool paint_matrix_traversal_view(
         painter.drawImage(QPoint(0, 0), ic_hit_pose_phase_5);
     }
 
-    // The field-mode background contains the source footer and runner
-    // portrait. The live deck contributes five installed/empty program cells
-    // and the five slot-status strips at the original positions.
+    // Draw the live deck cells over the extracted footer.
     for (std::size_t slot = 0U; slot < 5U; ++slot) {
         const auto program = state.top_matrix_deck_active_programs[slot];
         const auto& icon = state.top_matrix_deck_active_programs_present &&
@@ -555,6 +553,8 @@ bool paint_matrix_traversal_view(
         painter.fillRect(QRect(persona_meter.x() + 1 + unit * 3,
                                persona_meter.y() + 1, 2, 4), color);
     }
+    if (view.deck_portrait_visible && !deck_portrait.isNull())
+        painter.drawImage(QPoint(view.deck_portrait_x, view.deck_portrait_y), deck_portrait);
     if (view.persona_dump_phase ==
         scripting::ScriptMatrixPersonaDumpPhase::static_noise) {
         QImage noise(kScreenWidth, kScreenHeight,

@@ -54,7 +54,7 @@ bool paint_matrix_traversal_view(
     QPainter& painter,
     const std::array<QImage, 4>& backgrounds,
     const std::array<std::array<QImage, 5>, 6>& world_models,
-    const std::array<std::vector<QImage>, 9>& world_effect_modes,
+    const std::array<std::vector<QImage>, 10>& world_effect_modes,
     const std::vector<QImage>& world_effect_fallback,
     const QImage& hud_frame,
     const QImage& runner,
@@ -68,7 +68,7 @@ bool paint_matrix_traversal_view(
     const std::array<QImage, 16>& program_icons,
     const QImage& empty_program_icon,
     const std::array<QImage, 7>& slot_status_images,
-    const scripting::ScriptMenuRouteSnapshot& state);
+    const scripting::ScriptMenuRouteSnapshot& state, const QImage& deck_portrait = {});
 
 bool paint_matrix_logout_transition_art(
     QPainter& painter,

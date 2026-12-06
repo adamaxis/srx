@@ -6,13 +6,8 @@ local MatrixSession = require("menu.matrix_session")
 local MatrixNodeAction = require("menu.screens.matrix_node_action")
 local MatrixCombat = require("menu.rules.matrix_combat")
 local DeckRules = require("menu.rules.deck")
-local ic_presence_probe = {
-    current_node = 0,
-    nodes = {
-        [0] = { ic_condition = 1,
-               ic_code = E.MatrixIcComboId.COMBO_0E },
-    },
-}
+local ic_presence_probe = { current_node = 0,
+    nodes = { [0] = { ic_condition = 1, ic_code = E.MatrixIcComboId.COMBO_0E } } }
 assert(MatrixSession.current_node_has_live_ic(ic_presence_probe), "a valid positive-condition IC keeps the combat view live")
 ic_presence_probe.nodes[0].ic_condition = 0
 assert(not MatrixSession.current_node_has_live_ic(ic_presence_probe), "a depleted IC no longer keeps the combat view live")
@@ -25,20 +20,15 @@ local function assert_clock_wait(clock, alert, frames, message)
     end
 end
 local scheduler = IcScheduler.new()
--- FFDF84 is clear on node entry. Time before the first program result must
--- not advance the IC turn counter.
 assert_clock_wait(scheduler, MatrixRules.ACTIVE, 400, "IC remains idle before the first program result at frame ")
 assert(IcScheduler.program_result(scheduler), "first program result starts IC combat")
 assert(not IcScheduler.program_result(scheduler), "later program results do not restart the IC interval")
--- 0x17E78 gives reaction 15 + Active alert a 200-frame idle interval.
 assert_clock_wait(scheduler, MatrixRules.ACTIVE, 200, "first active IC action waits through frame ")
 assert(IcScheduler.tick(scheduler, node, MatrixRules.ACTIVE), "first active IC action starts on frame 201 after the result")
 local no_alert_clock = IcScheduler.new()
 IcScheduler.program_result(no_alert_clock)
 assert_clock_wait(no_alert_clock, MatrixRules.NONE, 240, "no-alert IC waits through frame ")
 assert(IcScheduler.tick(no_alert_clock, node, MatrixRules.NONE), "reaction-15 IC starts on frame 241 with no alert")
--- 0x1A396 pauses the interval counter while FFE076 is nonzero. The captured
--- active turn occupies 77 frames, followed by another 200 idle frames.
 IcScheduler.begin_action(scheduler)
 assert_clock_wait(scheduler, MatrixRules.ACTIVE, 277, "next active IC action waits through start-to-start frame ")
 assert(IcScheduler.tick(scheduler, node, MatrixRules.ACTIVE), "later active IC actions start exactly 278 frames apart")
@@ -99,11 +89,9 @@ verify_attack_phase_timeline(false, {
 }, 76)
 local function roll_sequence(values)
     local index = 0
-    return function()
-        index = index + 1
-        return values[index] or 0
-    end
+    return function() index = index + 1; return values[index] or 0 end
 end
+local function fixed(value) return function() return value end end
 local function idle_frames(screen, ctx, count)
     for _ = 1, count do MatrixNodeAction.input(screen, 0, ctx) end
 end
@@ -118,30 +106,19 @@ local function arm_with_attack(screen, ctx)
     idle_frames(screen, ctx, E.MatrixProgramTiming.RESULT_FRAMES)
 end
 local function make_cpu_node(alert, roll, persona_condition, d81c)
-    local record = {
-        mpcp = 6, hardening = 2, response = 1,
-        persona = { [0] = 4, [1] = 4, [2] = 4, [3] = 4 },
-        persona_condition = persona_condition or 10,
-        ratings = { [0] = 5 },
-        active = { [0] = MatrixCombat.PROGRAM.ATTACK },
-    }
+    local record = { mpcp = 6, hardening = 2, response = 1,
+        persona = { [0] = 4, [1] = 4, [2] = 4, [3] = 4 }, persona_condition = persona_condition or 10,
+        ratings = { [0] = 5 }, active = { [0] = MatrixCombat.PROGRAM.ATTACK } }
     local slots = { [0] = { status = DeckRules.READY, phase = 1 } }
-    local runner = {
-        attributes = { quickness = d81c or 6, intelligence = d81c or 6 },
-        skills = { computer = 6 }, physical = 10, karma = 0,
-    }
+    local runner = { attributes = { quickness = d81c or 6, intelligence = d81c or 6 },
+        skills = { computer = 6 }, physical = 10, karma = 0 }
     local party = { [0] = runner }
     local world = { karma_counter = 0, passive_ic_counter = 0 }
     local game = setmetatable({
-        source_random_bound = function() return 9 end,
-        matrix_alert_random_bound = function() return 9 end,
-        deck_record = function() return record end,
-        deck_slots = function() return slots end,
-        deck_commit = function() end,
-        party = function() return party end,
-        active_slot = function() return 0 end,
-        commit_party = function() end,
-        matrix_world_state = function() return world end,
+        source_random_bound = fixed(9), matrix_alert_random_bound = fixed(9),
+        deck_record = fixed(record), deck_slots = fixed(slots), deck_commit = function() end,
+        party = fixed(party), active_slot = fixed(0), commit_party = function() end,
+        matrix_world_state = fixed(world),
         commit_matrix_world_state = function(update)
             for key, value in pairs(update) do world[key] = value end
         end,
@@ -281,6 +258,7 @@ assert(not miss_state.ic_scheduler.combat_started and
        (miss_state.ic_scheduler.actions_started or 0) == 0,
        "production CPU node remains idle before the first program result")
 arm_with_attack(miss_screen, miss_context)
+assert(miss_state.ic_visual.armed_at == miss_state.realtime_frame, "production result records the exact reveal arming frame")
 assert(miss_state.ic_scheduler.combat_started,
        "production program result arms the IC scheduler")
 checked_frames(miss_screen, miss_context, 200,

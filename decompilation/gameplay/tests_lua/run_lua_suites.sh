@@ -60,6 +60,7 @@ run "matrix_node_approach_tests" \
 run "matrix_node_approach_logic_tests" \
   "decompilation/gameplay/tests_lua/matrix_node_approach_logic_tests.lua"
 run "matrix_approach_projection_tests" "decompilation/gameplay/tests_lua/matrix_approach_projection_tests.lua"
+run "matrix_ic_visuals_tests" "decompilation/gameplay/tests_lua/matrix_ic_visuals_tests.lua"
 run "matrix_ic_scheduler_tests" \
   "decompilation/gameplay/tests_lua/matrix_ic_scheduler_tests.lua"
 run "field_events_tests" "decompilation/gameplay/tests_lua/field_events_tests.lua"

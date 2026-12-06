@@ -4,8 +4,8 @@
   "shipping_lua_data": 19060,
   "shipping_lua_logic": 33991,
   "shipping_data": 17322,
-  "tests": 238949,
-  "build": 5112
+  "tests": 238935,
+  "build": 5108
  },
  "oversize_files": {
   "decompilation/gameplay/scripts/actor/actions.lua": 1008,
@@ -101,7 +101,7 @@
   "decompilation/ghidra_conversion/qt_runtime/tests/field/vid_phone_service_conversion_test.cpp": 799,
   "decompilation/ghidra_conversion/qt_runtime/tests/menus/hotel_options_input_permutation_test.cpp": 425,
   "decompilation/ghidra_conversion/qt_runtime/tests/menus/shop_menu_runtime_test.cpp": 1149,
-  "decompilation/ghidra_conversion/qt_runtime/tests/qa/ghidra_conversion_qt_qa_main.cpp": 83676,
+  "decompilation/ghidra_conversion/qt_runtime/tests/qa/ghidra_conversion_qt_qa_main.cpp": 83656,
   "decompilation/ghidra_conversion/qt_runtime/tests/qa/ghidra_conversion_qt_qa_window_methods.inc": 6268,
   "decompilation/ghidra_conversion/qt_runtime/tests/qa/map_coverage_qa.hpp": 2850,
   "decompilation/ghidra_conversion/qt_runtime/tests/qa/walkthrough_qa.hpp": 2037,

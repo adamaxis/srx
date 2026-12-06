@@ -1,5 +1,3 @@
--- Matrix session state is Lua-owned. The source map and node records are
--- imported offline from the ROM into data/matrix_systems.lua.
 local Systems = require("data.matrix_systems")
 local E = require("enums")
 local MatrixText = require("menu.rules.matrix_text")
@@ -15,6 +13,8 @@ local WORLD_EFFECT_REACTION_DELTAS = WORLD_EFFECT_MODES.reaction_deltas
 local WORLD_ENTRY = require("data.matrix_entry_profiles")
 local MatrixApproachProjection = require("menu.rules.matrix_approach_projection")
 local MatrixEntryTimeline = require("menu.rules.matrix_entry_timeline")
+local MatrixIcVisuals = require("menu.rules.matrix_ic_visuals")
+local MatrixIcExit = require("menu.rules.matrix_ic_exit")
 
 local M = { active = nil }
 local world_effect_animation
@@ -36,8 +36,6 @@ local function typed_node(source)
         fn = source.function_id,
         file_class_id = source.file_class_id,
         file_class = file_class,
-        -- Keep imported class identity for topology, while the action rules
-        -- use this resolved display category for objective matching.
         class = source.file_class_id,
         x = source.x,
         y = source.y,
@@ -103,8 +101,7 @@ local function copy_map_knowledge(system_id, source)
        type(source.cells) ~= "table" then
         return knowledge
     end
-    -- 0x53290 clears the 14x10 discovery grid on a system change. Keep each
-    -- cell as named facts across same-system entry.
+    -- Same-system discovery persists; system changes clear it (ROM 0x53290).
     for y = 0, Rules.H - 1 do
         local source_row = source.cells[y]
         if type(source_row) == "table" then
@@ -220,8 +217,7 @@ function M.begin(system_id, field_alarm, initial_node_id,
     if initial_node_ic_condition ~= nil then
         selected_node.ic_condition = initial_node_ic_condition
     end
-    -- FF1100 +0x0F keeps a crashed node's IC condition at 0 for the rest of
-    -- the system session (0x1AE84 then hands that node to 0x54662).
+    -- Crashed IC stays down for this system visit (ROM 0x1AE84).
     if type(initial_crashed_ic_nodes) == "table" then
         for _, index in ipairs(initial_crashed_ic_nodes) do
             if nodes[index] then nodes[index].ic_condition = 0 end
@@ -233,30 +229,22 @@ function M.begin(system_id, field_alarm, initial_node_id,
         map = map,
         nodes = nodes,
         current_node = selected_node_id,
-        -- FFF0D4 selects one of the five loaded Matrix program slots. The
-        -- world service moves this cursor horizontally before the A/B/C
-        -- program action service runs.
+        ic_visual = { arrived_at = 0 },
+        -- The footer selection moves before program dispatch (ROM 0x1C754).
         selected_program_slot = 0,
         previous_node = initial_previous_node_id or -1,
         link_cursor = 0,
         phase = "node",
-        -- ROM 0x1817E clears FFF0B7 before entering the Matrix loop. This
-        -- byte is the signed attack/balanced/defense mode consumed by the
-        -- Matrix pool rules, so a newly opened system starts balanced.
+        -- New sessions start in balanced mode (ROM 0x1817E).
         mode = E.MatrixModeResult.BALANCED,
         alert = Rules.initial_alert(field_alarm),
         attempts = 0,
         overload_armed = true,
-        -- 0x19B40 tests the sign of FFDF84 independently from FFF0A0.
-        -- Traversal entry receives the value cleared by 0x174E4; direct
-        -- Matrix entry can supply the current host world fact.
+        -- The host world-activity gate is independent of alert (ROM 0x19B40).
         world_effect_gate_negative =
             initial_world_effect_gate_negative == true,
-        -- Discovery is an authoritative per-cell model. Reveal state,
-        -- analysis knowledge, and remembered security color stay independent.
         map_knowledge = map_knowledge,
     }
-    -- A test or recovered caller may provide an explicit current-node seed.
     if initial_node_analysis_level ~= nil then map_cell_knowledge(map_knowledge, selected_node.x, selected_node.y).analysis_level = initial_node_analysis_level elseif M.current_node_analysis_level(state) == E.MatrixNodeKnowledge.UNKNOWN then M.reveal_node_without_ic(state) end
     Rules.reveal(map, map_knowledge.cells,
                  selected_node.x, selected_node.y)
@@ -265,8 +253,6 @@ function M.begin(system_id, field_alarm, initial_node_id,
     return true, state
 end
 
--- [C] ROM 0xE034 starts each system visit outside the active run; 0xE110
--- activates only the assigned system when its completion has not been recorded.
 function M.activate_run_for_system(system_id, run)
     if type(system_id) ~= "number" or system_id % 1 ~= 0 or
        system_id < 0 or system_id > 24 or type(run) ~= "table" or
@@ -276,8 +262,7 @@ function M.activate_run_for_system(system_id, run)
         return false
     end
 
-    -- [C] ROM 0xE110 activates a run only in its assigned system and only
-    -- before its completion has been recorded.
+    -- Only an incomplete run in its assigned system becomes active (ROM 0xE110).
     local next_status = system_id == run.target_system_id and
                         not run.completion_recorded and
                             E.MatrixRunStatus.ACTIVE or
@@ -287,9 +272,7 @@ function M.activate_run_for_system(system_id, run)
     return true
 end
 
--- The accepted run offer owns named objective facts in the Lua save state.
--- The host supplies field/world facts; this projection keeps one gameplay
--- state while node rules update a temporary typed view.
+-- Project named saved objectives onto the temporary node-rule view.
 function M.world_state(game)
     local world = game.matrix_world_state()
     local run = RunRegistry.active_matrix_run_state()
@@ -297,8 +280,7 @@ function M.world_state(game)
     return world
 end
 
--- Persist named per-cell discovery facts across Matrix sessions. Packed source
--- storage is decoded at import and does not become gameplay state.
+-- Persist named discovery facts; packed storage is only an import format.
 function M.commit_map_knowledge(game, state)
     state = state or M.active
     if type(state) ~= "table" or
@@ -373,8 +355,7 @@ function M.retreat(state)
     return true
 end
 
--- Project the coordinate grid into the presenter's row-major draw list.
--- Discovery stays semantic; only this view model contains tile selections.
+-- Project semantic discovery into a row-major tile draw list.
 function M.map_visual_cells(state)
     state = state or M.active
     if not state then return {} end
@@ -426,8 +407,7 @@ function M.set_current_node_analysis_level(state, level)
     local map_knowledge = ensure_state_map_knowledge(state)
     map_cell_knowledge(map_knowledge, node.x, node.y).analysis_level = level
     if node.function_id == 1 then
-        -- ROM 0x54676 calls 0x532A8 when the selected node is the CPU, which
-        -- reveals every Matrix map cell.
+        -- CPU entry reveals the whole map (ROM 0x54676).
         for y = 0, Rules.H - 1 do
             for x = 0, Rules.W - 1 do
                 map_cell_knowledge(map_knowledge, x, y).revealed = true
@@ -437,8 +417,7 @@ function M.set_current_node_analysis_level(state, level)
     return true
 end
 
--- ROM 0x19D50 merges Analyze's result into the node's analysis level instead
--- of replacing the level that node entry published at 0x54662.
+-- Analyze merges knowledge bits without discarding earlier analysis (ROM 0x19D50).
 function M.merge_current_node_analysis_level(state, level)
     if type(state) ~= "table" or type(level) ~= "number" or
        level % 1 ~= 0 or level < 0 or level > 4 then
@@ -466,7 +445,7 @@ end
 
 function M.current_node_discovered(state)
     return M.current_node_analysis_level(state) > 0
-end; function M.reveal_node_without_ic(state, game) if M.current_node_has_live_ic(state) then return false end; if not M.set_current_node_analysis_level(state, E.MatrixNodeKnowledge.FULL) then return false end; if game then M.commit_map_knowledge(game, state) end; return true end
+end; function M.reveal_node_without_ic(state, game) if state.ic_exit or M.current_node_has_live_ic(state) then return false end; if not M.set_current_node_analysis_level(state, E.MatrixNodeKnowledge.FULL) then return false end; if game then M.commit_map_knowledge(game, state) end; return true end
 
 function M.begin_world_entry(state, world_effect_gate_negative, is_hop)
     if type(state) ~= "table" or state.phase ~= "node" then return false end
@@ -478,6 +457,8 @@ function M.begin_world_entry(state, world_effect_gate_negative, is_hop)
     if type(WORLD_ENTRY[profile_id]) ~= "table" then return false end
     local source_frames = profile_id == "compact" and NODE_APPROACH.qa_compact_entry.frames or nil
     state.world_entry = MatrixEntryTimeline.new(profile_id, source_frames, is_hop, state.realtime_frame)
+    local arrival = is_hop and WORLD_ENTRY.hop_timeline.arrival_frame or WORLD_ENTRY.setup_vblanks + WORLD_ENTRY[profile_id].duration_vblanks
+    state.ic_visual = { arrived_at = state.world_entry.started_frame + arrival }
     M.reveal_node_without_ic(state)
     state.world_effect_animation = nil
     world_effect_animation(state, node, M.current_node_discovered(state))
@@ -492,10 +473,7 @@ function M.advance_world_entry(state)
 end
 
 world_effect_animation = function(state, node, node_discovered)
-    -- 0x19B40 selects the current node's IC type through E31A7; 0x1A908
-    -- installs that mode record, or the 1AA10 fallback for an unseen node.
-    -- The ROM stores this selection in FFE0BC; later alert/rank changes do
-    -- not select a new mode until 0x1A908 runs again.
+    -- Keep legacy entry-record selection stable until the next entry (ROM 0x1A908).
     local mode = Rules.ic_type(
         node, state.alert or Rules.NONE,
         state.world_effect_gate_negative == true, node_discovered)
@@ -516,10 +494,7 @@ world_effect_animation = function(state, node, node_discovered)
     return animation
 end
 
--- 0x1ADE6 services 0x1AA40 while the world-sequence entry is active. It then
--- enters the blocking 0x54662 node-action loop, which does not service this
--- animation. Count only those sequence frames; keep the action-screen phase
--- fixed until the next world entry.
+-- Legacy entry-record phases advance only during the motion stream (ROM 0x1ADE6).
 function M.advance_world_effect_frame(state)
     if type(state) ~= "table" or state.phase ~= "node" or
        type(state.world_entry) ~= "table" or
@@ -538,13 +513,11 @@ function M.advance_world_effect_frame(state)
         reaction_delta = WORLD_EFFECT_REACTION_DELTAS[node.ic_reaction]
         if type(reaction_delta) ~= "number" then return false end
     end
-    -- 0x1AA40 decrements the source byte first. A fresh record starts at zero,
-    -- so its first world-sequence service advances phase immediately.
+    -- A zero countdown advances on its first service (ROM 0x1AA40).
     animation.frame_countdown = (animation.frame_countdown - 1) & 0xFF
     if animation.frame_countdown < 0x80 then return false end
     if animation.mode == 0 then
-        -- While the world sequence is active, mode zero uses the special
-        -- 0x1AA68 branch: raw cadence, four phases, and a terminal phase 3.
+        -- Legacy mode zero uses raw cadence and stops at phase three (ROM 0x1AA68).
         animation.frame_countdown = animation.cadence
         animation.phase = math.min(animation.phase + 1, 3)
         return true
@@ -557,15 +530,35 @@ function M.advance_world_effect_frame(state)
     return true
 end
 
+function M.advance_ic_visuals(state)
+    local node, visual = M.current_node(state), state.ic_visual
+    if not node or not visual then return false end
+    local scheduler, live = state.ic_scheduler, M.current_node_has_live_ic(state)
+    if live then visual.resolved_type = Rules.ic_type(node, state.alert, true, true) end
+    if scheduler and (scheduler.actions_started or 0) > 0 and MatrixIcVisuals.uses_human_portrait(visual.resolved_type) then visual.human_portrait = true end
+    return (state.realtime_frame or 0) >= visual.arrived_at and live
+end
+
+function M.begin_ic_exit(state, bypass)
+    if M.current_node_has_live_ic(state) or state.ic_exit then return false end
+    state.ic_exit = MatrixIcExit.new(state.realtime_frame or 0, bypass)
+    return true
+end
+function M.advance_ic_exit(state, game)
+    if not state.ic_exit then return false end
+    if MatrixIcExit.view(state.ic_exit, state.realtime_frame).phase == E.MatrixIcExitPhase.MENU then
+        state.ic_exit = nil
+        M.reveal_node_without_ic(state, game)
+    end
+    return true
+end
+
 function M.selected_program_slot(state)
     state = state or M.active
     return state and state.selected_program_slot or 0
 end
 
--- ROM 0x199D6 reads the held C bit first, then A; C assigns attack mode,
--- A assigns balanced mode, and the remaining confirmation path assigns
--- defense mode (B). Preserve the source priority if multiple buttons arrive
--- in the same controller word.
+-- Held confirmation priority is C, A, B (ROM 0x199D6).
 function M.program_mode_from_buttons(events)
     events = type(events) == "number" and events or 0
     if events & E.Pad.C ~= 0 then return E.MatrixModeResult.ATTACK end
@@ -599,10 +592,7 @@ function M.step_program_slot(state, right, active, slots)
     return true, next_slot ~= current
 end
 
--- ROM 0x1BE82 starts the Analyze success transition. The profile timer is
--- FFE00C=0x3C; 0x1BEBA decrements it before choosing the ring phase. Behavior
--- A begins at paired phase zero and 0x1C3FA advances it to raised phase one
--- after five source calls.
+-- Analyze starts paired, raises after five calls and lasts sixty ticks (ROM 0x1BE82).
 function M.begin_analyze_transition(state, slot, result_state)
     if type(state) ~= "table" or type(slot) ~= "number" or
        slot % 1 ~= 0 or slot < 0 or slot > 4 or
@@ -632,8 +622,6 @@ function M.advance_analyze_transition(state)
         state.analyze_runner_idle = true
         return true, transition
     end
-    -- The source NEG/LSR/AND sequence is a logical shift of the 16-bit
-    -- countdown after it has been decremented.
     transition.ring_phase = ((-transition.remaining) >> 1) & 3
     return true
 end
@@ -643,10 +631,7 @@ function M.program_status_label(status)
     return HUD.program_states[status] or ""
 end
 
--- ROM 0x19788 advances only the first incomplete visual slot. FFF0ED is the
--- six-step footer state; FFF0F2 supplies that slot's delay between steps, and
--- completion publishes FFF0E8 as Ready. The 0x18694 return path seeds the
--- countdown from FFF0F2, while 0x19788 decrements it before advancing status.
+-- Only the first incomplete footer slot advances per loading tick (ROM 0x19788).
 function M.advance_program_loading(state, slots)
     if type(state) ~= "table" or type(slots) ~= "table" then
         return false
@@ -704,9 +689,6 @@ end
 function M.file_class_name(class_id)
     local label = FILE_CLASSES[class_id]
     if label == nil then return nil end
-    -- These strings are padded to fixed ROM cells for direct rendering. Run
-    -- Info places the same source label in a host message, so discard only
-    -- the cell padding while preserving the authored spelling.
     return label:match("^%s*(.-)%s*$")
 end
 local ACTIONS = {
@@ -755,9 +737,6 @@ function M.node_status(state)
     local node = M.current_node(state)
     if not node then return nil end
     local analysis_level = M.current_node_analysis_level(state)
-    -- ROM 0x546F2 keeps function values 0 and 1, then subtracts one from
-    -- values 2..5 before indexing the five 0x38-byte layout records at
-    -- 0x166330. The same +5 color byte selects the 0x166448 palette table.
     local background_profile = node.function_id < 2 and node.function_id or
                                node.function_id - 1
     return {
@@ -769,11 +748,9 @@ function M.node_status(state)
         action_difficulty = analysis_level >= 2 and node.security or -1,
         background_profile = background_profile,
         palette_theme = node.colour,
-        -- ROM 0x17858 indexes the E2EDA records with the current node's first
-        -- FF1100 byte, exposed by the Lua topology as function_id.
+        -- The current node function selects the HUD record (ROM 0x17858).
         world_model_id = node.function_id,
-        -- 0x54802 draws the whole 0x1664D8 stream (title plus options);
-        -- 0x54816 adds the divider and 0x549F6 colours the ALERT footer.
+        -- The node window includes title, options, divider and alert footer (ROM 0x54802).
         menu_rows = NODE_MENU.streams[node.function_id] or {},
         divider_text = NODE_MENU.divider,
         alert_footer_color = M.alert_footer_color(state),
@@ -817,9 +794,24 @@ function M.traversal_view(state, active_program_label,
         state, node, M.current_node_discovered(state))
     local entry = state.world_entry
     local entry_visual = MatrixEntryTimeline.view(entry, state.realtime_frame, M.current_node_has_live_ic(state))
+    local exit_view = MatrixIcExit.view(state.ic_exit, state.realtime_frame or 0)
+    local visual, ic_view = state.ic_visual, nil
+    if visual and (state.realtime_frame or 0) >= visual.arrived_at then
+        ic_view = MatrixIcVisuals.view(node, { frame = state.realtime_frame or 0, arrived_at = visual.arrived_at,
+            crash_frame = state.ic_exit and not state.ic_exit.bypass and (state.realtime_frame - state.ic_exit.started_at) or nil, armed_at = visual.armed_at, human_portrait = visual.human_portrait, actions_started = state.ic_scheduler and state.ic_scheduler.actions_started or 0,
+            knowledge = status.analysis_level, resolved_type = visual.resolved_type or Rules.ic_type(node, state.alert, true, true) })
+    end
+    local ic_visible = entry_visual.ic_visible and M.current_node_has_live_ic(state)
+    if ic_view and ic_view.supported then ic_visible = ic_view.visible end
     local entry_profile = entry and WORLD_ENTRY[entry.profile_id] or nil
     local entry_phase = entry and entry.phase == "setup" and 0 or
                         entry and entry.phase == "motion" and 1 or 2
+    if state.ic_exit then
+        ic_visible = ic_view and ic_view.visible or false
+        entry_visual.persona_pose = exit_view.phase == E.MatrixIcExitPhase.EXPLOSION and E.MatrixPersonaPose.COMBAT_BACK or E.MatrixPersonaPose.DIVE
+        entry_visual.display_black = exit_view.phase == E.MatrixIcExitPhase.WIPE
+        entry_visual.node_visible = not entry_visual.display_black
+    end
     local model_canvas = MatrixApproachProjection.for_entry(
         M.current_node(state), entry_profile, entry)
     if not entry_visual.node_visible then model_canvas = nil end
@@ -848,8 +840,7 @@ function M.traversal_view(state, active_program_label,
     elseif node.ic_condition <= 0 then
         ice_label = HUD.ic_visibility[2]
     elseif status.analysis_level <= 0 then
-        -- 0x17A5E emits "Ice Unknown" until node analysis has discovered IC,
-        -- even if another combat path can infer its type.
+        -- The HUD stays unknown until analysis reveals the type (ROM 0x17A5E).
         ice_label = HUD.ic_visibility[1]
     else
         local combo = Rules.IC_TABLE[node.ic_code]
@@ -877,14 +868,15 @@ function M.traversal_view(state, active_program_label,
 
     return {
         world_model_id = status.world_model_id,
-        -- ROM 0x19DF2 leaves D0 at zero when 0x17C3C reports no node
-        -- analysis. Otherwise it selects the active node's security-color row.
-        -- Row zero is the neutral gray model palette at 0xE2D52.
+        -- Unknown nodes use the grey model palette (ROM 0x19DF2).
         palette_theme = status.analysis_level > 0 and
                         status.palette_theme or 0,
         world_effect_mode = effect_animation.mode,
         hud_visible = entry_visual.hud_visible,
-        ic_visible = entry_visual.ic_visible and M.current_node_has_live_ic(state),
+        ic_visible = ic_visible, ic_exit_phase = exit_view.phase, ic_exit_frame = exit_view.frame,
+        deck_portrait_visible = ic_view and ic_view.deck_portrait_visible or false, deck_portrait_x = ic_view and ic_view.deck_portrait_x or 0, deck_portrait_y = ic_view and ic_view.deck_portrait_y or 0,
+        ic_asset_mode = ic_view and ic_view.asset_mode or -1, ic_asset_frame = ic_view and ic_view.asset_frame or -1,
+        ic_offset_x = ic_view and ic_view.x_offset or 0, ic_offset_y = ic_view and ic_view.y_offset or 0,
         persona_pose = entry_visual.persona_pose,
         model_flash = entry and entry.is_hop and M.current_node_has_live_ic(state) and entry_visual.pulse_frame >= 0 and E.MatrixNodeFlash.WHITE or E.MatrixNodeFlash.NONE,
         world_effect_phase = effect_animation.phase,
@@ -972,7 +964,6 @@ function M.node_cursor_text(state)
     return M.node_summary(state)
 end
 
--- Plane-A name-table address -> screen pixels (64-cell plane at $C000).
 local function vram_to_xy(vram)
     local offset = vram - 0xC000
     return (offset % 0x80) // 2 * 8, offset // 0x80 * 8
@@ -991,8 +982,7 @@ function M.message_id_for_text(text)
     return nil
 end
 
--- Node-window text for a Matrix message id, as {x, y, rows} segments at
--- the ROM addresses in data/matrix_node_menu.lua; nil when unmapped.
+-- Message segments use the authored positions in data/matrix_node_menu.lua.
 function M.message_window_text(message_id, dots)
     local key
     for name, id in pairs(E.MatrixMessageId) do
@@ -1014,8 +1004,7 @@ function M.message_window_text(message_id, dots)
     return segments
 end
 
--- Map cells {x, y} for the 0x53704/0x53864 sprites: persona (SAT 0x15FBFA)
--- on the current node, "?" cursor (SAT 0x15FC04) on the destination.
+-- Map sprites mark the current node and highlighted destination (ROM 0x53704).
 function M.map_sprite_cells(state)
     if not state then return nil, nil end
     local function cell_of(index)
@@ -1099,6 +1088,7 @@ local function enter_node(state, target, previous)
     local next_node = state.nodes[target]
     if not next_node then return false end
     state.current_node, state.previous_node = target, previous
+    state.ic_visual = { arrived_at = state.realtime_frame or 0 }
     state.phase = "node"
     state.pending_action = nil
     state.link_cursor, state.goto_cursor = 0, nil
@@ -1108,9 +1098,7 @@ local function enter_node(state, target, previous)
     return true
 end
 
--- ROM 0x53704 confirms a highlighted link; 0x53864 confirms a CPU Go To
--- Node target. Keep cursor movement and confirmation separate so input can
--- be routed through the Lua screen without an implicit move on menu choice.
+-- Confirm navigation separately from highlighting a destination (ROM 0x53704).
 function M.commit_node_selection(state)
     if not state then return false end
     if state.phase == "link_select" then

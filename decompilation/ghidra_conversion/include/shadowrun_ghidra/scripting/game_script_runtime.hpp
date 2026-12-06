@@ -729,15 +729,15 @@ struct ScriptMatrixTraversalView {
     };
     ScriptMatrixWorldModelId world_model_id =
         ScriptMatrixWorldModelId::system_access_network;
-    // Lua selects the model palette and presentation layers.
     int palette_theme = 0;
-    bool hud_visible = true;
-    bool ic_visible = true;
+    bool hud_visible = true, ic_visible = true, deck_portrait_visible = false;
     MatrixPersonaPose persona_pose = MatrixPersonaPose::fly;
     int model_flash = 0;
+    int ic_asset_mode = -1, ic_asset_frame = -1;
+    int ic_offset_x = 0, ic_offset_y = 0;
+    int deck_portrait_x = 0, deck_portrait_y = 0;
     int world_effect_mode = 0x45;
     int world_effect_phase = 0;
-    // Lua resolves the ROM frame table before publishing this draw snapshot.
     std::uint32_t world_effect_sprite_frame_address = 0;
     std::uint32_t world_effect_sprite_list_address = 0;
     int world_effect_sprite_record_count = 0;

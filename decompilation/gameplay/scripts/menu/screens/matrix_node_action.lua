@@ -1,4 +1,3 @@
--- Matrix node-action route (ROM 0x54662); deck return restores this node.
 local E = require("enums")
 local P, R, T = E.Pad, E.MenuRegion, E.MenuTransition
 local MatrixSession = require("menu.matrix_session")
@@ -7,6 +6,7 @@ local MatrixText = require("menu.rules.matrix_text")
 local MatrixRules = require("menu.rules.matrix")
 local MatrixCombat = require("menu.rules.matrix_combat")
 local MatrixIcScheduler = require("menu.rules.matrix_ic_scheduler")
+local MatrixIcExit = require("menu.rules.matrix_ic_exit")
 local DeckRules = require("menu.rules.deck")
 local MatrixPrograms = require("menu.rules.matrix_programs")
 local MatrixRunCatalog = require("data.matrix_run_catalog")
@@ -16,9 +16,7 @@ local EntryProfiles = require("data.matrix_entry_profiles")
 local M = { window = E.WindowPlane.OFF }
 local CONFIRM = P.A | P.B | P.C
 local MAP_VIEW_FIELDS = { "title", "text", "labels", "row", "matrix_map_cells", "matrix_map_labels", "matrix_map_persona_cell", "matrix_map_cursor_cell" }
-local function roller(game)   -- 0xDBA success roll through the host RNG
-    return function(dice, target) return game.roll_successes(dice, target) end
-end
+local function roller(game) return function(dice, target) return game.roll_successes(dice, target) end end
 -- Node options that pass the shared 0x55F44/0xDBA runner gate in 0x548A0.
 local GATED_ACTIONS = { enter_system = true, leave_node = true, go_to_node = true, cancel_alert = true,
     crash_system = true, turn_off_node = true, erase = true, lockout = true, transfer_data = true }
@@ -28,8 +26,6 @@ local function world_effect_gate_negative(game)
     return game.world_effect_gate_negative() == true
 end
 
--- Node-window messages keep the node's background and ALERT footer (the
--- 0x549E4 clear only blanks the window text) and print at ROM addresses.
 local function set_window_text(st, segments)
     if not segments then return end
     local status = MatrixSession.node_status(st.matrix_state)
@@ -106,7 +102,7 @@ local function refresh(st)
     st.text = MatrixSession.node_summary(state)
     st.matrix_node_status = MatrixSession.node_status(state)
     if st.traversal_view and
-       (st.world_entry_pending or st.arrival_view_frames or
+       (st.world_entry_pending or st.arrival_view_frames or state.ic_exit or
         MatrixSession.current_node_has_live_ic(state)) then
         st.matrix_traversal_view = MatrixSession.traversal_view(
             state, st.active_program_label,
@@ -116,7 +112,7 @@ local function refresh(st)
                 E.MatrixProgramTiming.INACTIVE_FRAME)
     end
     st.labels = {}
-    if st.matrix_traversal_view or
+    if st.matrix_traversal_view or state.ic_exit or
        MatrixSession.current_node_has_live_ic(state) then
         -- ROM 0x1AE84: node-menu options wait until the IC is gone.
         st.row = 0
@@ -183,6 +179,12 @@ local function ic_scheduler_for(state)
     return scheduler
 end
 
+local function arm_encounter(state)
+    if MatrixIcScheduler.program_result(ic_scheduler_for(state)) and state.ic_visual then
+        state.ic_visual.armed_at = state.realtime_frame or 0
+    end
+end
+
 local function resolve_combat_program(st, pending, ctx)
     local game = pending.game
     local world = pending.world
@@ -218,8 +220,8 @@ local function resolve_combat_program(st, pending, ctx)
         MatrixSession.commit_world_state(game, world)
     end
     pending.visual.phase = result_state
-    MatrixIcScheduler.program_result(ic_scheduler_for(st.matrix_state))
-    MatrixSession.reveal_node_without_ic(st.matrix_state, game)
+    arm_encounter(st.matrix_state)
+    MatrixSession.begin_ic_exit(st.matrix_state, false)
     st.pending_combat_program = nil
     commit_deck(st, ctx, pending.record, pending.slots)
 end
@@ -234,8 +236,7 @@ local function advance_combat_program(st, ctx)
     end
 end
 
--- 0x1C754 runs the selected footer slot on A/B/C only when it holds a loaded,
--- READY program that is idle (phase 1) or showing a finished result (>= 6).
+-- Confirmation runs only a loaded, ready footer program (ROM 0x1C754).
 local function ready_slot(st, events, ctx, program)
     local state, game = st.matrix_state, ctx.game
     if state.phase ~= "node" or (events & CONFIRM) == 0 then return nil end
@@ -260,20 +261,18 @@ local function decker_of(runner)
              computer = runner.skills.computer }
 end
 
--- 0x56078 opposes the IC with persona Evasion (deck +9 = persona[1]).
 local function opposed_deck(record)
     return { mpcp = record.mpcp or 0, response = record.response or 0,
              evasion = (record.persona or {})[1] or 0, ratings = record.ratings or {} }
 end
 
-local function start_combat_program(st, events, ctx, program)
-    local record, slots, _, visual = ready_slot(st, events, ctx, program)
+local function start_combat_program(st, events, ctx)
+    local record, slots, slot_index, visual = ready_slot(st, events, ctx)
     if not record then return false end
+    local program = record.active[slot_index]
+    if program ~= MatrixCombat.PROGRAM.ATTACK and program ~= MatrixCombat.PROGRAM.SLOW and program ~= MatrixCombat.PROGRAM.DEGRADE then return false end
     local state, game = st.matrix_state, ctx.game
-    local program_refresh = state.program_refresh
-    if program_refresh and not program_refresh.ready then
-        return true
-    end
+    if state.program_refresh and not state.program_refresh.ready then return true end
 
     local party = game.party()
     local world
@@ -323,20 +322,6 @@ local function start_combat_program(st, events, ctx, program)
     return commit_deck(st, ctx, record, slots)
 end
 
-local function start_attack(st, events, ctx)
-    return start_combat_program(st, events, ctx,
-                                MatrixCombat.PROGRAM.ATTACK)
-end
-
-local function start_slow(st, events, ctx)
-    return start_combat_program(st, events, ctx, MatrixCombat.PROGRAM.SLOW)
-end
-
-local function start_degrade(st, events, ctx)
-    return start_combat_program(st, events, ctx,
-                                MatrixCombat.PROGRAM.DEGRADE)
-end
-
 local function start_medic(st, events, ctx)
     local record, slots, _, visual =
         ready_slot(st, events, ctx, MatrixPrograms.P.MEDIC)
@@ -351,7 +336,7 @@ local function start_medic(st, events, ctx)
         deck, roller(game))
     record.persona_condition = deck.persona
     visual.phase = result.state or 7
-    MatrixIcScheduler.program_result(ic_scheduler_for(state))
+    arm_encounter(state)
     return commit_deck(st, ctx, record, slots)
 end
 
@@ -388,26 +373,23 @@ local function start_analyze(st, events, ctx)
     if result.fail then
         visual.phase = 7
         DeckRules.unload(record, slots, slot_index)
-        MatrixIcScheduler.program_result(ic_scheduler_for(state))
+        arm_encounter(state)
         return commit_deck(st, ctx, record, slots)
     end
 
     MatrixSession.merge_current_node_analysis_level(
         state, result.analysis_level)
-    MatrixIcScheduler.program_result(ic_scheduler_for(state))
+    arm_encounter(state)
     MatrixSession.commit_map_knowledge(game, state)
     MatrixSession.begin_analyze_transition(
         state, slot_index, result.net > 0 and 6 or 10)
-    -- The world loop calls the profile service after 0x1C754 dispatches the
-    -- selected program, so the input VBlank also publishes its first phase.
+    -- The input tick also publishes the program animation's first phase.
     MatrixSession.advance_analyze_transition(state)
     repaint(st, ctx)
     return true
 end
 
--- Deception 0x1A030 / Relocate 0x1A0C4 (table 0xE2E0A) roll at once; refused,
--- immune and failed tests post 11/12/7, otherwise 0x19A6E shows Masking (4)
--- until the program service posts the result (6 IC crashed, 10 blocked).
+-- Bypass eligibility resolves immediately; masking defers its result (ROM 0x19A6E).
 local BYPASS = { [MatrixPrograms.P.DECEPTION] = MatrixPrograms.deception,
                  [MatrixPrograms.P.RELOCATE] = MatrixPrograms.relocate }
 local function start_bypass(st, events, ctx)
@@ -428,7 +410,7 @@ local function start_bypass(st, events, ctx)
         st.pending_bypass = { result = result, node = node, visual = visual,
                               record = record, slots = slots }
     end
-    if result.arm then MatrixIcScheduler.program_result(scheduler) end
+    if result.arm then arm_encounter(state) end
     return commit_deck(st, ctx, record, slots)
 end
 
@@ -439,7 +421,7 @@ local function advance_bypass(st, ctx)
     st.pending_bypass = nil
     local result = MatrixPrograms.bypass_resolve(pending.node, pending.result)
     pending.visual.phase = result.state
-    if result.arm then MatrixIcScheduler.program_result(ic_scheduler_for(st.matrix_state)) end; MatrixSession.reveal_node_without_ic(st.matrix_state, ctx.game)
+    if result.arm then arm_encounter(st.matrix_state) end; MatrixSession.begin_ic_exit(st.matrix_state, true)
     commit_deck(st, ctx, pending.record, pending.slots)
 end
 
@@ -487,6 +469,9 @@ end
 local function advance_ic_turn(st, ctx)
     local state = st.matrix_state
     local scheduler = ic_scheduler_for(state)
+    if not MatrixIcExit.combat_active(state.ic_exit, state.realtime_frame) then
+        MatrixIcScheduler.stop_combat(scheduler); scheduler.pending_attack = nil; return false
+    end
     if not scheduler.combat_started then return false end
     local node = MatrixSession.current_node(state)
     if not node or state.phase ~= "node" then return false end
@@ -604,7 +589,9 @@ local function advance_matrix_frame(st, ctx)
     local ic_changed = advance_ic_turn(st, ctx)
     if st.pending_bypass then advance_bypass(st, ctx) end
     if st.pending_combat_program then advance_combat_program(st, ctx) end
-    return changed or ic_changed
+    local visuals_changed = MatrixSession.advance_ic_visuals(state)
+    local exit_changed = MatrixSession.advance_ic_exit(state, ctx.game)
+    return changed or ic_changed or visuals_changed or exit_changed
 end
 
 local function service_program_loading(st, ctx)
@@ -633,10 +620,7 @@ local function show_random_alert(st, ctx)
     local alert, overload = MatrixRules.raise_alert(
         previous, 1, state.overload_armed)
     state.alert = alert
-    -- 0x54A8E changes FFF0A0 through 0x1989A. It does not write FFDF84;
-    -- 0x54662's alert probe leaves the independently tracked world gate alone.
-    -- 0x1989A returns from its overload branch before the FFE189 sound-latch
-    -- check; the overload path has no separate alert SFX.
+    -- Alert changes preserve the activity gate; overload has no alert sound (ROM 0x54A8E).
     if not overload and alert ~= previous then
         local sound = alert < 0 and E.SoundId.MATRIX_NO_ALERT or
                       alert == 0 and E.SoundId.MATRIX_PASSIVE_ALERT or
@@ -659,12 +643,9 @@ local function show_random_alert(st, ctx)
     return true
 end
 
--- ROM 0x546CC rebuilds the node-action view before 0x54A8E consumes one RNG
--- value. Keep the same order: draw the current node, then let the event
--- replace it with its notice if FFF0A8 crosses the random threshold.
+-- Rebuild the node before consuming the random notice roll (ROM 0x546CC).
 local function rebuild_node_view(st, ctx)
-    -- ROM 0x5482C clears FFF0DC on every outer node-menu redraw. Action
-    -- results and failed gates both return through this redraw.
+    -- Each outer redraw resets node-action selection (ROM 0x5482C).
     st.row = 0
     repaint(st, ctx)
     show_random_alert(st, ctx)
@@ -714,8 +695,7 @@ function M.enter(st, ctx)
     end
     ic_scheduler_for(st.matrix_state)
     if st.traversal_view then
-        -- 0x1745E: stop-all at 0x1752C, then play_music(MATRIX) at 0x17656
-        -- replaces the field song for the Matrix world.
+        -- Matrix world entry replaces field music (ROM 0x17656).
         switch_music(ctx, E.MusicId.MATRIX)
         st.world_entry_pending = MatrixSession.begin_world_entry(
             st.matrix_state, world_effect_gate_negative(ctx.game))
@@ -779,8 +759,7 @@ local function start_transfer(st, ctx)
     local game = ctx.game
     local node = MatrixSession.current_node(st.matrix_state)
     local world = MatrixSession.world_state(game)
-    -- The Yes/No prompt has its own cursor. Keep the selected node action
-    -- (Transfer Data) when returning from the prompt or its result message.
+    -- The Yes/No cursor must not replace the retained Transfer Data selection.
     st.transfer_return_row = st.row
     local result = NodeActions.begin_search(
         world.run, node, st.system_id)
@@ -795,8 +774,7 @@ local function start_transfer(st, ctx)
         return
     end
 
-    -- 0x54D3A prints a dot every 21 VBlanks; after the fourth dot the ROM
-    -- waits 10 more before checking story files and running detection.
+    -- Search emits four dots at 21-tick intervals, then waits ten ticks (ROM 0x54D3A).
     st.transfer = {
         phase = "search",
         frames = NodeActions.SEARCH_DOT_INTERVAL_FRAMES,
@@ -945,7 +923,7 @@ function M.input(st, events, ctx)
         return advance_persona_dump(st, ctx)
     end
     if advance_matrix_frame(st, ctx) then repaint(st, ctx) end
-    if st.matrix_dump then return end
+    if st.matrix_dump or state.ic_exit then return end
     if st.traversal_view and st.world_entry_pending then
         local entry_phase = state.world_entry and state.world_entry.phase
         if MatrixSession.advance_world_entry(state) then
@@ -961,8 +939,7 @@ function M.input(st, events, ctx)
                     local timeline = EntryProfiles.hop_timeline
                     st.arrival_view_frames = state.world_entry.is_hop and (timeline.dive_frames + timeline.wipe_frames) or 1
                 end
-                -- 0x1ADE6 enters 0x54662 only after the world sequence ends;
-                -- the node-action loop draws its node, then probes 0x54A8E.
+                -- After entry completes, build the node before probing notices (ROM 0x1ADE6).
                 rebuild_node_view(st, ctx)
             else
                 repaint(st, ctx)
@@ -999,10 +976,7 @@ function M.input(st, events, ctx)
         st.shutdown.index = st.shutdown.index + 1
         local next_value = st.shutdown.values[st.shutdown.index]
         if next_value == nil then
-            -- ROM 0x54B34 calls 0x18776, then 0x26A00, after the 60-frame
-            -- zero. Share the 10-frame fade + 54-frame display handoff used
-            -- by overload; its line and center-mark phases are published to
-            -- the native presenter from this Lua-owned transition state.
+            -- Forced logout shares overload's fade and display handoff (ROM 0x54B34).
             st.shutdown = nil
             st.matrix_transition = MatrixRules.new_exit_transition(true)
             ctx.redraw(R.FULL)
@@ -1031,8 +1005,7 @@ function M.input(st, events, ctx)
                              matrix_logout_transition_complete = true,
                          } }
             elseif message_kind == "system_alert" then
-                -- 0x54A8E returns to the already-built node screen after the
-                -- notice; it does not consume a second random draw.
+                -- Returning from a notice reuses the node without a second random draw (ROM 0x54A8E).
                 repaint(st, ctx)
             else
                 rebuild_node_view(st, ctx)
@@ -1042,8 +1015,7 @@ function M.input(st, events, ctx)
     end
     if events & P.START ~= 0 and
        (state.phase == "link_select" or state.phase == "goto") then
-        -- ROM 0x53704/0x53864: Start leaves the map for the node menu
-        -- unless FFF0A9 forces the move (not yet modelled: forced_map).
+        -- Start cancels map selection unless movement is forced (ROM 0x53704).
         if not state.forced_map and
            MatrixSession.cancel_node_selection(state) then
             repaint(st, ctx)
@@ -1054,9 +1026,7 @@ function M.input(st, events, ctx)
 
     if state.phase == "node" then
         if MatrixSession.current_node_has_live_ic(state) then
-            -- The combat loop accepts program-slot changes and A/B/C programs
-            -- only while this node still has live IC. Node-menu actions are
-            -- handled below after the IC has been defeated or is absent.
+            -- Live IC restricts input to program selection and execution.
             if events & (P.LEFT | P.RIGHT) ~= 0 then
                 local record = game.deck_record()
                 local slots = game.deck_slots()
@@ -1072,9 +1042,7 @@ function M.input(st, events, ctx)
                 end
                 return
             end
-            if start_attack(st, events, ctx) then return end
-            if start_slow(st, events, ctx) then return end
-            if start_degrade(st, events, ctx) then return end
+            if start_combat_program(st, events, ctx) then return end
             if start_medic(st, events, ctx) then return end
             if start_analyze(st, events, ctx) then return end
             if start_bypass(st, events, ctx) then return end
@@ -1094,8 +1062,7 @@ function M.input(st, events, ctx)
         if events & CONFIRM ~= 0 then
             local action = MatrixSession.node_actions(state)[st.row + 1]
             if action and GATED_ACTIONS[action.id] then
-                -- 0x548A0 performs the shared 0x55F44/0xDBA runner gate
-                -- before dispatch; Cancel Alert itself adds no second roll.
+                -- The shared action gate performs the only runner roll (ROM 0x548A0).
                 if action_succeeds(st, ctx) then
                     local navigated = MatrixSession.select_node_action(
                         state, action.id)
@@ -1106,8 +1073,7 @@ function M.input(st, events, ctx)
                         st.matrix_message = MatrixText.resolve(
                             NodeActions.lockout().message_id)
                     elseif not navigated and action.id == "crash_system" then
-                        -- The host supplies the run/field facts it knows and
-                        -- commits the mutated typed state to the live world.
+                        -- The host commits the rule's updated run and field facts.
                         local world = MatrixSession.world_state(game)
                         world.field = world.field or {}
                         local result = NodeActions.crash_system(

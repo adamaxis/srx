@@ -19372,7 +19372,7 @@ void FieldSceneRuntime::paint_command_overview(QPainter& painter) const {
                 matrix_map_font_,
                 matrix_cyberdeck_program_icons_,
                 matrix_cyberdeck_empty_program_icon_,
-                matrix_cyberdeck_footer_slot_status_, routed_menu)) {
+                matrix_cyberdeck_footer_slot_status_, routed_menu, field_hud_faces_[0])) {
             return;
         }
         if (routed_screen == srx::MenuScreen::MATRIX_NODE_ACTION &&
