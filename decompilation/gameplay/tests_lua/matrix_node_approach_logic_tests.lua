@@ -1,5 +1,4 @@
 package.path = "decompilation/gameplay/scripts/?.lua;decompilation/gameplay/scripts/?/init.lua;" .. package.path
-
 local E = require("enums")
 local Approach = require("data.matrix_node_approach")
 local EntryProfiles = require("data.matrix_entry_profiles")
@@ -128,6 +127,7 @@ local compact_entry = Approach.qa_compact_entry
 assert(handoff_state.world_entry.profile_id == "compact" and
        compact_entry.duration_vblanks == 239, "ROM compact stream selects 239 motion ticks")
 for tick = 1, compact_entry.duration_vblanks + EntryProfiles.setup_vblanks do
+    assert(MatrixSession.traversal_view(handoff_state).ic_visible == (tick > EntryProfiles.setup_vblanks), "initial entry draws live IC during motion")
     assert(MatrixSession.traversal_view(handoff_state).display_black == (tick <= 54),
            "jack-in stays black for exactly the 54 setup VBlanks (rom_r0 2..55)")
     MatrixNodeAction.input(screen, 0, context)

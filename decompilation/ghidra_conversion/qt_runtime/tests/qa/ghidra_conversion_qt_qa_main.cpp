@@ -53721,10 +53721,6 @@ int main(int argc, char** argv) {
                     ? *field_matrix_persistence_qa_path
                     : *field_matrix_traversal_entry_qa_path;
                 std::filesystem::create_directories(output);
-                // The longplay reference frames under "video analysis/" are an
-                // untracked local capture. Without them every runtime check still
-                // runs, and the exit is 77 (ctest skip) instead of a failure.
-                bool longplay_reference_missing = false;
                 std::error_code clear_error;
                 clear_qa_bitmap_artifacts(output, clear_error);
                 if (clear_error) {
@@ -54319,23 +54315,17 @@ int main(int argc, char** argv) {
                             std::filesystem::weakly_canonical(asset_root)
                                 .parent_path().parent_path();
                         const auto reference_path = repository_root /
-                            "video analysis" /
-                            "long_gameplay_video_rest_ffmpeg_30fps_320x224" /
-                            "section_21_source_4620-4920" /
+                            "decompilation/gameplay/tests_lua/fixtures/matrix_entry_longplay" /
                             ("frame_00" +
                              std::to_string(anchor.source_frame) + ".png");
                         const bool reference_present =
                             std::filesystem::exists(reference_path);
-                        longplay_reference_missing =
-                            longplay_reference_missing || !reference_present;
                         const QImage reference(
                             QString::fromStdString(reference_path.string()));
                         const auto overlap = green_model_overlap(
                             image, reference, QRect(110, 45, 100, 67));
-                        if (reference_present &&
-                            (reference.size() !=
-                                 QSize(kSceneWidth, kSceneHeight) ||
-                             overlap < 0.80)) {
+                        if (!reference_present || reference.size() !=
+                                 QSize(kSceneWidth, kSceneHeight) || overlap < 0.80) {
                             std::cerr << "Matrix traversal entry QA: model "
                                          "shape at source frame "
                                       << anchor.source_frame
@@ -54975,13 +54965,9 @@ int main(int argc, char** argv) {
                     std::filesystem::weakly_canonical(asset_root)
                         .parent_path().parent_path();
                 const auto model0_reference_path = repository_root /
-                    "video analysis" /
-                    "long_gameplay_video_rest_ffmpeg_30fps_320x224" /
-                    "section_15_source_2820-3120" / "frame_004440.png";
+                    "decompilation/gameplay/tests_lua/fixtures/matrix_entry_longplay/frame_004440.png";
                 const bool model0_reference_present =
                     std::filesystem::exists(model0_reference_path);
-                longplay_reference_missing =
-                    longplay_reference_missing || !model0_reference_present;
                 const QImage model0_reference(
                     QString::fromStdString(
                         model0_reference_path.string()));
@@ -55009,7 +54995,7 @@ int main(int argc, char** argv) {
                     route.top_matrix_traversal_view->model_canvas_height != 62 ||
                     !complete_frame(model0_image) ||
                     model0_host_bounds.isNull() ||
-                    (model0_reference_present &&
+                    (!model0_reference_present ||
                      (model0_reference.size() !=
                           QSize(kSceneWidth, kSceneHeight) ||
                       model0_reference_bounds.isNull() ||
@@ -55586,10 +55572,9 @@ int main(int argc, char** argv) {
                             }
                         }
                     }
-                    // GPGX: no approach IC; mode-07 compares a different node model.
-                    if (active_mid_view.ic_visible || (field_matrix_active_ic_mode07_qa ? changed_mid_sprite_pixels == 0 : changed_mid_sprite_pixels != 0)) {
-                        std::cerr << "Matrix active-IC QA: mid-approach "
-                                     "IC pixels appeared before arrival\n";
+                    if (changed_mid_sprite_pixels == 0) {
+                        std::cerr << "Matrix active-IC QA: mode-6 mid-approach "
+                                     "SAT region did not change rendered frame\n";
                         return 3;
                     }
 
@@ -55768,11 +55753,6 @@ int main(int argc, char** argv) {
                           << (field_matrix_active_ic_mode07_qa
                                   ? "active_ic_mode07_vblank3_120_239=verified\n"
                                   : "active_ic_mode06_vblank3_120_239=verified\n");
-                if (longplay_reference_missing) {
-                    std::cout << "SKIP: longplay reference frames absent; "
-                                 "runtime checks passed\n";
-                    return 77;
-                }
                 return 0;
             }
             if (field_cyberdeck_gate_qa_path.has_value()) {

@@ -1,0 +1,6 @@
+# Source: long_gameplay_video.mp4 SHA256 854498bc9188caefb710078b03b50031aa85761137e7610d94432d79cb32449c
+frame	section_start_seconds	source_seconds	processing
+004440	2820	2967.9666667	ffmpeg scale=320:224 (bicubic), first decoded frame
+004800	4620	4779.9666667	ffmpeg scale=320:224 (bicubic), first decoded frame
+004820	4620	4780.6333333	ffmpeg scale=320:224 (bicubic), first decoded frame
+004830	4620	4780.9666667	ffmpeg scale=320:224 (bicubic), first decoded frame

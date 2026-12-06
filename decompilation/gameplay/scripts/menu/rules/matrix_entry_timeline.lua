@@ -61,7 +61,7 @@ function M.view(entry, realtime_frame, live_ic)
         display_black = wiped or entry.is_hop and frame > timeline.map_last_frame and frame <= timeline.black_last_frame or
             not entry.is_hop and entry.phase == "setup" and entry.setup_vblanks < Profiles.setup_black_vblanks,
         hud_visible = not entry.is_hop or frame >= timeline.hud_first_frame,
-        ic_visible = arrived and not diving, node_visible = not wiped and (not entry.is_hop and entry.phase ~= "setup" or entry.is_hop and frame >= timeline.node_first_frame),
+        ic_visible = (entry.is_hop and arrived or not entry.is_hop and entry.phase ~= "setup") and not diving, node_visible = not wiped and (not entry.is_hop and entry.phase ~= "setup" or entry.is_hop and frame >= timeline.node_first_frame),
         persona_pose = diving and E.MatrixPersonaPose.DIVE or arrived and E.MatrixPersonaPose.COMBAT_BACK or E.MatrixPersonaPose.FLY,
         pulse_frame = pulse_frame >= 0 and pulse_frame < timeline.flash_frames and pulse_frame or -1,
     }

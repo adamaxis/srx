@@ -3333,8 +3333,6 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_matrix_traversal_e
                  --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
                  --field-matrix-traversal-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-matrix-traversal-entry-qa")
-set_tests_properties(shadowrun_ghidra_conversion_qt_field_matrix_traversal_entry_qa
-    PROPERTIES SKIP_RETURN_CODE 77)
 
 # Exercise the second active IC family selected by ROM combo 6 (system 3/node
 # 3) through the same VBlank-3/120/239 traversal sprite checkpoints.
@@ -3343,8 +3341,6 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_matrix_traversal_e
                  --field-matrix-traversal-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-matrix-traversal-entry-mode07-qa"
                  --field-matrix-active-ic-mode-07-qa)
-set_tests_properties(shadowrun_ghidra_conversion_qt_field_matrix_traversal_entry_mode07_qa
-    PROPERTIES SKIP_RETURN_CODE 77)
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_matrix_persistence_qa
                  --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
