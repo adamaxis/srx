@@ -1,0 +1,81 @@
+package.path = "decompilation/gameplay/scripts/?.lua;decompilation/gameplay/scripts/?/init.lua;" .. package.path
+local E = require("enums")
+local Session = require("menu.matrix_session")
+local Screen = require("menu.screens.matrix_node_action")
+local Rules = require("menu.rules.matrix")
+local Deck = require("menu.rules.deck")
+local A, P, S = E.MatrixPersonaAsset, E.MatrixProgramId, E.MatrixProgramStatus
+local function fixture(program, alert, rolls)
+    local record = { mpcp = 6, hardening = 2, response = 1, load_io = 8, persona_condition = 5,
+        persona = { [0] = 4, [1] = 4, [2] = 4, [3] = 4 }, ratings = { [program] = 4 }, active = { [0] = program } }
+    local slots = { [0] = { status = Deck.READY, phase = 1 } }
+    local party = { [0] = { attributes = { quickness = 6, intelligence = 6 }, skills = { computer = 6 }, physical = 10, karma = 0 } }
+    local world, calls = { karma_counter = 0, passive_ic_counter = 0 }, 0
+    local function fixed(value) return function() return value end end
+    local game = setmetatable({ deck_record = fixed(record), deck_slots = fixed(slots), party = fixed(party), active_slot = fixed(0),
+        deck_commit = function() end, commit_party = function() end, matrix_world_state = fixed(world),
+        commit_matrix_world_state = function(update) for k, v in pairs(update) do world[k] = v end end,
+        source_random_bound = fixed(9), matrix_alert_random_bound = fixed(9),
+        roll_successes = function() calls = calls + 1; return rolls[calls] or 0 end,
+    }, { __index = function() return function() end end })
+    local ok, state = Session.begin(0, nil, 4, nil, false, 0); assert(ok)
+    state.alert = alert
+    local screen, ctx = Screen.new({ matrix_state = state }), { game = game, redraw = function() end }
+    Screen.enter(screen, ctx); screen.traversal_view = true
+    return screen, state, ctx, record, slots, function() return calls end
+end
+local function press(screen, ctx, button) Screen.input(screen, button or 0, ctx) end
+local screen, state, ctx, record, slots, rolls = fixture(P.SLOW, Rules.ACTIVE, { 4, 0 })
+local initial_reaction = state.nodes[4].ic_reaction
+press(screen, ctx, E.Pad.A)
+for frame = 1, 85 do
+    press(screen, ctx)
+    local view = screen.matrix_traversal_view
+    local pose = frame < 5 and A.SLOW_STEP_1 or frame < 10 and A.SLOW_STEP_2 or frame < 15 and A.SLOW_STEP_3 or
+        frame < 17 and A.SLOW_STEP_2 or frame <= 77 and A.SLOW_THROW_FIRST + frame - 17 or A.COMBAT_BACK
+    assert(view.persona_asset_frame == pose, "Slow captured pose at +" .. frame)
+    assert(view.persona_pose == (frame < 5 and E.MatrixPersonaPose.ATTACK_STEP_1 or frame < 10 and E.MatrixPersonaPose.ATTACK_STEP_2 or frame < 15 and E.MatrixPersonaPose.ATTACK_STEP_3 or frame < 17 and E.MatrixPersonaPose.ATTACK_STEP_2 or frame <= 77 and E.MatrixPersonaPose.SLOW_THROW or E.MatrixPersonaPose.COMBAT_BACK), "Slow semantic pose at +" .. frame)
+    assert((view.program_effect_frame >= 0) == (frame >= 78), "Slow impact burst at +" .. frame)
+    assert(screen.active_program_status_label == Session.program_status_label(frame < 76 and S.ATTACKING or S.HIT), "Slow status at +" .. frame)
+    assert((rolls() > 0) == (frame >= 76), "Slow resolves only at +76, frame " .. frame)
+    assert((state.nodes[4].ic_reaction < initial_reaction) == (frame >= 76), "Slow applies reaction damage at +76")
+end
+Session.finish(state)
+screen, state, ctx, record, slots, rolls = fixture(P.ATTACK, Rules.ACTIVE, { 2, 0 })
+press(screen, ctx, E.Pad.A)
+for frame = 1, 72 do
+    press(screen, ctx)
+    local view = screen.matrix_traversal_view
+    local burst = frame < 64 or frame > 71 and -1 or frame < 66 and 0 or frame < 69 and 1 or 2
+    if frame < 64 or frame > 71 then burst = -1 end
+    if frame >= 17 and frame <= 62 then burst = 3 + ({ 0, 1, 2, 3, 2, 1 })[((frame - 17) // 4) % 6 + 1] end
+    assert(view.program_effect_frame == burst, "Attack ROM burst frame at +" .. frame)
+    assert(view.persona_pose == (frame < 5 and E.MatrixPersonaPose.ATTACK_STEP_1 or frame < 10 and E.MatrixPersonaPose.ATTACK_STEP_2 or frame < 15 and E.MatrixPersonaPose.ATTACK_STEP_3 or frame < 17 and E.MatrixPersonaPose.ATTACK_STEP_2 or frame < 65 and E.MatrixPersonaPose.ATTACK_STEP_3 or E.MatrixPersonaPose.COMBAT_BACK), "Attack semantic pose at +" .. frame)
+    if frame == 63 then assert(rolls() == 2 and slots[0].phase == S.HIT, "Attack resolves on +63") end
+    if frame == 65 then assert(view.persona_asset_frame == A.COMBAT_BACK, "Attack restores combat pose at +65") end
+end
+Session.finish(state)
+screen, state, ctx, record, slots, rolls = fixture(P.MEDIC, Rules.ACTIVE, { 2 })
+press(screen, ctx, E.Pad.A)
+for frame = 1, 71 do
+    press(screen, ctx)
+    local view = screen.matrix_traversal_view
+    assert(screen.active_program_status_label == Session.program_status_label(frame < 65 and S.RUNNING or S.LOADING), "Medic status at +" .. frame)
+    assert(view.persona_pose == (frame < 71 and E.MatrixPersonaPose.BOTH_ARMS or E.MatrixPersonaPose.COMBAT_BACK), "Medic semantic pose at +" .. frame)
+    assert(record.persona_condition == (frame < 65 and 5 or 7), "Medic heals only at +65, frame " .. frame)
+    assert((rolls() > 0) == (frame >= 65), "Medic rolls only at +65, frame " .. frame)
+    if frame == 22 then assert(view.persona_asset_frame == A.MEDIC_GLOW_1, "Medic glow begins at +22") end
+    if frame == 24 then assert(view.persona_asset_frame == A.MEDIC_GLOW_2, "Medic glow alternates at +24") end
+    if frame == 65 then assert(slots[0].status == 0 and slots[0].phase == S.LOADING, "Medic enters the real reload at +65") end
+    if frame == 71 then assert(view.persona_asset_frame == A.COMBAT_BACK, "Medic restores combat pose at +71") end
+end
+Session.finish(state)
+screen, state, ctx, record, slots, rolls = fixture(P.DECEPTION, Rules.NONE, {})
+press(screen, ctx, E.Pad.A)
+assert(slots[0].phase == S.MASKING and not state.ic_scheduler.combat_started, "immune Deception starts its pose before arming")
+press(screen, ctx)
+assert(slots[0].phase == S.MASKING and not state.ic_scheduler.combat_started, "immune Deception has not resolved at +1")
+press(screen, ctx)
+assert(slots[0].phase == S.SYNTAX_ERROR and state.ic_scheduler.combat_started and rolls() == 0, "immune Deception reports SYNTAX ERROR and arms at +2")
+Session.finish(state)
+print("matrix_program_animation_tests: Slow, Medic, and immune Deception timelines pass")

@@ -175,7 +175,7 @@ assert(fire_screen.active_program_status_label == "Attacking... " and
        attack_roll_calls == 0 and fire_state.program_refresh.stage == 0 and
        fire_state.program_refresh.interval == 18 and
        fire_screen.matrix_traversal_view.program_attack_frame == 0 and
-       not fire_screen.matrix_traversal_view.program_attack_arm_raised and
+       fire_screen.matrix_traversal_view.persona_asset_frame == E.MatrixPersonaAsset.COMBAT_BACK and
        fire_screen.matrix_traversal_view.program_attack_beam_step ==
            E.MatrixProgramAnimation.NO_BEAM,
        "Attack fire starts status/result delay and the ROM Response-1 refresh clock")
@@ -184,21 +184,15 @@ for frame = 1, 62 do
     local expected_stage = frame < E.MatrixProgramRefresh.FIRST_STAGE_FRAMES
         and 0 or 1 + ((frame - E.MatrixProgramRefresh.FIRST_STAGE_FRAMES) //
                       fire_state.program_refresh.interval)
-    local expected_arm =
-        frame >= E.MatrixProgramAnimation.ARM_START_FRAME
-    local expected_beam = E.MatrixProgramAnimation.NO_BEAM
-    if frame >= E.MatrixProgramAnimation.BEAM_START_FRAME then
-        expected_beam = math.min(
-            (frame - E.MatrixProgramAnimation.BEAM_START_FRAME) //
-                E.MatrixProgramAnimation.BEAM_STEP_FRAMES,
-            E.MatrixProgramAnimation.BEAM_STEP_COUNT - 1)
-    end
+    -- ROM t_atk1: exact windup at +1/+5/+10/+15/+17; four beam sets ping-pong from +17.
+    local A = E.MatrixPersonaAsset
+    local expected_pose = frame < 5 and A.ATTACK_STEP_1 or frame < 10 and A.ATTACK_STEP_2 or frame < 15 and A.ATTACK_STEP_3 or frame < 17 and A.ATTACK_STEP_2 or A.ATTACK_STEP_3
+    local expected_beam = frame < 17 and E.MatrixProgramAnimation.NO_BEAM or ({0, 1, 2, 3, 2, 1})[((frame - 17) // 4) % 6 + 1]
     assert(attack_roll_calls == 0 and
            fire_screen.active_program_status_label == "Attacking... " and
            fire_state.program_refresh.stage == expected_stage and
            fire_screen.matrix_traversal_view.program_attack_frame == frame and
-           fire_screen.matrix_traversal_view.program_attack_arm_raised ==
-               expected_arm and
+           fire_screen.matrix_traversal_view.persona_asset_frame == expected_pose and
            fire_screen.matrix_traversal_view.program_attack_beam_step ==
                expected_beam,
            "Attack/refresh boundary is correct at fire frame " .. (frame + 1))

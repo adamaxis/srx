@@ -54578,9 +54578,10 @@ int main(int argc, char** argv) {
                         ? image
                         : QImage{};
                 };
-                for (int frame = 0; frame < 21; ++frame) {
-                    program_scene.advance_frame();
-                }
+                const auto advance_program_frames = [&program_scene](int count) {
+                    for (int frame = 0; frame < count; ++frame) program_scene.advance_frame();
+                };
+                advance_program_frames(21);
                 tap_qa_controller_button(program_scene, 0x80U); // Start
                 route = program_scene.field_menu_route_snapshot_for_dump();
                 for (int frame = 0;
@@ -54638,9 +54639,7 @@ int main(int argc, char** argv) {
                                  "select balanced mode\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 16; ++frame) {
-                    program_scene.advance_frame();
-                }
+                advance_program_frames(16);
                 route = program_scene.field_menu_route_snapshot_for_dump();
                 if (!route.top_matrix_traversal_view.has_value() ||
                     route.top_matrix_traversal_view
@@ -54700,30 +54699,6 @@ int main(int argc, char** argv) {
                                 max_y - min_y + 1)
                         : QRect{};
                 };
-                const auto opaque_layer_matches = [](
-                    const QImage& actual, const QImage& expected,
-                    const QImage* later_overlay) {
-                    if (actual.size() != expected.size() ||
-                        actual.size() != QSize(kSceneWidth, kSceneHeight)) {
-                        return false;
-                    }
-                    int compared = 0;
-                    for (int y = 0; y < actual.height(); ++y) {
-                        for (int x = 0; x < actual.width(); ++x) {
-                            if (expected.pixelColor(x, y).alpha() != 255 ||
-                                (later_overlay != nullptr &&
-                                 later_overlay->pixelColor(x, y).alpha() != 0)) {
-                                continue;
-                            }
-                            ++compared;
-                            if (actual.pixelColor(x, y) !=
-                                expected.pixelColor(x, y)) {
-                                return false;
-                            }
-                        }
-                    }
-                    return compared > 0;
-                };
                 const auto left_ring_bounds =
                     alpha_bounds(analyze_rings, 0, 160);
                 const auto right_ring_bounds =
@@ -54733,9 +54708,9 @@ int main(int argc, char** argv) {
                     analyze_runner.size() != QSize(kSceneWidth, kSceneHeight) ||
                     left_ring_bounds != QRect(75, 90, 42, 41) ||
                     right_ring_bounds != QRect(201, 90, 42, 41) ||
-                    !opaque_layer_matches(analyze_action_image,
+                    !qa_opaque_layer_matches(analyze_action_image,
                                           analyze_rings, nullptr) ||
-                    !opaque_layer_matches(analyze_action_image,
+                    !qa_opaque_layer_matches(analyze_action_image,
                                           analyze_runner, &analyze_rings)) {
                     std::cerr << "Matrix Analyze QA: hand rings or raised "
                                  "runner do not match the independent "
@@ -54750,9 +54725,7 @@ int main(int argc, char** argv) {
                               << right_ring_bounds.height() << '\n';
                     return 3;
                 }
-                for (int frame = 0; frame < 42; ++frame) {
-                    program_scene.advance_frame();
-                }
+                advance_program_frames(42);
                 route = program_scene.field_menu_route_snapshot_for_dump();
                 if (!route.top_matrix_traversal_view.has_value() ||
                     route.top_matrix_traversal_view
@@ -54787,7 +54760,7 @@ int main(int argc, char** argv) {
                     !complete_frame(analyze_complete_image) ||
                     analyze_idle_runner.size() !=
                         QSize(kSceneWidth, kSceneHeight) ||
-                    !opaque_layer_matches(analyze_complete_image,
+                    !qa_opaque_layer_matches(analyze_complete_image,
                                           analyze_idle_runner, nullptr)) {
                     std::cerr << "Matrix Analyze QA: 61-tick profile "
                                  "transition did not settle to its ROM "
@@ -54832,6 +54805,15 @@ int main(int argc, char** argv) {
                     return 3;
                 }
                 tap_qa_controller_button(program_scene, 0x40U); // A: Medic
+                // GPGX t_pmedic: Running through +64; successful reload starts at +65.
+                for (int frame = 1; frame < 65; ++frame) {
+                    route = program_scene.field_menu_route_snapshot_for_dump();
+                    if (!route.top_matrix_traversal_view || route.top_matrix_traversal_view->program_animation_frame != frame ||
+                        route.top_matrix_traversal_view->active_program_status_label != "Running...   ") {
+                        std::cerr << "Matrix Medic QA: expected Running at frame " << frame << '\n'; return 3;
+                    }
+                    program_scene.advance_frame();
+                }
                 route = program_scene.field_menu_route_snapshot_for_dump();
                 const auto medic_result_image =
                     program_capture("matrix-medic-action-result");
@@ -54841,7 +54823,7 @@ int main(int argc, char** argv) {
                             ->active_program_label == "Medic-1" &&
                     (route.top_matrix_traversal_view
                              ->active_program_status_label ==
-                         " Success!!   " ||
+                         "Loading...   " ||
                      route.top_matrix_traversal_view
                              ->active_program_status_label ==
                          " Failure!!   ") &&
@@ -54853,6 +54835,13 @@ int main(int argc, char** argv) {
                                  "320x224 Matrix frame\n";
                     return 3;
                 }
+                for (int frame = 65; frame < 300 && route.top_matrix_traversal_view && route.top_matrix_traversal_view->program_refresh_stage < 12; ++frame) {
+                    program_scene.advance_frame(); route = program_scene.field_menu_route_snapshot_for_dump();
+                }
+                if (!route.top_matrix_traversal_view || route.top_matrix_traversal_view->program_refresh_stage != 12) {
+                    std::cerr << "Matrix Medic QA: refresh did not complete before Degrade\n"; return 3;
+                }
+                advance_program_frames(2);
                 if (!program_scene.seed_matrix_degrade_action_for_dump()) {
                     std::cerr << "Matrix Degrade QA: could not seed a loaded "
                                  "Degrade-3 program in the active slot\n";
@@ -54869,9 +54858,7 @@ int main(int argc, char** argv) {
                                  "63-frame Attacking run\n";
                     return 3;
                 }
-                for (int fire_frame = 0; fire_frame < 63; ++fire_frame) {
-                    program_scene.advance_frame();
-                }
+                advance_program_frames(63);
                 route = program_scene.field_menu_route_snapshot_for_dump();
                 const auto degrade_result_image =
                     program_capture("matrix-degrade-action-result");

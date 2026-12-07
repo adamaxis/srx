@@ -291,6 +291,9 @@ void verify_cyberdeck_file_value_bridge(int& failures) {
 }
 
 #ifdef SHADOWRUN_MATRIX_MAP_QT_TEST
+std::filesystem::path node_artifact_path(const std::filesystem::path& filename) {
+    return std::filesystem::path(SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) / filename;
+}
 bool has_pixel_color(const QImage& image, const int left, const int top,
                      const int right, const int bottom, const QColor& color) {
     for (int y = top; y < bottom; ++y) for (int x = left; x < right; ++x) {
@@ -1694,12 +1697,16 @@ int main(const int argc, char** argv) {
           "Lua preserves hidden node details and the ROM-selected world model as typed values",
           failures);
 #ifdef SHADOWRUN_MATRIX_MAP_QT_TEST
-    QImage node_actual(320, 224, QImage::Format_ARGB32);
-    node_actual.fill(QColor(255, 0, 255));
-    QPainter node_painter(&node_actual);
+    QImage node_actual;
     const std::filesystem::path node_assets(SHADOWRUN_MATRIX_MAP_ASSET_ROOT);
     const QImage node_font = QImage(QString::fromStdString(
         (node_assets / "cyberspace/matrix/system-map-font.bmp").string()));
+    const auto changed_pixels = [](const QImage& left, const QImage& right, const QRect& bounds) {
+        std::size_t count = 0;
+        for (int y = bounds.top(); y <= bounds.bottom(); ++y) for (int x = bounds.left(); x <= bounds.right(); ++x)
+            if (left.pixelColor(x, y) != right.pixelColor(x, y)) ++count;
+        return count;
+    };
     const auto node_background_for = [&node_assets](const auto& snapshot) {
         const auto& status = snapshot.top_matrix_node_status;
         const auto profile = status.has_value()
@@ -1722,10 +1729,14 @@ int main(const int argc, char** argv) {
             std::to_string(theme) + ".bmp";
         return QImage(QString::fromStdString((node_assets / alias).string()));
     };
-    const bool node_painted = paint_matrix_node_action_panel(
-        node_painter, node_font, node_background_for(route),
-        node_cursor_for(route), route);
-    node_painter.end();
+    const auto render_node_panel = [&node_cursor_for](QImage& image, const QImage& font,
+                                                     const QImage& background, const auto& snapshot) {
+        image = QImage(320, 224, QImage::Format_ARGB32);
+        image.fill(QColor(255, 0, 255));
+        QPainter painter(&image);
+        return paint_matrix_node_action_panel(painter, font, background, node_cursor_for(snapshot), snapshot);
+    };
+    const bool node_painted = render_node_panel(node_actual, node_font, node_background_for(route), route);
     check(node_painted,
           "no-IC Lua node-action state reaches the Qt panel presenter", failures);
     const bool node_stale_pixel = has_pixel_color(node_actual, 0, 0, node_actual.width(), node_actual.height(), QColor(255, 0, 255));
@@ -1759,8 +1770,7 @@ int main(const int argc, char** argv) {
     check(node_labels_have_separate_rows,
           "Matrix node actions render below status fields on three distinct rows",
           failures);
-    const auto node_artifact = std::filesystem::path(
-        SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) / "node-entry-screen.bmp";
+    const auto node_artifact = node_artifact_path("node-entry-screen.bmp");
     std::filesystem::create_directories(node_artifact.parent_path());
     check(node_actual.save(QString::fromStdString(node_artifact.string()), "BMP"),
           "write live Matrix node-entry-screen.bmp artifact", failures);
@@ -1799,14 +1809,9 @@ int main(const int argc, char** argv) {
               "SAN fixture keeps Attack loaded in the active program slot",
               failures);
 
-        QImage san_actual(320, 224, QImage::Format_ARGB32);
-        san_actual.fill(QColor(255, 0, 255));
+        QImage san_actual;
         const auto san_background = node_background_for(san_route);
-        QPainter san_painter(&san_actual);
-        const bool san_painted = paint_matrix_node_action_panel(
-            san_painter, node_font, san_background,
-            node_cursor_for(san_route), san_route);
-        san_painter.end();
+        const bool san_painted = render_node_panel(san_actual, node_font, san_background, san_route);
         check(san_painted,
               "no-IC SAN node menu reaches the Qt panel presenter", failures);
         const bool san_enter_system_text_at_rom_row = has_pixel_color(san_actual, 120, 104, 224, 114, QColor(36, 219, 36));
@@ -1821,9 +1826,7 @@ int main(const int argc, char** argv) {
         check(san_enter_system_text_at_rom_row && san_cursor_at_rom_row,
               "SAN renders the selected Enter System row and cursor at ROM coordinates",
               failures);
-        const auto san_artifact = std::filesystem::path(
-            SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
-            "san-enter-system-no-ic.bmp";
+        const auto san_artifact = node_artifact_path("san-enter-system-no-ic.bmp");
         check(san_actual.save(QString::fromStdString(san_artifact.string()),
                               "BMP"),
               "write SAN no-IC node menu capture", failures);
@@ -2009,13 +2012,8 @@ int main(const int argc, char** argv) {
                       " opens the ROM node menu without the 3D view",
                   failures);
             if (!rom_route.top_matrix_node_status.has_value()) continue;
-            QImage rom_actual(320, 224, QImage::Format_ARGB32);
-            rom_actual.fill(QColor(255, 0, 255));
-            QPainter rom_painter(&rom_actual);
-            const bool rom_painted = paint_matrix_node_action_panel(
-                rom_painter, node_font, node_background_for(rom_route),
-                node_cursor_for(rom_route), rom_route);
-            rom_painter.end();
+            QImage rom_actual;
+            const bool rom_painted = render_node_panel(rom_actual, node_font, node_background_for(rom_route), rom_route);
             const auto differing_pixels = count_cram_differences(rom_actual, reference);
             if (differing_pixels != 0) {
                 std::cerr << fixture.name << " node menu differs from "
@@ -2026,9 +2024,7 @@ int main(const int argc, char** argv) {
                   std::string(fixture.name) +
                       " node menu matches the ROM capture pixel-for-pixel",
                   failures);
-            const auto rom_artifact = std::filesystem::path(
-                SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
-                (std::string("rom-node-menu-") + fixture.name + ".png");
+            const auto rom_artifact = node_artifact_path(std::string("rom-node-menu-") + fixture.name + ".png");
             (void)rom_actual.save(QString::fromStdString(rom_artifact.string()),
                                   "PNG");
         }
@@ -2152,12 +2148,7 @@ int main(const int argc, char** argv) {
                   std::string(fixture.name) +
                       " system map matches the ROM capture pixel-for-pixel",
                   failures);
-            (void)map_actual.save(QString::fromStdString(
-                (std::filesystem::path(
-                     SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
-                 (std::string("rom-map-") + fixture.name + ".png"))
-                    .string()),
-                "PNG");
+            (void)map_actual.save(QString::fromStdString(node_artifact_path(std::string("rom-map-") + fixture.name + ".png").string()), "PNG");
             if (fixture.phase == "link_select") {
                 // 0x537FA: Left from link 0 scans links 7..1 for the last
                 // valid one; Start (FFF0A9 clear) returns to the node menu.
@@ -2207,13 +2198,8 @@ int main(const int argc, char** argv) {
                   failures);
             ds_runtime.advance_menu_route(kPadDown);
             ds_route = ds_runtime.menu_route_snapshot();
-            QImage ds_actual(320, 224, QImage::Format_ARGB32);
-            ds_actual.fill(QColor(255, 0, 255));
-            QPainter ds_painter(&ds_actual);
-            const bool ds_painted = paint_matrix_node_action_panel(
-                ds_painter, node_font, node_background_for(ds_route),
-                node_cursor_for(ds_route), ds_route);
-            ds_painter.end();
+            QImage ds_actual;
+            const bool ds_painted = render_node_panel(ds_actual, node_font, node_background_for(ds_route), ds_route);
             int ds_differing = 0;
             if (ds_reference.size() == QSize(320, 224)) {
                 ds_differing = count_cram_differences(ds_actual, ds_reference);
@@ -2227,9 +2213,7 @@ int main(const int argc, char** argv) {
                   "Down puts the cursor on Transfer Data exactly as ROM f19",
                   failures);
             (void)ds_actual.save(QString::fromStdString(
-                (std::filesystem::path(
-                     SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
-                 "rom-node-menu-DS-transfer-row.png").string()), "PNG");
+                (node_artifact_path("rom-node-menu-DS-transfer-row.png")).string()), "PNG");
             forced_roll_successes = 2;
             ds_runtime.advance_menu_route(kPadConfirm);
             ds_route = ds_runtime.menu_route_snapshot();
@@ -2251,13 +2235,8 @@ int main(const int argc, char** argv) {
             // node window (rom_ds2 f42, before the first 0x54D3A dot).
             const QImage search_reference(QString::fromStdString(
                 (flow_references / "rom_ds2_f00042_ds_search.png").string()));
-            QImage search_actual(320, 224, QImage::Format_ARGB32);
-            search_actual.fill(QColor(255, 0, 255));
-            QPainter search_painter(&search_actual);
-            const bool search_painted = paint_matrix_node_action_panel(
-                search_painter, node_font, node_background_for(ds_route),
-                node_cursor_for(ds_route), ds_route);
-            search_painter.end();
+            QImage search_actual;
+            const bool search_painted = render_node_panel(search_actual, node_font, node_background_for(ds_route), ds_route);
             int search_differing = -1;
             if (search_reference.size() == QSize(320, 224)) {
                 search_differing = 0;
@@ -2270,9 +2249,7 @@ int main(const int argc, char** argv) {
             check(search_painted && search_differing == 0,
                   "Transfer Data search window matches ROM f42", failures);
             (void)search_actual.save(QString::fromStdString(
-                (std::filesystem::path(
-                     SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
-                 "rom-node-menu-DS-search.png").string()), "PNG");
+                (node_artifact_path("rom-node-menu-DS-search.png")).string()), "PNG");
             matrix_world_state.field.alarm = false;
             GameScriptRuntime iop_runtime;
             ScriptMenuRouteStartArguments iop_arguments = ds_arguments;
@@ -2326,7 +2303,7 @@ int main(const int argc, char** argv) {
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black);
             QPainter painter(&actual);
             const auto painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {},
-                isolated_layer, isolated_layer, {}, {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach);
+                isolated_layer, isolated_layer, {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach);
             painter.end();
             const auto reference = std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() /
                 "tests_lua/fixtures/matrix_approach" / (std::string("approach_render_") + capture.image + ".png");
@@ -2371,7 +2348,7 @@ int main(const int argc, char** argv) {
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black);
             QPainter painter(&actual);
             const auto painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, ic_modes, ic_unknown,
-                isolated_layer, isolated_layer, {}, {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach);
+                isolated_layer, isolated_layer, {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach);
             painter.end();
             QImage reference(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_ic_render" / capture.file).string()));
             if (capture.crop_y > 0) reference = reference.copy(0, capture.crop_y, 32, 32);
@@ -2393,7 +2370,7 @@ int main(const int argc, char** argv) {
         QImage black_pause(320, 224, QImage::Format_ARGB32); black_pause.fill(Qt::green);
         QPainter pause_painter(&black_pause);
         check(paint_matrix_traversal_view(pause_painter, approach_backgrounds, approach_models, ic_modes, ic_unknown,
-            isolated_layer, isolated_layer, {}, {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach), "Black IC pause reaches the presenter", failures);
+            isolated_layer, isolated_layer, {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach), "Black IC pause reaches the presenter", failures);
         pause_painter.end();
         int opaque_black = 0;
         for (int y = 0; y < 176; ++y) for (int x = 0; x < 320; ++x) {
@@ -2407,7 +2384,7 @@ int main(const int argc, char** argv) {
         QImage portrait_actual(320, 224, QImage::Format_ARGB32); portrait_actual.fill(Qt::black);
         QPainter portrait_painter(&portrait_actual);
         check(paint_matrix_traversal_view(portrait_painter, approach_backgrounds, approach_models, ic_modes, ic_unknown,
-            isolated_layer, isolated_layer, {}, {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach, human), "Black IC portrait reaches the presenter", failures);
+            isolated_layer, isolated_layer, {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach, human), "Black IC portrait reaches the presenter", failures);
         portrait_painter.end();
         const QImage portrait_expected(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_ic_render/black_human_portrait.png").string()));
         bool portrait_matches = portrait_expected.size() == QSize(32, 32);
@@ -2424,7 +2401,7 @@ int main(const int argc, char** argv) {
             approach_view.ic_asset_mode = 9; approach_view.ic_asset_frame = phase;
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black); QPainter painter(&actual);
             const bool painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, ic_modes, ic_unknown,
-                isolated_layer, isolated_layer, {}, {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach); painter.end();
+                isolated_layer, isolated_layer, {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach); painter.end();
             const QImage expected(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_ic_render" / ("ic_crash_" + std::to_string(phase) + ".png")).string()));
             bool matches = expected.size() == QSize(320, 224) && !ic_modes[9][phase].isNull(); int pixels = 0;
             for (int y = 0; matches && y < 176; ++y) for (int x = 0; x < 320; ++x) {
@@ -2433,6 +2410,48 @@ int main(const int argc, char** argv) {
                 matches = matches && a == source && std::abs(a.red() * 14 / 15 - b.red()) <= 3 && std::abs(a.green() * 14 / 15 - b.green()) <= 3 && std::abs(a.blue() * 14 / 15 - b.blue()) <= 3;
             }
             check(painted && matches && pixels == std::array<int, 6>{748, 827, 1259, 1783, 1476, 913}[phase], "IC crash sprite pixels match GPGX frames 289/295/301/307/313/319", failures);
+        }
+        // Each sprite is rendered through the presenter and checked against independent GPGX pixels.
+        struct PersonaCapture { const char* file; int asset, x, y, pixels; };
+        const std::array<PersonaCapture, 6> poses{{
+            {"attack_step_1.png", 0, 113, 116, 2361}, {"attack_step_2.png", 1, 124, 116, 2256},
+            {"attack_step_3.png", 2, 129, 116, 2199}, {"slow_throw_start.png", 21, 129, 116, 2340},
+            {"medic_glow_start.png", 8, 90, 107, 3274}, {"dive_start.png", 13, 74, 102, 3012}}};
+        std::vector<QImage> poses_assets(97), impact_assets(7);
+        approach_view.ic_visible = false; approach_view.deck_portrait_visible = false;
+        for (const auto& sample : poses) {
+            poses_assets[sample.asset] = QImage(QString::fromStdString((node_assets / ("cyberspace/matrix/matrix-persona-" + std::to_string(sample.asset) + ".png")).string()));
+            approach_view.persona_asset_frame = sample.asset; approach_view.persona_x = sample.x; approach_view.persona_y = sample.y;
+            QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black); QPainter painter(&actual);
+            const bool painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {}, isolated_layer, isolated_layer,
+                {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach, {}, poses_assets); painter.end();
+            const QImage expected(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_program_render" / sample.file).string()));
+            bool matches = expected.size() == QSize(320, 224) && !poses_assets[sample.asset].isNull(); int pixels = 0;
+            for (int y = 0; matches && y < poses_assets[sample.asset].height(); ++y) for (int x = 0; x < poses_assets[sample.asset].width(); ++x) {
+                const auto source = poses_assets[sample.asset].pixelColor(x, y), a = actual.pixelColor(x + sample.x, y + sample.y), b = expected.pixelColor(x + sample.x, y + sample.y);
+                if (source.alpha() == 0) { matches = matches && (a.rgb() & 0xFFFFFFU) == 0U; continue; } ++pixels;
+                matches = matches && a == source && std::abs(a.red() * 14 / 15 - b.red()) <= 3 && std::abs(a.green() * 14 / 15 - b.green()) <= 3 && std::abs(a.blue() * 14 / 15 - b.blue()) <= 3;
+            }
+            check(painted && matches && pixels == sample.pixels, std::string("Matrix persona pixels match GPGX ") + sample.file, failures);
+            (void)actual.save(QString::fromStdString(node_artifact_path(sample.file).string()), "PNG");
+        }
+        approach_view.persona_asset_frame = -1;
+        // Beam references are independent GPGX SAT/VRAM captures at frames 18, 21, 25 and 29.
+        for (int phase = 0; phase < 7; ++phase) {
+            const std::array<QPoint, 7> origins{{{153,75}, {143,69}, {134,60}, {110,75}, {132,75}, {128,72}, {103,72}}};
+            impact_assets[phase] = QImage(QString::fromStdString((node_assets / ("cyberspace/matrix/matrix-effect-" + std::to_string(phase) + ".png")).string()));
+            approach_view.program_effect_frame = phase; approach_view.program_effect_x = origins[phase].x(); approach_view.program_effect_y = origins[phase].y();
+            QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black); QPainter painter(&actual);
+            const bool painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {}, isolated_layer, isolated_layer,
+                {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach, {}, poses_assets, impact_assets); painter.end();
+            const QImage expected(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_program_render" / (phase < 3 ? "attack_burst_" + std::to_string(phase) + ".png" : "beam_" + std::to_string(phase - 3) + ".png")).string()));
+            bool matches = expected.size() == QSize(320, 224) && !impact_assets[phase].isNull(); int pixels = 0;
+            for (int y = 0; matches && y < impact_assets[phase].height(); ++y) for (int x = 0; x < impact_assets[phase].width(); ++x) {
+                const auto source = impact_assets[phase].pixelColor(x, y), a = actual.pixelColor(x + origins[phase].x(), y + origins[phase].y()), b = expected.pixelColor(x + origins[phase].x(), y + origins[phase].y());
+                if (source.alpha() == 0) { matches = matches && (a.rgb() & 0xFFFFFFU) == 0U; continue; } ++pixels;
+                matches = matches && a == source && (phase < 3 || b.alpha() == 255) && std::abs(a.red() * 14 / 15 - b.red()) <= 3 && std::abs(a.green() * 14 / 15 - b.green()) <= 3 && std::abs(a.blue() * 14 / 15 - b.blue()) <= 3;
+            }
+            check(painted && matches && pixels == std::array<int, 7>{31,119,164,612,479,698,791}[phase], phase < 3 ? "Attack burst pixels match independent GPGX capture" : "Attack beam pixels match independent GPGX SAT/VRAM capture", failures);
         }
         matrix_world_state.field.alarm = false;
         return failures == 0 ? 0 : 1;
@@ -2502,20 +2521,13 @@ int main(const int argc, char** argv) {
           "Matrix node seed selects the source System 2 Dead Projects Datastore record",
           failures);
     if (datastore_rom_state_matches) {
-        QImage datastore_actual(320, 224, QImage::Format_ARGB32);
-        datastore_actual.fill(QColor(255, 0, 255));
-        QPainter datastore_painter(&datastore_actual);
+        QImage datastore_actual;
         const auto datastore_background = node_background_for(datastore_route);
-        const bool datastore_painted = paint_matrix_node_action_panel(
-            datastore_painter, node_font, datastore_background,
-            node_cursor_for(datastore_route), datastore_route);
-        datastore_painter.end();
+        const bool datastore_painted = render_node_panel(datastore_actual, node_font, datastore_background, datastore_route);
         check(datastore_painted,
               "source-matched Matrix Datastore frame reaches the Qt presenter",
               failures);
-        const auto datastore_artifact = std::filesystem::path(
-            SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
-            "system-2-dead-projects-datastore.bmp";
+        const auto datastore_artifact = node_artifact_path("system-2-dead-projects-datastore.bmp");
         std::filesystem::create_directories(
             datastore_artifact.parent_path());
         check(datastore_actual.save(
@@ -2565,15 +2577,8 @@ int main(const int argc, char** argv) {
         }
         return bands;
     };
-    QImage action_failed_actual(320, 224, QImage::Format_ARGB32);
-    action_failed_actual.fill(QColor(255, 0, 255));
-    QPainter action_failed_painter(&action_failed_actual);
-    const QImage action_failed_font = QImage(QString::fromStdString(
-        (node_assets / "cyberspace/matrix/system-map-font.bmp").string()));
-    const bool action_failed_painted = paint_matrix_node_action_panel(
-        action_failed_painter, action_failed_font, node_background_for(route),
-        node_cursor_for(route), route);
-    action_failed_painter.end();
+    QImage action_failed_actual;
+    const bool action_failed_painted = render_node_panel(action_failed_actual, node_font, node_background_for(route), route);
     check(action_failed_painted,
           "failed Matrix action message reaches the Qt panel presenter",
           failures);
@@ -2585,9 +2590,7 @@ int main(const int argc, char** argv) {
           failures);
     check(route.top_option_labels.empty(),
           "failed Matrix action message clears the previous action row", failures);
-    const auto action_failed_artifact = std::filesystem::path(
-        SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
-        "action-failed-message.bmp";
+    const auto action_failed_artifact = node_artifact_path("action-failed-message.bmp");
     std::filesystem::create_directories(action_failed_artifact.parent_path());
     check(action_failed_actual.save(
               QString::fromStdString(action_failed_artifact.string()), "BMP"),
@@ -2605,15 +2608,8 @@ int main(const int argc, char** argv) {
           "successful Cancel Alert preserves no-alert state and shows ROM text",
           failures);
 #ifdef SHADOWRUN_MATRIX_MAP_QT_TEST
-    QImage alert_message_actual(320, 224, QImage::Format_ARGB32);
-    alert_message_actual.fill(QColor(255, 0, 255));
-    QPainter alert_message_painter(&alert_message_actual);
-    const QImage alert_message_font = QImage(QString::fromStdString(
-        (node_assets / "cyberspace/matrix/system-map-font.bmp").string()));
-    const bool alert_message_painted = paint_matrix_node_action_panel(
-        alert_message_painter, alert_message_font, node_background_for(route),
-        node_cursor_for(route), route);
-    alert_message_painter.end();
+    QImage alert_message_actual;
+    const bool alert_message_painted = render_node_panel(alert_message_actual, node_font, node_background_for(route), route);
     check(alert_message_painted,
           "Cancel Alert message reaches the Qt panel presenter", failures);
     // 0x54B22: 0x1666DD at $C518 (x96, y80); rows 0, 2, 5 and 7 carry text.
@@ -2622,8 +2618,7 @@ int main(const int argc, char** argv) {
           "Cancel Alert ROM message rows render at distinct positions", failures);
     check(route.top_option_labels.empty(),
           "Cancel Alert redraw removes the prior node action buttons", failures);
-    const auto alert_message_artifact = std::filesystem::path(
-        SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) / "cancel-alert-message.bmp";
+    const auto alert_message_artifact = node_artifact_path("cancel-alert-message.bmp");
     std::filesystem::create_directories(alert_message_artifact.parent_path());
     check(alert_message_actual.save(
               QString::fromStdString(alert_message_artifact.string()), "BMP"),
@@ -2657,15 +2652,8 @@ int main(const int argc, char** argv) {
           "Lockout displays all ROM message lines and clears action buttons",
           failures);
 #ifdef SHADOWRUN_MATRIX_MAP_QT_TEST
-    QImage lockout_actual(320, 224, QImage::Format_ARGB32);
-    lockout_actual.fill(QColor(255, 0, 255));
-    QPainter lockout_painter(&lockout_actual);
-    const QImage lockout_font = QImage(QString::fromStdString(
-        (node_assets / "cyberspace/matrix/system-map-font.bmp").string()));
-    const bool lockout_painted = paint_matrix_node_action_panel(
-        lockout_painter, lockout_font, node_background_for(route),
-        node_cursor_for(route), route);
-    lockout_painter.end();
+    QImage lockout_actual;
+    const bool lockout_painted = render_node_panel(lockout_actual, node_font, node_background_for(route), route);
     check(lockout_painted,
           "Lockout message reaches the Qt panel presenter", failures);
     // 0x55634: 0x1669A2 at $C516 (x88, y80); rows 0, 3, 6 and 8 carry text.
@@ -2675,8 +2663,7 @@ int main(const int argc, char** argv) {
     check(route.top_option_labels.empty(),
           "Lockout redraw does not leave its old action label underneath",
           failures);
-    const auto lockout_artifact = std::filesystem::path(
-        SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) / "lockout-message.bmp";
+    const auto lockout_artifact = node_artifact_path("lockout-message.bmp");
     std::filesystem::create_directories(lockout_artifact.parent_path());
     check(lockout_actual.save(QString::fromStdString(lockout_artifact.string()),
                               "BMP"),
@@ -2690,17 +2677,11 @@ int main(const int argc, char** argv) {
           "Lockout return redraw resets the I/O Port cursor to Leave Node",
           failures);
 #ifdef SHADOWRUN_MATRIX_MAP_QT_TEST
-    QImage lockout_return_actual(320, 224, QImage::Format_ARGB32);
-    lockout_return_actual.fill(QColor(255, 0, 255));
-    QPainter lockout_return_painter(&lockout_return_actual);
-    const bool lockout_return_painted = paint_matrix_node_action_panel(
-        lockout_return_painter, lockout_font, node_background_for(route),
-        node_cursor_for(route), route);
-    lockout_return_painter.end();
+    QImage lockout_return_actual;
+    const bool lockout_return_painted = render_node_panel(lockout_return_actual, node_font, node_background_for(route), route);
     check(lockout_return_painted,
           "Lockout return node reaches the Qt panel presenter", failures);
-    const auto lockout_return_artifact = std::filesystem::path(
-        SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) / "lockout-return.bmp";
+    const auto lockout_return_artifact = node_artifact_path("lockout-return.bmp");
     check(lockout_return_actual.save(QString::fromStdString(
               lockout_return_artifact.string()), "BMP"),
           "write Lockout return screen image artifact", failures);
@@ -2747,24 +2728,15 @@ int main(const int argc, char** argv) {
           "Turn Off Node class 0x29 commits maglocks and displays ROM text",
           failures);
 #ifdef SHADOWRUN_MATRIX_MAP_QT_TEST
-    QImage offline_actual(320, 224, QImage::Format_ARGB32);
-    offline_actual.fill(QColor(255, 0, 255));
-    QPainter offline_painter(&offline_actual);
-    const QImage offline_font = QImage(QString::fromStdString(
-        (node_assets / "cyberspace/matrix/system-map-font.bmp").string()));
-    const bool offline_painted = paint_matrix_node_action_panel(
-        offline_painter, offline_font, node_background_for(route),
-        node_cursor_for(route), route);
-    offline_painter.end();
+    QImage offline_actual;
+    const bool offline_painted = render_node_panel(offline_actual, node_font, node_background_for(route), route);
     bool old_node_action_pixels = false;
     for (const int row_y : {85, 107, 129}) {
         old_node_action_pixels = old_node_action_pixels || has_pixel_color(offline_actual, 24, row_y, 200, row_y + 10, QColor(36, 219, 36));
     }
     check(offline_painted && !old_node_action_pixels,
           "Turn Off Node message redraw clears prior menu labels", failures);
-    const auto offline_artifact = std::filesystem::path(
-        SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
-        "turn-off-node-message.bmp";
+    const auto offline_artifact = node_artifact_path("turn-off-node-message.bmp");
     std::filesystem::create_directories(offline_artifact.parent_path());
     check(offline_actual.save(QString::fromStdString(offline_artifact.string()),
                               "BMP"),
@@ -2817,38 +2789,26 @@ int main(const int argc, char** argv) {
           "the first source dot appears on frame 21", failures);
 
 #ifdef SHADOWRUN_MATRIX_MAP_QT_TEST
-    const auto save_transfer_frame = [&failures, &node_background_for,
-                                      &node_cursor_for](
+    const auto save_transfer_frame = [&failures, &render_node_panel, &node_background_for, &node_font](
                                          const std::string& filename,
                                          const auto& snapshot) {
-        QImage image(320, 224, QImage::Format_ARGB32);
-        image.fill(QColor(255, 0, 255));
-        QPainter painter(&image);
-        const QImage font(QImage(QString::fromStdString(
-            (std::filesystem::path(SHADOWRUN_MATRIX_MAP_ASSET_ROOT) /
-             "cyberspace/matrix/system-map-font.bmp")
-                .string())));
-        const bool painted = paint_matrix_node_action_panel(
-            painter, font, node_background_for(snapshot),
-            node_cursor_for(snapshot), snapshot);
-        painter.end();
+        QImage image;
+        const auto& font = node_font;
+        const bool painted = render_node_panel(image, font, node_background_for(snapshot), snapshot);
         const bool stale_pixels = has_pixel_color(image, 0, 0, image.width(), image.height(), QColor(255, 0, 255));
         check(painted && !stale_pixels,
               "Transfer Data frame fully redraws without old-menu pixels",
               failures);
-        const auto artifact = std::filesystem::path(
-            SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) / filename;
+        const auto artifact = node_artifact_path(filename);
         std::filesystem::create_directories(artifact.parent_path());
         check(image.save(QString::fromStdString(artifact.string()), "BMP"),
               "write Transfer Data route frame", failures);
     };
     const auto replaces_previous_frame =
-        [&node_assets, &node_background_for, &node_cursor_for](
+        [&node_font, &node_background_for, &node_cursor_for](
                                              const auto& previous,
                                              const auto& current) {
-        const QImage font(QImage(QString::fromStdString(
-            (node_assets / "cyberspace/matrix/system-map-font.bmp")
-                .string())));
+        const auto& font = node_font;
         QImage reused(320, 224, QImage::Format_ARGB32);
         reused.fill(QColor(255, 0, 255));
         {
@@ -3066,21 +3026,14 @@ int main(const int argc, char** argv) {
           failures);
 #ifdef SHADOWRUN_MATRIX_MAP_QT_TEST
     const auto save_erase_message = [&](const std::string& filename) {
-        QImage image(320, 224, QImage::Format_ARGB32);
-        image.fill(QColor(255, 0, 255));
-        QPainter painter(&image);
-        const QImage font = QImage(QString::fromStdString(
-            (node_assets / "cyberspace/matrix/system-map-font.bmp").string()));
-        const bool painted = paint_matrix_node_action_panel(
-            painter, font, node_background_for(route), node_cursor_for(route),
-            route);
-        painter.end();
+        QImage image;
+        const auto& font = node_font;
+        const bool painted = render_node_panel(image, font, node_background_for(route), route);
         const bool stale_pixels = has_pixel_color(image, 0, 0, image.width(), image.height(), QColor(255, 0, 255));
         check(painted && !stale_pixels && route.top_option_labels.empty(),
               "Erase message replaces the prior datastore buttons cleanly",
               failures);
-        const auto artifact = std::filesystem::path(
-            SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) / filename;
+        const auto artifact = node_artifact_path(filename);
         std::filesystem::create_directories(artifact.parent_path());
         check(image.save(QString::fromStdString(artifact.string()), "BMP"),
               "write Erase ROM message image artifact", failures);
@@ -3612,13 +3565,8 @@ int main(const int argc, char** argv) {
 #ifdef SHADOWRUN_MATRIX_MAP_QT_TEST
     const auto capture_shutdown_frame = [&](const int expected_countdown) {
         const auto frame = runtime.menu_route_snapshot();
-        QImage image(320, 224, QImage::Format_ARGB32);
-        image.fill(QColor(255, 0, 255));
-        QPainter painter(&image);
-        const bool painted = paint_matrix_node_action_panel(
-            painter, node_font, node_background_for(frame),
-            node_cursor_for(frame), frame);
-        painter.end();
+        QImage image;
+        const bool painted = render_node_panel(image, node_font, node_background_for(frame), frame);
         bool rows_visible = true;
         for (const int row_y : {80, 96, 112}) {
             rows_visible = rows_visible && has_pixel_color(image, 96, row_y, 240, row_y + 8, QColor(36, 219, 36));
@@ -3632,10 +3580,7 @@ int main(const int argc, char** argv) {
               failures);
         check(!stale_button_visible && !selector_visible,
               "Crash System redraw removes old buttons and selector", failures);
-        const auto artifact = std::filesystem::path(
-            SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
-            ("shutdown-countdown-" + std::to_string(expected_countdown) +
-             ".bmp");
+        const auto artifact = node_artifact_path("shutdown-countdown-" + std::to_string(expected_countdown) + ".bmp");
         check(image.save(QString::fromStdString(artifact.string()), "BMP"),
               "write Crash System countdown image artifact", failures);
     };
@@ -3695,13 +3640,8 @@ int main(const int argc, char** argv) {
 #ifdef SHADOWRUN_MATRIX_MAP_QT_TEST
     save_transfer_frame("shutdown-logout-cross-full.bmp", route);
     {
-        QImage image(320, 224, QImage::Format_ARGB32);
-        image.fill(QColor(255, 0, 255));
-        QPainter painter(&image);
-        const bool painted = paint_matrix_node_action_panel(
-            painter, node_font, node_background_for(route),
-            node_cursor_for(route), route);
-        painter.end();
+        QImage image;
+        const bool painted = render_node_panel(image, node_font, node_background_for(route), route);
         bool full_cross = painted;
         std::size_t white_pixels = 0U;
         for (int y = 0; y < image.height() && full_cross; ++y) {
@@ -3822,17 +3762,9 @@ int main(const int argc, char** argv) {
 #ifdef SHADOWRUN_MATRIX_MAP_QT_TEST
     save_transfer_frame("system-overload-cross-full.bmp", route);
     {
-        QImage image(320, 224, QImage::Format_ARGB32);
-        image.fill(QColor(255, 0, 255));
-        QPainter painter(&image);
-        const QImage font(QImage(QString::fromStdString(
-            (std::filesystem::path(SHADOWRUN_MATRIX_MAP_ASSET_ROOT) /
-             "cyberspace/matrix/system-map-font.bmp")
-                .string())));
-        const bool painted = paint_matrix_node_action_panel(
-            painter, font, node_background_for(route), node_cursor_for(route),
-            route);
-        painter.end();
+        QImage image;
+        const auto& font = node_font;
+        const bool painted = render_node_panel(image, font, node_background_for(route), route);
         bool full_cross = painted;
         std::size_t white_pixels = 0U;
         for (int y = 0; y < image.height() && full_cross; ++y) {
@@ -4705,7 +4637,7 @@ int main(const int argc, char** argv) {
         const auto load_attack_beam_frame = [](const int phase) {
             const auto path =
                 std::filesystem::path(SHADOWRUN_MATRIX_ATTACK_BEAM_ASSET_ROOT) /
-                ("traversal-attack-beam-table-1c926-phase-" +
+                ("traversal-attack-beam-table-1c956-phase-" +
                  std::to_string(phase) + ".png");
             return QImage(QString::fromStdString(path.string()));
         };
@@ -4733,6 +4665,8 @@ int main(const int argc, char** argv) {
             }
             return false;
         };
+        std::vector<QImage> program_effects(7);
+        for (std::size_t i = 0; i < program_effects.size(); ++i) program_effects[i] = load_traversal_image("matrix-effect-" + std::to_string(i) + ".png");
         std::array<QImage, 16> program_icons{};
         for (std::size_t program = 0; program < program_icons.size();
              ++program) {
@@ -4779,6 +4713,9 @@ int main(const int argc, char** argv) {
             16;
         attack_beam_snapshot.top_matrix_traversal_view->
             program_attack_beam_step = 0;
+        attack_beam_snapshot.top_matrix_traversal_view->program_effect_frame = 3;
+        attack_beam_snapshot.top_matrix_traversal_view->program_effect_x = 110;
+        attack_beam_snapshot.top_matrix_traversal_view->program_effect_y = 75;
         QImage rendered_attack_beam(320, 224, QImage::Format_ARGB32);
         rendered_attack_beam.fill(Qt::black);
         QPainter attack_beam_painter(&rendered_attack_beam);
@@ -4792,9 +4729,9 @@ int main(const int argc, char** argv) {
             ic_hit_pose_phase_5,
             load_traversal_image("traversal-runner-action-raised.png"),
             load_traversal_image("traversal-runner-idle.png"),
-            analyze_rings, attack_beam_frames, map_font, program_icons,
+            analyze_rings, map_font, program_icons,
             load_traversal_image("cyberdeck-program-icon-empty.bmp"),
-            slot_status_images, attack_beam_snapshot);
+            slot_status_images, attack_beam_snapshot, {}, {}, program_effects);
         attack_beam_painter.end();
         check(attack_beam_painted &&
                   has_visible_rom_beam_pixel(attack_beam_frames[0],
@@ -4822,7 +4759,7 @@ int main(const int argc, char** argv) {
             ic_hit_pose_phase_5,
             load_traversal_image("traversal-runner-action-raised.png"),
             load_traversal_image("traversal-runner-idle.png"),
-            analyze_rings, attack_beam_frames, map_font, program_icons,
+            analyze_rings, map_font, program_icons,
             load_traversal_image("cyberdeck-program-icon-empty.bmp"),
             slot_status_images, refresh_snapshot);
         refresh_painter.end();
@@ -4874,14 +4811,11 @@ int main(const int argc, char** argv) {
                 ic_hit_pose_phase_5,
                 load_traversal_image("traversal-runner-action-raised.png"),
                 load_traversal_image("traversal-runner-idle.png"),
-                analyze_rings, attack_beam_frames, map_font, program_icons,
+                analyze_rings, map_font, program_icons,
                 load_traversal_image("cyberdeck-program-icon-empty.bmp"),
                 slot_status_images, active_alert_snapshot);
             traversal_painter.end();
-            const auto artifact_path =
-                std::filesystem::path(SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
-                ("active-alert-mode3-phase-" + std::to_string(phase) +
-                 ".bmp");
+            const auto artifact_path = node_artifact_path("active-alert-mode3-phase-" + std::to_string(phase) + ".bmp");
             std::filesystem::create_directories(artifact_path.parent_path());
             const auto saved = rendered_alert.save(
                 QString::fromStdString(artifact_path.string()));
@@ -4928,8 +4862,7 @@ int main(const int argc, char** argv) {
             }
         }
         const auto actual_alert_path =
-            std::filesystem::path(SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
-            "active-alert-mode3-qa" / "actual.bmp";
+            node_artifact_path("active-alert-mode3-qa") / "actual.bmp";
         std::filesystem::create_directories(actual_alert_path.parent_path());
         const auto actual_alert_saved = !best_alert_frame.isNull() &&
             best_alert_frame.save(
@@ -4977,6 +4910,8 @@ int main(const int argc, char** argv) {
         traversal_view.persona_condition = 6;
         traversal_view.ic_projectile_x = 160;
         traversal_view.ic_projectile_y = 120;
+        std::vector<QImage> persona_frames(97);
+        for (std::size_t i = 0; i < persona_frames.size(); ++i) persona_frames[i] = load_traversal_image("matrix-persona-" + std::to_string(i) + ".png");
         const auto render_ic_phase = [&] (
             const shadowrun::ghidra_conversion::scripting::
                 ScriptMatrixIcActionPhase phase,
@@ -4995,13 +4930,11 @@ int main(const int argc, char** argv) {
                 ic_hit_pose_phase_5,
                 load_traversal_image("traversal-runner-action-raised.png"),
                 load_traversal_image("traversal-runner-idle.png"),
-                analyze_rings, attack_beam_frames, map_font, program_icons,
+                analyze_rings, map_font, program_icons,
                 load_traversal_image("cyberdeck-program-icon-empty.bmp"),
-                slot_status_images, active_alert_snapshot);
+                slot_status_images, active_alert_snapshot, {}, persona_frames, program_effects);
             painter.end();
-            const auto path =
-                std::filesystem::path(SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) /
-                ("ic-" + artifact_name + ".bmp");
+            const auto path = node_artifact_path("ic-" + artifact_name + ".bmp");
             const auto saved = rendered.save(QString::fromStdString(path.string()));
             check(painted && saved,
                   "IC phase produces a headless traversal capture",
@@ -5020,20 +4953,13 @@ int main(const int argc, char** argv) {
             (kAttackCaptureFrame - kAttackBeamFirstFrame) /
             kAttackBeamPhaseFrames;
         traversal_view.program_attack_frame = kAttackCaptureFrame;
-        traversal_view.program_attack_arm_raised = true;
+        traversal_view.persona_asset_frame = 2; traversal_view.persona_x = 129; traversal_view.persona_y = 116;
         traversal_view.program_attack_beam_step = kAttackBeamCapturePhase;
+        traversal_view.program_effect_frame = 6; traversal_view.program_effect_x = 103; traversal_view.program_effect_y = 72;
         const auto attacking_frame_30 = render_ic_phase(
             shadowrun::ghidra_conversion::scripting::
                 ScriptMatrixIcActionPhase::idle, "attacking-frame-30");
-        std::size_t attacking_status_changed_pixels = 0U;
-        for (int y = 16; y < 24; ++y) {
-            for (int x = 32; x < 120; ++x) {
-                if (attacking_frame_30.pixelColor(x, y) !=
-                    ic_idle.pixelColor(x, y)) {
-                    ++attacking_status_changed_pixels;
-                }
-            }
-        }
+        const auto attacking_status_changed_pixels = changed_pixels(attacking_frame_30, ic_idle, QRect(32, 16, 88, 8));
         check(attacking_status_changed_pixels > 0U,
               "frame-30 traversal capture renders the Attacking status",
               failures);
@@ -5041,25 +4967,17 @@ int main(const int argc, char** argv) {
                                          attacking_frame_30),
               "fire+30 capture draws the ROM Attack beam phase",
               failures);
-        traversal_view.program_attack_arm_raised = true;
+        traversal_view.persona_asset_frame = 0; traversal_view.persona_x = 113; traversal_view.persona_y = 116;
         traversal_view.program_attack_frame = 2;
-        traversal_view.program_attack_beam_step = -1;
+        traversal_view.program_attack_beam_step = -1; traversal_view.program_effect_frame = -1;
         const auto attack_arm_frame = render_ic_phase(
             shadowrun::ghidra_conversion::scripting::
                 ScriptMatrixIcActionPhase::idle, "attack-arm-frame-2");
-        std::size_t attack_arm_changed_pixels = 0U;
-        for (int y = 96; y < 192; ++y) {
-            for (int x = 80; x < 240; ++x) {
-                if (attack_arm_frame.pixelColor(x, y) !=
-                    ic_idle.pixelColor(x, y)) {
-                    ++attack_arm_changed_pixels;
-                }
-            }
-        }
+        const auto attack_arm_changed_pixels = changed_pixels(attack_arm_frame, ic_idle, QRect(80, 96, 160, 96));
         check(attack_arm_changed_pixels > 0U,
               "Attack frame 2 renders the ROM raised-arm pose",
               failures);
-        traversal_view.program_attack_arm_raised = false;
+        traversal_view.persona_asset_frame = -1;
         traversal_view.program_attack_frame = -1;
         traversal_view.program_attack_beam_step = -1;
         traversal_view.program_refresh_stage = 7;
@@ -5067,22 +4985,9 @@ int main(const int argc, char** argv) {
         const auto refresh_stage_7 = render_ic_phase(
             shadowrun::ghidra_conversion::scripting::
                 ScriptMatrixIcActionPhase::idle, "refresh-stage-7");
-        std::size_t refresh_label_changed_pixels = 0U;
-        std::size_t refresh_bar_green_pixels = 0U;
+        const auto refresh_label_changed_pixels = changed_pixels(refresh_stage_7, ic_idle, QRect(24, 24, 42, 8));
         const QColor refresh_green(36, 219, 36);
-        for (int y = 24; y < 32; ++y) {
-            for (int x = 24; x < 66; ++x) {
-                if (refresh_stage_7.pixelColor(x, y) !=
-                    ic_idle.pixelColor(x, y)) {
-                    ++refresh_label_changed_pixels;
-                }
-            }
-            for (int x = 72; x < 128; ++x) {
-                if (refresh_stage_7.pixelColor(x, y) == refresh_green) {
-                    ++refresh_bar_green_pixels;
-                }
-            }
-        }
+        const std::size_t refresh_bar_green_pixels = has_pixel_color(refresh_stage_7, 72, 24, 128, 32, refresh_green) ? 1U : 0U;
         check(refresh_label_changed_pixels > 0U &&
                   refresh_bar_green_pixels > 0U &&
                   refresh_stage_7.pixelColor(72, 24) == refresh_green,

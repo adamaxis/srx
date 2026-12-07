@@ -290,12 +290,12 @@ bool paint_matrix_traversal_view(
     const QImage& analyze_runner_phase_1,
     const QImage& analyze_runner_idle,
     const std::array<QImage, 4>& analyze_rings,
-    const std::array<QImage, 12>& program_attack_beam_table,
     const QImage& font,
     const std::array<QImage, 16>& program_icons,
     const QImage& empty_program_icon,
     const std::array<QImage, 7>& slot_status_images,
-    const scripting::ScriptMenuRouteSnapshot& state, const QImage& deck_portrait) {
+    const scripting::ScriptMenuRouteSnapshot& state, const QImage& deck_portrait,
+    const std::vector<QImage>& persona_frames, const std::vector<QImage>& program_effects) {
     if (state.top_screen != static_cast<std::uint16_t>(
                                 srx::MenuScreen::MATRIX_NODE_ACTION) ||
         !state.top_matrix_node_status.has_value() ||
@@ -390,33 +390,16 @@ bool paint_matrix_traversal_view(
         }
     }
 
-    if (view.program_attack_beam_step >= 0 &&
-        static_cast<std::size_t>(view.program_attack_beam_step) <
-            program_attack_beam_table.size()) {
-        const auto& beam = program_attack_beam_table[
-            static_cast<std::size_t>(view.program_attack_beam_step)];
-        if (beam.size() == QSize(kScreenWidth, kScreenHeight)) {
-            painter.drawImage(QPoint(0, 0), beam);
-        }
-    }
-
     const QImage* runner_layer = view.persona_pose == scripting::MatrixPersonaPose::combat &&
         analyze_runner_idle.size() == QSize(kScreenWidth, kScreenHeight) ? &analyze_runner_idle : &runner;
-    if (view.program_attack_arm_raised &&
-        analyze_runner_phase_1.size() == QSize(kScreenWidth, kScreenHeight)) {
-        runner_layer = &analyze_runner_phase_1;
-    } else if (view.analyze_runner_phase == 2 &&
-        analyze_runner_idle.size() == QSize(kScreenWidth, kScreenHeight)) {
-        runner_layer = &analyze_runner_idle;
-    } else if (view.analyze_runner_phase == 0 &&
-        analyze_runner_phase_0.size() == QSize(kScreenWidth, kScreenHeight)) {
-        runner_layer = &analyze_runner_phase_0;
-    } else if (view.analyze_runner_phase == 1 &&
-               analyze_runner_phase_1.size() ==
-                   QSize(kScreenWidth, kScreenHeight)) {
-        runner_layer = &analyze_runner_phase_1;
-    }
-    painter.drawImage(QPoint(0, 0), *runner_layer);
+    const std::array<const QImage*, 3> analyze_poses{&analyze_runner_phase_0, &analyze_runner_phase_1, &analyze_runner_idle};
+    if (view.analyze_runner_phase >= 0 && static_cast<std::size_t>(view.analyze_runner_phase) < analyze_poses.size())
+        runner_layer = analyze_poses[static_cast<std::size_t>(view.analyze_runner_phase)];
+    if (view.persona_asset_frame >= 0 && static_cast<std::size_t>(view.persona_asset_frame) < persona_frames.size())
+        painter.drawImage(QPoint(view.persona_x, view.persona_y), persona_frames[static_cast<std::size_t>(view.persona_asset_frame)]);
+    else painter.drawImage(QPoint(0, 0), *runner_layer);
+    if (view.program_effect_frame >= 0 && static_cast<std::size_t>(view.program_effect_frame) < program_effects.size())
+        painter.drawImage(QPoint(view.program_effect_x, view.program_effect_y), program_effects[static_cast<std::size_t>(view.program_effect_frame)]);
 
     if (view.ic_action_phase ==
             scripting::ScriptMatrixIcActionPhase::projectile &&

@@ -63,12 +63,12 @@ bool paint_matrix_traversal_view(
     const QImage& analyze_runner_phase_1,
     const QImage& analyze_runner_idle,
     const std::array<QImage, 4>& analyze_rings,
-    const std::array<QImage, 12>& program_attack_beam_table,
     const QImage& font,
     const std::array<QImage, 16>& program_icons,
     const QImage& empty_program_icon,
     const std::array<QImage, 7>& slot_status_images,
-    const scripting::ScriptMenuRouteSnapshot& state, const QImage& deck_portrait = {});
+    const scripting::ScriptMenuRouteSnapshot& state, const QImage& deck_portrait = {},
+    const std::vector<QImage>& persona_frames = {}, const std::vector<QImage>& program_effects = {});
 
 bool paint_matrix_logout_transition_art(
     QPainter& painter,

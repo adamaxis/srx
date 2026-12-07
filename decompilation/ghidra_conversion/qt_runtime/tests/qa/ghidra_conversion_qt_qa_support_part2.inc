@@ -281,3 +281,28 @@ inline bool qa_panel_text_contains(FieldSceneRuntime& field_scene,
     }
     return false;
 }
+
+bool qa_opaque_layer_matches(
+    const QImage& actual, const QImage& expected,
+    const QImage* later_overlay) {
+    if (actual.size() != expected.size() ||
+        actual.size() != QSize(kSceneWidth, kSceneHeight)) {
+        return false;
+    }
+    int compared = 0;
+    for (int y = 0; y < actual.height(); ++y) {
+        for (int x = 0; x < actual.width(); ++x) {
+            if (expected.pixelColor(x, y).alpha() != 255 ||
+                (later_overlay != nullptr &&
+                 later_overlay->pixelColor(x, y).alpha() != 0)) {
+                continue;
+            }
+            ++compared;
+            if (actual.pixelColor(x, y) !=
+                expected.pixelColor(x, y)) {
+                return false;
+            }
+        }
+    }
+    return compared > 0;
+}

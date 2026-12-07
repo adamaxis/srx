@@ -7,7 +7,7 @@
 local MX = require("menu.rules.matrix")
 local E = require("enums")
 local M = {}
-M.PROGRAM = { ATTACK = 0, SLOW = 1, DEGRADE = 2 }
+M.PROGRAM = E.MatrixProgramId
 M.RESULT = { FAIL = 7, BLOCKED = 8, SUCCESS = 9 }
 local function s8(v) v = v & 0xFF; return v >= 0x80 and v - 0x100 or v end
 local function min2(tn) return tn < 2 and 2 or tn end

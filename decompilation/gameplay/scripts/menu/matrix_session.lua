@@ -15,6 +15,7 @@ local MatrixApproachProjection = require("menu.rules.matrix_approach_projection"
 local MatrixEntryTimeline = require("menu.rules.matrix_entry_timeline")
 local MatrixIcVisuals = require("menu.rules.matrix_ic_visuals")
 local MatrixIcExit = require("menu.rules.matrix_ic_exit")
+local ProgramAnimation = require("menu.rules.matrix_program_animation")
 
 local M = { active = nil }
 local world_effect_animation
@@ -632,56 +633,28 @@ function M.program_status_label(status)
 end
 
 -- Only the first incomplete footer slot advances per loading tick (ROM 0x19788).
-function M.advance_program_loading(state, slots)
-    if type(state) ~= "table" or type(slots) ~= "table" then
-        return false
+local function first_loading_slot(slots)
+    for slot = 0, 4 do
+        local visual = slots[slot]
+        if type(visual) == "table" and (visual.status or 0) ~= 6 then return visual end
     end
-
-    local loading = state.program_loading
+end
+function M.advance_program_loading(state, slots)
+    if type(state) ~= "table" or type(slots) ~= "table" then return false end
+    local loading, visual = state.program_loading, first_loading_slot(slots)
     if type(loading) ~= "table" then
-        local first_pending
-        for slot = 0, 4 do
-            local visual = slots[slot]
-            if type(visual) == "table" and (visual.status or 0) ~= 6 then
-                first_pending = visual
-                break
-            end
-        end
-        if not first_pending then return false end
-        loading = { progress_delay = first_pending.timer or 0 }
+        if not visual then return false end
+        loading = { progress_delay = visual.timer or 0 }
         state.program_loading = loading
     end
     loading.progress_delay = (loading.progress_delay or -1) - 1
     if loading.progress_delay >= 0 then return false end
-
-    local selected
-    for slot = 0, 4 do
-        local visual = slots[slot]
-        if type(visual) == "table" and (visual.status or 0) ~= 6 then
-            selected = slot
-            break
-        end
-    end
-    if selected == nil then
-        state.program_loading = nil
-        return false
-    end
-
-    local visual = slots[selected]
+    if not visual then state.program_loading = nil; return false end
     visual.status = (visual.status or 0) + 1
     loading.progress_delay = visual.timer or 0
     if visual.status >= 6 then
-        visual.status = 6
-        visual.phase = 1
-        local pending = false
-        for slot = 0, 4 do
-            local other = slots[slot]
-            if type(other) == "table" and (other.status or 0) ~= 6 then
-                pending = true
-                break
-            end
-        end
-        if not pending then state.program_loading = nil end
+        visual.status, visual.phase = 6, 1
+        if not first_loading_slot(slots) then state.program_loading = nil end
     end
     return true
 end
@@ -820,17 +793,10 @@ function M.traversal_view(state, active_program_label,
         effect_mode_frames.frames[effect_animation.phase + 1] or nil
     local attack_frame = program_attack_frame or
                          E.MatrixProgramTiming.INACTIVE_FRAME
-    local attack_arm_raised =
-        attack_frame >= E.MatrixProgramAnimation.ARM_START_FRAME and
-        attack_frame < E.MatrixProgramTiming.RESULT_FRAMES
-    local attack_beam_step = E.MatrixProgramAnimation.NO_BEAM
-    if attack_frame >= E.MatrixProgramAnimation.BEAM_START_FRAME and
-       attack_frame < E.MatrixProgramTiming.RESULT_FRAMES then
-        attack_beam_step = math.min(
-            (attack_frame - E.MatrixProgramAnimation.BEAM_START_FRAME) //
-                E.MatrixProgramAnimation.BEAM_STEP_FRAMES,
-            E.MatrixProgramAnimation.BEAM_STEP_COUNT - 1)
-    end
+    local dive_frame = state.ic_exit and exit_view.frame - 1 or
+        entry and entry.is_hop and entry_visual.frame - WORLD_ENTRY.hop_timeline.arrival_frame or 0
+    local program_view = ProgramAnimation.view(state, entry_visual.persona_pose, entry_visual.frame, dive_frame)
+    local attack_beam_step = program_view.beam
 
     local ice_label, ice_rating_label, ice_rating_column = "", "", 0
     local second_ice_label, second_ice_rating_label = "", ""
@@ -877,7 +843,9 @@ function M.traversal_view(state, active_program_label,
         deck_portrait_visible = ic_view and ic_view.deck_portrait_visible or false, deck_portrait_x = ic_view and ic_view.deck_portrait_x or 0, deck_portrait_y = ic_view and ic_view.deck_portrait_y or 0,
         ic_asset_mode = ic_view and ic_view.asset_mode or -1, ic_asset_frame = ic_view and ic_view.asset_frame or -1,
         ic_offset_x = ic_view and ic_view.x_offset or 0, ic_offset_y = ic_view and ic_view.y_offset or 0,
-        persona_pose = entry_visual.persona_pose,
+        persona_pose = program_view.pose,
+        persona_asset_frame = program_view.asset, persona_x = program_view.x or 0, persona_y = program_view.y or 0,
+        program_effect_frame = program_view.effect, program_effect_x = program_view.effect_x or 0, program_effect_y = program_view.effect_y or 0, program_animation_frame = program_view.frame,
         model_flash = entry and entry.is_hop and M.current_node_has_live_ic(state) and entry_visual.pulse_frame >= 0 and E.MatrixNodeFlash.WHITE or E.MatrixNodeFlash.NONE,
         world_effect_phase = effect_animation.phase,
         world_effect_sprite_frame_address = effect_frame and
@@ -941,7 +909,6 @@ function M.traversal_view(state, active_program_label,
         active_program_label = active_program_label or "",
         active_program_status_label = active_program_status_label or "",
         program_attack_frame = attack_frame,
-        program_attack_arm_raised = attack_arm_raised,
         program_attack_beam_step = attack_beam_step,
         program_refresh_stage = state.program_refresh and
             state.program_refresh.stage or E.MatrixProgramRefresh.NONE,

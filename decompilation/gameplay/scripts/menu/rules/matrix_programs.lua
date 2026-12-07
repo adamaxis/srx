@@ -3,7 +3,7 @@
 local MX = require("menu.rules.matrix")
 local C = require("menu.rules.matrix_combat")
 local M = {}
-local P = { REBOUND = 3, MEDIC = 4, SLEAZE = 8, DECEPTION = 9, RELOCATE = 10, ANALYZE = 11 }   -- names 0xE2F46, dispatch 0xE2E0A
+local P = require("enums").MatrixProgramId
 M.P = P
 local function itype(node, st) return MX.ic_type(node, st.alert, true, true) end
 

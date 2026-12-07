@@ -32,6 +32,7 @@ for frame = 1, 450 do
     if frame >= 384 then assert(view.ic_asset_mode == -1 and view.ic_asset_frame == ({1,2,3,4,5,0})[((frame - 384) // 11) % 6 + 1], "pad-driven IC spin/bob frame " .. frame) end
     assert(view.model_flash == ((frame >= 384 and frame <= 390) and E.MatrixNodeFlash.WHITE or E.MatrixNodeFlash.NONE), "ROM seven-frame node flash f" .. frame)
     assert(view.persona_pose == (frame >= 384 and E.MatrixPersonaPose.COMBAT_BACK or E.MatrixPersonaPose.FLY), "ROM fly/combat pose f" .. frame)
+    if frame == 74 or frame == 103 or frame == 104 then assert(view.persona_asset_frame == (frame < 104 and E.MatrixPersonaAsset.FLY or E.MatrixPersonaAsset.FLY_WIDE), "ROM flight pose changes at f104") end
     assert((screen.matrix_map_cells ~= nil) == (frame <= 36), "ROM post-confirm map hold f" .. frame)
     if frame <= 36 then for key, value in pairs(held_map) do assert(screen[key] == value, "ROM retained map " .. key .. " f" .. frame) end else assert(screen.matrix_map_labels == nil and screen.matrix_map_cursor_cell == nil and screen.matrix_map_persona_cell == nil, "ROM map sprites cleared after f36") end
     if frame < 138 then assert(view.model_canvas_width == 0, "node absent before f138") end
@@ -54,6 +55,7 @@ for frame = 1, 568 do
     assert(not view.ic_visible and view.palette_theme == state.nodes[4].colour, "beaten approach stays coloured without IC f" .. frame)
     if frame >= 384 and frame < 538 then
         assert(view.persona_pose == E.MatrixPersonaPose.DIVE and screen.matrix_traversal_view, "beaten node dives before menu f" .. frame)
+        if frame >= 384 and frame <= 391 then assert(view.persona_asset_frame == ({13,13,13,13,14,15,16,17})[frame - 383], "GPGX dive pose at f" .. frame) end
     elseif frame >= 538 and frame < 568 then
         assert(view.model_canvas_width == 0 and view.display_black, "ROM node disappears for wipe at f538")
     end

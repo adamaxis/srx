@@ -5232,15 +5232,14 @@ shadowrun::graphics::RgbaImage compose_matrix_program_attack_beam_phase(
     const std::vector<std::uint8_t>& rom,
     const std::size_t pointer_table,
     const std::size_t phase) {
-    // 0x1C866 indexes either 0x1C926 or 0x1C956 and passes the selected
-    // eight-byte SAT records to 0x1378. The beam patterns are part of the
-    // separate 0xD646A upload at VRAM $8160 (tile $40B), not the runner bank.
+    // 0x26958 replaces the menu tiles with 0x14C222 at VRAM $8C40.
+    // 0x1C866 selects the beam lists and uses the replacement pattern bank.
     constexpr std::array<std::size_t, 2> kPointerTables{{
         0x1C926U, 0x1C956U,
     }};
     constexpr std::size_t kPhaseCount = 12U;
-    constexpr std::size_t kPatternSource = 0xD646AU;
-    constexpr std::size_t kPatternFirstTile = 0x040BU;
+    constexpr std::size_t kPatternSource = 0x14C222U;
+    constexpr std::size_t kPatternFirstTile = 0x0462U;
     constexpr std::size_t kTilesPerRow = 16U;
     constexpr std::size_t kFrameWidth = 320U;
     constexpr std::size_t kFrameHeight = 224U;
@@ -5774,7 +5773,7 @@ shadowrun::graphics::RgbaImage compose_matrix_analyze_ring_phase(
 shadowrun::graphics::RgbaImage compose_matrix_world_effect_record_phase(
     const std::vector<std::uint8_t>& rom,
     const std::size_t mode_record,
-    const std::size_t phase, const std::size_t override_table = 0U) {
+    const std::size_t phase, const std::size_t override_table = 0U, const std::size_t override_count = 6U) {
     // Offline ROM sprite import; normal 0x1A9CE/0x1AA10 and crash 0xF1C46 share descriptors.
     constexpr std::size_t kFrameWidth = 320U;
     constexpr std::size_t kFrameHeight = 224U;
@@ -5785,7 +5784,7 @@ shadowrun::graphics::RgbaImage compose_matrix_world_effect_record_phase(
     if (mode_record > rom.size() || rom.size() - mode_record < 6U) {
         throw std::runtime_error("Matrix world-effect mode record is truncated");
     }
-    const auto phase_count = override_table != 0U ? 6U : static_cast<std::size_t>(rom[mode_record + 1U]);
+    const auto phase_count = override_table != 0U ? override_count : static_cast<std::size_t>(rom[mode_record + 1U]);
     const auto phase_table = override_table != 0U ? override_table : static_cast<std::size_t>(read_big_endian_long(rom, mode_record + 2U));
     if (phase_count == 0U || phase >= phase_count ||
         phase_table > rom.size() ||
@@ -6043,6 +6042,8 @@ void write_png32(const std::string& path,
         throw std::runtime_error("cannot finish PNG image: " + path);
     }
 }
+
+#include "matrix_persona_capture_import.hpp"
 
 void write_catalog_asset(const std::filesystem::path& root,
                          const std::string& relative_name,
@@ -7285,6 +7286,16 @@ void write_runtime_resource_manifest(const std::filesystem::path& root) {
     emit_generated_resource_row(
         "field.entities.world.activity.encounter.actors",
         "field/entities/dynamic-world-activity-actors.tsv", "state");
+    for (std::size_t phase = 0; phase < 97; ++phase) {
+        const auto alias = "cyberspace.matrix.persona.phase." + std::to_string(phase);
+        const auto path = "cyberspace/matrix/matrix-persona-" + std::to_string(phase) + ".png";
+        emit_generated_resource_row(alias.c_str(), path.c_str(), "image");
+    }
+    for (std::size_t phase = 0; phase < 7; ++phase) {
+        const auto alias = "cyberspace.matrix.program.effect.phase." + std::to_string(phase);
+        const auto path = "cyberspace/matrix/matrix-effect-" + std::to_string(phase) + ".png";
+        emit_generated_resource_row(alias.c_str(), path.c_str(), "image");
+    }
     std::string line;
     std::getline(catalog, line);
     while (std::getline(catalog, line)) {
@@ -7351,6 +7362,9 @@ void extract_all_assets(const std::vector<std::uint8_t>& rom,
     std::filesystem::create_directories(root);
     remove_obsolete_menu_text_assets(root);
     extract_title_boot_assets(rom, root);
+    const auto matrix_assets = root / "cyberspace" / "matrix";
+    import_matrix_persona_captures(rom, std::filesystem::path(__FILE__).parent_path() / "matrix_persona_layouts.tsv", matrix_assets);
+    import_matrix_program_effects(rom, matrix_assets);
 
     std::ofstream manifest(root / "catalog.tsv", std::ios::binary);
     if (!manifest) {
@@ -7672,7 +7686,7 @@ void extract_all_assets(const std::vector<std::uint8_t>& rom,
                 "sprite",
                 "0x1C866 phase " + std::to_string(phase) + " from table 0x" +
                     kAttackBeamTableNames[table] +
-                    "; 0x1759A uploads 0xD646A at VRAM $8160/tile $40B; "
+                    "; 0x26958 uploads 0x14C222 at VRAM $8C40/tile $462; "
                     "origin ($10C,$102), D6=0x2000, CRAM line 1 at 0xE2E5A",
                 false, manifest, written, missing, blank);
         }
@@ -12991,7 +13005,7 @@ int main(int argc, char** argv) {
                 }
             }
             std::cout << "24 Matrix Attack beam frames extracted from "
-                         "0xD646A and pointer tables 0x1C926/0x1C956 to "
+                         "0x14C222 and pointer tables 0x1C926/0x1C956 to "
                       << root.string() << '\n';
             return 0;
         } catch (const std::exception& error) {
@@ -13028,6 +13042,17 @@ int main(int argc, char** argv) {
             std::cout << "four 304-tile Matrix field-mode atlases written to "
                       << argv[2]
                       << " using palette pointers at 0x166448\n";
+            return 0;
+        } catch (const std::exception& error) {
+            std::cerr << "error: " << error.what() << "\n";
+            return 1;
+        }
+    }
+    if (argc == 5 && std::string(argv[3]) == "--matrix-persona-captures") {
+        try {
+            const auto rom = read_file(argv[1]);
+            import_matrix_persona_captures(rom, argv[4], argv[2]);
+            import_matrix_program_effects(rom, argv[2]);
             return 0;
         } catch (const std::exception& error) {
             std::cerr << "error: " << error.what() << "\n";

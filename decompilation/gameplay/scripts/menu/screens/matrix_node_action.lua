@@ -9,6 +9,7 @@ local MatrixIcScheduler = require("menu.rules.matrix_ic_scheduler")
 local MatrixIcExit = require("menu.rules.matrix_ic_exit")
 local DeckRules = require("menu.rules.deck")
 local MatrixPrograms = require("menu.rules.matrix_programs")
+local ProgramAnimation = require("menu.rules.matrix_program_animation")
 local MatrixRunCatalog = require("data.matrix_run_catalog")
 local EntryTimeline = require("menu.rules.matrix_entry_timeline")
 local EntryProfiles = require("data.matrix_entry_profiles")
@@ -107,7 +108,7 @@ local function refresh(st)
         st.matrix_traversal_view = MatrixSession.traversal_view(
             state, st.active_program_label,
             st.active_program_status_label,
-            st.pending_combat_program and
+            st.pending_combat_program and st.pending_combat_program.program == E.MatrixProgramId.ATTACK and
                 st.pending_combat_program.frames or
                 E.MatrixProgramTiming.INACTIVE_FRAME)
     end
@@ -190,9 +191,13 @@ local function resolve_combat_program(st, pending, ctx)
     local world = pending.world
     local party = pending.party
     local combat_state = pending.combat_state
-    local net, result_state = MatrixCombat.run_program(
-        pending.deck, pending.decker, pending.node, combat_state,
-        pending.program, roller(game))
+    local net, result_state = 0, E.MatrixProgramStatus.LOADING
+    if pending.program == E.MatrixProgramId.MEDIC then
+        local medic = MatrixPrograms.medic(pending.deck, roller(game))
+        pending.record.persona_condition = pending.deck.persona
+        if medic.fail then result_state = E.MatrixProgramStatus.FAILURE
+        else DeckRules.load(pending.record, pending.slots, pending.slot, pending.program, true) end
+    else net, result_state = MatrixCombat.run_program(pending.deck, pending.decker, pending.node, combat_state, pending.program, roller(game)) end
     if net > 0 then
         if pending.program == MatrixCombat.PROGRAM.ATTACK then
             MatrixCombat.attack(pending.node, combat_state, net, party)
@@ -229,7 +234,7 @@ end
 local function advance_combat_program(st, ctx)
     local pending = st.pending_combat_program
     pending.frames = pending.frames + 1
-    if pending.frames >= E.MatrixProgramTiming.RESULT_FRAMES then
+    if pending.frames >= ProgramAnimation.profile(pending.program).result_frame then
         resolve_combat_program(st, pending, ctx)
     else
         repaint(st, ctx)
@@ -270,7 +275,7 @@ local function start_combat_program(st, events, ctx)
     local record, slots, slot_index, visual = ready_slot(st, events, ctx)
     if not record then return false end
     local program = record.active[slot_index]
-    if program ~= MatrixCombat.PROGRAM.ATTACK and program ~= MatrixCombat.PROGRAM.SLOW and program ~= MatrixCombat.PROGRAM.DEGRADE then return false end
+    if program ~= MatrixCombat.PROGRAM.ATTACK and program ~= MatrixCombat.PROGRAM.SLOW and program ~= MatrixCombat.PROGRAM.DEGRADE and program ~= E.MatrixProgramId.MEDIC then return false end
     local state, game = st.matrix_state, ctx.game
     if state.program_refresh and not state.program_refresh.ready then return true end
 
@@ -293,6 +298,7 @@ local function start_combat_program(st, events, ctx)
     local mode = MatrixSession.program_mode_from_buttons(events)
     state.mode = mode
     local decker, deck = decker_of(runner), opposed_deck(record)
+    deck.persona = record.persona_condition or 0
     local combat_state = {
         alert = state.alert,
         mode = mode,
@@ -302,7 +308,7 @@ local function start_combat_program(st, events, ctx)
         passive = world and world.passive_ic_counter or 0,
     }
     st.pending_combat_program = {
-        frames = 0,
+        frames = 0, slot = slot_index,
         game = game,
         record = record,
         slots = slots,
@@ -318,25 +324,8 @@ local function start_combat_program(st, events, ctx)
     }
     state.program_refresh = MatrixRules.new_program_refresh(
         deck.response, decker.d81c)
-    visual.phase = E.MatrixProgramStatus.ATTACKING
-    return commit_deck(st, ctx, record, slots)
-end
-
-local function start_medic(st, events, ctx)
-    local record, slots, _, visual =
-        ready_slot(st, events, ctx, MatrixPrograms.P.MEDIC)
-    if not record then return false end
-    local state, game = st.matrix_state, ctx.game
-    state.mode = MatrixSession.program_mode_from_buttons(events)
-    local deck = {
-        persona = record.persona_condition or 0,
-        ratings = record.ratings or {},
-    }
-    local result = MatrixPrograms.medic(
-        deck, roller(game))
-    record.persona_condition = deck.persona
-    visual.phase = result.state or 7
-    arm_encounter(state)
+    ProgramAnimation.begin(state, program)
+    visual.phase = ProgramAnimation.profile(program).status
     return commit_deck(st, ctx, record, slots)
 end
 
@@ -367,6 +356,7 @@ local function start_analyze(st, events, ctx)
         mode = mode,
         smoke = 0,
     }
+    ProgramAnimation.begin(state, E.MatrixProgramId.ANALYZE)
     local result = MatrixPrograms.analyze(
         deck, decker, node, action_state,
         roller(game))
@@ -405,12 +395,14 @@ local function start_bypass(st, events, ctx)
         { alert = state.alert, mode = state.mode, smoke = state.smoke or 0 },
         roller(game),
         scheduler.combat_started)
-    visual.phase = result.net and E.MatrixProgramStatus.MASKING or result.state
-    if result.net then
-        st.pending_bypass = { result = result, node = node, visual = visual,
+    local immune = result.state == E.MatrixProgramStatus.SYNTAX_ERROR and result.arm
+    ProgramAnimation.begin(state, record.active[slot_index])
+    visual.phase = (result.net or immune) and E.MatrixProgramStatus.MASKING or result.state
+    if immune then result.frames = ProgramAnimation.profile(record.active[slot_index]).immune_frame end
+    if result.net or immune then
+        st.pending_bypass = { result = result, node = node, visual = visual, terminal = immune,
                               record = record, slots = slots }
-    end
-    if result.arm then arm_encounter(state) end
+    elseif result.arm then arm_encounter(state) end
     return commit_deck(st, ctx, record, slots)
 end
 
@@ -419,7 +411,7 @@ local function advance_bypass(st, ctx)
     pending.result.frames = pending.result.frames - 1
     if pending.result.frames > 0 then return end
     st.pending_bypass = nil
-    local result = MatrixPrograms.bypass_resolve(pending.node, pending.result)
+    local result = pending.terminal and pending.result or MatrixPrograms.bypass_resolve(pending.node, pending.result)
     pending.visual.phase = result.state
     if result.arm then arm_encounter(st.matrix_state) end; MatrixSession.begin_ic_exit(st.matrix_state, true)
     commit_deck(st, ctx, pending.record, pending.slots)
@@ -1043,7 +1035,6 @@ function M.input(st, events, ctx)
                 return
             end
             if start_combat_program(st, events, ctx) then return end
-            if start_medic(st, events, ctx) then return end
             if start_analyze(st, events, ctx) then return end
             if start_bypass(st, events, ctx) then return end
             return
