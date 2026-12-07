@@ -704,13 +704,11 @@ struct ScriptMatrixNodeStatusView {
 };
 
 enum class ScriptMatrixIcActionPhase : int {
-    idle = 0,
-    ic_flash = 1,
-    projectile = 2,
-    damage = 3,
-    miss_return = 4,
-    hit_pose = 5,
+    idle = 0, ic_flash = 1, projectile = 2,
+    damage = 3, miss_return = 4, hit_pose = 5,
 };
+enum class ScriptMatrixIcAttackEffectFrame : int { none = -1, small = 7, large = 8 };
+enum class ScriptMatrixPersonaAsset : int { hit_recoil = 20 };
 
 enum class ScriptMatrixPersonaDumpPhase : int { none = 0, static_noise = 1, black = 2 };
 enum class MatrixPersonaPose : int { fly = 0, combat = 1, dive = 2, attack_step_1 = 3, attack_step_2 = 4, attack_step_3 = 5, slow_throw = 6, both_arms = 7, hit_recoil = 8 };
@@ -742,12 +740,12 @@ struct ScriptMatrixTraversalView {
     std::vector<WorldEffectSpriteRecord> world_effect_sprite_records;
     // ROM 0x199D6 copies C/A/B confirmation into FFF0B7 (-1/0/1).
     int action_mode = 0;
-    // Lua publishes the IC attack pose and projectile center.
+    // Lua publishes the independent IC sprite and the persona pose.
     ScriptMatrixIcActionPhase ic_action_phase =
         ScriptMatrixIcActionPhase::idle;
-    int ic_action_phase_frame = 0;
-    int ic_projectile_x = 0;
-    int ic_projectile_y = 0;
+    ScriptMatrixIcAttackEffectFrame ic_attack_effect_frame = ScriptMatrixIcAttackEffectFrame::none;
+    int ic_attack_effect_x = 0, ic_attack_effect_y = 0;
+    bool ic_attack_effect_flip_x = false;
     int persona_condition = 10;
     ScriptMatrixPersonaDumpPhase persona_dump_phase =
         ScriptMatrixPersonaDumpPhase::none;

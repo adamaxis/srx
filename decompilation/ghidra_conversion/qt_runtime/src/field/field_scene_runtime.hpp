@@ -2951,7 +2951,6 @@ private:
     QImage matrix_traversal_hud_frame_;
     QImage matrix_traversal_runner_entry_pose_;
     QImage matrix_traversal_runner_action_phase_0_;
-    QImage matrix_traversal_runner_ic_hit_pose_phase_5_;
     QImage matrix_traversal_runner_action_phase_1_;
     QImage matrix_traversal_runner_idle_;
     std::array<QImage, 4> matrix_traversal_analyze_rings_{};

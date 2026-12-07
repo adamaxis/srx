@@ -2303,7 +2303,7 @@ int main(const int argc, char** argv) {
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black);
             QPainter painter(&actual);
             const auto painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {},
-                isolated_layer, isolated_layer, {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach);
+                isolated_layer, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach);
             painter.end();
             const auto reference = std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() /
                 "tests_lua/fixtures/matrix_approach" / (std::string("approach_render_") + capture.image + ".png");
@@ -2348,7 +2348,7 @@ int main(const int argc, char** argv) {
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black);
             QPainter painter(&actual);
             const auto painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, ic_modes, ic_unknown,
-                isolated_layer, isolated_layer, {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach);
+                isolated_layer, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach);
             painter.end();
             QImage reference(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_ic_render" / capture.file).string()));
             if (capture.crop_y > 0) reference = reference.copy(0, capture.crop_y, 32, 32);
@@ -2370,7 +2370,7 @@ int main(const int argc, char** argv) {
         QImage black_pause(320, 224, QImage::Format_ARGB32); black_pause.fill(Qt::green);
         QPainter pause_painter(&black_pause);
         check(paint_matrix_traversal_view(pause_painter, approach_backgrounds, approach_models, ic_modes, ic_unknown,
-            isolated_layer, isolated_layer, {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach), "Black IC pause reaches the presenter", failures);
+            isolated_layer, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach), "Black IC pause reaches the presenter", failures);
         pause_painter.end();
         int opaque_black = 0;
         for (int y = 0; y < 176; ++y) for (int x = 0; x < 320; ++x) {
@@ -2384,7 +2384,7 @@ int main(const int argc, char** argv) {
         QImage portrait_actual(320, 224, QImage::Format_ARGB32); portrait_actual.fill(Qt::black);
         QPainter portrait_painter(&portrait_actual);
         check(paint_matrix_traversal_view(portrait_painter, approach_backgrounds, approach_models, ic_modes, ic_unknown,
-            isolated_layer, isolated_layer, {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach, human), "Black IC portrait reaches the presenter", failures);
+            isolated_layer, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach, human), "Black IC portrait reaches the presenter", failures);
         portrait_painter.end();
         const QImage portrait_expected(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_ic_render/black_human_portrait.png").string()));
         bool portrait_matches = portrait_expected.size() == QSize(32, 32);
@@ -2401,7 +2401,7 @@ int main(const int argc, char** argv) {
             approach_view.ic_asset_mode = 9; approach_view.ic_asset_frame = phase;
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black); QPainter painter(&actual);
             const bool painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, ic_modes, ic_unknown,
-                isolated_layer, isolated_layer, {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach); painter.end();
+                isolated_layer, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach); painter.end();
             const QImage expected(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_ic_render" / ("ic_crash_" + std::to_string(phase) + ".png")).string()));
             bool matches = expected.size() == QSize(320, 224) && !ic_modes[9][phase].isNull(); int pixels = 0;
             for (int y = 0; matches && y < 176; ++y) for (int x = 0; x < 320; ++x) {
@@ -2413,10 +2413,14 @@ int main(const int argc, char** argv) {
         }
         // Each sprite is rendered through the presenter and checked against independent GPGX pixels.
         struct PersonaCapture { const char* file; int asset, x, y, pixels; };
-        const std::array<PersonaCapture, 6> poses{{
+        const std::array<PersonaCapture, 7> poses{{
             {"attack_step_1.png", 0, 113, 116, 2361}, {"attack_step_2.png", 1, 124, 116, 2256},
             {"attack_step_3.png", 2, 129, 116, 2199}, {"slow_throw_start.png", 21, 129, 116, 2340},
-            {"medic_glow_start.png", 8, 90, 107, 3274}, {"dive_start.png", 13, 74, 102, 3012}}};
+            {"medic_glow_start.png", 8, 90, 107, 3274}, {"dive_start.png", 13, 74, 102, 3012},
+            {"hit_recoil.png", static_cast<int>(
+                shadowrun::ghidra_conversion::scripting::
+                    ScriptMatrixPersonaAsset::hit_recoil),
+             129, 116, 2270}}};
         std::vector<QImage> poses_assets(97), impact_assets(7);
         approach_view.ic_visible = false; approach_view.deck_portrait_visible = false;
         for (const auto& sample : poses) {
@@ -2424,7 +2428,7 @@ int main(const int argc, char** argv) {
             approach_view.persona_asset_frame = sample.asset; approach_view.persona_x = sample.x; approach_view.persona_y = sample.y;
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black); QPainter painter(&actual);
             const bool painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {}, isolated_layer, isolated_layer,
-                {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach, {}, poses_assets); painter.end();
+                {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach, {}, poses_assets); painter.end();
             const QImage expected(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_program_render" / sample.file).string()));
             bool matches = expected.size() == QSize(320, 224) && !poses_assets[sample.asset].isNull(); int pixels = 0;
             for (int y = 0; matches && y < poses_assets[sample.asset].height(); ++y) for (int x = 0; x < poses_assets[sample.asset].width(); ++x) {
@@ -2443,7 +2447,7 @@ int main(const int argc, char** argv) {
             approach_view.program_effect_frame = phase; approach_view.program_effect_x = origins[phase].x(); approach_view.program_effect_y = origins[phase].y();
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black); QPainter painter(&actual);
             const bool painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {}, isolated_layer, isolated_layer,
-                {}, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach, {}, poses_assets, impact_assets); painter.end();
+                {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach, {}, poses_assets, impact_assets); painter.end();
             const QImage expected(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_program_render" / (phase < 3 ? "attack_burst_" + std::to_string(phase) + ".png" : "beam_" + std::to_string(phase - 3) + ".png")).string()));
             bool matches = expected.size() == QSize(320, 224) && !impact_assets[phase].isNull(); int pixels = 0;
             for (int y = 0; matches && y < impact_assets[phase].height(); ++y) for (int x = 0; x < impact_assets[phase].width(); ++x) {
@@ -4628,11 +4632,6 @@ int main(const int argc, char** argv) {
                 "traversal-analyze-ring-phase-" +
                 std::to_string(phase) + ".png");
         }
-        const auto ic_hit_pose_phase_5 = load_traversal_image(
-            "traversal-runner-hit-pose-phase-5-rom-frame-01536.png");
-        check(ic_hit_pose_phase_5.size() == QSize(320, 224),
-              "ROM frame-1536 IC hit-pose layer loads as a full screen",
-              failures);
         std::array<QImage, 12> attack_beam_frames{};
         const auto load_attack_beam_frame = [](const int phase) {
             const auto path =
@@ -4665,7 +4664,7 @@ int main(const int argc, char** argv) {
             }
             return false;
         };
-        std::vector<QImage> program_effects(7);
+        std::vector<QImage> program_effects(9);
         for (std::size_t i = 0; i < program_effects.size(); ++i) program_effects[i] = load_traversal_image("matrix-effect-" + std::to_string(i) + ".png");
         std::array<QImage, 16> program_icons{};
         for (std::size_t program = 0; program < program_icons.size();
@@ -4726,7 +4725,6 @@ int main(const int argc, char** argv) {
             load_traversal_image(
                 "traversal-runner-world-sequence-phase-4.png"),
             load_traversal_image("traversal-runner-action-phase-0.png"),
-            ic_hit_pose_phase_5,
             load_traversal_image("traversal-runner-action-raised.png"),
             load_traversal_image("traversal-runner-idle.png"),
             analyze_rings, map_font, program_icons,
@@ -4756,7 +4754,6 @@ int main(const int argc, char** argv) {
             load_traversal_image(
                 "traversal-runner-world-sequence-phase-4.png"),
             load_traversal_image("traversal-runner-action-phase-0.png"),
-            ic_hit_pose_phase_5,
             load_traversal_image("traversal-runner-action-raised.png"),
             load_traversal_image("traversal-runner-idle.png"),
             analyze_rings, map_font, program_icons,
@@ -4808,7 +4805,6 @@ int main(const int argc, char** argv) {
                 load_traversal_image(
                     "traversal-runner-world-sequence-phase-4.png"),
                 load_traversal_image("traversal-runner-action-phase-0.png"),
-                ic_hit_pose_phase_5,
                 load_traversal_image("traversal-runner-action-raised.png"),
                 load_traversal_image("traversal-runner-idle.png"),
                 analyze_rings, map_font, program_icons,
@@ -4908,8 +4904,9 @@ int main(const int argc, char** argv) {
         traversal_view.analyze_runner_phase = -1;
         traversal_view.analyze_effect_phase = -1;
         traversal_view.persona_condition = 6;
-        traversal_view.ic_projectile_x = 160;
-        traversal_view.ic_projectile_y = 120;
+        traversal_view.ic_attack_effect_frame =
+            shadowrun::ghidra_conversion::scripting::
+                ScriptMatrixIcAttackEffectFrame::none;
         std::vector<QImage> persona_frames(97);
         for (std::size_t i = 0; i < persona_frames.size(); ++i) persona_frames[i] = load_traversal_image("matrix-persona-" + std::to_string(i) + ".png");
         const auto render_ic_phase = [&] (
@@ -4927,7 +4924,6 @@ int main(const int argc, char** argv) {
                 load_traversal_image(
                     "traversal-runner-world-sequence-phase-4.png"),
                 load_traversal_image("traversal-runner-action-phase-0.png"),
-                ic_hit_pose_phase_5,
                 load_traversal_image("traversal-runner-action-raised.png"),
                 load_traversal_image("traversal-runner-idle.png"),
                 analyze_rings, map_font, program_icons,
@@ -4995,58 +4991,58 @@ int main(const int argc, char** argv) {
               failures);
         traversal_view.program_refresh_stage = -1;
         traversal_view.active_program_status_label = "Ready...     ";
-        const auto ic_flash = render_ic_phase(
-            shadowrun::ghidra_conversion::scripting::
-                ScriptMatrixIcActionPhase::ic_flash, "flash");
-        bool found_flash_pixel = false;
-        const auto& fallback = world_effect_fallback[0];
-        for (int y = 0; y < fallback.height() && !found_flash_pixel; ++y) {
-            for (int x = 0; x < fallback.width(); ++x) {
-                if (fallback.pixelColor(x, y).alpha() > 0 &&
-                    ic_flash.pixelColor(x, y) == QColor(255, 255, 255)) {
-                    found_flash_pixel = true;
-                    break;
+        using namespace shadowrun::ghidra_conversion::scripting;
+        const auto fixture_root = std::filesystem::path(
+            SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() /
+            "tests_lua/fixtures/matrix_ic_attack_feedback";
+        const auto matches_capture = [&](const QImage& actual, std::size_t asset,
+                                         int x, int y, bool flip,
+                                         const char* file) {
+            const auto sprite = flip ? program_effects[asset].mirrored(true, false)
+                                     : program_effects[asset];
+            const QImage rom(QString::fromStdString((fixture_root / file).string()));
+            bool matches = rom.size() == QSize(320, 224);
+            std::size_t pixels = 0;
+            for (int sy = 0; matches && sy < sprite.height(); ++sy)
+                for (int sx = 0; sx < sprite.width(); ++sx) {
+                    const auto expected = sprite.pixelColor(sx, sy);
+                    if (!expected.alpha()) continue;
+                    ++pixels;
+                    const auto drawn = actual.pixelColor(x + sx, y + sy);
+                    const auto captured = rom.pixelColor(x + sx, y + sy);
+                    matches &= drawn == expected &&
+                        std::abs(drawn.red() * 14 / 15 - captured.red()) <= 3 &&
+                        std::abs(drawn.green() * 14 / 15 - captured.green()) <= 3 &&
+                        std::abs(drawn.blue() * 14 / 15 - captured.blue()) <= 3;
                 }
-            }
+            return std::pair{matches, pixels};
+        };
+        struct IcCapture { ScriptMatrixIcActionPhase phase; ScriptMatrixIcAttackEffectFrame effect; int asset, x, y, persona; bool flip; MatrixPersonaPose pose; const char* frame; const char* name; };
+        const std::array<IcCapture, 5> captures{{
+            {ScriptMatrixIcActionPhase::ic_flash, ScriptMatrixIcAttackEffectFrame::small, 7, 156, 74, -1, false, MatrixPersonaPose::combat, "charge_f0698.png", "IC charge pixels match independent GPGX f698"},
+            {ScriptMatrixIcActionPhase::projectile, ScriptMatrixIcAttackEffectFrame::small, 7, 166, 72, -1, false, MatrixPersonaPose::combat, "projectile_small_f0727.png", "IC projectile small sprite matches independent GPGX f727"},
+            {ScriptMatrixIcActionPhase::projectile, ScriptMatrixIcAttackEffectFrame::large, 8, 156, 66, -1, true, MatrixPersonaPose::combat, "projectile_large_f0728.png", "IC projectile large flipped sprite matches GPGX f728"},
+            {ScriptMatrixIcActionPhase::damage, ScriptMatrixIcAttackEffectFrame::large, 8, 145, 116, -1, true, MatrixPersonaPose::combat, "impact_f0757.png", "IC impact sprite matches the damage frame in GPGX f757"},
+            {ScriptMatrixIcActionPhase::hit_pose, ScriptMatrixIcAttackEffectFrame::none, 20, 129, 116, 20, false, MatrixPersonaPose::hit_recoil, "hit_recoil_f0765.png", "hit recoil persona pixels match independent GPGX frame 765"}}};
+        for (const auto& sample : captures) {
+            traversal_view.ic_attack_effect_frame = sample.effect;
+            traversal_view.ic_attack_effect_x = sample.x;
+            traversal_view.ic_attack_effect_y = sample.y;
+            traversal_view.ic_attack_effect_flip_x = sample.flip;
+            traversal_view.persona_asset_frame = sample.persona;
+            traversal_view.persona_pose = sample.pose;
+            const auto name = std::string(sample.frame).substr(0, 14);
+            const auto rendered = render_ic_phase(sample.phase, name);
+            const auto [matches, pixels] = matches_capture(
+                rendered, static_cast<std::size_t>(sample.asset), sample.x,
+                sample.y, sample.flip, sample.frame);
+            check(matches && (sample.persona < 0 ? pixels > 0U : pixels == 2270U),
+                  sample.name, failures);
+            if (sample.phase == ScriptMatrixIcActionPhase::projectile &&
+                sample.frame == captures[1].frame)
+                check(rendered.pixelColor(41, 191) == QColor(48, 208, 232),
+                      "persona HUD meter reflects the live condition value", failures);
         }
-        check(found_flash_pixel,
-              "IC phase 1 flashes the active Matrix sprite layer white",
-              failures);
-        const auto ic_projectile = render_ic_phase(
-            shadowrun::ghidra_conversion::scripting::
-                ScriptMatrixIcActionPhase::projectile, "projectile");
-        check(ic_projectile.pixelColor(159, 120) == QColor(152, 224, 255),
-              "IC phase 2 draws the projectile at the published position",
-              failures);
-        const auto hit_pose_idle_base = render_ic_phase(
-            shadowrun::ghidra_conversion::scripting::
-                ScriptMatrixIcActionPhase::idle, "hit-pose-idle-base");
-        const auto ic_hit_pose = render_ic_phase(
-            shadowrun::ghidra_conversion::scripting::
-                ScriptMatrixIcActionPhase::hit_pose, "hit-pose");
-        QImage expected_ic_hit_pose = hit_pose_idle_base;
-        QPainter expected_hit_pose_painter(&expected_ic_hit_pose);
-        expected_hit_pose_painter.drawImage(
-            QPoint(0, 0), ic_hit_pose_phase_5);
-        expected_hit_pose_painter.end();
-        std::size_t hit_pose_source_pixels = 0U;
-        bool hit_pose_render_matches_layer = true;
-        for (int y = 0; y < ic_hit_pose.height(); ++y) {
-            for (int x = 0; x < ic_hit_pose.width(); ++x) {
-                hit_pose_source_pixels +=
-                    ic_hit_pose_phase_5.pixelColor(x, y).alpha() > 0 ? 1U : 0U;
-                hit_pose_render_matches_layer &=
-                    ic_hit_pose.pixelColor(x, y) ==
-                    expected_ic_hit_pose.pixelColor(x, y);
-            }
-        }
-        check(hit_pose_source_pixels == 2285U &&
-                  hit_pose_render_matches_layer,
-              "IC phase 5 draws all 2,285 opaque pixels from ROM frame 1536",
-              failures);
-        check(ic_projectile.pixelColor(41, 191) == QColor(48, 208, 232),
-              "persona HUD meter reflects the live condition value",
-              failures);
         traversal_view.persona_dump_phase =
             shadowrun::ghidra_conversion::scripting::
                 ScriptMatrixPersonaDumpPhase::static_noise;

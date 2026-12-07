@@ -286,7 +286,6 @@ bool paint_matrix_traversal_view(
     const QImage& hud_frame,
     const QImage& runner,
     const QImage& analyze_runner_phase_0,
-    const QImage& ic_hit_pose_phase_5,
     const QImage& analyze_runner_phase_1,
     const QImage& analyze_runner_idle,
     const std::array<QImage, 4>& analyze_rings,
@@ -362,17 +361,6 @@ bool paint_matrix_traversal_view(
             world_effect = &world_effect_modes[mode][phase];
         }
     }
-    QImage flashed_world_effect;
-    const bool ic_flash = view.ic_action_phase ==
-        scripting::ScriptMatrixIcActionPhase::ic_flash;
-    if (world_effect != nullptr && ic_flash) {
-        flashed_world_effect = world_effect->convertToFormat(
-            QImage::Format_ARGB32_Premultiplied);
-        QPainter flash_painter(&flashed_world_effect);
-        flash_painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-        flash_painter.fillRect(flashed_world_effect.rect(), Qt::white);
-        world_effect = &flashed_world_effect;
-    }
     if (view.ic_visible && world_effect != nullptr &&
         world_effect->size() == QSize(kScreenWidth, kScreenHeight)) {
         if (has_ic_draw) {
@@ -401,20 +389,17 @@ bool paint_matrix_traversal_view(
     if (view.program_effect_frame >= 0 && static_cast<std::size_t>(view.program_effect_frame) < program_effects.size())
         painter.drawImage(QPoint(view.program_effect_x, view.program_effect_y), program_effects[static_cast<std::size_t>(view.program_effect_frame)]);
 
-    if (view.ic_action_phase ==
-            scripting::ScriptMatrixIcActionPhase::projectile &&
-        view.ic_projectile_y > 0) {
-        const auto x = view.ic_projectile_x;
-        const auto y = view.ic_projectile_y;
-        const QPolygon bolt{{x - 2, y - 8}, {x + 2, y - 3},
-                            {x + 1, y - 1}, {x + 4, y + 4},
-                            {x - 1, y + 8}, {x - 1, y + 2},
-                            {x - 4, y + 1}};
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(48, 120, 255));
-        painter.drawPolygon(bolt);
-        painter.setBrush(QColor(152, 224, 255));
-        painter.drawRect(QRect(x - 1, y - 3, 2, 6));
+    const auto ic_attack_effect_frame =
+        static_cast<int>(view.ic_attack_effect_frame);
+    if (ic_attack_effect_frame >= 0 &&
+        static_cast<std::size_t>(ic_attack_effect_frame) <
+            program_effects.size()) {
+        const auto& effect = program_effects[
+            static_cast<std::size_t>(ic_attack_effect_frame)];
+        const QPoint origin(view.ic_attack_effect_x,
+                            view.ic_attack_effect_y);
+        painter.drawImage(origin, view.ic_attack_effect_flip_x
+            ? effect.mirrored(true, false) : effect);
     }
 
     // Lua selects the active Analyze ring and runner layers.
@@ -426,12 +411,6 @@ bool paint_matrix_traversal_view(
         if (rings.size() == QSize(kScreenWidth, kScreenHeight)) {
             painter.drawImage(QPoint(0, 0), rings);
         }
-    }
-
-    if (view.ic_action_phase ==
-            scripting::ScriptMatrixIcActionPhase::hit_pose &&
-        ic_hit_pose_phase_5.size() == QSize(kScreenWidth, kScreenHeight)) {
-        painter.drawImage(QPoint(0, 0), ic_hit_pose_phase_5);
     }
 
     // Draw the live deck cells over the extracted footer.

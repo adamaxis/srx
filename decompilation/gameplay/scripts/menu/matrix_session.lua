@@ -15,6 +15,7 @@ local MatrixApproachProjection = require("menu.rules.matrix_approach_projection"
 local MatrixEntryTimeline = require("menu.rules.matrix_entry_timeline")
 local MatrixIcVisuals = require("menu.rules.matrix_ic_visuals")
 local MatrixIcExit = require("menu.rules.matrix_ic_exit")
+local MatrixIcAttackFeedback = require("menu.rules.matrix_ic_attack_feedback")
 local ProgramAnimation = require("menu.rules.matrix_program_animation")
 
 local M = { active = nil }
@@ -746,23 +747,11 @@ function M.traversal_view(state, active_program_label,
     local ic_scheduler = state.ic_scheduler or {}
     local ic_action_phase = ic_scheduler.action_phase or
                             E.MatrixIcActionPhase.IDLE
-    local ic_action_phase_frame = ic_scheduler.action_phase_frame or 0
     local persona_dump = state.persona_dump
     local persona_dump_phase = persona_dump and persona_dump.phase or
                                E.MatrixIcDumpPhase.NONE
     local persona_dump_frame = persona_dump and persona_dump.frame or 0
-    local ic_projectile_x, ic_projectile_y = 0, 0
-    if ic_action_phase == E.MatrixIcActionPhase.PROJECTILE then
-        local position = E.MatrixIcVisualPosition
-        local projectile_frames = E.MatrixIcPhaseFrames.PROJECTILE
-        local frame = math.min(ic_action_phase_frame,
-                               projectile_frames - 1)
-        local travel = position.PROJECTILE_END_Y -
-                       position.PROJECTILE_START_Y
-        ic_projectile_x = position.PROJECTILE_X
-        ic_projectile_y = position.PROJECTILE_START_Y +
-                          (travel * frame) // (projectile_frames - 1)
-    end
+    local attack_feedback = MatrixIcAttackFeedback.view(ic_scheduler)
     local effect_animation = world_effect_animation(
         state, node, M.current_node_discovered(state))
     local entry = state.world_entry
@@ -796,6 +785,12 @@ function M.traversal_view(state, active_program_label,
     local dive_frame = state.ic_exit and exit_view.frame - 1 or
         entry and entry.is_hop and entry_visual.frame - WORLD_ENTRY.hop_timeline.arrival_frame or 0
     local program_view = ProgramAnimation.view(state, entry_visual.persona_pose, entry_visual.frame, dive_frame)
+    if attack_feedback.persona_asset_frame ~= nil then
+        program_view.pose = attack_feedback.persona_pose
+        program_view.asset = attack_feedback.persona_asset_frame
+        program_view.x = attack_feedback.persona_x
+        program_view.y = attack_feedback.persona_y
+    end
     local attack_beam_step = program_view.beam
 
     local ice_label, ice_rating_label, ice_rating_column = "", "", 0
@@ -857,9 +852,10 @@ function M.traversal_view(state, active_program_label,
         world_effect_sprite_records = effect_frame and
                                       effect_frame.sprite_records or {},
         ic_action_phase = ic_action_phase,
-        ic_action_phase_frame = ic_action_phase_frame,
-        ic_projectile_x = ic_projectile_x,
-        ic_projectile_y = ic_projectile_y,
+        ic_attack_effect_frame = attack_feedback.frame,
+        ic_attack_effect_x = attack_feedback.x,
+        ic_attack_effect_y = attack_feedback.y,
+        ic_attack_effect_flip_x = attack_feedback.flip_x,
         persona_condition = state.persona_condition or 10,
         persona_dump_phase = persona_dump_phase,
         persona_dump_frame = persona_dump_frame,

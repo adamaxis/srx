@@ -280,49 +280,43 @@ checked_frames(miss_screen, miss_context, 201,
 MatrixNodeAction.input(miss_screen, 0, miss_context)
 assert(miss_state.ic_scheduler.actions_started == 2,
        "production miss cadence repeats at the ROM's 278-frame interval")
-local hit_screen, hit_state, hit_context, hit_record = make_cpu_node(
-    MatrixRules.ACTIVE, roll_sequence({ 0, 6, 0, 4, 0 }))
-arm_with_attack(hit_screen, hit_context)
-idle_frames(hit_screen, hit_context, 201)
-assert(hit_state.ic_scheduler.actions_started == 1,
-       "production hit fixture begins its first IC turn at +200")
+local hit_screen, hit_state, hit_context, hit_record = make_cpu_node(MatrixRules.ACTIVE, roll_sequence({ 0, 6, 0, 4, 0 }))
+arm_with_attack(hit_screen, hit_context); idle_frames(hit_screen, hit_context, 201)
+assert(hit_state.ic_scheduler.actions_started == 1, "production hit fixture begins its first IC turn at +200")
 local hit_view = MatrixSession.traversal_view(hit_state)
-assert(hit_view.ic_action_phase == E.MatrixIcActionPhase.IC_FLASH and
-       hit_view.persona_condition == 10,
-       "traversal view publishes the IC flash and intact persona")
-checked_frames(hit_screen, hit_context, 30,
-    function(frame) return hit_record.persona_condition == 10 end,
+assert(hit_view.ic_action_phase == E.MatrixIcActionPhase.IC_FLASH and hit_view.persona_condition == 10 and hit_view.ic_attack_effect_frame == -1,
+    "ROM charge begins with the original IC sprite and intact persona")
+idle_frames(hit_screen, hit_context, 1); hit_view = MatrixSession.traversal_view(hit_state)
+assert(hit_view.ic_attack_effect_frame == E.MatrixIcAttackSprite.SMALL and hit_view.ic_attack_effect_x == 156 and hit_view.ic_attack_effect_y == 74,
+    "ROM f698 publishes the small charge sprite at its captured origin")
+checked_frames(hit_screen, hit_context, 29, function(frame) return hit_record.persona_condition == 10 end,
     "production hit leaves persona unchanged during flash frame %d")
 hit_view = MatrixSession.traversal_view(hit_state)
-assert(hit_view.ic_action_phase == E.MatrixIcActionPhase.PROJECTILE and
-       hit_view.ic_projectile_x == 160 and hit_view.ic_projectile_y == 73,
-       "traversal view publishes projectile at the IC gem on phase-2 entry")
-idle_frames(hit_screen, hit_context, 15)
+assert(hit_view.ic_action_phase == E.MatrixIcActionPhase.PROJECTILE and hit_view.ic_attack_effect_frame == E.MatrixIcAttackSprite.SMALL and hit_view.ic_attack_effect_x == 166 and hit_view.ic_attack_effect_y == 72,
+    "ROM f727 publishes the projectile sprite at the IC origin")
+idle_frames(hit_screen, hit_context, 1); hit_view = MatrixSession.traversal_view(hit_state)
+assert(hit_view.ic_attack_effect_frame == E.MatrixIcAttackSprite.LARGE and hit_view.ic_attack_effect_x == 156 and hit_view.ic_attack_effect_y == 66 and hit_view.ic_attack_effect_flip_x,
+    "ROM f728 switches to the flipped large projectile sprite")
+idle_frames(hit_screen, hit_context, 14); hit_view = MatrixSession.traversal_view(hit_state)
+assert(hit_view.ic_action_phase == E.MatrixIcActionPhase.PROJECTILE and hit_view.ic_attack_effect_y > 72 and hit_view.ic_attack_effect_y < 116,
+    "captured projectile table advances toward the persona")
+idle_frames(hit_screen, hit_context, 14); MatrixNodeAction.input(hit_screen, 0, hit_context)
+assert(hit_record.persona_condition == 6 and hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.DAMAGE,
+    "production IC applies 10-to-6 damage on phase-3 frame +60")
 hit_view = MatrixSession.traversal_view(hit_state)
-assert(hit_view.ic_action_phase == E.MatrixIcActionPhase.PROJECTILE and
-       hit_view.ic_projectile_y > 73 and hit_view.ic_projectile_y < 145,
-       "traversal view advances projectile toward the persona")
-idle_frames(hit_screen, hit_context, 14)
-MatrixNodeAction.input(hit_screen, 0, hit_context)
-assert(hit_record.persona_condition == 6 and
-       hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.DAMAGE,
-       "production IC applies 10-to-6 damage on phase-3 frame +60")
-hit_view = MatrixSession.traversal_view(hit_state)
-assert(hit_view.ic_action_phase == E.MatrixIcActionPhase.DAMAGE and
-       hit_view.persona_condition == 6,
-       "traversal view publishes persona health on the phase-3 frame")
+assert(hit_view.ic_action_phase == E.MatrixIcActionPhase.DAMAGE and hit_view.persona_condition == 6 and hit_view.ic_attack_effect_frame == E.MatrixIcAttackSprite.LARGE and hit_view.ic_attack_effect_x == 145 and hit_view.ic_attack_effect_y == 116 and hit_view.ic_attack_effect_flip_x,
+    "traversal view publishes persona health and the ROM f757 impact sprite")
 idle_frames(hit_screen, hit_context, 8)
-assert(hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.HIT_POSE,
-       "production hit pose starts at +68")
+assert(hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.HIT_POSE, "production hit pose starts at +68")
+hit_view = MatrixSession.traversal_view(hit_state)
+assert(hit_view.persona_pose == E.MatrixPersonaPose.HIT_RECOIL and hit_view.persona_asset_frame == E.MatrixPersonaAsset.HIT_RECOIL and hit_view.ic_attack_effect_frame == -1,
+    "production hit-pose phase publishes the captured recoil sprite")
 idle_frames(hit_screen, hit_context, 16)
-assert(hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IDLE,
-       "production hit animation returns to idle at +84")
-checked_frames(hit_screen, hit_context, 201,
-    function(frame) return hit_state.ic_scheduler.actions_started == 1 end,
+assert(hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IDLE, "production hit animation returns to idle at +84")
+checked_frames(hit_screen, hit_context, 201, function(frame) return hit_state.ic_scheduler.actions_started == 1 end,
     "production hit interval waits through post-gate frame %d")
 MatrixNodeAction.input(hit_screen, 0, hit_context)
-assert(hit_state.ic_scheduler.actions_started == 2,
-       "production hit cadence repeats at the ROM's 286-frame interval")
+assert(hit_state.ic_scheduler.actions_started == 2, "production hit cadence repeats at the ROM's 286-frame interval")
 idle_frames(hit_screen, hit_context, 60)
 assert(hit_record.persona_condition == 4 and
        hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.DAMAGE,

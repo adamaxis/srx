@@ -1,3 +1,6 @@
+constexpr int kMatrixActionPatternTileBase = 367;
+constexpr int kMatrixIcAttackPatternTile = 1760;
+
 // Offline importer: capture sprite layouts plus ROM pattern banks.
 struct PersonaCaptureSprite {
     int asset, phase, x, y, width, height, tile, flip_x, flip_y;
@@ -83,6 +86,34 @@ void import_matrix_program_effects(const std::vector<std::uint8_t>& rom,
             ? compose_matrix_world_effect_record_phase(rom, 0x1AA10U, phase, 0xF1BB2U, 3U)
             : compose_matrix_program_attack_beam_phase(rom, 0x1C956U, phase - 3);
         const auto frame = crop_transparent_bounds(image);
+        write_png32((root / ("matrix-effect-" + std::to_string(phase) + ".png")).string(), frame.image);
+        effects << phase << '\t' << frame.origin_x << '\t' << frame.origin_y << '\t'
+                << frame.image.width << '\t' << frame.image.height << '\n';
+    }
+    const auto palette = shadowrun::graphics::read_genesis_palette(rom, 0x0E2E9AU);
+    const auto action_data = shadowrun::graphics::decode_genesis_resource_stream(rom, 0xDAAB8U);
+    const auto action = shadowrun::graphics::decode_tile_atlas(
+        action_data, 0U, action_data.size() / 32U, palette, 16U, 0U);
+    for (const int size : {2, 3}) {
+        shadowrun::graphics::RgbaImage sprite{
+            static_cast<unsigned>(size * 8), static_cast<unsigned>(size * 8),
+            std::vector<shadowrun::native::Rgba8>(
+                static_cast<std::size_t>(size * size * 64), {0U, 0U, 0U, 0U})};
+        for (int y = 0; y < size * 8; ++y) {
+            for (int x = 0; x < size * 8; ++x) {
+                const int tile = kMatrixIcAttackPatternTile -
+                    kMatrixActionPatternTileBase + (x / 8) * size + y / 8;
+                const int atlas_x = (tile % 16) * 8 + x % 8;
+                const int atlas_y = (tile / 16) * 8 + y % 8;
+                const auto color = action.pixels[
+                    static_cast<std::size_t>(atlas_y) * action.width + atlas_x];
+                if (color.alpha != 0U) {
+                    sprite.pixels[static_cast<std::size_t>(y) * sprite.width + x] = color;
+                }
+            }
+        }
+        const auto frame = crop_transparent_bounds(sprite);
+        const std::size_t phase = size == 2 ? 7U : 8U;
         write_png32((root / ("matrix-effect-" + std::to_string(phase) + ".png")).string(), frame.image);
         effects << phase << '\t' << frame.origin_x << '\t' << frame.origin_y << '\t'
                 << frame.image.width << '\t' << frame.image.height << '\n';

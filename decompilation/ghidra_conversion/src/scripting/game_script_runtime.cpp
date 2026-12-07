@@ -4842,9 +4842,8 @@ struct GameScriptRuntime::Impl {
                             view_index, "world_effect_sprite_records");
                     const auto action_mode = read_optional(view_index, "action_mode");
                     const auto ic_action_phase = read_optional(view_index, "ic_action_phase");
-                    const auto ic_action_phase_frame = read_optional(view_index, "ic_action_phase_frame");
-                    const auto ic_projectile_x = read_optional(view_index, "ic_projectile_x");
-                    const auto ic_projectile_y = read_optional(view_index, "ic_projectile_y");
+                    const auto ic_attack_effect_frame = read_optional(view_index, "ic_attack_effect_frame"), ic_attack_effect_x = read_optional(view_index, "ic_attack_effect_x"), ic_attack_effect_y = read_optional(view_index, "ic_attack_effect_y");
+                    const auto ic_attack_effect_flip_x = read_optional_bool(view_index, "ic_attack_effect_flip_x");
                     const auto persona_condition = read_optional(view_index, "persona_condition");
                     const auto persona_dump_phase = read_optional(view_index, "persona_dump_phase");
                     const auto persona_dump_frame = read_optional(view_index, "persona_dump_frame");
@@ -5002,13 +5001,15 @@ struct GameScriptRuntime::Impl {
                         *action_mode <= 1 &&
                         ic_action_phase.has_value() &&
                         *ic_action_phase >= 0 && *ic_action_phase <= 5 &&
-                        ic_action_phase_frame.has_value() &&
-                        *ic_action_phase_frame >= 0 &&
-                        *ic_action_phase_frame <= 29 &&
-                        ic_projectile_x.has_value() &&
-                        *ic_projectile_x >= 0 && *ic_projectile_x < 320 &&
-                        ic_projectile_y.has_value() &&
-                        *ic_projectile_y >= 0 && *ic_projectile_y < 224 &&
+                        ic_attack_effect_frame.has_value() &&
+                        (*ic_attack_effect_frame == static_cast<int>(ScriptMatrixIcAttackEffectFrame::none) ||
+                         *ic_attack_effect_frame == static_cast<int>(ScriptMatrixIcAttackEffectFrame::small) ||
+                         *ic_attack_effect_frame == static_cast<int>(ScriptMatrixIcAttackEffectFrame::large)) &&
+                        ic_attack_effect_x.has_value() &&
+                        *ic_attack_effect_x >= 0 && *ic_attack_effect_x < 320 &&
+                        ic_attack_effect_y.has_value() &&
+                        *ic_attack_effect_y >= 0 && *ic_attack_effect_y < 224 &&
+                        ic_attack_effect_flip_x.has_value() &&
                         persona_condition.has_value() &&
                         *persona_condition >= 0 &&
                         *persona_condition <= 10 &&
@@ -5126,10 +5127,8 @@ struct GameScriptRuntime::Impl {
                         view.ic_action_phase =
                             static_cast<ScriptMatrixIcActionPhase>(
                                 *ic_action_phase);
-                        view.ic_action_phase_frame =
-                            *ic_action_phase_frame;
-                        view.ic_projectile_x = *ic_projectile_x;
-                        view.ic_projectile_y = *ic_projectile_y;
+                        view.ic_attack_effect_frame = static_cast<ScriptMatrixIcAttackEffectFrame>(*ic_attack_effect_frame);
+                        view.ic_attack_effect_x = *ic_attack_effect_x; view.ic_attack_effect_y = *ic_attack_effect_y; view.ic_attack_effect_flip_x = *ic_attack_effect_flip_x;
                         view.persona_condition = *persona_condition;
                         view.persona_dump_phase = static_cast<ScriptMatrixPersonaDumpPhase>(*persona_dump_phase);
                         view.persona_dump_frame = *persona_dump_frame;

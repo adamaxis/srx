@@ -926,10 +926,6 @@ E.MatrixIcPhaseFrames = {
     IC_FLASH = 30, PROJECTILE = 30, DAMAGE = 8,
     MISS_RETURN = 16, HIT_POSE = 16,
 } -- FFE076 phase durations: 0x56324 / 0x563CC and Matrix sheets 04/04b [C]
-E.MatrixIcVisualPosition = {
-    PROJECTILE_X = 160, PROJECTILE_START_Y = 73,
-    PROJECTILE_END_Y = 145,
-} -- Matrix IC gem and persona anchors from 04b capture [C]
 -- 0x549F6 writes the node-menu ALERT footer colour (CRAM word at FFD8FC)
 -- from FFF0A0: negative = no alert, zero = passive, positive = active [C].
 E.MatrixAlertFooterColor = {
@@ -967,6 +963,7 @@ E.MatrixWorldModelId = {
 -- Signed view used by ROM branches after FFF0B7 is loaded into a signed word.
 E.MatrixModeResult = { ATTACK = -1, BALANCED = 0, DEFENSE = 1 }; E.MatrixNodeKnowledge = { UNKNOWN = 0, FULL = 4 } -- node visibility at 0x17C3C [C]
 E.MatrixPersonaPose = { FLY = 0, COMBAT_BACK = 1, DIVE = 2, ATTACK_STEP_1 = 3, ATTACK_STEP_2 = 4, ATTACK_STEP_3 = 5, SLOW_THROW = 6, BOTH_ARMS = 7, HIT_RECOIL = 8 }; E.MatrixNodeFlash = { NONE = 0, WHITE = 255 }; E.MatrixIcExitPhase = { NONE = 0, EXPLOSION = 1, DIVE = 2, WIPE = 3, MENU = 4 }
+E.MatrixIcAttackSprite = { SMALL = 7, LARGE = 8 }
 -- Native Matrix run lifecycle translated from the source run word and its
 -- completion gate into explicit gameplay state.
 E.MatrixRunStatus = {
