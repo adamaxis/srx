@@ -15,8 +15,7 @@ local MatrixApproachProjection = require("menu.rules.matrix_approach_projection"
 local MatrixEntryTimeline = require("menu.rules.matrix_entry_timeline")
 local MatrixIcVisuals = require("menu.rules.matrix_ic_visuals")
 local MatrixIcExit = require("menu.rules.matrix_ic_exit")
-local MatrixIcAttackFeedback = require("menu.rules.matrix_ic_attack_feedback")
-local ProgramAnimation = require("menu.rules.matrix_program_animation")
+local MatrixIcAttackFeedback = require("menu.rules.matrix_ic_attack_feedback"); local ProgramAnimation = require("menu.rules.matrix_program_animation")
 
 local M = { active = nil }
 local world_effect_animation
@@ -744,9 +743,7 @@ function M.traversal_view(state, active_program_label,
     local node = M.current_node(state)
     local status = M.node_status(state)
     if not node or not status then return nil end
-    local ic_scheduler = state.ic_scheduler or {}
-    local ic_action_phase = ic_scheduler.action_phase or
-                            E.MatrixIcActionPhase.IDLE
+    local ic_scheduler = state.ic_scheduler or {}; local ic_action_phase = ic_scheduler.action_phase or E.MatrixIcActionPhase.IDLE
     local persona_dump = state.persona_dump
     local persona_dump_phase = persona_dump and persona_dump.phase or
                                E.MatrixIcDumpPhase.NONE
@@ -786,10 +783,8 @@ function M.traversal_view(state, active_program_label,
         entry and entry.is_hop and entry_visual.frame - WORLD_ENTRY.hop_timeline.arrival_frame or 0
     local program_view = ProgramAnimation.view(state, entry_visual.persona_pose, entry_visual.frame, dive_frame)
     if attack_feedback.persona_asset_frame ~= nil then
-        program_view.pose = attack_feedback.persona_pose
-        program_view.asset = attack_feedback.persona_asset_frame
-        program_view.x = attack_feedback.persona_x
-        program_view.y = attack_feedback.persona_y
+        program_view.pose, program_view.asset = attack_feedback.persona_pose, attack_feedback.persona_asset_frame
+        program_view.x, program_view.y = attack_feedback.persona_x, attack_feedback.persona_y
     end
     local attack_beam_step = program_view.beam
 
@@ -852,10 +847,7 @@ function M.traversal_view(state, active_program_label,
         world_effect_sprite_records = effect_frame and
                                       effect_frame.sprite_records or {},
         ic_action_phase = ic_action_phase,
-        ic_attack_effect_frame = attack_feedback.frame,
-        ic_attack_effect_x = attack_feedback.x,
-        ic_attack_effect_y = attack_feedback.y,
-        ic_attack_effect_flip_x = attack_feedback.flip_x,
+        ic_attack_effect_frame = attack_feedback.frame, ic_attack_effect_x = attack_feedback.x, ic_attack_effect_y = attack_feedback.y, ic_attack_effect_flip_x = attack_feedback.flip_x,
         persona_condition = state.persona_condition or 10,
         persona_dump_phase = persona_dump_phase,
         persona_dump_frame = persona_dump_frame,
