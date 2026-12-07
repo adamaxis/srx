@@ -15,7 +15,7 @@ local MatrixApproachProjection = require("menu.rules.matrix_approach_projection"
 local MatrixEntryTimeline = require("menu.rules.matrix_entry_timeline")
 local MatrixIcVisuals = require("menu.rules.matrix_ic_visuals")
 local MatrixIcExit = require("menu.rules.matrix_ic_exit")
-local MatrixIcAttackFeedback = require("menu.rules.matrix_ic_attack_feedback"); local ProgramAnimation = require("menu.rules.matrix_program_animation")
+local MatrixIcAttackFeedback = require("menu.rules.matrix_ic_attack_feedback"); local MatrixNodePulse = require("menu.rules.matrix_node_pulse"); local ProgramAnimation = require("menu.rules.matrix_program_animation")
 
 local M = { active = nil }
 local world_effect_animation
@@ -749,6 +749,7 @@ function M.traversal_view(state, active_program_label,
                                E.MatrixIcDumpPhase.NONE
     local persona_dump_frame = persona_dump and persona_dump.frame or 0
     local attack_feedback = MatrixIcAttackFeedback.view(ic_scheduler)
+    local node_pulse = MatrixNodePulse.view(state.realtime_frame, node.security, status.analysis_level, status.palette_theme)
     local effect_animation = world_effect_animation(
         state, node, M.current_node_discovered(state))
     local entry = state.world_entry
@@ -825,8 +826,7 @@ function M.traversal_view(state, active_program_label,
     return {
         world_model_id = status.world_model_id,
         -- Unknown nodes use the grey model palette (ROM 0x19DF2).
-        palette_theme = status.analysis_level > 0 and
-                        status.palette_theme or 0,
+        palette_theme = node_pulse.palette_theme, model_palette_ramp = node_pulse.palette_ramp, model_pulse_window = node_pulse.pulse_window, model_pulse_frame = node_pulse.pulse_frame,
         world_effect_mode = effect_animation.mode,
         hud_visible = entry_visual.hud_visible,
         ic_visible = ic_visible, ic_exit_phase = exit_view.phase, ic_exit_frame = exit_view.frame,
@@ -838,14 +838,8 @@ function M.traversal_view(state, active_program_label,
         program_effect_frame = program_view.effect, program_effect_x = program_view.effect_x or 0, program_effect_y = program_view.effect_y or 0, program_animation_frame = program_view.frame,
         model_flash = entry and entry.is_hop and M.current_node_has_live_ic(state) and entry_visual.pulse_frame >= 0 and E.MatrixNodeFlash.WHITE or E.MatrixNodeFlash.NONE,
         world_effect_phase = effect_animation.phase,
-        world_effect_sprite_frame_address = effect_frame and
-                                             effect_frame.address or 0,
-        world_effect_sprite_list_address = effect_frame and
-                                           effect_frame.sprite_list_address or 0,
-        world_effect_sprite_record_count = effect_frame and
-                                           #effect_frame.sprite_records or 0,
-        world_effect_sprite_records = effect_frame and
-                                      effect_frame.sprite_records or {},
+        world_effect_sprite_frame_address = effect_frame and effect_frame.address or 0, world_effect_sprite_list_address = effect_frame and effect_frame.sprite_list_address or 0,
+        world_effect_sprite_record_count = effect_frame and #effect_frame.sprite_records or 0, world_effect_sprite_records = effect_frame and effect_frame.sprite_records or {},
         ic_action_phase = ic_action_phase,
         ic_attack_effect_frame = attack_feedback.frame, ic_attack_effect_x = attack_feedback.x, ic_attack_effect_y = attack_feedback.y, ic_attack_effect_flip_x = attack_feedback.flip_x,
         persona_condition = state.persona_condition or 10,
@@ -854,14 +848,9 @@ function M.traversal_view(state, active_program_label,
         action_mode = state.mode or E.MatrixModeResult.BALANCED,
         world_entry_phase = entry_phase,
         display_black = entry_visual.display_black,
-        world_entry_setup_vblanks = entry and
-                                    math.max(0, entry.setup_vblanks) or 0,
-        world_entry_sequence_vblanks = entry and
-                                       entry.sequence_vblanks or 0,
-        world_entry_sequence_duration = entry_profile and
-                                        entry_profile.duration_vblanks or 0,
-        world_entry_published_frame = entry and entry.published_frame or 0,
-        world_entry_camera_x = entry and entry.camera_x or 0,
+        world_entry_setup_vblanks = entry and math.max(0, entry.setup_vblanks) or 0, world_entry_sequence_vblanks = entry and entry.sequence_vblanks or 0,
+        world_entry_sequence_duration = entry_profile and entry_profile.duration_vblanks or 0,
+        world_entry_published_frame = entry and entry.published_frame or 0, world_entry_camera_x = entry and entry.camera_x or 0,
         world_entry_camera_y = entry and entry.camera_y or 0,
         world_entry_screen_x = entry and entry.screen_x or 0,
         world_entry_screen_y = entry and entry.screen_y or 0,

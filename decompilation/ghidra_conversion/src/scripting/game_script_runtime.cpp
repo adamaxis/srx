@@ -4849,6 +4849,7 @@ struct GameScriptRuntime::Impl {
                     const auto persona_dump_frame = read_optional(view_index, "persona_dump_frame");
                     const auto persona_pose = read_optional(view_index, "persona_pose").value_or(static_cast<int>(MatrixPersonaPose::fly));
                     const auto model_flash = read_optional(view_index, "model_flash").value_or(0);
+                    const auto model_palette_ramp = read_integer_array(view_index, "model_palette_ramp", 8U, 0, 0x0EEE), model_pulse_window = read_integer_array(view_index, "model_pulse_window", 7U, 0, 0x0EEE);
                     const auto program_refresh_stage =
                         read_optional(view_index, "program_refresh_stage");
                     const auto program_attack_frame =
@@ -4996,7 +4997,7 @@ struct GameScriptRuntime::Impl {
                             static_cast<std::size_t>(
                                 *world_effect_sprite_record_count) &&
                         persona_pose >= static_cast<int>(MatrixPersonaPose::fly) && persona_pose <= static_cast<int>(MatrixPersonaPose::hit_recoil) &&
-                        model_flash >= 0 && model_flash <= 255 &&
+                        model_flash >= 0 && model_flash <= 255 && model_palette_ramp.size() == view.model_palette_ramp.size() && model_pulse_window.size() == view.model_pulse_window.size() &&
                         action_mode.has_value() && *action_mode >= -1 &&
                         *action_mode <= 1 &&
                         ic_action_phase.has_value() &&
@@ -5154,7 +5155,7 @@ struct GameScriptRuntime::Impl {
                         view.program_effect_x = read_optional(view_index, "program_effect_x").value_or(0); view.program_effect_y = read_optional(view_index, "program_effect_y").value_or(0);
                         view.program_animation_frame = read_optional(view_index, "program_animation_frame").value_or(-1);
                         view.persona_pose = static_cast<MatrixPersonaPose>(persona_pose);
-                        view.model_flash = model_flash;
+                        view.model_flash = model_flash; std::copy(model_palette_ramp.begin(), model_palette_ramp.end(), view.model_palette_ramp.begin()); std::copy(model_pulse_window.begin(), model_pulse_window.end(), view.model_pulse_window.begin());
                         view.world_entry_setup_vblanks = *world_entry_setup_vblanks;
                         view.world_entry_sequence_vblanks = *world_entry_sequence_vblanks;
                         view.world_entry_sequence_duration = *world_entry_sequence_duration;

@@ -726,7 +726,7 @@ struct ScriptMatrixTraversalView {
     int palette_theme = 0;
     bool hud_visible = true, ic_visible = true, deck_portrait_visible = false;
     MatrixPersonaPose persona_pose = MatrixPersonaPose::fly;
-    int model_flash = 0;
+    int model_flash = 0; std::array<std::uint16_t, 8> model_palette_ramp{}; std::array<std::uint16_t, 7> model_pulse_window{};
     int ic_asset_mode = -1, ic_asset_frame = -1;
     int ic_offset_x = 0, ic_offset_y = 0;
     int deck_portrait_x = 0, deck_portrait_y = 0;

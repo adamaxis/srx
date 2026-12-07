@@ -922,10 +922,7 @@ E.MatrixIcSchedulerValue = {
     ACTIVE_ACTION_FRAMES = 77,
     POST_ATTACK_INTERVAL_GATE_FRAMES = 1,
 } -- 0x1B and x20 from 0x17E78; attack repeat gate at 0x1A396 [C]
-E.MatrixIcPhaseFrames = {
-    IC_FLASH = 30, PROJECTILE = 30, DAMAGE = 8,
-    MISS_RETURN = 16, HIT_POSE = 16,
-} -- FFE076 phase durations: 0x56324 / 0x563CC and Matrix sheets 04/04b [C]
+E.MatrixIcPhaseFrames = { IC_FLASH = 30, PROJECTILE = 30, DAMAGE = 8, MISS_RETURN = 16, HIT_POSE = 16 } -- FFE076 phase durations: 0x56324 / 0x563CC and Matrix sheets 04/04b [C]
 -- 0x549F6 writes the node-menu ALERT footer colour (CRAM word at FFD8FC)
 -- from FFF0A0: negative = no alert, zero = passive, positive = active [C].
 E.MatrixAlertFooterColor = {
@@ -936,10 +933,7 @@ E.MatrixAlertFooterColor = {
 E.MatrixIcDumpPhase = { NONE = 0, STATIC_NOISE = 1, BLACK = 2 }
 E.MatrixIcDumpFrames = { STATIC_NOISE = 62, BLACK = 140 }
 -- 0x1AF3E enters 0x1B302; the capture shows ~62 static frames and 140 black.
-E.MatrixIcActionPhase = {
-    IDLE = 0, IC_FLASH = 1, PROJECTILE = 2, DAMAGE = 3,
-    MISS_RETURN = 4, HIT_POSE = 5,
-} -- FFE076 action phases: 0 idle, 1..5 active (0x1A396 gate) [C]
+E.MatrixIcActionPhase = { IDLE = 0, IC_FLASH = 1, PROJECTILE = 2, DAMAGE = 3, MISS_RETURN = 4, HIT_POSE = 5 } -- FFE076 action phases: 0 idle, 1..5 active (0x1A396 gate) [C]
 -- The node's IC-combo byte indexes two selector bytes at ROM 0xE31A7.
 E.MatrixIcComboId = {
     COMBO_00 = 0x00, COMBO_01 = 0x01, COMBO_02 = 0x02, COMBO_03 = 0x03,
@@ -950,16 +944,8 @@ E.MatrixIcComboId = {
     COMBO_14 = 0x14, COMBO_15 = 0x15, COMBO_16 = 0x16, COMBO_17 = 0x17,
     COMBO_18 = 0x18, COMBO_19 = 0x19, COMBO_1A = 0x1A,
 } -- [C] raw selector indices, ROM 0xE31A7..0xE31DC
-E.MatrixWorldEffectMode = {
-    MODE_00 = 0x00, MODE_01 = 0x01, MODE_02 = 0x02,
-    MODE_03 = 0x03, MODE_04 = 0x04, MODE_05 = 0x05,
-    MODE_06 = 0x06, MODE_07 = 0x07, MODE_08 = 0x08, CRASH = 9,
-    NO_MODE = 0xFF,
-} -- [C] selector values at ROM 0xE31A7; records at 0x1A9CE
-E.MatrixWorldModelId = {
-    MODEL_00 = 0x00, MODEL_01 = 0x01, MODEL_02 = 0x02,
-    MODEL_03 = 0x03, MODEL_04 = 0x04, MODEL_05 = 0x05,
-} -- [C] node function IDs index world-model records at ROM 0xE2EDA
+E.MatrixWorldEffectMode = { MODE_00 = 0x00, MODE_01 = 0x01, MODE_02 = 0x02, MODE_03 = 0x03, MODE_04 = 0x04, MODE_05 = 0x05, MODE_06 = 0x06, MODE_07 = 0x07, MODE_08 = 0x08, CRASH = 9, NO_MODE = 0xFF } -- [C] selector values at ROM 0xE31A7; records at 0x1A9CE
+E.MatrixWorldModelId = { MODEL_00 = 0x00, MODEL_01 = 0x01, MODEL_02 = 0x02, MODEL_03 = 0x03, MODEL_04 = 0x04, MODEL_05 = 0x05 } -- [C] node function IDs index world-model records at ROM 0xE2EDA
 -- Signed view used by ROM branches after FFF0B7 is loaded into a signed word.
 E.MatrixModeResult = { ATTACK = -1, BALANCED = 0, DEFENSE = 1 }; E.MatrixNodeKnowledge = { UNKNOWN = 0, FULL = 4 } -- node visibility at 0x17C3C [C]
 E.MatrixPersonaPose = { FLY = 0, COMBAT_BACK = 1, DIVE = 2, ATTACK_STEP_1 = 3, ATTACK_STEP_2 = 4, ATTACK_STEP_3 = 5, SLOW_THROW = 6, BOTH_ARMS = 7, HIT_RECOIL = 8 }; E.MatrixNodeFlash = { NONE = 0, WHITE = 255 }; E.MatrixIcExitPhase = { NONE = 0, EXPLOSION = 1, DIVE = 2, WIPE = 3, MENU = 4 }; E.MatrixIcAttackSprite = { SMALL = 7, LARGE = 8 }

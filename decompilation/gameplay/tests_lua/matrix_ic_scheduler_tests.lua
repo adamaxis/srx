@@ -376,4 +376,14 @@ concurrent_state.program_refresh = { stage = E.MatrixProgramRefresh.READY_STAGE,
 MatrixNodeAction.input(concurrent_screen, E.Pad.A, concurrent_context)
 idle_frames(concurrent_screen, concurrent_context, 5)
 assert(concurrent_screen.pending_combat_program.frames == 5 and concurrent_state.ic_scheduler.action_phase_frame == 6 and concurrent_state.ic_scheduler.action_frames_remaining == E.MatrixIcPhaseFrames.IC_FLASH - 6 and concurrent_state.realtime_frame == 6 and concurrent_state.program_refresh.elapsed_frames == 5, "IC action, player Attack, refresh, and Matrix frame clocks advance together")
-print("matrix_ic_scheduler_tests: production hit/miss phases, phase-3 damage, passive alert, and persona dump pass")
+local NodePulse = require("menu.rules.matrix_node_pulse")
+local pulse_windows = {
+    { 0x0EEE, 0, 0, 0x0222, 0x0444, 0x0666, 0x0888 }, { 0x0AAA, 0x0EEE, 0, 0, 0x0222, 0x0444, 0x0666 },
+    { 0x0888, 0x0AAA, 0x0EEE, 0, 0, 0x0222, 0x0444 }, { 0x0666, 0x0888, 0x0AAA, 0x0EEE, 0, 0, 0x0222 },
+    { 0x0444, 0x0666, 0x0888, 0x0AAA, 0x0EEE, 0, 0 }, { 0x0222, 0x0444, 0x0666, 0x0888, 0x0AAA, 0x0EEE, 0 },
+    { 0, 0x0222, 0x0444, 0x0666, 0x0888, 0x0AAA, 0x0EEE }, { 0, 0, 0x0222, 0x0444, 0x0666, 0x0888, 0x0AAA },
+}
+for frame, row in ipairs(pulse_windows) do local view = NodePulse.view(frame, 4, 0, 3); assert(view.period == 99 and view.pulse_frame == frame - 1, "security-4 pulse cadence frame " .. frame); for index, value in ipairs(row) do assert(view.pulse_window[index] == value, "ROM pulse window frame " .. frame .. " entry " .. index) end end
+local unknown = NodePulse.view(0, 4, 0, 3); local known = NodePulse.view(0, 4, 4, 3)
+assert(unknown.palette_theme == 0 and known.palette_theme == 3 and unknown.palette_ramp[3] ~= known.palette_ramp[3], "unknown node uses grey ramp; revealed node uses its color")
+print("matrix_ic_scheduler_tests: phase-3 damage, passive alert, ROM hit/miss, node pulse windows, grey/known palettes, and persona dump pass")

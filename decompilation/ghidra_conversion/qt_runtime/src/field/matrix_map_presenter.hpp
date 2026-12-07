@@ -5,6 +5,7 @@
 #include <QImage>
 #include <QPainter>
 #include <QRect>
+#include <QRgb>
 
 #include <array>
 #include <cstdint>
@@ -20,6 +21,35 @@ struct MatrixWorldEffectSatPiece {
     std::uint16_t tile_attribute_word = 0U;
     QRect screen_bounds;
 };
+
+inline QRgb matrix_palette_rgb(const std::uint16_t word) {
+    const auto channel = [](const std::uint16_t value) {
+        return ((value & 0x0EU) / 2U * 255U + 3U) / 7U;
+    };
+    return qRgb(channel(word), channel(word >> 4U), channel(word >> 8U));
+}
+
+inline QImage matrix_node_palette_image(
+    const QImage& source, const std::array<std::uint16_t, 8>& ramp,
+    const std::array<std::uint16_t, 7>& window) {
+    if (source.isNull() || ramp[7] == 0U) return source;
+    auto image = source.convertToFormat(QImage::Format_ARGB32);
+    std::array<QRgb, 7> from{}, to{};
+    for (std::size_t index = 1U; index < from.size(); ++index) {
+        from[index] = matrix_palette_rgb(ramp[index]);
+        to[index] = matrix_palette_rgb(window[index]);
+    }
+    for (int y = 0; y < image.height(); ++y) {
+        auto* row = reinterpret_cast<QRgb*>(image.scanLine(y));
+        for (int x = 0; x < image.width(); ++x) {
+            if (qAlpha(row[x]) == 0) continue;
+            for (std::size_t index = 1U; index < from.size(); ++index) {
+                if (row[x] == from[index]) { row[x] = to[index]; break; }
+            }
+        }
+    }
+    return image;
+}
 
 enum class MatrixProgramAttackBeamTable : std::uint8_t {
     table_1c926,
