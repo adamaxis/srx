@@ -442,4 +442,4 @@ The Lua zero-success-roll table covers all 11 requested program classes at codes
 
 ## Matrix combat module 10 progress
 
-The production Lua route now exercises SAN entry and SAN→CPU selection through pad input, then starts Test Deck Attack on the live CPU and checks the unresolved +62 frame and damage result at +63. `shadowrun_gameplay_lua_suites` passes; the unskipped headless walkthrough/beat/save/fixture/Matrix gate passes 123/123. Remaining: continue Attack through the IC crash, leave and re-enter CPU, exercise Killer rating-10 damage, and save ROM/port contact sheets with the phase table.
+The production Lua route exercises SAN entry and SAN→CPU selection through pad input, resolves Test Deck Attack at +63, crashes CPU with repeated Attacks, leaves through Go To Node, and re-enters with no live IC/combat. The focused suite passes. Remaining: Qt headless captures and typed phase checks, Killer rating-10 damage, ROM/port contact sheets, and the final phase table.

@@ -15,9 +15,7 @@ ic_presence_probe.nodes[0].ic_condition = 0x80
 assert(not MatrixSession.current_node_has_live_ic(ic_presence_probe), "a signed-inactive IC condition no longer keeps the combat view live")
 local node = { ic_reaction = 15 }
 local function assert_clock_wait(clock, alert, frames, message)
-    for frame = 1, frames do
-        assert(not IcScheduler.tick(clock, node, alert), message .. frame)
-    end
+    for frame = 1, frames do assert(not IcScheduler.tick(clock, node, alert), message .. frame) end
 end
 local scheduler = IcScheduler.new()
 assert_clock_wait(scheduler, MatrixRules.ACTIVE, 400, "IC remains idle before the first program result at frame ")
@@ -72,14 +70,10 @@ local function idle_frames(screen, ctx, count)
     for _ = 1, count do MatrixNodeAction.input(screen, 0, ctx) end
 end
 local function checked_frames(screen, ctx, count, condition, message)
-    for frame = 1, count do
-        MatrixNodeAction.input(screen, 0, ctx)
-        assert(condition(frame), message:format(frame))
-    end
+    for frame = 1, count do MatrixNodeAction.input(screen, 0, ctx); assert(condition(frame), message:format(frame)) end
 end
 local function arm_with_attack(screen, ctx)
-    MatrixNodeAction.input(screen, E.Pad.A, ctx)
-    idle_frames(screen, ctx, E.MatrixProgramTiming.RESULT_FRAMES)
+    MatrixNodeAction.input(screen, E.Pad.A, ctx); idle_frames(screen, ctx, E.MatrixProgramTiming.RESULT_FRAMES)
 end
 local function make_cpu_node(alert, roll, persona_condition, d81c, initial_node_id, traversal_view)
     local record = { mpcp = 6, hardening = 2, response = 1,
@@ -157,6 +151,14 @@ for _ = 1, E.MatrixProgramTiming.RESULT_FRAMES - 1 do MatrixNodeAction.input(hop
 assert(hop_screen.pending_combat_program.frames == 62 and hop_state.nodes[4].ic_condition == 10, "production hop Attack remains unresolved through frame 62")
 MatrixNodeAction.input(hop_screen, 0, hop_context)
 assert(not hop_screen.pending_combat_program and hop_state.nodes[4].ic_condition < 10, "production hop Attack resolves on frame 63 and damages the IC")
+for _ = 1, 4 do if hop_state.nodes[4].ic_condition <= 0 then break end; idle_frames(hop_screen, hop_context, 140); assert(hop_state.program_refresh.ready, "Test Deck refresh is ready for the next Attack"); MatrixNodeAction.input(hop_screen, E.Pad.A, hop_context); idle_frames(hop_screen, hop_context, E.MatrixProgramTiming.RESULT_FRAMES) end
+assert(hop_state.nodes[4].ic_condition == 0, "repeated production Attack crashes the live CPU IC")
+for _ = 1, 300 do if not hop_state.ic_exit then break end; MatrixNodeAction.input(hop_screen, 0, hop_context) end
+assert(not hop_state.ic_exit, "CPU crash completes its explosion, dive, and menu transition")
+MatrixNodeAction.input(hop_screen, E.Pad.A, hop_context); assert(hop_state.phase == "goto", "CPU Go To Node leaves the crashed node through pad input")
+MatrixNodeAction.input(hop_screen, E.Pad.C, hop_context); settle_world_entry(hop_screen, hop_context); assert(hop_state.current_node == 0, "Go To Node reaches SAN through the ROM map links")
+MatrixNodeAction.input(hop_screen, E.Pad.A, hop_context); MatrixNodeAction.input(hop_screen, E.Pad.C, hop_context); settle_world_entry(hop_screen, hop_context)
+assert(hop_state.current_node == 4 and hop_state.nodes[4].ic_condition == 0 and not MatrixSession.current_node_has_live_ic(hop_state) and not hop_screen.pending_combat_program, "re-entering crashed CPU keeps the IC down and does not restart combat")
 local fire_screen, fire_state, fire_context = make_cpu_node(
     MatrixRules.ACTIVE, function()
         attack_roll_calls = attack_roll_calls + 1
@@ -384,4 +386,4 @@ local pulse_windows = {
 for frame, row in ipairs(pulse_windows) do local view = NodePulse.view(frame, 4, 0, 3); assert(view.period == 99 and view.pulse_frame == frame - 1, "security-4 pulse cadence frame " .. frame); for index, value in ipairs(row) do assert(view.pulse_window[index] == value, "ROM pulse window frame " .. frame .. " entry " .. index) end end
 local unknown = NodePulse.view(0, 4, 0, 3); local known = NodePulse.view(0, 4, 4, 3)
 assert(unknown.palette_theme == 0 and known.palette_theme == 3 and unknown.palette_ramp[3] ~= known.palette_ramp[3], "unknown node uses grey ramp; revealed node uses its color")
-print("matrix_ic_scheduler_tests: SAN-to-CPU hop, Attack result, IC damage, phase-3 feedback, pulse windows, palettes, and persona dump pass")
+print("matrix_ic_scheduler_tests: SAN-to-CPU hop, Attack result, crash, re-entry, IC feedback, pulse windows, palettes, and persona dump pass")
