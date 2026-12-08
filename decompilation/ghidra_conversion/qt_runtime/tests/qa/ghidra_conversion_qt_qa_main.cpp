@@ -53803,13 +53803,13 @@ int main(int argc, char** argv) {
                     !route.top_matrix_traversal_view->ic_visible ||
                     route.top_matrix_traversal_view->persona_pose !=
                         scripting::MatrixPersonaPose::combat ||
-                    route.top_matrix_traversal_view->world_entry_sequence_vblanks !=
-                        kHopApproachFrames ||
+                    route.top_matrix_traversal_view->world_entry_sequence_vblanks != kHopApproachFrames ||
                     !save_qa_image(output, "matrix-hop-f384.bmp", hop_image)) {
                     std::cerr << "Matrix GPGX Test Deck QA: IC did not appear "
                                  "at hop frame 384\n";
                     return 3;
                 }
+                if (!capture_matrix_attack_timeline(field_scene, output, kPadA)) return 3;
                 std::cout << "field_matrix_gpgx_test_deck_qa=passed "
                           << "search_frames=" << search_frames
                           << " foreground_masks=matched "

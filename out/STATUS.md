@@ -449,3 +449,20 @@ The production Lua route exercises SAN entry and SAN→CPU selection through pad
 The Qt GPGX Test Deck QA now loads Attack through the deck UI, opens System 0 at SAN, follows Enter System to CPU through pad input, saves hop captures at f150/f250/f377/f384, and checks IC visibility, combat pose, and the 239-frame approach sequence at f384. Focused CTest passed 1/1; the unskipped `walkthrough|beat|save|fixture|matrix` gate passed 123/123; `python3 tools/size_budget.py --check` passed. The complete single-run sequence still needs attack/crash/leave/re-entry and the Killer rating-10 damage case; ROM/port contact sheets and the final phase table remain open.
 
 The production IC scheduler Lua fixture now covers the captured Killer rating-10 case against a weak deck: first impact condition 10→2, second impact 286 frames later condition 2→0, then the existing dump timeline checks. Direct `matrix_ic_scheduler_tests.lua` and registered `shadowrun_gameplay_lua_suites` pass. The official 123-test gate passed after the preceding production-code slice; this follow-up changes only its Lua test. The full module-10 capture/differential remains incomplete.
+
+### Module 10 verification update (2026-12-08)
+
+`402f60580` commits the entry-flash palette timeline check; size budget and the Lua suite plus pad-driven Test Deck hop QA pass. The normal and mode-07 traversal-entry QAs pass 2/2 when run directly. Their `-j3` gate attempt stalled alongside the unrelated WALK-010 expected-failure wrapper and was interrupted after 12/123 results; this is not a full-gate pass. The renderer palette-index experiment was reverted because it changed the independent frame-4830 bounds; the remaining white-fill removal is uncommitted.
+
+| Phase | ROM frame | Port frame | Result |
+| --- | --- | --- | --- |
+| Approach / IC reveal | t_hop1 f4800/f4820/f4830 | VBlank 180/220/239 | PASS: direct traversal-entry QA and GPGX hop QA |
+| Attack result | t_atk1 +63 | result +63 | PASS: production scheduler Lua test |
+| Crash and re-entry | t_kill +1..230; t_rehop | explosion 46, transition 230, CPU re-entry | PASS: production scheduler Lua test |
+| Killer rating-10 damage | t_kdmg impact +60 and next +286 | impact +60 and next +286 | PASS: production scheduler Lua test |
+
+Approach ROM/port contact sheet: `/tmp/srx_walk_matrix_qt/qt_runtime/field-matrix-traversal-entry-qa/matrix-approach-rom-port-contact-current.png`. Module 10 still needs one consolidated headless visual route with attack/crash/re-entry captures, combat-phase contact sheets, and a completed unskipped official gate.
+
+### Module 10 verified slice: pad-driven Attack capture
+
+The headless GPGX Test Deck QA now captures Attack at +1, pose at +17, and result at +63 after the pad-driven SAN→CPU route. Lua assertions, the focused GPGX QA, both traversal-entry neighbors, and the unskipped `walkthrough|beat|save|fixture|matrix` gate passed; the gate result was 123/123. The approach node’s seven-frame white flash remains drawn. Module 10 is still open: capture the crash/leave/re-entry and Killer rating-10 phases in the same QA run, compare those captures with ROM fixtures, and complete the phase table.

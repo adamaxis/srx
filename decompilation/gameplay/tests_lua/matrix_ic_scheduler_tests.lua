@@ -122,23 +122,16 @@ local function settle_world_entry(screen, ctx)
     end
 end
 local attack_roll_calls = 0
-local no_ic_screen, no_ic_state, no_ic_context = make_cpu_node(
-    MatrixRules.ACTIVE, function() return 6 end, nil, 1)
+local no_ic_screen, no_ic_state, no_ic_context = make_cpu_node(MatrixRules.ACTIVE, function() return 6 end, nil, 1)
 no_ic_state.nodes[4].ic_condition = 0
-assert(not MatrixSession.current_node_has_live_ic(no_ic_state),
-       "depleted IC selects the node-menu input path")
+assert(not MatrixSession.current_node_has_live_ic(no_ic_state), "depleted IC selects the node-menu input path")
 no_ic_screen.traversal_view = true
-MatrixNodeAction.child_returned(
-    no_ic_screen, {}, { matrix_resumed = true }, no_ic_context)
-assert(no_ic_screen.matrix_traversal_view == nil and
-       #no_ic_screen.labels > 0,
+MatrixNodeAction.child_returned(no_ic_screen, {}, { matrix_resumed = true }, no_ic_context)
+assert(no_ic_screen.matrix_traversal_view == nil and #no_ic_screen.labels > 0,
        "a settled no-IC traversal publishes the node-menu panel, not combat view")
 MatrixNodeAction.input(no_ic_screen, E.Pad.A, no_ic_context)
-assert(no_ic_screen.pending_combat_program == nil and
-       no_ic_screen.active_program_status_label ~= "Attacking... ",
-       "A at a no-IC node cannot fire the slotted Attack program")
-local hop_screen, hop_state, hop_context = make_cpu_node(MatrixRules.NONE,
-    function(dice) return dice >= 6 and dice or 0 end, nil, 10, 0, true)
+assert(no_ic_screen.pending_combat_program == nil and no_ic_screen.active_program_status_label ~= "Attacking... ", "A at a no-IC node cannot fire the slotted Attack program")
+local hop_screen, hop_state, hop_context = make_cpu_node(MatrixRules.NONE, function(dice) return dice >= 6 and dice or 0 end, nil, 10, 0, true)
 settle_world_entry(hop_screen, hop_context)
 MatrixNodeAction.input(hop_screen, E.Pad.A, hop_context)
 assert(hop_state.phase == "link_select", "SAN Enter System opens through pad input")
@@ -159,31 +152,19 @@ MatrixNodeAction.input(hop_screen, E.Pad.A, hop_context); assert(hop_state.phase
 MatrixNodeAction.input(hop_screen, E.Pad.C, hop_context); settle_world_entry(hop_screen, hop_context); assert(hop_state.current_node == 0, "Go To Node reaches SAN through the ROM map links")
 MatrixNodeAction.input(hop_screen, E.Pad.A, hop_context); MatrixNodeAction.input(hop_screen, E.Pad.C, hop_context); settle_world_entry(hop_screen, hop_context)
 assert(hop_state.current_node == 4 and hop_state.nodes[4].ic_condition == 0 and not MatrixSession.current_node_has_live_ic(hop_state) and not hop_screen.pending_combat_program, "re-entering crashed CPU keeps the IC down and does not restart combat")
-local fire_screen, fire_state, fire_context = make_cpu_node(
-    MatrixRules.ACTIVE, function()
-        attack_roll_calls = attack_roll_calls + 1
-        return 6
-    end, nil, 1)
+local fire_screen, fire_state, fire_context = make_cpu_node(MatrixRules.ACTIVE, function() attack_roll_calls = attack_roll_calls + 1; return 6 end, nil, 1)
 fire_screen.traversal_view = true
 local live_node_action_row = fire_screen.row
 MatrixNodeAction.input(fire_screen, E.Pad.DOWN, fire_context)
-assert(fire_screen.row == live_node_action_row and
-       fire_screen.pending_combat_program == nil,
-       "live IC combat input does not navigate node-menu actions")
+assert(fire_screen.row == live_node_action_row and fire_screen.pending_combat_program == nil, "live IC combat input does not navigate node-menu actions")
 MatrixNodeAction.input(fire_screen, E.Pad.A, fire_context)
-assert(fire_screen.active_program_status_label == "Attacking... " and
-       attack_roll_calls == 0 and fire_state.program_refresh.stage == 0 and
-       fire_state.program_refresh.interval == 18 and
-       fire_screen.matrix_traversal_view.program_attack_frame == 0 and
-       fire_screen.matrix_traversal_view.persona_asset_frame == E.MatrixPersonaAsset.COMBAT_BACK and
-       fire_screen.matrix_traversal_view.program_attack_beam_step ==
-           E.MatrixProgramAnimation.NO_BEAM,
+assert(fire_screen.active_program_status_label == "Attacking... " and attack_roll_calls == 0 and fire_state.program_refresh.stage == 0 and
+       fire_state.program_refresh.interval == 18 and fire_screen.matrix_traversal_view.program_attack_frame == 0 and
+       fire_screen.matrix_traversal_view.persona_asset_frame == E.MatrixPersonaAsset.COMBAT_BACK and fire_screen.matrix_traversal_view.program_attack_beam_step == E.MatrixProgramAnimation.NO_BEAM,
        "Attack fire starts status/result delay and the ROM Response-1 refresh clock")
 for frame = 1, 62 do
     MatrixNodeAction.input(fire_screen, 0, fire_context)
-    local expected_stage = frame < E.MatrixProgramRefresh.FIRST_STAGE_FRAMES
-        and 0 or 1 + ((frame - E.MatrixProgramRefresh.FIRST_STAGE_FRAMES) //
-                      fire_state.program_refresh.interval)
+    local expected_stage = frame < E.MatrixProgramRefresh.FIRST_STAGE_FRAMES and 0 or 1 + ((frame - E.MatrixProgramRefresh.FIRST_STAGE_FRAMES) // fire_state.program_refresh.interval)
     -- ROM t_atk1: exact windup at +1/+5/+10/+15/+17; four beam sets ping-pong from +17.
     local A = E.MatrixPersonaAsset
     local expected_pose = frame < 5 and A.ATTACK_STEP_1 or frame < 10 and A.ATTACK_STEP_2 or frame < 15 and A.ATTACK_STEP_3 or frame < 17 and A.ATTACK_STEP_2 or A.ATTACK_STEP_3
