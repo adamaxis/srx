@@ -8020,7 +8020,7 @@ bool FieldSceneRuntime::load_command_overview_assets(
     }
     if (!load_image(catalog, "cyberspace.matrix.traversal.hud.frame",
                     matrix_traversal_hud_frame_) ||
-        matrix_traversal_hud_frame_.size() != QSize(320, 224)) {
+        matrix_traversal_hud_frame_.size() != QSize(320, 384)) {
         failure_ = "Matrix traversal HUD frame is unavailable";
         return false;
     }

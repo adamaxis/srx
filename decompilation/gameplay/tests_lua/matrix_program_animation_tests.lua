@@ -3,6 +3,7 @@ local E = require("enums")
 local Session = require("menu.matrix_session")
 local Screen = require("menu.screens.matrix_node_action")
 local Rules = require("menu.rules.matrix")
+local Hud, HudData = require("menu.rules.matrix_hud"), require("data.matrix_hud")
 local Deck = require("menu.rules.deck")
 local A, P, S = E.MatrixPersonaAsset, E.MatrixProgramId, E.MatrixProgramStatus
 local function fixture(program, alert, rolls)
@@ -78,4 +79,6 @@ assert(slots[0].phase == S.MASKING and not state.ic_scheduler.combat_started, "i
 press(screen, ctx)
 assert(slots[0].phase == S.SYNTAX_ERROR and state.ic_scheduler.combat_started and rolls() == 0, "immune Deception reports SYNTAX ERROR and arms at +2")
 Session.finish(state)
+for selected = 0, 4 do local markers = Hud.tile_rows(selected, 12); for slot = 0, 4 do for part = 1, 3 do assert(markers[slot * 3 + part] == (slot == selected and HudData.marker_selected[part] or HudData.marker_empty[part]), "deck marker slot " .. selected .. "/" .. slot) end end end
+for stage = 0, 12 do local _, tiles = Hud.tile_rows(2, stage); assert(#tiles == 13 and tiles[1] == HudData.refresh_label[1] and tiles[5] == HudData.refresh_label[5] and tiles[6] == HudData.refresh_cap and tiles[13] == HudData.refresh_cap, "Refresh label and caps at " .. stage); for cell = 0, 5 do local threshold = cell * 2 + 2; assert(tiles[cell + 7] == (stage >= threshold and HudData.refresh_full or stage == threshold - 1 and HudData.refresh_half or HudData.refresh_empty), "Refresh cell " .. cell .. " at " .. stage) end end
 print("matrix_program_animation_tests: Slow, Medic, and immune Deception timelines pass")

@@ -1998,9 +1998,7 @@ bool read_weapon_action_policies(
     lua_pop(state, 1);
     return valid;
 }
-
 bool valid_identifier(std::string_view value);
-
 bool read_shop_menu_snapshot(lua_State* state, const int table_index,
                              ScriptShopMenuSnapshot& snapshot) {
     std::uint32_t menu_mode = 0U;
@@ -2032,7 +2030,6 @@ bool read_shop_menu_snapshot(lua_State* state, const int table_index,
     snapshot.selected_action = static_cast<std::uint8_t>(selected_action);
     return true;
 }
-
 std::string collision_event_name(const FieldCollisionEventCode event_code) {
     if (event_code == FieldCollisionEventCode::no_event) {
         return "no_event";
@@ -4852,6 +4849,7 @@ struct GameScriptRuntime::Impl {
                     const auto model_palette_ramp = read_integer_array(view_index, "model_palette_ramp", 8U, 0, 0x0EEE), model_pulse_window = read_integer_array(view_index, "model_pulse_window", 7U, 0, 0x0EEE);
                     const auto program_refresh_stage =
                         read_optional(view_index, "program_refresh_stage");
+                    const auto marker_tiles = read_integer_array(view_index, "deck_bar_marker_tiles", 15U, 0x2CU, 0x00BAU), refresh_tiles = read_integer_array(view_index, "refresh_tiles", 13U, 0x2CU, 0x00BAU);
                     const auto program_attack_frame =
                         read_optional(view_index, "program_attack_frame");
                     const auto program_attack_beam_step =
@@ -5023,6 +5021,7 @@ struct GameScriptRuntime::Impl {
                         program_refresh_stage.has_value() &&
                         *program_refresh_stage >= -1 &&
                         *program_refresh_stage <= 12 &&
+                        marker_tiles.size() == 15U && refresh_tiles.size() == 13U &&
                         program_attack_frame.has_value() &&
                         *program_attack_frame >= -1 &&
                         *program_attack_frame <= 62 &&
@@ -5134,6 +5133,7 @@ struct GameScriptRuntime::Impl {
                         view.persona_dump_phase = static_cast<ScriptMatrixPersonaDumpPhase>(*persona_dump_phase);
                         view.persona_dump_frame = *persona_dump_frame;
                         view.program_refresh_stage = *program_refresh_stage;
+                        std::copy(marker_tiles.begin(), marker_tiles.end(), view.deck_bar_marker_tiles.begin()); std::copy(refresh_tiles.begin(), refresh_tiles.end(), view.refresh_tiles.begin());
                         view.program_attack_frame = *program_attack_frame;
                         view.program_attack_beam_step = *program_attack_beam_step;
                         view.analyze_effect_phase = *analyze_effect_phase;

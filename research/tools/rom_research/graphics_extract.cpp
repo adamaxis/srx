@@ -4974,12 +4974,14 @@ void write_scene55_sprite_piece_table(
 
 shadowrun::graphics::RgbaImage compose_matrix_traversal_hud_frame(
     const std::vector<std::uint8_t>& rom,
-    const shadowrun::graphics::RgbaImage& matrix_menu_patterns) {
+    const shadowrun::graphics::RgbaImage& matrix_menu_patterns,
+    const shadowrun::graphics::RgbaImage& matrix_menu_palette_zero_patterns) {
     // 0x1789C calls 0x178C8 twice. Each batch writes five small Plane-A grids
     // from 0xD86C8; the second pass is displaced by 0x28 bytes to complete the
     // two top status frames. The ROM's grid writer adds 0x80 bytes per row.
     constexpr std::size_t kScreenWidth = 320U;
     constexpr std::size_t kScreenHeight = 224U;
+    constexpr std::size_t kAtlasHeight = 80U;
     constexpr std::size_t kPatternBase = 0x002CU;
     constexpr std::size_t kPatternCount = 147U;
     constexpr std::size_t kSource = 0xD86C8U;
@@ -4997,16 +4999,18 @@ shadowrun::graphics::RgbaImage compose_matrix_traversal_hud_frame(
         {10U, 0xC292U, 2U, 1U},
     }};
     if (matrix_menu_patterns.width != 128U ||
-        matrix_menu_patterns.height != 80U) {
+        matrix_menu_patterns.height != kAtlasHeight ||
+        matrix_menu_palette_zero_patterns.width != 128U ||
+        matrix_menu_palette_zero_patterns.height != kAtlasHeight) {
         throw std::runtime_error(
             "Matrix traversal HUD pattern atlas has invalid dimensions");
     }
 
     shadowrun::graphics::RgbaImage image{
         static_cast<std::uint16_t>(kScreenWidth),
-        static_cast<std::uint16_t>(kScreenHeight),
+        static_cast<std::uint16_t>(kScreenHeight + 2U * kAtlasHeight),
         std::vector<shadowrun::native::Rgba8>(
-            kScreenWidth * kScreenHeight,
+            kScreenWidth * (kScreenHeight + 2U * kAtlasHeight),
             shadowrun::native::Rgba8{0U, 0U, 0U, 0U}),
     };
     for (std::size_t batch = 0U; batch < 2U; ++batch) {
@@ -5061,6 +5065,14 @@ shadowrun::graphics::RgbaImage compose_matrix_traversal_hud_frame(
                 }
             }
         }
+    }
+    for (std::size_t y = 0U; y < kAtlasHeight; ++y) {
+        std::copy_n(matrix_menu_palette_zero_patterns.pixels.begin() +
+                        y * 128U,
+                    128U, image.pixels.begin() + (kScreenHeight + y) * kScreenWidth);
+        std::copy_n(matrix_menu_patterns.pixels.begin() + y * 128U, 128U,
+                    image.pixels.begin() +
+                        (kScreenHeight + kAtlasHeight + y) * kScreenWidth);
     }
     return image;
 }
@@ -7571,6 +7583,11 @@ void extract_all_assets(const std::vector<std::uint8_t>& rom,
         shadowrun::graphics::read_genesis_palette(
             rom, kMatrixPaletteBase + kMatrixPanelPaletteLine * 0x20U),
         16U, 0U);
+    const auto matrix_menu_palette_zero_patterns =
+        shadowrun::graphics::decode_tile_atlas(
+            matrix_menu_resource, 0U, kMatrixMenuPatternCount,
+            shadowrun::graphics::read_genesis_palette(rom, kMatrixPaletteBase),
+            16U, 0U);
     const auto matrix_ui_resource = decode_matrix_graphics_upload(
         rom, 0xD9376U, matrix_upload_history);
     if (matrix_ui_resource.size() != kMatrixUiPatternCount * 32U) {
@@ -7632,7 +7649,8 @@ void extract_all_assets(const std::vector<std::uint8_t>& rom,
         false, manifest, written, missing, blank);
     write_catalog_asset(
         root, "cyberspace/matrix/traversal-hud-frame.png",
-        compose_matrix_traversal_hud_frame(rom, matrix_menu_patterns),
+        compose_matrix_traversal_hud_frame(
+            rom, matrix_menu_patterns, matrix_menu_palette_zero_patterns),
         "sprite",
         "0x1789C/0x178C8 writes the two 5-grid Plane-A status-frame batches "
         "from 0xD86C8; 147 Matrix menu tiles from 0xD78AA; palette line 3 "

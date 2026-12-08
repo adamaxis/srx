@@ -57815,7 +57815,6 @@ int main(int argc, char** argv) {
                     return 3;
                 }
                 tap_qa_controller_button(field_scene, 0x80U); // Start.
-
                 tap_qa_controller_button(field_scene, 0x40U); // Reopen Storage.
                 tap_qa_controller_button(field_scene, 0x02U); // Erase.
                 tap_qa_controller_button(field_scene, 0x40U);
@@ -57876,7 +57875,6 @@ int main(int argc, char** argv) {
                                  "or footer\n";
                     return 3;
                 }
-
                 tap_qa_controller_button(field_scene, 0x02U); // No.
                 tap_qa_controller_button(field_scene, 0x40U);
                 storage_erase_route =
@@ -57905,7 +57903,6 @@ int main(int argc, char** argv) {
                     return 3;
                 }
                 tap_qa_controller_button(field_scene, 0x80U); // Leave Storage.
-
                 tap_qa_controller_button(field_scene, 0x40U); // Storage.
                 tap_qa_controller_button(field_scene, 0x02U); // Erase.
                 tap_qa_controller_button(field_scene, 0x40U);
@@ -58083,6 +58080,8 @@ int main(int argc, char** argv) {
                         QImage(QString::fromStdString(
                             (asset_root / "cyberspace" / "matrix" /
                              "traversal-hud-frame.png").string())));
+                const auto traversal_hud_screen_asset = traversal_hud_asset.copy(
+                    QRect(0, 0, kSceneWidth, kSceneHeight));
                 const auto& traversal_view =
                     *traversal_route.top_matrix_traversal_view;
                 constexpr int kMatrixNoIcWorldEffectMode = 0x45; // M.NO_IC [C]
@@ -58227,16 +58226,17 @@ int main(int argc, char** argv) {
                 if (traversal_image.size() !=
                         QSize(kSceneWidth, kSceneHeight) ||
                     !full_cyberdeck_frame(traversal_image) ||
-                    traversal_hud_asset.size() !=
+                    traversal_hud_asset.size() != QSize(kSceneWidth, 384) ||
+                    traversal_hud_screen_asset.size() !=
                         QSize(kSceneWidth, kSceneHeight) ||
-                    traversal_hud_asset.pixelColor(17, 39) !=
+                    traversal_hud_screen_asset.pixelColor(17, 39) !=
                         QColor(32, 206, 32) ||
-                    traversal_hud_asset.pixelColor(177, 39) !=
+                    traversal_hud_screen_asset.pixelColor(177, 39) !=
                         QColor(32, 206, 32) ||
                     traversal_image.pixelColor(17, 39) !=
-                        traversal_hud_asset.pixelColor(17, 39) ||
+                        traversal_hud_screen_asset.pixelColor(17, 39) ||
                     traversal_image.pixelColor(177, 39) !=
-                        traversal_hud_asset.pixelColor(177, 39) ||
+                        traversal_hud_screen_asset.pixelColor(177, 39) ||
                     model_clear_pixels < 1000U ||
                     model_clear_exact_pixels + 4U < model_clear_pixels ||
                     floor_grid_reference_pixel.blue() <=

@@ -15,7 +15,7 @@ local MatrixApproachProjection = require("menu.rules.matrix_approach_projection"
 local MatrixEntryTimeline = require("menu.rules.matrix_entry_timeline")
 local MatrixIcVisuals = require("menu.rules.matrix_ic_visuals")
 local MatrixIcExit = require("menu.rules.matrix_ic_exit")
-local MatrixIcAttackFeedback = require("menu.rules.matrix_ic_attack_feedback"); local MatrixNodePulse = require("menu.rules.matrix_node_pulse"); local ProgramAnimation = require("menu.rules.matrix_program_animation")
+local MatrixIcAttackFeedback = require("menu.rules.matrix_ic_attack_feedback"); local MatrixNodePulse = require("menu.rules.matrix_node_pulse"); local MatrixHud = require("menu.rules.matrix_hud"); local ProgramAnimation = require("menu.rules.matrix_program_animation")
 
 local M = { active = nil }
 local world_effect_animation
@@ -698,14 +698,12 @@ function M.node_name(state, node_id)
     if not node then return "Unknown Node" end
     return table.concat(NODE_NAMES[node.function_id] or { "Unknown Node" }, " ")
 end
-
 function M.node_summary(state)
     local status = M.node_status(state)
     if not status then return "" end
     return status.file_class_label .. "|" .. status.alert_band_label ..
            tostring(status.action_difficulty)
 end
-
 function M.node_status(state)
     local node = M.current_node(state)
     if not node then return nil end
@@ -729,14 +727,12 @@ function M.node_status(state)
         alert_footer_color = M.alert_footer_color(state),
     }
 end
-
 function M.alert_footer_color(state)
     local alert = state and state.alert or Rules.NONE
     if alert < 0 then return E.MatrixAlertFooterColor.NO_ALERT end
     if alert == 0 then return E.MatrixAlertFooterColor.PASSIVE_ALERT end
     return E.MatrixAlertFooterColor.ACTIVE_ALERT
 end
-
 function M.traversal_view(state, active_program_label,
                           active_program_status_label,
                           program_attack_frame)
@@ -749,6 +745,7 @@ function M.traversal_view(state, active_program_label,
                                E.MatrixIcDumpPhase.NONE
     local persona_dump_frame = persona_dump and persona_dump.frame or 0
     local attack_feedback = MatrixIcAttackFeedback.view(ic_scheduler)
+    local marker_tiles, refresh_tiles = MatrixHud.tile_rows(M.selected_program_slot(state), state.program_refresh and state.program_refresh.stage or E.MatrixProgramRefresh.READY_STAGE)
     local node_pulse = MatrixNodePulse.view(state.realtime_frame, node.security, status.analysis_level, status.palette_theme)
     local effect_animation = world_effect_animation(
         state, node, M.current_node_discovered(state))
@@ -788,7 +785,6 @@ function M.traversal_view(state, active_program_label,
         program_view.x, program_view.y = attack_feedback.persona_x, attack_feedback.persona_y
     end
     local attack_beam_step = program_view.beam
-
     local ice_label, ice_rating_label, ice_rating_column = "", "", 0
     local second_ice_label, second_ice_rating_label = "", ""
     local second_ice_rating_column = 0
@@ -887,8 +883,8 @@ function M.traversal_view(state, active_program_label,
         active_program_status_label = active_program_status_label or "",
         program_attack_frame = attack_frame,
         program_attack_beam_step = attack_beam_step,
-        program_refresh_stage = state.program_refresh and
-            state.program_refresh.stage or E.MatrixProgramRefresh.NONE,
+        program_refresh_stage = state.program_refresh and state.program_refresh.stage or E.MatrixProgramRefresh.READY_STAGE,
+        deck_bar_marker_tiles = marker_tiles, refresh_tiles = refresh_tiles,
     }
 end
 

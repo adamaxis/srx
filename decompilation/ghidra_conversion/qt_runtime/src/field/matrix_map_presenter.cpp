@@ -18,11 +18,9 @@ namespace {
 
 constexpr int kScreenWidth = 320;
 constexpr int kScreenHeight = 224;
-constexpr int kMatrixProgramRefreshLabelX = 24;
-constexpr int kMatrixProgramRefreshBarX = 72;
-constexpr int kMatrixProgramRefreshY = 24;
-constexpr int kMatrixProgramRefreshBarWidth = 56;
-constexpr int kMatrixProgramRefreshMaxStage = 12;
+constexpr int kMatrixHudAtlasFirstTile = 0x002C;
+constexpr int kMatrixHudPaletteZeroAtlasY = 224;
+constexpr int kMatrixHudPaletteThreeAtlasY = 304;
 constexpr std::uint16_t kMatrixAttackBeamTableOriginThreshold = 0x0120U;
 constexpr int kVdpSpriteCoordinateOrigin = 0x80;
 constexpr int kVdpSpriteTilePixels = 8;
@@ -299,7 +297,7 @@ bool paint_matrix_traversal_view(
                                 srx::MenuScreen::MATRIX_NODE_ACTION) ||
         !state.top_matrix_node_status.has_value() ||
         !state.top_matrix_traversal_view.has_value() ||
-        hud_frame.size() != QSize(kScreenWidth, kScreenHeight) ||
+        hud_frame.size() != QSize(kScreenWidth, 384) ||
         runner.size() != QSize(kScreenWidth, kScreenHeight) ||
         font.size() != QSize(128, 48) ||
         empty_program_icon.size() != QSize(24, 16)) {
@@ -327,7 +325,9 @@ bool paint_matrix_traversal_view(
     painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
     // The floor stays blue independently of the node's knowledge palette.
     painter.drawImage(QPoint(0, 0), backgrounds[0]);
-    if (view.hud_visible) painter.drawImage(QPoint(0, 0), hud_frame);
+    if (view.hud_visible)
+        painter.drawImage(QRect(0, 0, kScreenWidth, kScreenHeight), hud_frame,
+                          QRect(0, 0, kScreenWidth, kScreenHeight));
 
     if (view.world_entry_phase != 0 && view.model_canvas_width > 0 &&
         view.model_canvas_height > 0) {
@@ -435,6 +435,37 @@ bool paint_matrix_traversal_view(
             }
         }
     }
+    const auto matrix_tile_source = [](const int tile, const int atlas_y) {
+        const int index = tile - kMatrixHudAtlasFirstTile;
+        if (index < 0 || index >= 147) return QRect();
+        return QRect((index % 16) * 8,
+                     atlas_y + (index / 16) * 8, 8, 8);
+    };
+    if (view.hud_visible) {
+        for (std::size_t slot = 0U; slot < 5U; ++slot) {
+            for (std::size_t piece = 0U; piece < 3U; ++piece) {
+                const auto index = slot * 3U + piece;
+                painter.drawImage(
+                    QPoint(80 + static_cast<int>(slot) * 48 +
+                               static_cast<int>(piece) * 8,
+                           200), hud_frame,
+                    matrix_tile_source(view.deck_bar_marker_tiles[index],
+                                       kMatrixHudPaletteThreeAtlasY));
+            }
+        }
+        for (std::size_t index = 0U; index < view.refresh_tiles.size(); ++index) {
+            const int x = index < 5U ? 24 + static_cast<int>(index) * 8
+                : index == 5U ? 72 : index < 12U ? 80 + (static_cast<int>(index) - 6) * 8 : 128;
+            const auto source = matrix_tile_source(view.refresh_tiles[index],
+                                                   kMatrixHudPaletteZeroAtlasY);
+            if (index == 12U) {
+                painter.drawImage(QPoint(x + 8, 24),
+                                  hud_frame.copy(source).mirrored(true, false));
+            } else {
+                painter.drawImage(QPoint(x, 24), hud_frame, source);
+            }
+        }
+    }
 
     const auto draw_text = [&painter, &font](const int x, const int y,
                                              const std::string& value) {
@@ -458,36 +489,6 @@ bool paint_matrix_traversal_view(
             draw_text(24, 8, view.active_program_label);
             draw_text(32, 16, view.active_program_status_label);
         }
-        if (view.program_refresh_stage >= 0 &&
-            view.program_refresh_stage <= kMatrixProgramRefreshMaxStage) {
-            const std::string label = "Refresh";
-            for (std::size_t index = 0U; index < label.size(); ++index) {
-                const auto glyph = static_cast<int>(
-                    static_cast<unsigned char>(label[index]) - 0x20U);
-                const QRect source((glyph % 16) * 8, (glyph / 16) * 8, 8, 8);
-                painter.drawImage(
-                    QRect(kMatrixProgramRefreshLabelX +
-                              static_cast<int>(index) * 6,
-                          kMatrixProgramRefreshY, 6, 8),
-                    font, source);
-            }
-            // 0x17F3C draws the seven-cell, 56x8 bar after the five-cell label.
-            // Use the extracted Matrix HUD font color from palette line 3 (0xE2E9A).
-            const QColor refresh_color = font.pixelColor(17, 24);
-            const QRect bar(kMatrixProgramRefreshBarX, kMatrixProgramRefreshY,
-                            kMatrixProgramRefreshBarWidth, 8);
-            painter.setPen(refresh_color);
-            painter.setBrush(Qt::NoBrush);
-            painter.drawRect(bar.adjusted(0, 0, -1, -1));
-            const QRect bar_interior = bar.adjusted(1, 1, -1, -1);
-            painter.fillRect(bar_interior, Qt::black);
-            const auto filled_width =
-                (bar_interior.width() * view.program_refresh_stage) /
-                kMatrixProgramRefreshMaxStage;
-            painter.fillRect(QRect(bar_interior.x(), bar_interior.y(),
-                                   filled_width, bar_interior.height()),
-                             refresh_color);
-        }
         draw_text(192, 8, view.function_label);
         draw_text(224, 8, view.alert_band_label);
         draw_text(280, 8, view.action_difficulty_label);
@@ -503,17 +504,6 @@ bool paint_matrix_traversal_view(
                       view.second_ice_rating_label);
         }
         draw_text(32, 32, view.alert_label);
-    }
-    // FFFBCA is the persona condition. The ten source condition units are
-    // reflected as a live meter beside the lower-left persona portrait.
-    const QRect persona_meter(40, 190, 32, 6);
-    painter.fillRect(persona_meter, QColor(0, 12, 24));
-    for (int unit = 0; unit < 10; ++unit) {
-        if (unit >= view.persona_condition) break;
-        const auto color = view.persona_condition <= 3
-            ? QColor(232, 48, 56) : QColor(48, 208, 232);
-        painter.fillRect(QRect(persona_meter.x() + 1 + unit * 3,
-                               persona_meter.y() + 1, 2, 4), color);
     }
     if (view.deck_portrait_visible && !deck_portrait.isNull())
         painter.drawImage(QPoint(view.deck_portrait_x, view.deck_portrait_y), deck_portrait);

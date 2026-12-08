@@ -1211,7 +1211,6 @@ int main(const int argc, char** argv) {
               route.command_section == CommandSection::cyberware,
           "any fresh controller edge returns to the selected command page",
           failures);
-
     // Lua owns Clips selection/prompt/trade/distribution/acknowledgement; host owns typed party/ammo facts and persistence.
     runtime.advance_menu_route(0x0400U); // Cyberware -> Attributes.
     runtime.advance_menu_route(0x0400U); // Attributes -> Clips.
@@ -1238,7 +1237,6 @@ int main(const int argc, char** argv) {
               party[0].clips == 3U && party[0].rounds == 20U &&
               ammo_commits.empty(),
           "No returns to Command without changing live ammo", failures);
-
     runtime.advance_menu_route(0x4000U); // reopen Clips.
     party[0].rounds = 0U;
     runtime.advance_menu_route(0x4000U); // direct reload, then message.
@@ -1254,7 +1252,6 @@ int main(const int argc, char** argv) {
               runtime.menu_route_snapshot().command_section ==
                   CommandSection::clips,
           "reload result returns to the selected Command page", failures);
-
     // The ROM tests +0x4F as a signed byte. Values 0x80..0xFF take the same
     // empty-reserve path, clear the byte, and then show Function Aborted.
     party[0].clips = 0xFFU;
@@ -1268,7 +1265,6 @@ int main(const int argc, char** argv) {
               ammo_commits.back() == std::array<int, 3>{0, 0, 30},
           "signed-negative reserve clears before Function Aborted", failures);
     runtime.advance_menu_route(0x4000U);
-
     // Distribute tests the high-byte +0x10 status bits, including the
     // remainder recipient, then verifies every modified record is committed.
     party[0].clips = 2U;
@@ -1291,7 +1287,6 @@ int main(const int argc, char** argv) {
     party[1].status = 1U; // clear remainder marker for Trade eligibility.
     party[2].status = 1U; // second eligible recipient for cursor cycling.
     party[2].clips = 3U;
-
     runtime.advance_menu_route(0x4000U); // open Clips.
     runtime.advance_menu_route(0x0800U); // Trade.
     runtime.advance_menu_route(0x4000U); // open filtered Clip Trade.
@@ -1323,7 +1318,6 @@ int main(const int argc, char** argv) {
           "Clip Trade commits source and destination ammunition", failures);
     runtime.advance_menu_route(0x4000U);
     party[2].status = 1U;
-
     // The ROM accumulates the active reserve with byte addition. If the byte
     // wraps to zero, the division/write loop is skipped and the records stay
     // unchanged, even though the completion message is still displayed.
@@ -1345,7 +1339,6 @@ int main(const int argc, char** argv) {
           "Distribute preserves records when the source byte total wraps to zero",
           failures);
     runtime.advance_menu_route(0x4000U);
-
     // A lone active runner has no Trade recipient; zero reserve takes the
     // ROM common-gate abort route before the selected command is dispatched.
     party[2].status = 0U;
@@ -1367,7 +1360,6 @@ int main(const int argc, char** argv) {
     runtime.advance_menu_route(0x4000U);
     party[0].clips = 3U;
     party[1].status = 1U;
-
     runtime.advance_menu_route(0x4000U); // open Clips.
     runtime.advance_menu_route(0x0400U); // wrap from Reload to Cancel.
     check(runtime.menu_route_snapshot().top_action_id == "cancel",
@@ -2276,8 +2268,8 @@ int main(const int argc, char** argv) {
                       leave_route.top_matrix_map_cells_present,
                   "A on Leave Node opens the system map", failures);
         }
-        QImage isolated_layer(320, 224, QImage::Format_ARGB32), empty_icon(24, 16, QImage::Format_ARGB32);
-        isolated_layer.fill(Qt::transparent); empty_icon.fill(Qt::transparent);
+        QImage isolated_layer(320, 224, QImage::Format_ARGB32), isolated_hud(320, 384, QImage::Format_ARGB32), empty_icon(24, 16, QImage::Format_ARGB32);
+        isolated_layer.fill(Qt::transparent); isolated_hud.fill(Qt::transparent); empty_icon.fill(Qt::transparent);
         std::array<QImage, 4> approach_backgrounds{};
         approach_backgrounds[0] = isolated_layer; approach_backgrounds[0].fill(Qt::black);
         std::array<std::array<QImage, 5>, 6> approach_models{};
@@ -2303,7 +2295,7 @@ int main(const int argc, char** argv) {
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black);
             QPainter painter(&actual);
             const auto painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {},
-                isolated_layer, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach);
+                isolated_hud, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach);
             painter.end();
             const auto reference = std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() /
                 "tests_lua/fixtures/matrix_approach" / (std::string("approach_render_") + capture.image + ".png");
@@ -2348,7 +2340,7 @@ int main(const int argc, char** argv) {
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black);
             QPainter painter(&actual);
             const auto painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, ic_modes, ic_unknown,
-                isolated_layer, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach);
+                isolated_hud, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach);
             painter.end();
             QImage reference(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_ic_render" / capture.file).string()));
             if (capture.crop_y > 0) reference = reference.copy(0, capture.crop_y, 32, 32);
@@ -2370,7 +2362,7 @@ int main(const int argc, char** argv) {
         QImage black_pause(320, 224, QImage::Format_ARGB32); black_pause.fill(Qt::green);
         QPainter pause_painter(&black_pause);
         check(paint_matrix_traversal_view(pause_painter, approach_backgrounds, approach_models, ic_modes, ic_unknown,
-            isolated_layer, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach), "Black IC pause reaches the presenter", failures);
+            isolated_hud, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach), "Black IC pause reaches the presenter", failures);
         pause_painter.end();
         int opaque_black = 0;
         for (int y = 0; y < 176; ++y) for (int x = 0; x < 320; ++x) {
@@ -2384,7 +2376,7 @@ int main(const int argc, char** argv) {
         QImage portrait_actual(320, 224, QImage::Format_ARGB32); portrait_actual.fill(Qt::black);
         QPainter portrait_painter(&portrait_actual);
         check(paint_matrix_traversal_view(portrait_painter, approach_backgrounds, approach_models, ic_modes, ic_unknown,
-            isolated_layer, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach, human), "Black IC portrait reaches the presenter", failures);
+            isolated_hud, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach, human), "Black IC portrait reaches the presenter", failures);
         portrait_painter.end();
         const QImage portrait_expected(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_ic_render/black_human_portrait.png").string()));
         bool portrait_matches = portrait_expected.size() == QSize(32, 32);
@@ -2401,7 +2393,7 @@ int main(const int argc, char** argv) {
             approach_view.ic_asset_mode = 9; approach_view.ic_asset_frame = phase;
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black); QPainter painter(&actual);
             const bool painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, ic_modes, ic_unknown,
-                isolated_layer, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach); painter.end();
+                isolated_hud, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach); painter.end();
             const QImage expected(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_ic_render" / ("ic_crash_" + std::to_string(phase) + ".png")).string()));
             bool matches = expected.size() == QSize(320, 224) && !ic_modes[9][phase].isNull(); int pixels = 0;
             for (int y = 0; matches && y < 176; ++y) for (int x = 0; x < 320; ++x) {
@@ -2427,7 +2419,7 @@ int main(const int argc, char** argv) {
             poses_assets[sample.asset] = QImage(QString::fromStdString((node_assets / ("cyberspace/matrix/matrix-persona-" + std::to_string(sample.asset) + ".png")).string()));
             approach_view.persona_asset_frame = sample.asset; approach_view.persona_x = sample.x; approach_view.persona_y = sample.y;
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black); QPainter painter(&actual);
-            const bool painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {}, isolated_layer, isolated_layer,
+            const bool painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {}, isolated_hud, isolated_layer,
                 {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach, {}, poses_assets); painter.end();
             const QImage expected(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_program_render" / sample.file).string()));
             bool matches = expected.size() == QSize(320, 224) && !poses_assets[sample.asset].isNull(); int pixels = 0;
@@ -2446,7 +2438,7 @@ int main(const int argc, char** argv) {
             impact_assets[phase] = QImage(QString::fromStdString((node_assets / ("cyberspace/matrix/matrix-effect-" + std::to_string(phase) + ".png")).string()));
             approach_view.program_effect_frame = phase; approach_view.program_effect_x = origins[phase].x(); approach_view.program_effect_y = origins[phase].y();
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black); QPainter painter(&actual);
-            const bool painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {}, isolated_layer, isolated_layer,
+            const bool painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {}, isolated_hud, isolated_layer,
                 {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach, {}, poses_assets, impact_assets); painter.end();
             const QImage expected(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_program_render" / (phase < 3 ? "attack_burst_" + std::to_string(phase) + ".png" : "beam_" + std::to_string(phase - 3) + ".png")).string()));
             bool matches = expected.size() == QSize(320, 224) && !impact_assets[phase].isNull(); int pixels = 0;
@@ -2460,7 +2452,6 @@ int main(const int argc, char** argv) {
         matrix_world_state.field.alarm = false;
         return failures == 0 ? 0 : 1;
     }
-
     // Longplay Section 21 f004620: known System 2/node 1 Datastore, Dead Projects / Green-3.
     // The original System 0 CPU fixture covers hidden status, not this independent visual reference.
     GameScriptRuntime matrix_visual_runtime;
@@ -2753,7 +2744,6 @@ int main(const int argc, char** argv) {
                   std::vector<std::string>{"Leave Node", "Turn Off Node"},
           "Turn Off Node message returns to the same slave-module node",
           failures);
-
     // The outer node redraw clears the selected Turn Off Node row.
     runtime.advance_menu_route(0x4000U); // Open its ROM links.
     runtime.advance_menu_route(0x4000U); // Enter the first linked datastore.
@@ -2763,7 +2753,6 @@ int main(const int argc, char** argv) {
                   "Leave Node", "Transfer Data", "Erase"},
           "ROM node navigation exposes Erase on a datastore",
           failures);
-
     // Transfer Data runs the source search cadence before presenting the ROM
     // file name and Yes/No choice. The typed runner/deck fields here are the
     // same +0x7B, +0x88, and deck +0x0B inputs read by 0x54D6A.
@@ -2791,7 +2780,6 @@ int main(const int argc, char** argv) {
     route = runtime.menu_route_snapshot();
     check(route.top_text == "   Browsing the|datastore you find|.",
           "the first source dot appears on frame 21", failures);
-
 #ifdef SHADOWRUN_MATRIX_MAP_QT_TEST
     const auto save_transfer_frame = [&failures, &render_node_panel, &node_background_for, &node_font](
                                          const std::string& filename,
@@ -2841,7 +2829,6 @@ int main(const int argc, char** argv) {
     };
     save_transfer_frame("transfer-search-first-dot.bmp", route);
 #endif
-
     for (int dot = 2; dot <= 4; ++dot) {
         advance_menu_frames(runtime, 21);
         route = runtime.menu_route_snapshot();
@@ -2890,7 +2877,6 @@ int main(const int argc, char** argv) {
     runtime.advance_menu_route(0x2000U); // Any edge dismisses the message.
     check(runtime.menu_route_snapshot().top_title == "Datastore",
           "canceled download returns to the same datastore", failures);
-
     runtime.advance_menu_route(0x0200U); // Redraw reset to Leave Node; select Transfer Data.
     runtime.advance_menu_route(0x4000U); // Retry Transfer Data; Yes is default.
     advance_menu_frames(runtime, 94);
@@ -2910,7 +2896,6 @@ int main(const int argc, char** argv) {
     save_transfer_frame("transfer-download-complete.bmp", route);
 #endif
     runtime.advance_menu_route(0x2000U);
-
     matrix_world_state.run = matrix_run(
         ScriptMatrixRunStatus::inactive, ScriptMatrixRunNode::datastore,
         ScriptMatrixRunAction::delete_file, "Outdated Files", 0, 0, true);
@@ -2929,7 +2914,6 @@ int main(const int argc, char** argv) {
     save_transfer_frame("transfer-no-result.bmp", route);
 #endif
     runtime.advance_menu_route(0x2000U);
-
     matrix_deck.storage = 20U; // The first 20 Mp file consumes all storage.
     runtime.advance_menu_route(0x0200U); // Select Transfer Data after the redraw reset.
     runtime.advance_menu_route(0x4000U);
@@ -2949,7 +2933,6 @@ int main(const int argc, char** argv) {
     check(runtime.menu_route_snapshot().top_row == 0,
           "returning from Transfer Data restores node action selection",
           failures);
-
     matrix_world_state.run = matrix_run(
         ScriptMatrixRunStatus::active, ScriptMatrixRunNode::datastore,
         ScriptMatrixRunAction::download_file, "Financial Data", 12, 30,
@@ -2985,7 +2968,6 @@ int main(const int argc, char** argv) {
     save_transfer_frame("transfer-objective-complete.bmp", route);
 #endif
     runtime.advance_menu_route(0x2000U);
-
     matrix_world_state.run = matrix_run(
         ScriptMatrixRunStatus::active, ScriptMatrixRunNode::datastore,
         ScriptMatrixRunAction::upload_file, "Financial Data", std::nullopt,
@@ -3007,7 +2989,6 @@ int main(const int argc, char** argv) {
     save_transfer_frame("transfer-upload-complete.bmp", route);
 #endif
     runtime.advance_menu_route(0x2000U);
-
     matrix_world_state.run = matrix_run(
         ScriptMatrixRunStatus::active, ScriptMatrixRunNode::datastore,
         ScriptMatrixRunAction::delete_file, "Financial Data", 0, 30, true);
@@ -3051,7 +3032,6 @@ int main(const int argc, char** argv) {
     check(runtime.menu_route_snapshot().top_matrix_node == 1,
           "datastore link navigation returns to the slave module",
           failures);
-
     runtime.advance_menu_route(0x4000U); // Leave Node from the slave module.
     runtime.advance_menu_route(0x4000U); // First link returns to datastore.
     route = runtime.menu_route_snapshot();
@@ -3131,7 +3111,6 @@ int main(const int argc, char** argv) {
             runtime.advance_menu_route(0x0400U);
             deck_column = (deck_column + 3) & 3;
         }
-
         std::uint16_t events = 0U;
         for (unsigned bit = 0U; bit < kDeckInputEdges.size(); ++bit) {
             if ((mask & (1U << bit)) != 0U) {
@@ -3163,7 +3142,6 @@ int main(const int argc, char** argv) {
             expected_screen = kMatrixNodeAction;
             expected_exit = true;
         }
-
         const auto leaves_before = deck_leave_count;
         runtime.advance_menu_route(events);
         route = runtime.menu_route_snapshot();
@@ -3185,7 +3163,6 @@ int main(const int argc, char** argv) {
         check(input_state_matches && deck_mode == expected_deck_mode &&
                   (!expected_exit || deck_leave_count == leaves_before + 1),
               mask_label.c_str(), failures);
-
         if (expected_screen == kDeckCyberInfo) {
             runtime.advance_menu_route(0x8000U);
             route = runtime.menu_route_snapshot();
@@ -3257,7 +3234,6 @@ int main(const int argc, char** argv) {
                           });
                   }),
           "Matrix map exports all 140 source tiles and six source labels", failures);
-
 #ifdef SHADOWRUN_MATRIX_MAP_QT_TEST
     const std::filesystem::path matrix_assets(SHADOWRUN_MATRIX_MAP_ASSET_ROOT);
     const auto load_matrix_image = [&matrix_assets](const std::string& relative) {
@@ -3437,7 +3413,6 @@ int main(const int argc, char** argv) {
     check(runtime.menu_route_snapshot().top_screen == kDebugMenu,
           "debug menu remains unlocked after the Matrix return",
           failures);
-
     // Rebuilding Matrix actions checks random alerts: two attempts raise passive/active, each waits 25 frames; active has its own SFX.
     matrix_world_state.field.alarm = false;
     runtime.close_menu_route(); // End the debug-unlock route.
@@ -3454,7 +3429,6 @@ int main(const int argc, char** argv) {
               matrix_alert_roll_bounds[1] == 10,
           "each rebuilt Matrix action view consumes a rand(10) alert draw",
           failures);
-
     matrix_alert_roll_value = 0;
     runtime.advance_menu_route(0x4000U); // Go To Node.
     for (int node = 0; node < 5; ++node) runtime.advance_menu_route(0x0800U);
@@ -3480,7 +3454,6 @@ int main(const int argc, char** argv) {
     check(runtime.menu_route_snapshot().top_title == "I/O Port" &&
               runtime.menu_route_snapshot().top_matrix_alert == 0,
           "dismissing the passive alert restores the node screen", failures);
-
     runtime.advance_menu_route(0x0200U); // Select Lockout.
     runtime.advance_menu_route(0x4000U);
     check(runtime.menu_route_snapshot().top_title == "Matrix Message" &&
@@ -3504,7 +3477,6 @@ int main(const int argc, char** argv) {
     runtime.advance_menu_route(0x4000U); // Return to CPU.
     check(runtime.menu_route_snapshot().top_title == "CPU",
           "Matrix link traversal resumes after the alert notice", failures);
-
     // Crash System is an automatic source countdown, not a dismissible
     // message: 3, 2, 1, 0 each remain for 60 VBlank frames before logout.
     matrix_world_state.field.alarm = true;
@@ -3694,7 +3666,6 @@ int main(const int argc, char** argv) {
     runtime.advance_menu_route(0x4000U); // Debug menu remains unlocked.
     check(runtime.menu_route_snapshot().top_screen == kDebugMenu,
           "Crash System logout preserves the unlocked debug menu", failures);
-
     // ROM 0x1989A must complete the 10-frame 0x18776 fade and 54-frame
     // 0x26A00 display transition before it draws the overload message.
     // Recreate two alerts, then perform one more successful action while the
@@ -3826,11 +3797,9 @@ int main(const int argc, char** argv) {
     check(completed_matrix_logout_count == 2,
           "overload preserves the completed logout marker through its message",
           failures);
-
     runtime.close_menu_route();
     check(!runtime.menu_route_snapshot().open && closed_count == 8,
           "Matrix overload leaves the debug route closed", failures);
-
     // Production event-31 System Search runs the ROM permutation cadence,
     // selects from its 14-system table, then shares the same 20-frame entry.
     matrix_search_miss = false;
@@ -3869,7 +3838,6 @@ int main(const int argc, char** argv) {
               route.top_matrix_state_present && route.top_matrix_system_id == 0,
           "the field route enters the source Cyberdeck after jack-in", failures);
     const int commits_before_program_load = matrix_deck_commits;
-
     // ROM 0x19238: exercise program installation through the real C++/Lua typed-slot bridge, beyond the Lua-only fixture.
     for (int step = 0; step < 3; ++step) {
         runtime.advance_menu_route(0x0800U); // Right, col 0 -> 3.
@@ -3918,7 +3886,6 @@ int main(const int argc, char** argv) {
     check(route.top_screen == kCyberdeck && route.top_column == 0 &&
               route.top_row == 0,
           "the program grid cursor returns to its initial cell", failures);
-
     for (int step = 0; step < 3; ++step) runtime.advance_menu_route(0x0200U);
     runtime.advance_menu_route(0x4000U); // Open CyberInfo.
     route = runtime.menu_route_snapshot();
@@ -3927,7 +3894,6 @@ int main(const int argc, char** argv) {
               route.top_option_labels ==
                   std::vector<std::string>{"  Deck Stats", "  Run Info"},
           "CyberInfo matches the GPGX selector title and ROM choices", failures);
-
     matrix_deck.model = 0;
     matrix_deck.hardening = 3U;
     runtime.advance_menu_route(0x4000U); // Deck Stats.
@@ -4099,7 +4065,6 @@ int main(const int argc, char** argv) {
               (run_info_artifact_dir / "active-text-layer.bmp").string())),
           "Run Info active text layer is written", failures);
 #endif
-
     // ROM 0x18CED selects the Datastore file class from 0xE4060 and
     // 0x18CD4 writes the matching action from 0xE44C8 at its separate row.
     const std::array<std::pair<ScriptMatrixRunAction, std::string_view>, 3>
@@ -4174,7 +4139,6 @@ int main(const int argc, char** argv) {
         }
 #endif
     }
-
     matrix_world_state.run->status = ScriptMatrixRunStatus::inactive;
     runtime.advance_menu_route(0x4000U); // Reopen CyberInfo.
     runtime.advance_menu_route(0x0200U);
@@ -4277,7 +4241,6 @@ int main(const int argc, char** argv) {
               complete_saved,
           "both 0xC42E completion rows fit inside the visible screen", failures);
 #endif
-
     for (int step = 0; step < 3; ++step) runtime.advance_menu_route(0x0800U);
     runtime.advance_menu_route(0x4000U); // Pull Plug.
     check(runtime.menu_route_snapshot().top_title.find("pull the plug") !=
@@ -4312,7 +4275,6 @@ int main(const int argc, char** argv) {
               completed_matrix_logout_count == 3,
           "field Matrix returns after 64 frames and reports the completed handoff",
           failures);
-
     // Taxi Lua shares seven ROM destinations/cab outlines with opening; confirm requests cabbie dialogue, travel waits for acceptance.
     const auto taxi_region_id = [](const std::uint8_t source_value) {
         const auto region =
@@ -4382,7 +4344,6 @@ int main(const int argc, char** argv) {
               closed_count == 11,
           "taxi Start exits without opening the A/B cabbie route",
           failures);
-
     check(runtime.open_menu_route(kTaxiSelector, taxi_arguments),
           "taxi selector reopens for direction/confirm ordering", failures);
     advance_menu_frames(runtime, 10);
@@ -4392,7 +4353,6 @@ int main(const int argc, char** argv) {
               closed_count == 12,
           "taxi applies direction before confirming the selected destination",
           failures);
-
     const auto reselect_count_before_taxi_c = reselect_count;
     check(runtime.open_menu_route(kTaxiSelector, taxi_arguments),
           "taxi selector reopens for the C-button field action", failures);
@@ -4407,7 +4367,6 @@ int main(const int argc, char** argv) {
               taxi_destination == ScriptFieldRegion::redmond_barrens &&
               reselect_count == reselect_count_before_taxi_c + 1,
           "taxi A priority precedes B, C, and Start", failures);
-
     check(runtime.open_menu_route(kTaxiSelector, taxi_arguments),
           "taxi selector reopens for simultaneous D-pad groups", failures);
     advance_menu_frames(runtime, 10);
@@ -4418,7 +4377,6 @@ int main(const int argc, char** argv) {
               taxi_destination == ScriptFieldRegion::redmond_barrens,
           "taxi applies both opposite direction groups before confirm",
           failures);
-
     // ROM 0xD4456 initializes the cursor for the current region; 0xD445D
     // maps cursor rows back to destinations. Exercise every current/destination
     // pair and the four D-pad edge controls, then confirm each destination via
@@ -4451,7 +4409,6 @@ int main(const int argc, char** argv) {
                       "taxi initial cursor matches ROM current-region table",
                       failures);
                 settle_taxi_outline();
-
                 auto row = kTaxiRegionToCursor[current_region];
                 const auto target_row =
                     kTaxiRegionToCursor[destination_region];
@@ -4483,7 +4440,6 @@ int main(const int argc, char** argv) {
                           failures);
                     settle_taxi_outline();
                 }
-
                 const auto taxi_row = route.row.value_or(0);
                 const auto taxi_map_plan = cab_mode_selection_plan(
                     static_cast<std::uint8_t>(taxi_row), 4U);
@@ -4491,7 +4447,6 @@ int main(const int argc, char** argv) {
                           taxi_map_plan.record_index == destination_region,
                       "taxi outline and caption use each ROM destination record",
                       failures);
-
                 runtime.advance_menu_route(
                     kTaxiConfirmButtons[confirm_index]);
                 check(!runtime.menu_route_snapshot().open &&
@@ -4504,7 +4459,6 @@ int main(const int argc, char** argv) {
             }
         }
     }
-
     // Sweep every subset of the eight ROM edge bits (D-pad, B/C/A/Start).
     // Pair each fresh edge with the same held byte after first exercising the
     // corresponding held-only input and releasing it. This checks every
@@ -4518,7 +4472,6 @@ int main(const int argc, char** argv) {
         check(runtime.open_menu_route(kTaxiSelector, taxi_arguments),
               "taxi selector opens for the controller-mask sweep", failures);
         settle_taxi_outline();
-
         runtime.advance_menu_route(button_mask);
         route = runtime.menu_route_snapshot();
         check(route.open && route.row == 2U &&
@@ -4527,7 +4480,6 @@ int main(const int argc, char** argv) {
                   reselect_count == reselect_before_mask,
               "taxi ignores every held-only controller mask", failures);
         runtime.advance_menu_route(0U); // Release before generating fresh edges.
-
         auto expected_row = std::uint8_t{2U};
         if ((button_mask & 0x09U) != 0U) { // Up or Right decrements.
             expected_row = static_cast<std::uint8_t>((expected_row + 6U) % 7U);
@@ -4545,7 +4497,6 @@ int main(const int argc, char** argv) {
             (button_mask << 8U) | button_mask);
         runtime.advance_menu_route(fresh_press);
         route = runtime.menu_route_snapshot();
-
         check(reselect_count == reselect_before_mask +
                                      (expect_reselect ? 1 : 0),
               "taxi C edge follows A/B priority in every input mask",
@@ -4579,7 +4530,6 @@ int main(const int argc, char** argv) {
                   closed_count == closed_before_taxi_mask + 1,
               "taxi controller-mask route closes exactly once", failures);
     }
-
 #ifdef SHADOWRUN_MATRIX_MAP_QT_TEST
     // The Section 15 longplay shows an unknown System 15/node 13 SPU with
     // the ROM-selected mode-3 center effect during Active Alert. Render that
@@ -4679,7 +4629,6 @@ int main(const int argc, char** argv) {
                 "cyberdeck-footer-slot-status-" +
                 std::to_string(status) + ".bmp");
         }
-
         shadowrun::ghidra_conversion::scripting::ScriptMenuRouteSnapshot
             active_alert_snapshot{};
         active_alert_snapshot.top_screen = kMatrixNodeAction;
@@ -4706,7 +4655,13 @@ int main(const int argc, char** argv) {
         active_alert_snapshot.top_matrix_deck_program_slot_status_present = true;
         active_alert_snapshot.top_matrix_deck_program_slot_status =
             std::array<std::uint8_t, 5>{{6, 6, 0, 0, 0}};
-
+        for (std::size_t slot = 0U; slot < 5U; ++slot) {
+            const std::array<int, 3> marker = slot == 2U
+                ? std::array<int, 3>{{0x0B6, 0x098, 0x0B6}}
+                : std::array<int, 3>{{0x0B0, 0x0B0, 0x0B0}};
+            std::copy(marker.begin(), marker.end(),
+                traversal_view.deck_bar_marker_tiles.begin() + slot * 3U);
+        }
         auto attack_beam_snapshot = active_alert_snapshot;
         attack_beam_snapshot.top_matrix_traversal_view->program_attack_frame =
             16;
@@ -4736,7 +4691,6 @@ int main(const int argc, char** argv) {
                                              rendered_attack_beam),
               "program Attack draws the ROM 0x1C866 phase-0 beam layer",
               failures);
-
         auto refresh_snapshot = active_alert_snapshot;
         auto& refresh_view =
             *refresh_snapshot.top_matrix_traversal_view;
@@ -4744,6 +4698,8 @@ int main(const int argc, char** argv) {
         refresh_view.program_attack_beam_step = -1;
         refresh_view.program_refresh_stage = 7;
         refresh_view.active_program_status_label = "8 Evaded";
+        refresh_view.refresh_tiles = {{0x09D, 0x09E, 0x09F, 0x0A0, 0x0A1,
+            0x093, 0x095, 0x095, 0x095, 0x096, 0x094, 0x094, 0x093}};
         QImage rendered_refresh(320, 224, QImage::Format_ARGB32);
         rendered_refresh.fill(Qt::black);
         QPainter refresh_painter(&rendered_refresh);
@@ -4760,23 +4716,65 @@ int main(const int argc, char** argv) {
             load_traversal_image("cyberdeck-program-icon-empty.bmp"),
             slot_status_images, refresh_snapshot);
         refresh_painter.end();
-        const auto refresh_bar_color = map_font.pixelColor(17, 24);
-        bool refresh_label_visible = false;
-        for (int y = 24; y < 32; ++y) {
-            for (int x = 24; x < 66; ++x) {
-                refresh_label_visible |=
-                    rendered_refresh.pixelColor(x, y) !=
-                    rendered_attack_beam.pixelColor(x, y);
+        std::array<bool, 5> refresh_glyphs{};
+        for (std::size_t glyph = 0U; glyph < refresh_glyphs.size(); ++glyph) {
+            for (int y = 24; y < 32; ++y) {
+                for (int x = 24 + static_cast<int>(glyph) * 8;
+                     x < 32 + static_cast<int>(glyph) * 8; ++x) {
+                    refresh_glyphs[glyph] |=
+                        rendered_refresh.pixelColor(x, y) !=
+                        rendered_attack_beam.pixelColor(x, y);
+                }
             }
         }
         check(refresh_painted &&
-                  refresh_label_visible &&
-                  rendered_refresh.pixelColor(72, 24) == refresh_bar_color &&
-                  rendered_refresh.pixelColor(73, 25) == refresh_bar_color &&
-                  rendered_refresh.pixelColor(104, 25) == Qt::black,
-              "Refresh stage 7 draws its label and partial bar at x72,y24",
+                  std::all_of(refresh_glyphs.begin(), refresh_glyphs.end(),
+                              [](const bool shown) { return shown; }) &&
+                  refresh_view.refresh_tiles[0] == 0x09D &&
+                  refresh_view.refresh_tiles[4] == 0x0A1 &&
+                  refresh_view.refresh_tiles[9] == 0x096,
+              "Refresh stage 7 draws its five dedicated glyphs and half cell",
               failures);
-
+        const auto render_marker = [&](const int selected_slot) {
+            auto snapshot = active_alert_snapshot;
+            auto& marker_view = *snapshot.top_matrix_traversal_view;
+            for (std::size_t slot = 0U; slot < 5U; ++slot) {
+                const auto marker = selected_slot == static_cast<int>(slot)
+                    ? std::array<int, 3>{{0x0B6, 0x098, 0x0B6}}
+                    : std::array<int, 3>{{0x0B0, 0x0B0, 0x0B0}};
+                std::copy(marker.begin(), marker.end(),
+                    marker_view.deck_bar_marker_tiles.begin() + slot * 3U);
+            }
+            QImage image(320, 224, QImage::Format_ARGB32);
+            image.fill(Qt::black);
+            QPainter painter(&image);
+            const auto painted = paint_matrix_traversal_view(
+                painter, traversal_backgrounds, world_models,
+                world_effect_modes, world_effect_fallback,
+                load_traversal_image("traversal-hud-frame.png"),
+                load_traversal_image("traversal-runner-world-sequence-phase-4.png"),
+                load_traversal_image("traversal-runner-action-phase-0.png"),
+                load_traversal_image("traversal-runner-action-raised.png"),
+                load_traversal_image("traversal-runner-idle.png"),
+                analyze_rings, map_font, program_icons,
+                load_traversal_image("cyberdeck-program-icon-empty.bmp"),
+                slot_status_images, snapshot);
+            painter.end();
+            return painted ? image : QImage{};
+        };
+        const auto blank_marker = render_marker(-1);
+        for (int slot = 0; slot < 5; ++slot) {
+            const auto image = render_marker(slot);
+            bool visible = false;
+            for (int y = 200; y < 208; ++y) {
+                for (int x = 80 + slot * 48; x < 104 + slot * 48; ++x) {
+                    visible |= image.pixelColor(x, y) !=
+                               blank_marker.pixelColor(x, y);
+                }
+            }
+            check(visible, "deck marker render for slot " +
+                              std::to_string(slot), failures);
+        }
         const auto independent_alert_path =
             std::filesystem::weakly_canonical(
                 std::filesystem::path(SHADOWRUN_MATRIX_MAP_ASSET_ROOT))
@@ -4818,7 +4816,6 @@ int main(const int argc, char** argv) {
             check(painted && saved && rendered_alert.size() == QSize(320, 224),
                   "mode-3 Active Alert renders a complete 320x224 frame",
                   failures);
-
             if (painted && independent_alert.size() == QSize(320, 224)) {
                 const auto mean_rgb_error = [&rendered_alert,
                                              &independent_alert](
@@ -4898,7 +4895,6 @@ int main(const int argc, char** argv) {
                       << best_bottom_band_error << " full_frame=320x224\n";
         }
         }
-
         traversal_view.world_effect_mode = -1;
         traversal_view.world_effect_phase = 0;
         traversal_view.analyze_runner_phase = -1;
@@ -4977,17 +4973,19 @@ int main(const int argc, char** argv) {
         traversal_view.program_attack_frame = -1;
         traversal_view.program_attack_beam_step = -1;
         traversal_view.program_refresh_stage = 7;
+        traversal_view.refresh_tiles = {{0x09D, 0x09E, 0x09F, 0x0A0, 0x0A1,
+            0x093, 0x095, 0x095, 0x095, 0x096, 0x094, 0x094, 0x093}};
         traversal_view.active_program_status_label = "8 Evaded";
         const auto refresh_stage_7 = render_ic_phase(
             shadowrun::ghidra_conversion::scripting::
                 ScriptMatrixIcActionPhase::idle, "refresh-stage-7");
-        const auto refresh_label_changed_pixels = changed_pixels(refresh_stage_7, ic_idle, QRect(24, 24, 42, 8));
-        const QColor refresh_green(36, 219, 36);
-        const std::size_t refresh_bar_green_pixels = has_pixel_color(refresh_stage_7, 72, 24, 128, 32, refresh_green) ? 1U : 0U;
-        check(refresh_label_changed_pixels > 0U &&
-                  refresh_bar_green_pixels > 0U &&
-                  refresh_stage_7.pixelColor(72, 24) == refresh_green,
-              "refresh stage 7 draws its label and seven-cell bar at ROM coordinates",
+        const auto refresh_cells_changed_pixels =
+            changed_pixels(refresh_stage_7, ic_idle, QRect(72, 24, 56, 8));
+        check(refresh_cells_changed_pixels > 0U &&
+                  traversal_view.refresh_tiles[0] == 0x09D &&
+                  traversal_view.refresh_tiles[4] == 0x0A1 &&
+                  traversal_view.refresh_tiles[9] == 0x096,
+              "refresh stage 7 draws dedicated label tiles and ROM half cells",
               failures);
         traversal_view.program_refresh_stage = -1;
         traversal_view.active_program_status_label = "Ready...     ";
@@ -5074,7 +5072,6 @@ int main(const int argc, char** argv) {
               failures);
     }
 #endif
-
     if (failures != 0) {
         std::cerr << "menu route failures: " << failures << '\n';
         return 1;
