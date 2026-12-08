@@ -35,58 +35,34 @@ assert(IcScheduler.tick(scheduler, node, MatrixRules.ACTIVE), "later active IC a
 IcScheduler.program_result(scheduler)
 IcScheduler.begin_action(scheduler)
 assert_clock_wait(scheduler, MatrixRules.ACTIVE, 277, "third active IC action waits through start-to-start frame ")
-assert(IcScheduler.tick(scheduler, node, MatrixRules.ACTIVE),
-    "active IC cadence remains 278 frames after the second action")
+assert(IcScheduler.tick(scheduler, node, MatrixRules.ACTIVE), "active IC cadence remains 278 frames after the second action")
 local passive = IcScheduler.new()
 IcScheduler.program_result(passive)
 assert_clock_wait(passive, MatrixRules.PASSIVE, 220, "passive probe waits through frame ")
-assert(IcScheduler.tick(passive, node, MatrixRules.PASSIVE),
-    "passive IC reaches its probe interval")
-assert(passive.action_phase == IcScheduler.IDLE_PHASE,
-    "passive IC probe does not start an animation phase")
+assert(IcScheduler.tick(passive, node, MatrixRules.PASSIVE), "passive IC reaches its probe interval")
+assert(passive.action_phase == IcScheduler.IDLE_PHASE, "passive IC probe does not start an animation phase")
 local function verify_attack_phase_timeline(hit, boundaries, final_frame)
     local action = IcScheduler.new()
     IcScheduler.begin_attack_animation(action)
     local seen = {}
     local resolver_frame
     for frame = 1, final_frame do
-        local active, phase, changed = IcScheduler.advance_attack_animation(
-            action, function()
-                resolver_frame = frame
-                return hit, { test_hit = hit }
-            end)
+        local active, phase, changed = IcScheduler.advance_attack_animation(action, function() resolver_frame = frame; return hit, { test_hit = hit } end)
         if changed then seen[#seen + 1] = { frame = frame, phase = phase } end
         if frame < 60 then
-            assert(action.attack_event == nil,
-                   "IC attack is not resolved before the projectile completes")
+            assert(action.attack_event == nil, "IC attack is not resolved before the projectile completes")
         end
-        assert(active == (frame < final_frame),
-               "IC animation active state matches its final frame")
+        assert(active == (frame < final_frame), "IC animation active state matches its final frame")
     end
-    assert(#seen == #boundaries,
-           "IC animation has the expected number of phase boundaries")
+    assert(#seen == #boundaries, "IC animation has the expected number of phase boundaries")
     for index, boundary in ipairs(boundaries) do
-        assert(seen[index].frame == boundary.frame and
-               seen[index].phase == boundary.phase,
-               "IC phase boundary " .. index .. " matches ROM timing")
+        assert(seen[index].frame == boundary.frame and seen[index].phase == boundary.phase, "IC phase boundary " .. index .. " matches ROM timing")
     end
-    assert(action.action_phase == IcScheduler.IDLE_PHASE and
-           action.action_frames_remaining == 0,
-           "IC animation returns to idle on its terminal frame")
-    assert(resolver_frame == 60,
-           "IC attack resolves exactly when the projectile ends")
+    assert(action.action_phase == IcScheduler.IDLE_PHASE and action.action_frames_remaining == 0, "IC animation returns to idle on its terminal frame")
+    assert(resolver_frame == 60, "IC attack resolves exactly when the projectile ends")
 end
-verify_attack_phase_timeline(true, {
-    { frame = 30, phase = E.MatrixIcActionPhase.PROJECTILE },
-    { frame = 60, phase = E.MatrixIcActionPhase.DAMAGE },
-    { frame = 68, phase = E.MatrixIcActionPhase.HIT_POSE },
-    { frame = 84, phase = E.MatrixIcActionPhase.IDLE },
-}, 84)
-verify_attack_phase_timeline(false, {
-    { frame = 30, phase = E.MatrixIcActionPhase.PROJECTILE },
-    { frame = 60, phase = E.MatrixIcActionPhase.MISS_RETURN },
-    { frame = 76, phase = E.MatrixIcActionPhase.IDLE },
-}, 76)
+verify_attack_phase_timeline(true, {{ frame = 30, phase = E.MatrixIcActionPhase.PROJECTILE }, { frame = 60, phase = E.MatrixIcActionPhase.DAMAGE }, { frame = 68, phase = E.MatrixIcActionPhase.HIT_POSE }, { frame = 84, phase = E.MatrixIcActionPhase.IDLE }}, 84)
+verify_attack_phase_timeline(false, {{ frame = 30, phase = E.MatrixIcActionPhase.PROJECTILE }, { frame = 60, phase = E.MatrixIcActionPhase.MISS_RETURN }, { frame = 76, phase = E.MatrixIcActionPhase.IDLE }}, 76)
 local function roll_sequence(values)
     local index = 0
     return function() index = index + 1; return values[index] or 0 end
@@ -105,7 +81,7 @@ local function arm_with_attack(screen, ctx)
     MatrixNodeAction.input(screen, E.Pad.A, ctx)
     idle_frames(screen, ctx, E.MatrixProgramTiming.RESULT_FRAMES)
 end
-local function make_cpu_node(alert, roll, persona_condition, d81c)
+local function make_cpu_node(alert, roll, persona_condition, d81c, initial_node_id, traversal_view)
     local record = { mpcp = 6, hardening = 2, response = 1,
         persona = { [0] = 4, [1] = 4, [2] = 4, [3] = 4 }, persona_condition = persona_condition or 10,
         ratings = { [0] = 5 }, active = { [0] = MatrixCombat.PROGRAM.ATTACK } }
@@ -124,7 +100,8 @@ local function make_cpu_node(alert, roll, persona_condition, d81c)
         end,
         roll_successes = roll,
     }, { __index = function() return function() return nil end end })
-    local started, state = MatrixSession.begin(0, nil, 4, nil, false, 4)
+    local initial_analysis = 4; if traversal_view then initial_analysis = nil end
+    local started, state = MatrixSession.begin(0, nil, initial_node_id or 4, nil, false, initial_analysis)
     assert(started and state, "System 0 CPU fixture starts")
     assert(state.nodes[4].ic_reaction == 15 and
            state.nodes[4].ic_code == E.MatrixIcComboId.COMBO_0E,
@@ -137,11 +114,18 @@ local function make_cpu_node(alert, roll, persona_condition, d81c)
     assert(MatrixCombat.ic_kind(active_type, MatrixRules.ACTIVE) == "attack" and
            MatrixCombat.ic_kind(passive_type, MatrixRules.PASSIVE) == "passive",
            "combo 14 selects Killer at Active and Barrier at Passive alert")
-    local screen = MatrixNodeAction.new({ matrix_state = state })
+    local screen = MatrixNodeAction.new({ matrix_state = state,
+        traversal_view = traversal_view })
     local ctx = { game = game, redraw = function() end }
     MatrixNodeAction.enter(screen, ctx)
     assert(state.alert == alert, "Matrix entry preserves the requested fixture alert")
     return screen, state, ctx, record
+end
+local function settle_world_entry(screen, ctx)
+    for _ = 1, 700 do
+        if not screen.world_entry_pending and not screen.arrival_view_frames then break end
+        MatrixNodeAction.input(screen, 0, ctx)
+    end
 end
 local attack_roll_calls = 0
 local no_ic_screen, no_ic_state, no_ic_context = make_cpu_node(
@@ -159,6 +143,20 @@ MatrixNodeAction.input(no_ic_screen, E.Pad.A, no_ic_context)
 assert(no_ic_screen.pending_combat_program == nil and
        no_ic_screen.active_program_status_label ~= "Attacking... ",
        "A at a no-IC node cannot fire the slotted Attack program")
+local hop_screen, hop_state, hop_context = make_cpu_node(MatrixRules.NONE,
+    function(dice) return dice >= 6 and dice or 0 end, nil, 10, 0, true)
+settle_world_entry(hop_screen, hop_context)
+MatrixNodeAction.input(hop_screen, E.Pad.A, hop_context)
+assert(hop_state.phase == "link_select", "SAN Enter System opens through pad input")
+MatrixNodeAction.input(hop_screen, E.Pad.C, hop_context)
+settle_world_entry(hop_screen, hop_context)
+assert(hop_state.current_node == 4 and MatrixSession.current_node_has_live_ic(hop_state), "SAN pad hop reaches CPU with its live IC")
+MatrixNodeAction.input(hop_screen, E.Pad.A, hop_context)
+assert(hop_screen.pending_combat_program and hop_screen.active_program_status_label == "Attacking... ", "ready Test Deck Attack starts at the CPU")
+for _ = 1, E.MatrixProgramTiming.RESULT_FRAMES - 1 do MatrixNodeAction.input(hop_screen, 0, hop_context) end
+assert(hop_screen.pending_combat_program.frames == 62 and hop_state.nodes[4].ic_condition == 10, "production hop Attack remains unresolved through frame 62")
+MatrixNodeAction.input(hop_screen, 0, hop_context)
+assert(not hop_screen.pending_combat_program and hop_state.nodes[4].ic_condition < 10, "production hop Attack resolves on frame 63 and damages the IC")
 local fire_screen, fire_state, fire_context = make_cpu_node(
     MatrixRules.ACTIVE, function()
         attack_roll_calls = attack_roll_calls + 1
@@ -386,4 +384,4 @@ local pulse_windows = {
 for frame, row in ipairs(pulse_windows) do local view = NodePulse.view(frame, 4, 0, 3); assert(view.period == 99 and view.pulse_frame == frame - 1, "security-4 pulse cadence frame " .. frame); for index, value in ipairs(row) do assert(view.pulse_window[index] == value, "ROM pulse window frame " .. frame .. " entry " .. index) end end
 local unknown = NodePulse.view(0, 4, 0, 3); local known = NodePulse.view(0, 4, 4, 3)
 assert(unknown.palette_theme == 0 and known.palette_theme == 3 and unknown.palette_ramp[3] ~= known.palette_ramp[3], "unknown node uses grey ramp; revealed node uses its color")
-print("matrix_ic_scheduler_tests: phase-3 damage, passive alert, ROM hit/miss, node pulse windows, grey/known palettes, and persona dump pass")
+print("matrix_ic_scheduler_tests: SAN-to-CPU hop, Attack result, IC damage, phase-3 feedback, pulse windows, palettes, and persona dump pass")

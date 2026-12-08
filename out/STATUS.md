@@ -428,3 +428,18 @@ Expanded the Lua contact-presenter regression from the first subject choice to e
 `shadowrun_gameplay_world_content_policy_qa` passes in Debug and Release with headless/offscreen and dummy audio settings. The route tests use the Lua presenter and imported text catalog; they do not claim independent Genesis visual validation. `git diff --check` passes. No push was made.
 
 DONE
+
+## Matrix combat module 9: failed-program rule
+
+| ROM case at 0x19A92 | Port outcome |
+| --- | --- |
+| IC code below 0x11 | Return to the HUD path; no generic alert or rating loss. |
+| IC code at least 0x11, odd | Set alert ACTIVE; retain the selected program rating. |
+| IC code at least 0x11, even | Set alert ACTIVE; clear the selected program rating. |
+| Handler side effects | No direct IC damage or IC-turn advance; continue the program transition/HUD update. |
+
+The Lua zero-success-roll table covers all 11 requested program classes at codes 0x10, 0x11, and 0x12. `shadowrun_gameplay_lua_suites`, Matrix node-menu render, and Matrix save QA pass. The official `walkthrough|beat|save|fixture|matrix` gate was 120/123: three unrelated field-route tests timed out under `-j3`, then all three passed serially.
+
+## Matrix combat module 10 progress
+
+The production Lua route now exercises SAN entry and SAN→CPU selection through pad input, then starts Test Deck Attack on the live CPU and checks the unresolved +62 frame and damage result at +63. `shadowrun_gameplay_lua_suites` passes; the unskipped headless walkthrough/beat/save/fixture/Matrix gate passes 123/123. Remaining: continue Attack through the IC crash, leave and re-enter CPU, exercise Killer rating-10 damage, and save ROM/port contact sheets with the phase table.
