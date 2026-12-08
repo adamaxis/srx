@@ -6,6 +6,20 @@ struct PersonaCaptureSprite {
     int asset, phase, x, y, width, height, tile, flip_x, flip_y;
 };
 
+// Crops one imported Matrix sprite. A fully transparent capture is kept as an
+// uncropped transparent frame (same policy as write_catalog_asset) and named on
+// stderr so a platform-specific decode difference is diagnosable, not fatal.
+CroppedAsset crop_matrix_import_sprite(const shadowrun::graphics::RgbaImage& image,
+                                       const std::string& name) {
+    try {
+        return crop_transparent_bounds(image);
+    } catch (const std::runtime_error& error) {
+        if (std::string(error.what()) != "asset contains no opaque pixels") throw;
+        std::cerr << "warning: Matrix import sprite " << name << " is fully transparent\n";
+        return CroppedAsset{image, 0, 0};
+    }
+}
+
 void import_matrix_persona_captures(const std::vector<std::uint8_t>& rom,
                                     const std::filesystem::path& layouts,
                                     const std::filesystem::path& root) {
@@ -70,7 +84,8 @@ void import_matrix_persona_captures(const std::vector<std::uint8_t>& rom,
                     image.pixels[static_cast<std::size_t>(py) * 320U + px] = color;
             }
         }
-        const auto cropped = crop_transparent_bounds(image);
+        const auto cropped = crop_matrix_import_sprite(
+            image, "matrix-persona-" + std::to_string(entry.first));
         write_png32((root / ("matrix-persona-" + std::to_string(entry.first) + ".png")).string(), cropped.image);
         positions << entry.first << '\t' << cropped.origin_x << '\t' << cropped.origin_y << '\t'
                   << cropped.image.width << '\t' << cropped.image.height << '\n';
@@ -85,7 +100,8 @@ void import_matrix_program_effects(const std::vector<std::uint8_t>& rom,
         const auto image = phase < 3
             ? compose_matrix_world_effect_record_phase(rom, 0x1AA10U, phase, 0xF1BB2U, 3U)
             : compose_matrix_program_attack_beam_phase(rom, 0x1C956U, phase - 3);
-        const auto frame = crop_transparent_bounds(image);
+        const auto frame = crop_matrix_import_sprite(
+            image, "matrix-effect-" + std::to_string(phase));
         write_png32((root / ("matrix-effect-" + std::to_string(phase) + ".png")).string(), frame.image);
         effects << phase << '\t' << frame.origin_x << '\t' << frame.origin_y << '\t'
                 << frame.image.width << '\t' << frame.image.height << '\n';
@@ -96,7 +112,7 @@ void import_matrix_program_effects(const std::vector<std::uint8_t>& rom,
         action_data, 0U, action_data.size() / 32U, palette, 16U, 0U);
     for (const int size : {2, 3}) {
         shadowrun::graphics::RgbaImage sprite{
-            static_cast<unsigned>(size * 8), static_cast<unsigned>(size * 8),
+            static_cast<std::uint16_t>(size * 8), static_cast<std::uint16_t>(size * 8),
             std::vector<shadowrun::native::Rgba8>(
                 static_cast<std::size_t>(size * size * 64), {0U, 0U, 0U, 0U})};
         for (int y = 0; y < size * 8; ++y) {
@@ -112,8 +128,9 @@ void import_matrix_program_effects(const std::vector<std::uint8_t>& rom,
                 }
             }
         }
-        const auto frame = crop_transparent_bounds(sprite);
         const std::size_t phase = size == 2 ? 7U : 8U;
+        const auto frame = crop_matrix_import_sprite(
+            sprite, "matrix-effect-" + std::to_string(phase));
         write_png32((root / ("matrix-effect-" + std::to_string(phase) + ".png")).string(), frame.image);
         effects << phase << '\t' << frame.origin_x << '\t' << frame.origin_y << '\t'
                 << frame.image.width << '\t' << frame.image.height << '\n';
