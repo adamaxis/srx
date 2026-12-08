@@ -822,7 +822,7 @@ function M.traversal_view(state, active_program_label,
     return {
         world_model_id = status.world_model_id,
         -- Unknown nodes use the grey model palette (ROM 0x19DF2).
-        palette_theme = node_pulse.palette_theme, model_palette_ramp = node_pulse.palette_ramp, model_pulse_window = node_pulse.pulse_window, model_pulse_frame = node_pulse.pulse_frame,
+        palette_theme = node_pulse.palette_theme, model_palette_ramp = node_pulse.palette_ramp, model_pulse_window = entry_visual.pulse_frame >= 0 and MatrixNodePulse.view(entry_visual.pulse_frame + 1, node.security, status.analysis_level, status.palette_theme).pulse_window or node_pulse.pulse_window, model_pulse_frame = node_pulse.pulse_frame,
         world_effect_mode = effect_animation.mode,
         hud_visible = entry_visual.hud_visible,
         ic_visible = ic_visible, ic_exit_phase = exit_view.phase, ic_exit_frame = exit_view.frame,

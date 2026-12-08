@@ -23,14 +23,14 @@ Screen.input(screen, E.Pad.A, ctx)
 assert(state.current_node == 4 and state.world_entry, "pad A commits SAN to CPU")
 return screen, state, ctx, held_map
 end
-local screen, state, ctx, held_map = hop(false)
+local screen, state, ctx, held_map = hop(false); local arrival_flash_palette_lead = { 0x0EEE, 0x0AAA, 0x0888, 0x0666, 0x0444, 0x0222, 0 }
 for frame = 1, 450 do
     local view = Session.traversal_view(state)
     assert(view.display_black == (frame >= 37 and frame <= 73), "ROM map/black/world boundary f" .. frame)
     assert(view.hud_visible == (frame >= 120), "ROM HUD visibility f" .. frame)
     assert(view.ic_visible == (frame >= 384), "ROM IC appearance f" .. frame)
     if frame >= 384 then assert(view.ic_asset_mode == -1 and view.ic_asset_frame == ({1,2,3,4,5,0})[((frame - 384) // 11) % 6 + 1], "pad-driven IC spin/bob frame " .. frame) end
-    assert(view.model_flash == ((frame >= 384 and frame <= 390) and E.MatrixNodeFlash.WHITE or E.MatrixNodeFlash.NONE), "ROM seven-frame node flash f" .. frame)
+    assert(view.model_flash == ((frame >= 384 and frame <= 390) and E.MatrixNodeFlash.WHITE or E.MatrixNodeFlash.NONE) and (frame < 384 or frame > 390 or view.model_pulse_window[1] == arrival_flash_palette_lead[frame - 383]), "ROM seven-frame entry flash and palette shift f" .. frame)
     assert(view.persona_pose == (frame >= 384 and E.MatrixPersonaPose.COMBAT_BACK or E.MatrixPersonaPose.FLY), "ROM fly/combat pose f" .. frame)
     if frame == 74 or frame == 103 or frame == 104 then assert(view.persona_asset_frame == (frame < 104 and E.MatrixPersonaAsset.FLY or E.MatrixPersonaAsset.FLY_WIDE), "ROM flight pose changes at f104") end
     assert((screen.matrix_map_cells ~= nil) == (frame <= 36), "ROM post-confirm map hold f" .. frame)
