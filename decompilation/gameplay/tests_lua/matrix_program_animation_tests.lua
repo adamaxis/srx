@@ -4,6 +4,7 @@ local Session = require("menu.matrix_session")
 local Screen = require("menu.screens.matrix_node_action")
 local Rules = require("menu.rules.matrix")
 local Hud, HudData = require("menu.rules.matrix_hud"), require("data.matrix_hud")
+local FailedProgram, FailureData = require("menu.rules.matrix_combat"), require("data.matrix_failed_program")
 local Deck = require("menu.rules.deck")
 local A, P, S = E.MatrixPersonaAsset, E.MatrixProgramId, E.MatrixProgramStatus
 local function fixture(program, alert, rolls)
@@ -81,4 +82,12 @@ assert(slots[0].phase == S.SYNTAX_ERROR and state.ic_scheduler.combat_started an
 Session.finish(state)
 for selected = 0, 4 do local markers = Hud.tile_rows(selected, 12); for slot = 0, 4 do for part = 1, 3 do assert(markers[slot * 3 + part] == (slot == selected and HudData.marker_selected[part] or HudData.marker_empty[part]), "deck marker slot " .. selected .. "/" .. slot) end end end
 for stage = 0, 12 do local _, tiles = Hud.tile_rows(2, stage); assert(#tiles == 13 and tiles[1] == HudData.refresh_label[1] and tiles[5] == HudData.refresh_label[5] and tiles[6] == HudData.refresh_cap and tiles[13] == HudData.refresh_cap, "Refresh label and caps at " .. stage); for cell = 0, 5 do local threshold = cell * 2 + 2; assert(tiles[cell + 7] == (stage >= threshold and HudData.refresh_full or stage == threshold - 1 and HudData.refresh_half or HudData.refresh_empty), "Refresh cell " .. cell .. " at " .. stage) end end
-print("matrix_program_animation_tests: Slow, Medic, and immune Deception timelines pass")
+local failure_programs = { E.MatrixProgramId.ATTACK, E.MatrixProgramId.SLOW, E.MatrixProgramId.DEGRADE, E.MatrixProgramId.DECEPTION, E.MatrixProgramId.RELOCATE, E.MatrixProgramId.SLEAZE, E.MatrixProgramId.ANALYZE, E.MatrixProgramId.SMOKE, E.MatrixProgramId.MIRRORS, E.MatrixProgramId.SHIELD, E.MatrixProgramId.REBOUND }
+for _, program in ipairs(failure_programs) do
+    for _, code in ipairs({ FailureData.minimum_ic_code - 1, FailureData.minimum_ic_code, FailureData.minimum_ic_code + 1 }) do
+        local net, status = FailedProgram.run_program({ mpcp = 4, response = 0, ratings = { [program] = 2 } }, { d81c = 4, computer = 2 }, { colour = 1, security = 4, ic_code = code }, { mode = 0, smoke = 0 }, program, function() return 0 end)
+        local outcome = FailedProgram.failed_program_path({ ic_code = code }, program, status)
+        assert(net == -1 and status == S.FAILURE and (code < FailureData.minimum_ic_code and outcome == nil or code >= FailureData.minimum_ic_code and outcome and outcome.program_id == program and outcome.alert == E.MatrixAlertState.ACTIVE and outcome.permanent_loss == (code % 2 == E.MatrixCodeParity.EVEN)), "ROM failed-program rule for program " .. program .. " at IC code " .. code)
+    end
+end
+print("matrix_program_animation_tests: failed-program rules and animation timelines pass")

@@ -6,6 +6,7 @@
 -- passive FFF0A3, trace_on FFF0E6, trace_left FFF0E7). roll(dice, tn) = 0xDBA successes (RNG stays in C++).
 local MX = require("menu.rules.matrix")
 local E = require("enums")
+local FAILED_PROGRAM = require("data.matrix_failed_program")
 local M = {}
 M.PROGRAM = E.MatrixProgramId
 M.RESULT = { FAIL = 7, BLOCKED = 8, SUCCESS = 9 }
@@ -51,6 +52,13 @@ function M.run_program(deck, decker, node, st, p, roll)
     local net = s < 0 and -1 or M.opposed(deck, node, st, s, roll)
     return net, net < 0 and M.RESULT.FAIL or
                 net == 0 and M.RESULT.BLOCKED or M.RESULT.SUCCESS
+end
+function M.failed_program_path(node, program_id, result_state)
+    local code = node and node.ic_code
+    if result_state ~= E.MatrixProgramStatus.FAILURE or
+        type(code) ~= "number" or code < FAILED_PROGRAM.minimum_ic_code then return nil end
+    return { program_id = program_id, alert = FAILED_PROGRAM.alert_state,
+        permanent_loss = code % 2 == FAILED_PROGRAM.permanent_loss_parity }
 end
 local function ic_defeated(st, party)                 -- shared FFF0CE rollover
     st.karma_counter = s8(st.karma_counter - 2)

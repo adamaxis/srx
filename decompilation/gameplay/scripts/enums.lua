@@ -901,6 +901,9 @@ E.MatrixProgramStatus = {
     RESISTED = 10, NOT_IN_COMBAT = 11, SYNTAX_ERROR = 12, NO_ALERT = 13,
     PASSIVE_ALERT = 14, ACTIVE_ALERT = 15,
 } -- FFF0E8 label selector; status 3 is “Attacking...” [C 0x1B734]
+E.MatrixAlertState = { NONE = -1, PASSIVE = 0, ACTIVE = 1 }
+E.MatrixCodeParity = { EVEN = 0, ODD = 1 }
+E.MatrixProgramFailure = { ALERT_IC_CODE_THRESHOLD = 0x11 }
 E.MatrixProgramId = { ATTACK = 0, SLOW = 1, DEGRADE = 2, REBOUND = 3, MEDIC = 4, SHIELD = 5, SMOKE = 6, MIRRORS = 7, SLEAZE = 8, DECEPTION = 9, RELOCATE = 10, ANALYZE = 11 }
 E.MatrixPersonaAsset = { ATTACK_STEP_1 = 0, ATTACK_STEP_2 = 1, ATTACK_STEP_3 = 2, SLOW_STEP_1 = 3, SLOW_STEP_2 = 4, SLOW_STEP_3 = 5,
     BOTH_ARMS_INITIAL = 6, BOTH_ARMS_RAISED = 7, MEDIC_GLOW_1 = 8, MEDIC_GLOW_2 = 9, MEDIC_GLOW_3 = 10, MEDIC_GLOW_4 = 11, MEDIC_GLOW_5 = 12,

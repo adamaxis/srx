@@ -1,5 +1,4 @@
 package.path = "decompilation/gameplay/scripts/?.lua;decompilation/gameplay/scripts/?/init.lua;" .. package.path
-
 local E = require("enums")
 local Approach = require("data.matrix_node_approach")
 local MatrixSystems = require("data.matrix_systems")
@@ -33,7 +32,6 @@ for combo_id = 0, 0x1A do
     assert(combo.bytes[1] == combo.normal_mode and combo.bytes[2] == combo.alternate_mode,
         string.format("IC combo 0x%02X decoded selectors", combo_id))
 end
-
 -- 0x1A908 takes the selected mode's six-byte cadence/count/list descriptor.
 assert_raw(Approach.mode_pointer_table_address, Approach.mode_pointer_table_bytes,
     "effect-mode pointer table")
@@ -79,7 +77,6 @@ assert_raw(default.rom_address, default.bytes, "negative-selector default descri
 assert(default.cadence == byte_at(default.rom_address) and
        default.frame_count == byte_at(default.rom_address + 1) and
        default.frame_pointer_table_address == u32_at(default.rom_address + 2), "negative-selector default descriptor fields")
-
 -- QA route: System 2/node 2 has function_id 2, so 0x267C8 uses stream 0x14C186.
 local qa = Approach.qa_compact_entry
 local node = assert(MatrixSystems[qa.system_id].nodes[qa.node_index], "QA system/node absent from ROM-derived catalog")
@@ -135,7 +132,6 @@ while rendered_frames < expected_frames do
         end
     end
 end
-
 assert(command_cursor == qa.stream_end_address, "compact entry command-stream end")
 assert_raw(qa.stream_address, qa.stream_bytes, "compact entry command stream")
 assert_raw(qa.delay_address, qa.delay_bytes, "compact entry delay table")

@@ -4,7 +4,6 @@ local Approach = require("data.matrix_node_approach")
 local EntryProfiles = require("data.matrix_entry_profiles")
 local MatrixSession = require("menu.matrix_session")
 local MatrixNodeAction = require("menu.screens.matrix_node_action")
-
 local Mode = E.MatrixWorldEffectMode
 local cases = {
     { system_id = 0, node_id = 1, expected_mode = Mode.MODE_02 }, -- IC combo 0x02
@@ -21,7 +20,6 @@ local function advance_entry(state, label)
         MatrixSession.advance_world_effect_frame(state)
     end
 end
-
 local function assert_effect_snapshot(state, label)
     local node = MatrixSession.current_node(state)
     local view = MatrixSession.traversal_view(state)
@@ -58,7 +56,6 @@ for _, case in ipairs(cases) do
     assert(state.world_effect_animation.mode == case.expected_mode, label .. " covers its expected ROM effect family")
     seen_modes[state.world_effect_animation.mode] = true
     assert_effect_snapshot(state, label .. " initial")
-
     -- Drive the actual setup -> motion progression; compare every resulting
     -- effect phase to the extracted list selected by the live node record.
     for tick = 1, 8 do
@@ -106,7 +103,6 @@ do
     full_san()
     MatrixSession.finish(san)
 end
-
 local distinct_modes = 0
 for _ in pairs(seen_modes) do distinct_modes = distinct_modes + 1 end
 assert(distinct_modes >= 4, "fixtures exercise at least four ROM IC effect modes")
@@ -144,7 +140,6 @@ for _, key in ipairs({ "camera_x", "camera_y", "screen_x", "screen_y", "horizont
                        "vertical_samples", "scale_step_x", "scale_step_y" }) do
     assert(final_view["world_entry_" .. key] == final_source_frame[key], "handoff publishes final " .. key)
 end
-
 -- A link commit retains the raw 79-tick setup alongside the captured display timeline.
 assert(MatrixSession.select_node_action(handoff_state, "leave_node"), "hop opens link select")
 MatrixNodeAction.input(screen, E.Pad.A, context)

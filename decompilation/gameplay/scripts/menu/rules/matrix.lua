@@ -5,7 +5,7 @@
 --   from the Pocket Secretary see 0 (Pull the plug and Show Map/Retreat are inert) [C].
 local E = require("enums")
 local M = {}
-M.NONE, M.PASSIVE, M.ACTIVE = -1, 0, 1
+M.NONE, M.PASSIVE, M.ACTIVE = E.MatrixAlertState.NONE, E.MatrixAlertState.PASSIVE, E.MatrixAlertState.ACTIVE
 -- The Matrix exit used by overload (0x1989A), Crash System (0x54B34), and
 -- Pull Plug (0x18450) calls 0x18776 (five palette steps, two VBlanks each),
 -- then 0x26A00. The source presents a line cross that collapses over 14 + 6

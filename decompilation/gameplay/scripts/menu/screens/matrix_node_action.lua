@@ -13,7 +13,6 @@ local ProgramAnimation = require("menu.rules.matrix_program_animation")
 local MatrixRunCatalog = require("data.matrix_run_catalog")
 local EntryTimeline = require("menu.rules.matrix_entry_timeline")
 local EntryProfiles = require("data.matrix_entry_profiles")
-
 local M = { window = E.WindowPlane.OFF }
 local CONFIRM = P.A | P.B | P.C
 local MAP_VIEW_FIELDS = { "title", "text", "labels", "row", "matrix_map_cells", "matrix_map_labels", "matrix_map_persona_cell", "matrix_map_cursor_cell" }
@@ -26,7 +25,6 @@ local function world_effect_gate_negative(game)
     if type(game.world_effect_gate_negative) ~= "function" then return nil end
     return game.world_effect_gate_negative() == true
 end
-
 local function set_window_text(st, segments)
     if not segments then return end
     local status = MatrixSession.node_status(st.matrix_state)
@@ -98,7 +96,6 @@ local function refresh(st)
             MatrixSession.map_sprite_cells(state)
         return
     end
-
     st.title = MatrixSession.node_name(state, state.current_node)
     st.text = MatrixSession.node_summary(state)
     st.matrix_node_status = MatrixSession.node_status(state)
@@ -150,7 +147,6 @@ local function update_deck_view(st, ctx)
         slot_status[slot] = entry and entry.status or 0
     end
     st.program_slot_status = slot_status
-
     local selected = MatrixSession.selected_program_slot(st.matrix_state)
     local program = record.active and record.active[selected]
     local active_slot = slots[selected]
@@ -179,13 +175,20 @@ local function ic_scheduler_for(state)
     end
     return scheduler
 end
-
 local function arm_encounter(state)
     if MatrixIcScheduler.program_result(ic_scheduler_for(state)) and state.ic_visual then
         state.ic_visual.armed_at = state.realtime_frame or 0
     end
 end
 
+local function apply_failed_program_path(state, node, record, program_id, result_state)
+    local result = MatrixCombat.failed_program_path(node, program_id, result_state)
+    if not result then return end
+    state.alert = result.alert
+    if result.permanent_loss and type(record.ratings) == "table" then
+        record.ratings[program_id] = 0
+    end
+end
 local function resolve_combat_program(st, pending, ctx)
     local game = pending.game
     local world = pending.world
@@ -198,6 +201,8 @@ local function resolve_combat_program(st, pending, ctx)
         if medic.fail then result_state = E.MatrixProgramStatus.FAILURE
         else DeckRules.load(pending.record, pending.slots, pending.slot, pending.program, true) end
     else net, result_state = MatrixCombat.run_program(pending.deck, pending.decker, pending.node, combat_state, pending.program, roller(game)) end
+    apply_failed_program_path(st.matrix_state, pending.node, pending.record,
+                              pending.program, result_state)
     if net > 0 then
         if pending.program == MatrixCombat.PROGRAM.ATTACK then
             MatrixCombat.attack(pending.node, combat_state, net, party)
@@ -259,7 +264,6 @@ local function ready_slot(st, events, ctx, program)
     end
     return record, slots, slot_index, visual
 end
-
 local function decker_of(runner)
     return { d81c = (runner.attributes.quickness +
                      runner.attributes.intelligence) // 2,
@@ -278,7 +282,6 @@ local function start_combat_program(st, events, ctx)
     if program ~= MatrixCombat.PROGRAM.ATTACK and program ~= MatrixCombat.PROGRAM.SLOW and program ~= MatrixCombat.PROGRAM.DEGRADE and program ~= E.MatrixProgramId.MEDIC then return false end
     local state, game = st.matrix_state, ctx.game
     if state.program_refresh and not state.program_refresh.ready then return true end
-
     local party = game.party()
     local world
     if program == MatrixCombat.PROGRAM.ATTACK or
@@ -361,12 +364,13 @@ local function start_analyze(st, events, ctx)
         deck, decker, node, action_state,
         roller(game))
     if result.fail then
-        visual.phase = 7
+        apply_failed_program_path(state, node, record, MatrixPrograms.P.ANALYZE,
+                                  E.MatrixProgramStatus.FAILURE)
+        visual.phase = E.MatrixProgramStatus.FAILURE
         DeckRules.unload(record, slots, slot_index)
         arm_encounter(state)
         return commit_deck(st, ctx, record, slots)
     end
-
     MatrixSession.merge_current_node_analysis_level(
         state, result.analysis_level)
     arm_encounter(state)
@@ -395,6 +399,8 @@ local function start_bypass(st, events, ctx)
         { alert = state.alert, mode = state.mode, smoke = state.smoke or 0 },
         roller(game),
         scheduler.combat_started)
+    apply_failed_program_path(state, node, record, record.active[slot_index],
+                              result.state)
     local immune = result.state == E.MatrixProgramStatus.SYNTAX_ERROR and result.arm
     ProgramAnimation.begin(state, record.active[slot_index])
     visual.phase = (result.net or immune) and E.MatrixProgramStatus.MASKING or result.state
@@ -416,7 +422,6 @@ local function advance_bypass(st, ctx)
     if result.arm then arm_encounter(st.matrix_state) end; MatrixSession.begin_ic_exit(st.matrix_state, true)
     commit_deck(st, ctx, pending.record, pending.slots)
 end
-
 local function advance_analyze(st, ctx)
     local advanced, completed = MatrixSession.advance_analyze_transition(
         st.matrix_state)
@@ -457,7 +462,6 @@ local function resolve_pending_ic_attack(st, scheduler)
     local hit = not event.miss and not event.dodged
     return hit, event
 end
-
 local function advance_ic_turn(st, ctx)
     local state = st.matrix_state
     local scheduler = ic_scheduler_for(state)
@@ -492,7 +496,6 @@ local function advance_ic_turn(st, ctx)
     if not MatrixIcScheduler.tick(scheduler, node, state.alert) then
         return false
     end
-
     local ic_type = MatrixRules.ic_type(
         node, state.alert, state.world_effect_gate_negative,
         MatrixSession.current_node_discovered(state))
@@ -539,7 +542,6 @@ local function advance_ic_turn(st, ctx)
         trace_left = scheduler.trace_left or 0,
     }
     local roll = roller(game)
-
     if kind == "passive" then
         local result = MatrixCombat.passive_step(
             deck, decker, node, action_state, roll)
@@ -585,7 +587,6 @@ local function advance_matrix_frame(st, ctx)
     local exit_changed = MatrixSession.advance_ic_exit(state, ctx.game)
     return changed or ic_changed or visuals_changed or exit_changed
 end
-
 local function service_program_loading(st, ctx)
     local state = st.matrix_state
     if not MatrixSession.is_online(state) then return false end
@@ -607,7 +608,6 @@ local function show_random_alert(st, ctx)
     end) then
         return false
     end
-
     local previous = state.alert
     local alert, overload = MatrixRules.raise_alert(
         previous, 1, state.overload_armed)
@@ -642,7 +642,6 @@ local function rebuild_node_view(st, ctx)
     repaint(st, ctx)
     show_random_alert(st, ctx)
 end
-
 -- 0x53126 stop-all followed by play_music 0x530EA (hosts may omit audio).
 local function switch_music(ctx, music_id)
     if ctx.stop_music then ctx.stop_music() end
@@ -704,7 +703,6 @@ function M.enter(st, ctx)
     end
     rebuild_node_view(st, ctx)
 end
-
 local function open_deck(st, ctx)
     if st.traversal_view then
         -- 0x1B150 stop-all, 0x1B15A play_music(DECK_MENU) before 0x1822C.
@@ -740,7 +738,6 @@ local function show_message(st, message_id, ctx)
     st.matrix_message = MatrixText.resolve(message_id)
     repaint(st, ctx)
 end
-
 local function show_file_prompt(st, file, ctx)
     st.matrix_message = nil
     st.transfer = { phase = "confirm", file = file, choice = 0 }
@@ -773,7 +770,6 @@ local function start_transfer(st, ctx)
                     dots = 0, return_row = st.transfer_return_row }
     repaint(st, ctx)
 end
-
 local function finish_transfer_search(st, ctx)
     local game = ctx.game
     local node = MatrixSession.current_node(st.matrix_state)
@@ -811,7 +807,6 @@ local function advance_transfer_search(st, ctx)
     end
     finish_transfer_search(st, ctx)
 end
-
 local function store_transfer_file(st, ctx)
     local game = ctx.game
     local transfer = st.transfer
@@ -856,7 +851,6 @@ local function advance_matrix_transition(st, ctx)
     local play_logout_sound, complete =
         MatrixRules.advance_exit_transition(transition)
     if play_logout_sound then ctx.sound(MatrixRules.LOGOUT_SOUND) end
-
     if complete then
         st.matrix_transition = nil
         if transition.exit_when_complete then
@@ -1015,7 +1009,6 @@ function M.input(st, events, ctx)
         return
     end
     if events & P.START ~= 0 then return open_deck(st, ctx) end
-
     if state.phase == "node" then
         if MatrixSession.current_node_has_live_ic(state) then
             -- Live IC restricts input to program selection and execution.
@@ -1137,7 +1130,6 @@ function M.input(st, events, ctx)
             return
         end
     end
-
     local held_map = {}
     for _, key in ipairs(MAP_VIEW_FIELDS) do held_map[key] = st[key] end
     if events & CONFIRM ~= 0 and
