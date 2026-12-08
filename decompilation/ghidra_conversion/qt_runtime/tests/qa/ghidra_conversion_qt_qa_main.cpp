@@ -53685,6 +53685,131 @@ int main(int argc, char** argv) {
                 if (!visual_match) {
                     return 3;
                 }
+                constexpr std::uint8_t kPadRight = 0x01U;
+                constexpr std::uint8_t kPadUp = 0x10U;
+                constexpr std::uint8_t kPadC = 0x20U;
+                constexpr std::uint8_t kPadA = 0x40U;
+                constexpr std::uint8_t kPadStart = 0x80U;
+                constexpr std::uint8_t kPadReleased = 0U;
+                constexpr std::int8_t kAttackProgram = 0;
+                constexpr std::uint8_t kProgramReady = 6U;
+                constexpr std::uint16_t kSystem0 = 0U;
+                constexpr std::uint16_t kSanNode = 0U;
+                constexpr std::uint16_t kCpuNode = 4U;
+                constexpr int kHopIcFrame = 384;
+                constexpr int kHopApproachFrames = 239;
+                tap_qa_controller_buttons(field_scene,
+                    {kPadUp, kPadUp, kPadRight, kPadRight, kPadRight, kPadA});
+                route = field_scene.field_menu_route_snapshot_for_dump();
+                for (std::uint32_t frame = 0U; frame < 400U; ++frame) {
+                    route = field_scene.field_menu_route_snapshot_for_dump();
+                    if (route.top_matrix_deck_active_programs_present &&
+                        route.top_matrix_deck_active_programs[0] ==
+                            kAttackProgram &&
+                        route.top_matrix_deck_program_slot_status_present &&
+                        route.top_matrix_deck_program_slot_status[0] ==
+                            kProgramReady) {
+                        break;
+                    }
+                    field_scene.advance_frame();
+                }
+                if (!route.top_matrix_deck_active_programs_present ||
+                    route.top_matrix_deck_active_programs[0] !=
+                        kAttackProgram ||
+                    !route.top_matrix_deck_program_slot_status_present ||
+                    route.top_matrix_deck_program_slot_status[0] !=
+                        kProgramReady) {
+                    std::cerr << "Matrix GPGX Test Deck QA: Attack did not "
+                                 "load into a ready slot\n";
+                    return 3;
+                }
+                tap_qa_controller_button(field_scene, kPadStart);
+                route = field_scene.field_menu_route_snapshot_for_dump();
+                if (field_scene.field_menu_route_screen_for_dump() !=
+                        static_cast<std::uint16_t>(
+                            srx::MenuScreen::MATRIX_NODE_ACTION) ||
+                    route.top_matrix_system_id != kSystem0 ||
+                    route.top_matrix_node != kSanNode ||
+                    !route.top_matrix_traversal_view.has_value()) {
+                    std::cerr << "Matrix GPGX Test Deck QA: Start did not "
+                                 "open System 0 at SAN\n";
+                    return 3;
+                }
+                const auto entry_finished = [&route] {
+                    return route.top_matrix_traversal_view.has_value() &&
+                        route.top_matrix_traversal_view->world_entry_phase == 2 &&
+                        route.top_matrix_traversal_view->world_entry_sequence_vblanks >=
+                            route.top_matrix_traversal_view->world_entry_sequence_duration;
+                };
+                for (std::uint32_t frame = 0U; frame < 320U &&
+                     !entry_finished(); ++frame) {
+                    field_scene.advance_frame();
+                    route = field_scene.field_menu_route_snapshot_for_dump();
+                }
+                if (!entry_finished()) {
+                    std::cerr << "Matrix GPGX Test Deck QA: SAN entry did "
+                                 "not settle\n";
+                    return 3;
+                }
+                field_scene.advance_frame();
+                tap_qa_controller_button(field_scene, kPadA);
+                route = field_scene.field_menu_route_snapshot_for_dump();
+                if (route.top_matrix_phase != "link_select" ||
+                    route.top_matrix_pending_action != "enter_system") {
+                    std::cerr << "Matrix GPGX Test Deck QA: SAN pad did "
+                                 "not select Enter System: phase="
+                              << route.top_matrix_phase << " pending="
+                              << route.top_matrix_pending_action << '\n';
+                    return 3;
+                }
+                field_scene.set_controller_port_byte(kPadC);
+                field_scene.advance_frame();
+                field_scene.set_controller_port_byte(kPadReleased);
+                field_scene.advance_frame();
+                int hop_frame = 2;
+                const auto hop_view = field_scene.field_menu_route_snapshot_for_dump();
+                if (hop_view.top_matrix_node != kCpuNode ||
+                    hop_view.top_matrix_previous_node != kSanNode) {
+                    std::cerr << "Matrix GPGX Test Deck QA: pad did not "
+                                 "follow SAN's CPU link: node="
+                              << (hop_view.top_matrix_node.has_value()
+                                      ? std::to_string(*hop_view.top_matrix_node)
+                                      : "nil")
+                              << " previous="
+                              << (hop_view.top_matrix_previous_node.has_value()
+                                      ? std::to_string(*hop_view.top_matrix_previous_node)
+                                      : "nil")
+                              << " phase=" << hop_view.top_matrix_phase
+                              << " pending=" << hop_view.top_matrix_pending_action
+                              << '\n';
+                    return 3;
+                }
+                for (; hop_frame < kHopIcFrame; ++hop_frame) {
+                    field_scene.advance_frame();
+                    if (hop_frame == 149 || hop_frame == 249 ||
+                        hop_frame == 376) {
+                        if (!save_qa_image(output,
+                                "matrix-hop-f" + std::to_string(hop_frame + 1) + ".bmp",
+                                render_qa_field(field_scene))) {
+                            std::cerr << "Matrix GPGX Test Deck QA: failed to "
+                                         "save a hop checkpoint\n";
+                            return 3;
+                        }
+                    }
+                }
+                route = field_scene.field_menu_route_snapshot_for_dump();
+                const auto hop_image = render_qa_field(field_scene);
+                if (!route.top_matrix_traversal_view.has_value() ||
+                    !route.top_matrix_traversal_view->ic_visible ||
+                    route.top_matrix_traversal_view->persona_pose !=
+                        scripting::MatrixPersonaPose::combat ||
+                    route.top_matrix_traversal_view->world_entry_sequence_vblanks !=
+                        kHopApproachFrames ||
+                    !save_qa_image(output, "matrix-hop-f384.bmp", hop_image)) {
+                    std::cerr << "Matrix GPGX Test Deck QA: IC did not appear "
+                                 "at hop frame 384\n";
+                    return 3;
+                }
                 std::cout << "field_matrix_gpgx_test_deck_qa=passed "
                           << "search_frames=" << search_frames
                           << " foreground_masks=matched "
@@ -54083,7 +54208,6 @@ int main(int argc, char** argv) {
                         return 3;
                     }
                 }
-
                 struct EntryAnchor {
                     int vblank;
                     int source_frame;
@@ -54524,7 +54648,6 @@ int main(int argc, char** argv) {
                               << runner_bounds.height() << '\n';
                     return 3;
                 }
-
                 // ROM 0x1ADE6 hands a no-IC node to the 0x54662 node menu
                 // after its final world frame: the 3D view is replaced and
                 // the 0x54838 loop only serves Up/Down/A/B/C/Start, so
@@ -54598,7 +54721,6 @@ int main(int argc, char** argv) {
                                  "settle in the combat view\n";
                     return 3;
                 }
-
                 tap_qa_controller_button(program_scene, 0x08U); // Right: Analyze
                 route = program_scene.field_menu_route_snapshot_for_dump();
                 if (!route.top_matrix_traversal_view.has_value() ||
@@ -54891,7 +55013,6 @@ int main(int argc, char** argv) {
                               << "\"\n";
                     return 3;
                 }
-
                 // Use the Green-4 reference only for model-0 crop calibration.
                 // Its full status maps to System 15/node 0; this separate
                 // System 1 route shares the model id and color, not topology.
@@ -55004,7 +55125,6 @@ int main(int argc, char** argv) {
                               << model0_mask_overlap << '\n';
                     return 3;
                 }
-
                 // FFDF84 is a signed world-activity marker shared with the
                 // field timeout service. Seed a ROM-defined Scene 2 encounter
                 // through the normal typed field state, then verify that the
@@ -55475,7 +55595,6 @@ int main(int argc, char** argv) {
                                      "did not change the rendered frame\n";
                         return 3;
                     }
-
                     for (int vblank = 3; vblank < 120; ++vblank) {
                         field_scene.advance_frame();
                     }
@@ -55564,7 +55683,6 @@ int main(int argc, char** argv) {
                                      "SAT region did not change rendered frame\n";
                         return 3;
                     }
-
                     for (int vblank = 120; vblank < 239; ++vblank) {
                         field_scene.advance_frame();
                     }
@@ -55650,7 +55768,6 @@ int main(int argc, char** argv) {
                                      "region did not change rendered frame\n";
                         return 3;
                     }
-
                     // The legacy source-record phase remains held after entry.
                     // Check its first later defense-screen VBlank keeps the
                     // selected ROM SAT sprite visible without advancing it.
@@ -55814,7 +55931,6 @@ int main(int argc, char** argv) {
                     return image.size() == QSize(kSceneWidth, kSceneHeight) &&
                            save_qa_image(output, image_name, image);
                 };
-
                 FieldSceneRuntime new_game_scene(
                     [](const std::string_view) {},
                     [](const std::uint16_t) {});
@@ -55869,7 +55985,6 @@ int main(int argc, char** argv) {
                                  "the ROM 0xC21B2 no-deck page\n";
                     return 3;
                 }
-
                 FieldSceneRuntime package_scene(
                     [](const std::string_view) {},
                     [](const std::uint16_t) {});
@@ -55971,7 +56086,6 @@ int main(int argc, char** argv) {
                                  "Datajack gate with the Alpha installed\n";
                     return 3;
                 }
-
                 FieldSceneRuntime first_deck_scene(
                     [](const std::string_view) {},
                     [](const std::uint16_t) {});
@@ -56078,7 +56192,6 @@ int main(int argc, char** argv) {
                                  "and empty active slots\n";
                     return 3;
                 }
-
                 // Exercise another available command through ordinary cursor
                 // input. No programs are active in the default deck, so all
                 // 30 Mp remains free while the rating-2 Analyze row is shown.
@@ -56111,7 +56224,6 @@ int main(int argc, char** argv) {
                                  "12/30/2 detail\n";
                     return 3;
                 }
-
                 // Storage must carry five empty file sentinels all the way
                 // through the View action; zero-valued IDs render as the
                 // ROM's Back-up Files label, so assert the visible empty state.
@@ -56149,7 +56261,6 @@ int main(int argc, char** argv) {
                                  "did not show the source empty-storage message\n";
                     return 3;
                 }
-
                 FieldSceneRuntime purchase_scene(
                     [](const std::string_view) {},
                     [](const std::uint16_t) {});
@@ -56167,7 +56278,6 @@ int main(int argc, char** argv) {
                                  "Datajack\n";
                     return 3;
                 }
-
                 // Repeat the actual Stoker ownership grant in a clean New
                 // Game. The working package record is verified before an
                 // explicit damaged-deck fixture is used for shop branches.
@@ -56256,7 +56366,6 @@ int main(int argc, char** argv) {
                                  "production grant\n";
                     return 3;
                 }
-
                 // The explicit damaged model-0 fixture has MPCP zero, so
                 // 0x58394 offers its 4^3 * 25 = 1,600 nuyen repair. Exercise
                 // both declining and accepting the source confirmation.
@@ -56317,7 +56426,6 @@ int main(int argc, char** argv) {
                                  "did not set rating 4 and debit $1,600\n";
                     return 3;
                 }
-
                 // With the repaired MPCP but zero fixture storage, an Attack
                 // program must be rejected before confirmation. Buying the
                 // next deck model supplies storage through the same shop.
@@ -56398,7 +56506,6 @@ int main(int argc, char** argv) {
                                  "not install its source stats and debit\n";
                     return 3;
                 }
-
                 tap_qa_controller_button(purchase_scene, 0x01U);
                 for (int step = 0; step < 3; ++step) {
                     tap_qa_controller_button(purchase_scene, 0x04U);
@@ -56446,7 +56553,6 @@ int main(int argc, char** argv) {
                                  "not install rating 1 and debit its quote\n";
                     return 3;
                 }
-
                 tap_qa_controller_button(purchase_scene, 0x80U);
                 if (purchase_scene.shop_menu_open() ||
                     !enter_denial(purchase_scene, "datajack",
@@ -56464,7 +56570,6 @@ int main(int argc, char** argv) {
                              "natural_datajack_gate=verified\n";
                 return 0;
             }
-
             if (field_matrix_cyber_info_qa_path.has_value()) {
                 const auto output = *field_matrix_cyber_info_qa_path;
                 std::filesystem::create_directories(output);
@@ -56936,7 +57041,6 @@ int main(int argc, char** argv) {
                                  "placed its graphics incorrectly\n";
                     return 3;
                 }
-
                 // Walk every cell through the ordinary direction input path
                 // at 0x1833C..0x18418. The four nonzero ratings in this ROM
                 // fixture are Attack 3, Medic 1, Deception 1, and Analyze 1.
@@ -56969,7 +57073,6 @@ int main(int argc, char** argv) {
                             tap_qa_controller_button(field_scene, 0x04U);
                         }
                     }
-
                     const auto route =
                         field_scene.field_menu_route_snapshot_for_dump();
                     const auto image = capture(
@@ -57049,7 +57152,6 @@ int main(int argc, char** argv) {
                                      "cursor, or retained deck surface\n";
                         return 3;
                     }
-
                     if (cell < 12 &&
                         kExpectedCyberdeckCellSizes[index] != 0U) {
                         const auto size =
@@ -57119,7 +57221,6 @@ int main(int argc, char** argv) {
                                  "return to Attack before child-route checks\n";
                     return 3;
                 }
-
                 for (int row = 0; row < 3; ++row) {
                     tap_qa_controller_button(field_scene, 0x02U);
                 }
@@ -57545,7 +57646,6 @@ int main(int argc, char** argv) {
                                  "placement\n";
                     return 3;
                 }
-
                 // Storage is the second utility on the retained Command row.
                 // Its ROM entry redraws only the right panel and leaves the
                 // selected row, installed icons, and footer in place.
@@ -57648,7 +57748,6 @@ int main(int argc, char** argv) {
                     std::cerr << '\n';
                     return 3;
                 }
-
                 const auto storage_step_image =
                     [&capture, &output](const std::string_view name) {
                         const auto image = capture(name);
@@ -57660,7 +57759,6 @@ int main(int argc, char** argv) {
                             ? image
                             : QImage{};
                     };
-
                 // Empty View returns immediately with the ROM's two-line
                 // message at $C52C, retained over the selected Storage icon.
                 tap_qa_controller_button(field_scene, 0x40U);
@@ -57700,7 +57798,6 @@ int main(int argc, char** argv) {
                                  "the ROM two-row origin\n";
                     return 3;
                 }
-
                 if (!field_scene.seed_matrix_storage_files_for_dump()) {
                     std::cerr << "Matrix Storage QA: could not seed the "
                                  "five source records for route coverage\n";
@@ -57944,7 +58041,6 @@ int main(int argc, char** argv) {
                 }
                 tap_qa_controller_button(field_scene, 0x40U); // Reopen Storage.
                 tap_qa_controller_button(field_scene, 0x80U); // Return to deck.
-
                 const std::array<std::string, 5> kStorageNamesByDeleteOrder{{
                     "Unsolved Cases", "Security Expenses",
                     "Employee Scheduling", "Cancelled Accounts",
@@ -58006,7 +58102,6 @@ int main(int argc, char** argv) {
                         tap_qa_controller_button(field_scene, 0x80U);
                     }
                 }
-
                 // The ROM's first deck loop returns through the world-mode
                 // traversal before the node-action loop. Exercise that live
                 // route and retain a complete 320x224 artifact for visual
@@ -58261,7 +58356,6 @@ int main(int argc, char** argv) {
                               << traversal_view.model_canvas_height << '\n';
                     return 3;
                 }
-
                 std::cout << "field_matrix_cyber_info_qa=passed "
                           << "search_frames=" << search_frames
                           << " deck_reference_frames=004220,005400 "
@@ -58442,7 +58536,6 @@ int main(int argc, char** argv) {
                                  "remove the choice rows\n";
                     return 3;
                 }
-
                 tap_qa_controller_button(field_scene, 0x40U);
                 std::uint16_t transition_frames = 2U;
                 if (field_scene.dialogue_open() ||
@@ -58696,7 +58789,6 @@ int main(int argc, char** argv) {
                               << '\n';
                     return 3;
                 }
-
                 // Reuse the real field terminal after the first transaction.
                 // This second call covers Sharkey's distinct 5,000-nuyen
                 // Sinsearach destination through the same production reload.
@@ -60112,7 +60204,6 @@ int main(int argc, char** argv) {
                     std::cerr << "field transition QA: initial frame failed\n";
                     return 3;
                 }
-
                 field_scene.begin_projected_field_transition_for_dump();
                 QImage fade_one;
                 QImage fade_eight;
@@ -60317,7 +60408,6 @@ int main(int argc, char** argv) {
                     std::cerr << "field movement QA: initial dump failed\n";
                     return 3;
                 }
-
                 field_scene.set_controller_nibble(0x08U);
                 std::uint16_t heading_after_eight_ticks = 0U;
                 for (std::uint8_t tick = 1U; tick <= 35U; ++tick) {
@@ -60448,7 +60538,6 @@ int main(int argc, char** argv) {
                 const auto y_delta = static_cast<std::int32_t>(
                     held_position_at_sixteen.y) -
                     static_cast<std::int32_t>(initial_position.y);
-
                 field_scene.set_controller_nibble(0U);
                 field_scene.advance_frame();
                 if (!save_movement_frame("released-idle") ||
@@ -60873,7 +60962,6 @@ int main(int argc, char** argv) {
                         }
                         return impact_events <= 1U;
                     };
-
                 const auto render_scene = [&] { return render_qa_field(field_scene); };
                 const auto same_full_frame = [](const QImage& left,
                                                 const QImage& right) {
@@ -61010,7 +61098,6 @@ int main(int argc, char** argv) {
                     std::cerr << "field player action dump: unarmed C0A2 strike did not hold through and return after its source action-delay gate\n";
                     return 3;
                 }
-
                 const auto ammo_counter_matches_for_slot =
                     [&](const QImage& image, const int rounds,
                         const std::size_t slot) {
@@ -61080,7 +61167,6 @@ int main(int argc, char** argv) {
                     std::cerr << "field player action dump: empty magazine was not visible before the action gate opened\n";
                     return 3;
                 }
-
                 field_scene.set_controller_port_byte(0x40U);
                 field_scene.advance_frame();
                 field_scene.set_controller_port_byte(0U);
@@ -61097,7 +61183,6 @@ int main(int argc, char** argv) {
                     std::cerr << "field player action dump: unselected runner entered the weapon-action branch\n";
                     return 3;
                 }
-
                 std::ofstream action_entry_trace(
                     *field_player_action_dump_path / "action-entry.tsv",
                     std::ios::trunc);
@@ -61162,7 +61247,6 @@ int main(int argc, char** argv) {
                     std::cerr << "field player action dump: C release changed the no-other-runner state or reloaded without held A\n";
                     return 3;
                 }
-
                 field_audio_events.clear();
                 field_scene.set_controller_port_byte(0x40U);
                 field_scene.advance_frame();
@@ -61241,7 +61325,6 @@ int main(int argc, char** argv) {
                     std::cerr << "field player action dump: source action delay did not expire on idle field frames with stable full-screen pixels\n";
                     return 3;
                 }
-
                 const auto weapon_fire_dump_path =
                     *field_player_action_dump_path / "weapon-fire";
                 std::filesystem::create_directories(weapon_fire_dump_path);
@@ -61668,7 +61751,6 @@ int main(int argc, char** argv) {
                     std::cerr << "field player action dump: weapon-fire.tsv write failed\n";
                     return 3;
                 }
-
                 // Model the already-empty magazine at menu entry for the
                 // normal-input weapon-switch and follow-up reload route.
                 runner.ammo_rounds = 0U;
@@ -61837,7 +61919,6 @@ int main(int argc, char** argv) {
                     std::cerr << "field player action dump: ordinary weapon-switch route was not 23 full-screen frames with a stable return hold\n";
                     return 3;
                 }
-
                 if (!smoke_state.startup_records.has_value()) {
                     std::cerr << "field player action dump: source save-roster templates are unavailable for live runner-switch coverage\n";
                     return 3;
@@ -62075,7 +62156,6 @@ int main(int argc, char** argv) {
                     std::cerr << "field player action dump: weapon 2 did not reload to its own 12-round capacity from the shared runner reserve\n";
                     return 3;
                 }
-
                 // Fire the second equipped weapon through the same ordinary
                 // field input route. Source action code 2 keeps the regular
                 // directional spawn family, but its own loaded magazine must
@@ -62107,7 +62187,6 @@ int main(int argc, char** argv) {
                     std::cerr << "field player action dump: weapon 2 did not reach a clean full-magazine ready state\n";
                     return 3;
                 }
-
                 std::ofstream weapon_two_fire_trace(
                     *field_player_action_dump_path /
                         "weapon-2-fire.tsv",
@@ -62155,13 +62234,9 @@ int main(int argc, char** argv) {
                     << static_cast<unsigned>(runner.ammo_rounds) << "\t"
                     << static_cast<unsigned>(runner.ammo_clips) << "\t"
                     << field_audio_events.size() << '\n';
-
                 QImage weapon_two_effect_clear;
-
                 // Spawn spark is under the player at its ROM origin; compare the
-
                 // first travelling frame with the cleared frame instead.
-
                 QImage weapon_two_effect_first;
                 bool weapon_two_effect_frame_visible = false;
                 for (std::uint16_t delay_frame = 1U; delay_frame <= 4U;
@@ -62237,7 +62312,6 @@ int main(int argc, char** argv) {
                     std::cerr << "field player action dump: weapon 2's full-screen effect frames did not visibly advance and clear\n";
                     return 3;
                 }
-
                 // Keep A held across the entire source +0xDC action delay.
                 // The second round must arrive only when the countdown is
                 // negative, even though the actor's static C042 pose would
@@ -62353,7 +62427,6 @@ int main(int argc, char** argv) {
                     std::cerr << "field player action dump: continuous A did not repeat exactly once at the source delay boundary\n";
                     return 3;
                 }
-
                 weapon_fire_scene.set_controller_port_byte(0U);
                 std::uint16_t pose_settle_frames = 0U;
                 while (held_fire_runner.animation_action_gate >= 0 &&
@@ -62386,7 +62459,6 @@ int main(int argc, char** argv) {
                     << '\t' << weapon_fire_audio.size() << '\n';
                 trace_player_animation("hold-release", pose_settle_frames,
                                        0U);
-
                 weapon_fire_audio.clear();
                 const auto moving_start =
                     weapon_fire_scene.field_entity_world_position();
@@ -62489,7 +62561,6 @@ int main(int argc, char** argv) {
                     std::cerr << "field player action dump: moving hold did not consume exactly one round per source delay\n";
                     return 3;
                 }
-
                 // ROM 0x151BE/0x14FF8: after B publishes +0xA2, the next shot
                 // aims at that record instead of the shooter's facing.
                 weapon_fire_scene.set_controller_port_byte(0U);
@@ -62762,7 +62833,6 @@ int main(int argc, char** argv) {
                               << '\n';
                     return 3;
                 }
-
                 // ROM 0x1DC4C accepts each B rising edge while the player's
                 // +0xDC firearm delay is counting down at 0xACAE. The next
                 // 0x151BE/0x14FF8 spawn must therefore use the newly selected
@@ -62929,7 +62999,6 @@ int main(int argc, char** argv) {
                     std::cerr << "field player action dump: could not save the second-hostile held-fire capture or trace\n";
                     return 3;
                 }
-
                 // ROM 0x1DC4C responds to a B rising edge. With the two
                 // source Weenrs still live, a fresh edge cycles back once;
                 // holding B and releasing it do not select another actor.
@@ -62973,7 +63042,6 @@ int main(int argc, char** argv) {
                     std::cerr << "field player action dump: releasing B changed the selected live target or consumed a round\n";
                     return 3;
                 }
-
                 // ROM 0xADBE dispatches item actions 13..15 only from the
                 // equipped inventory slot. ROM 0x15646 consumes one item,
                 // installs the matching throwable animation (12 or 16), and
@@ -63176,7 +63244,6 @@ int main(int argc, char** argv) {
                             return 3;
                         }
                         ++throwable_profiles_checked;
-
                         // Held A repeats at the source shared-action delay.
                         // Exhausting the final item clears equipment; an
                         // otherwise-ready A press then has no action branch.
@@ -63279,7 +63346,6 @@ int main(int argc, char** argv) {
                         }
                     }
                 }
-
                 std::cout << "field_player_action_dump=written path="
                           << output.string()
                           << " weapon1_rounds=6 weapon2_rounds=12"
@@ -63312,7 +63378,6 @@ int main(int argc, char** argv) {
                     std::cerr << "field command reopen smoke: first open failed\n";
                     return 3;
                 }
-
                 // The source command loop exits on a newly pressed Start
                 // edge. Release the first synthetic Start, press it again,
                 // and verify that the converted coordinator returns to the
@@ -63801,7 +63866,6 @@ int main(int argc, char** argv) {
                               << field_dialogue_dump_path->string() << '\n';
                     return 3;
                 }
-
                 if (referral_followup_result ||
                     debt_payment_insufficient_result) {
                     // The JSON graph ends at a typed continue_in_place
@@ -63898,7 +63962,6 @@ int main(int argc, char** argv) {
                         std::cerr << "field dialogue dump: could not write Notebook image\n";
                         return 3;
                     }
-
                     tap_qa_controller_button(field_scene, 0x02U);
                     tap_qa_controller_button(field_scene, 0x40U);
                     if (!field_scene.pocket_secretary_notebook_tips_open() ||
@@ -64170,7 +64233,6 @@ int main(int argc, char** argv) {
                     return 3;
                 }
                 mark_state("spawn");
-
                 // Walk to the source Stoker doorway with ordinary Up input.
                 field_scene.set_controller_nibble(0x01U);
                 bool doorway_contact = false;
@@ -64593,7 +64655,6 @@ int main(int argc, char** argv) {
                     return 3;
                 }
                 mark_route("spawn", "none");
-
                 // Follow the real scene-2 C2 doorway route with ordinary Up
                 // input. No event, collision, or prompt state is injected.
                 field_scene.set_controller_nibble(0x01U);
@@ -64812,7 +64873,6 @@ int main(int argc, char** argv) {
                     std::cerr << "field Hotel QA: status text or E660 wait animation is incorrect\n";
                     return 3;
                 }
-
                 press_button(0x40U); // A acknowledges Hotel status.
                 if (field_scene.hotel_menu_phase() != HotelMenuPhase::options ||
                     field_scene.hotel_option_selection() != 0U) {
@@ -64836,7 +64896,6 @@ int main(int argc, char** argv) {
                     std::cerr << "field Hotel QA: options page is missing rows or retained the status page\n";
                     return 3;
                 }
-
                 const auto hotel_record_before_upgrade =
                     field_scene.active_runner_record();
                 field_audio_events.clear();
@@ -65124,7 +65183,6 @@ int main(int argc, char** argv) {
                                 AttributeSkillUpgradeStatus::available;
                             return expected;
                         }
-
                         expected.section = AttributeSkillSection::skill;
                         expected.value_index = static_cast<std::uint8_t>(
                             row - 4U + column * 6U);
@@ -65318,7 +65376,6 @@ int main(int argc, char** argv) {
                             reason = "race/class header or live +0x8D Karma display did not match the profile";
                             return false;
                         }
-
                         const auto grid = menu.grid(live);
                         for (std::uint8_t cell_column = 0U;
                              cell_column < 2U; ++cell_column) {
@@ -65455,7 +65512,6 @@ int main(int argc, char** argv) {
                                 }
                             }
                         }
-
                         if (expected.status ==
                             AttributeSkillUpgradeStatus::available) {
                             if (!source_menu_direct_asset_text_matches(
@@ -65497,7 +65553,6 @@ int main(int argc, char** argv) {
                                  << '\n';
                         return true;
                     };
-
                     std::size_t profile_cell_frames = 0U;
                     std::size_t race_cap_frames = 0U;
                     std::size_t boundary_frames = 0U;
@@ -65511,7 +65566,6 @@ int main(int argc, char** argv) {
                         return profile_failure(
                             "profile sweep was not positioned at Hotel Options after the baseline purchase");
                     }
-
                     for (std::size_t profile_index = 0U;
                          profile_index < profile_slugs.size();
                          ++profile_index) {
@@ -65561,7 +65615,6 @@ int main(int argc, char** argv) {
                                     live.cyberware_flags ==
                                         profile.cyberware_flags;
                             };
-
                         field_scene.active_runner_record() = profile;
                         field_scene.refresh_field_hud_for_dump();
                         press_profile_button(0x40U); // A opens the child.
@@ -65596,7 +65649,6 @@ int main(int argc, char** argv) {
                         }
                         cursor_column = 0U;
                         cursor_row = 0U;
-
                         // ROM 0xD01C ignores Left at column 0 and Up at row
                         // 0. Keep those edge inputs visible in the full
                         // profile sweep: neither may move the cursor, change
@@ -65643,7 +65695,6 @@ int main(int argc, char** argv) {
                                 "Up at Body changed the ROM cursor, runner, message, or pixels");
                         }
                         ++boundary_frames;
-
                         const auto check_current = [&] (
                             const std::uint8_t column,
                             const std::uint8_t row) {
@@ -65700,7 +65751,6 @@ int main(int argc, char** argv) {
                                     "the second column failed its source/profile/pixel checks");
                             }
                         }
-
                         // The opposite grid corner clamps Right and Down in
                         // ROM 0xD01C. Check the selected label/value and the
                         // whole frame after each rejected boundary input.
@@ -65747,7 +65797,6 @@ int main(int argc, char** argv) {
                                 "Down at the last cell changed the ROM cursor, runner, message, or pixels");
                         }
                         ++boundary_frames;
-
                         const auto is_race_representative =
                             race_representatives[profile.species_index] ==
                             profile_index;
@@ -65795,7 +65844,6 @@ int main(int argc, char** argv) {
                                 ++race_cap_frames;
                             }
                         }
-
                         if (profile_index == 0U) {
                             field_scene.active_runner_record() = profile;
                             field_scene.active_runner_record()
@@ -65825,7 +65873,6 @@ int main(int argc, char** argv) {
                             }
                             ++boundary_frames;
                         }
-
                         if (profile.archetype_index >= 2U) {
                             field_scene.active_runner_record() = profile;
                             move_profile_cursor(0U, 4U);
@@ -65849,7 +65896,6 @@ int main(int argc, char** argv) {
                             }
                             ++boundary_frames;
                         }
-
                         const auto is_class_representative =
                             class_representatives[profile.archetype_index] ==
                             profile_index;
@@ -65900,7 +65946,6 @@ int main(int argc, char** argv) {
                                 ++boundary_frames;
                             }
                         }
-
                         // Each profile performs an insufficient-funds attempt,
                         // declines the default-Yes prompt, then confirms the
                         // same ROM-derived Body increment with exactly enough
@@ -65947,7 +65992,6 @@ int main(int argc, char** argv) {
                             return profile_failure(
                                 "the insufficient-Karma path did not preserve +0x77/+0x8D and display its message");
                         }
-
                         field_scene.active_runner_record().karma =
                             body_cost;
                         press_profile_button(0x08U);
@@ -66092,7 +66136,6 @@ int main(int argc, char** argv) {
                                 "Yes did not update Body, the +0x8D balance, and the recalculated preview pixels");
                         }
                         ++profile_transactions;
-
                         press_profile_button(0x80U); // Start returns.
                         const auto hotel_return = capture(
                             profile_directory / "hotel-return.bmp");
@@ -66106,7 +66149,6 @@ int main(int argc, char** argv) {
                                 "Start did not return the profile test to Hotel Options");
                         }
                     }
-
                     // The supplied capture uses Joshua's ROM Human/Shaman
                     // preset with live Karma 20. Keep that runtime value
                     // distinct from the zero Karma byte in the ROM preset.
@@ -66207,7 +66249,6 @@ int main(int argc, char** argv) {
                             return profile_failure(
                                 "Human/Shaman Body 2 with live Karma 20 did not display Body 3 at cost 3");
                         }
-
                         const auto capture_before_prompt =
                             field_scene.active_runner_record();
                         hold_profile_button(0x40U, 4U);
@@ -66237,7 +66278,6 @@ int main(int argc, char** argv) {
                             return profile_failure(
                                 "the captured four-frame A hold did not open the default-Yes prompt without changing Body 2 or Karma 20");
                         }
-
                         press_profile_button(0x40U);
                         const auto applied_frame = capture(
                             output_directory /
@@ -66306,7 +66346,6 @@ int main(int argc, char** argv) {
                                 "Start did not close the capture-state Karma page");
                         }
                     }
-
                     // A zero Firearms base and zero Pistol take the reduced
                     // cost branch at its minimum. Show the dependency and
                     // integer-ceiling result (next 1, cost 2) in the live UI.
@@ -66372,7 +66411,6 @@ int main(int argc, char** argv) {
                                 "Start did not close the reduced-cost audit page");
                         }
                     }
-
                     field_scene.active_runner_record() =
                         hotel_base_after_purchase;
                     field_scene.refresh_field_hud_for_dump();
@@ -66689,7 +66727,6 @@ int main(int argc, char** argv) {
                     return 3;
                 }
                 mark_route("command-overview-returned-to-field", "Start");
-
                 // Exercise each Hotel recovery branch through the live
                 // Lua-to-native boundary. The rule at ROM 0xEF08 chooses
                 // medical attention below 3, +1 recovery at 3..4, and +2 at
@@ -66759,7 +66796,6 @@ int main(int argc, char** argv) {
                     !run_hotel_status_case("two-point", 5U, 7U, false, false)) {
                     return 3;
                 }
-
                 route.close();
                 if (sequence_capture_failed) {
                     std::cerr << "field Hotel QA: one or more sequential full-screen frames could not be written\n";
@@ -66983,7 +67019,6 @@ int main(int argc, char** argv) {
                     tap_qa_controller_button(field_scene, 0x40U);
                     return field_scene.shop_menu_open();
                 };
-
                 if (!field_scene.begin_ares_shop_event_for_dump()) {
                     std::cerr << "field Ares shop QA: source event route did "
                                  "not open the generic mode-text prompt\n";
@@ -66995,7 +67030,6 @@ int main(int argc, char** argv) {
                                  "introduction actual.bmp\n";
                     return 3;
                 }
-
                 // ROM 0x1F3C4 waits 30 frames before accepting a fresh
                 // controller edge; the prompt's A edge then returns to the
                 // 0x1FA78 caller and dispatches the 0x56AC0 shop.
@@ -67009,7 +67043,6 @@ int main(int argc, char** argv) {
                                  "open the shop controller\n";
                     return 3;
                 }
-
                 const auto category = render_shop_scene();
                 const QImage service_background(QString::fromStdWString(
                     (asset_root / "menu" / "field" /
@@ -67026,7 +67059,6 @@ int main(int argc, char** argv) {
                                  "are missing\n";
                     return 3;
                 }
-
                 // Scope the sound assertion to menu navigation; the generic
                 // prompt/entry work above is a separate route.
                 field_audio_events.clear();
@@ -67060,7 +67092,6 @@ int main(int argc, char** argv) {
                 field_scene.active_runner_record().ammo_rounds =
                     original_loaded_rounds;
                 field_scene.refresh_field_hud_for_dump();
-
                 tap_qa_controller_button(field_scene, 0x08U); // Right.
                 if (field_scene.shop_menu_cursor() != 1U) {
                     std::cerr << "field Ares shop QA: Right did not move the "
@@ -67083,14 +67114,12 @@ int main(int argc, char** argv) {
                                  "capacity did not update\n";
                     return 3;
                 }
-
                 if (field_audio_events !=
                     std::vector<std::uint16_t>{0x25U, 0x25U}) {
                     std::cerr << "field Ares shop QA: movement audio events "
                                  "do not match the source service\n";
                     return 3;
                 }
-
                 constexpr std::array<std::optional<std::uint8_t>, 7U>
                     ares_weapon_capacities{{12U, 11U, 15U, 6U, 10U,
                                             std::nullopt, std::nullopt}};
@@ -67174,7 +67203,6 @@ int main(int argc, char** argv) {
                     return 3;
                 }
                 field_audio_events.clear();
-
                 tap_qa_controller_button(field_scene, 0x80U); // Start return.
                 if (field_scene.shop_menu_open()) {
                     std::cerr << "field Ares shop QA: Start did not return "
@@ -67188,7 +67216,6 @@ int main(int argc, char** argv) {
                                  "the full-screen return redraw\n";
                     return 3;
                 }
-
                 // The E-coded offer is Universal Gun Clips, not an ordinary
                 // inventory item. Re-enter through the same event/prompt and
                 // verify its source-specific art, text, quantity, tab, and
@@ -67278,7 +67305,6 @@ int main(int argc, char** argv) {
                                  "survived the return redraw\n";
                     return 3;
                 }
-
                 // Exercise the complete ordinary purchase transaction. The
                 // selected record is intentionally expensive relative to the
                 // ROM's 20-nuyen new-game wallet, so this route also covers
@@ -67522,7 +67548,6 @@ int main(int argc, char** argv) {
                                  "wallet, inventory, or selected offer\n";
                     return 3;
                 }
-
                 press_field_input(0x40U); // Reopen, still default No.
                 press_field_input(0x01U); // Move to Yes.
                 const auto purchase_yes = render_shop_scene();
@@ -67560,7 +67585,6 @@ int main(int argc, char** argv) {
                                  "sounds\n";
                     return 3;
                 }
-
                 // E-coded clips increment the runner's special-action count
                 // instead of writing an ordinary inventory slot.
                 press_field_input(0x01U); // Return to service categories.
@@ -67616,7 +67640,6 @@ int main(int argc, char** argv) {
                                  "count, or retain the row\n";
                     return 3;
                 }
-
                 // Match the independent Stim Patch sequence: a source detail
                 // frame followed by the same item under the default-No
                 // confirmation. The modal replaces the detail text well but
@@ -67688,7 +67711,6 @@ int main(int argc, char** argv) {
                                  "state, selection, or source sound requests\n";
                     return 3;
                 }
-
                 // Sell the just-purchased item to exercise the shared quote,
                 // default-No confirmation, refund, slot clearing, and
                 // protected-item response on the same active runner.
@@ -67785,7 +67807,6 @@ int main(int argc, char** argv) {
                                  "the selected row\n";
                     return 3;
                 }
-
                 const auto protected_slot_it = std::find(
                     field_scene.active_runner_record().inventory_item_codes
                         .begin(),
@@ -67832,7 +67853,6 @@ int main(int argc, char** argv) {
                                  "wallet\n";
                     return 3;
                 }
-
                 // ROM 0x56DC4 marks a sold row equal to the active +0x56
                 // slot, then 0x1275C clears +0x56, +0x57, and loaded rounds
                 // at +0x4E. Joshua's source Samurai template starts with an
@@ -67882,7 +67902,6 @@ int main(int argc, char** argv) {
                                  "wallet was unavailable\n";
                     return 3;
                 }
-
                 press_field_input(0x40U);
                 expected_equipped_sale_audio.push_back(0x24U);
                 const auto equipped_sale_confirmation = render_shop_scene();
@@ -67958,7 +67977,6 @@ int main(int argc, char** argv) {
                                  "left stale pixels during a 30-frame hold\n";
                     return 3;
                 }
-
                 std::cout << "field_ares_shop_qa=passed output="
                           << output.string() << "\n";
                 return 0;
@@ -68106,7 +68124,6 @@ int main(int argc, char** argv) {
                                  "capture failed\n";
                     return 3;
                 }
-
                 field_audio_events.clear();
                 tap_qa_controller_button(field_scene, 0x40U);
                 if (!field_scene.magic_spell_panel_open() ||
@@ -68144,7 +68161,6 @@ int main(int argc, char** argv) {
                                  "failed\n";
                     return 3;
                 }
-
                 const auto first_spell =
                     field_scene.magic_selected_spell()->spell_code;
                 const auto first_selection =
@@ -68278,7 +68294,6 @@ int main(int argc, char** argv) {
                     success_bar_matches = visible_asset_pixels_match(
                         moved_scene, asset, 32, 88);
                 }
-
                 MagicMenuValueRefreshInput defense_input{};
                 defense_input.refresh_defense_strips = true;
                 defense_input.active_entity = moved_entity;
@@ -68306,7 +68321,6 @@ int main(int argc, char** argv) {
                     defense_bars_match = defense_bars_match &&
                         visible_asset_pixels_match(moved_scene, asset, 32, y);
                 }
-
                 const auto* moved_definition =
                     find_us_magic_spell(moved_spell->spell_code);
                 auto drain_bar_matches = false;
@@ -68415,7 +68429,6 @@ int main(int argc, char** argv) {
                                  "the typed source state\n";
                     return 3;
                 }
-
                 // The shared ROM cursor service uses a six-frame countdown;
                 // including the expiry call, each later phase lasts seven
                 // field frames. Save every phase and verify the four-frame
@@ -68447,7 +68460,6 @@ int main(int argc, char** argv) {
                     }
                     previous_phase_scene = phase_scene;
                 }
-
                 field_scene.set_controller_port_byte(0x80U);
                 field_scene.advance_frame();
                 settle_qa_menu_blank(field_scene);
@@ -68728,7 +68740,6 @@ int main(int argc, char** argv) {
                                  "description, and source spell HUD art\n";
                     return 3;
                 }
-
                 const auto magic_audio_after_equipment = field_audio_events;
                 press_field_port(0x20U); // C opens the force action view.
                 if (!field_scene.magic_force_selection_open() ||
@@ -68751,7 +68762,6 @@ int main(int argc, char** argv) {
                                  "finish the force loop without extra sound\n";
                     return 3;
                 }
-
                 press_field_port(0x40U); // A opens force selection.
                 press_field_port(0x10U); // B alone finishes from force.
                 if (!field_scene.magic_spell_panel_open() ||
@@ -68771,7 +68781,6 @@ int main(int argc, char** argv) {
                                  "finish the force loop\n";
                     return 3;
                 }
-
                 press_field_port(0x40U); // A opens force selection.
                 press_field_port(0x04U); // Left lowers force to two.
                 press_field_port(0x48U); // Right+A: direction wins.
@@ -68789,7 +68798,6 @@ int main(int argc, char** argv) {
                                  "finish without entering posture\n";
                     return 3;
                 }
-
                 press_field_port(0x40U); // A opens force selection.
                 press_field_port(0x02U); // Down enters posture selection.
                 if (!field_scene.magic_posture_selection_open()) {
@@ -68855,7 +68863,6 @@ int main(int argc, char** argv) {
                                  "complete through the outer action handler\n";
                     return 3;
                 }
-
                 field_scene.set_controller_port_byte(0x80U);
                 field_scene.advance_frame();
                 settle_qa_menu_blank(field_scene);
@@ -68880,7 +68887,6 @@ int main(int argc, char** argv) {
                                  "the post-equipment return frame\n";
                     return 3;
                 }
-
                 struct MagicPresetAudit {
                     std::string_view id;
                     std::uint8_t race;
@@ -68940,7 +68946,6 @@ int main(int argc, char** argv) {
                                   << "\n";
                         return 3;
                     }
-
                     const auto expected_pool = static_cast<std::uint8_t>(
                         preset.sorcery / 4U +
                         ((preset.sorcery % 4U >= 3U) ? 1U : 0U));
@@ -68964,7 +68969,6 @@ int main(int argc, char** argv) {
                                   << preset.id << "\n";
                         return 3;
                     }
-
                     for (std::size_t entry_index = 0U;
                          entry_index < table->entry_count; ++entry_index) {
                         if (entry_index != 0U) {
@@ -69010,7 +69014,6 @@ int main(int argc, char** argv) {
                                          "save " << page_name << "\n";
                             return 3;
                         }
-
                         press_field_port(0x40U); // A opens force selection.
                         if (!field_scene.magic_force_selection_open() ||
                             field_scene.magic_maximum_force() !=
@@ -69105,7 +69108,6 @@ int main(int argc, char** argv) {
                         return 3;
                     }
                 }
-
                 // The controller port has eight independent bits. Sweep all
                 // 256 possible button masks in each of the three Magic child
                 // loops to exercise every simultaneous-button precedence
@@ -69163,7 +69165,6 @@ int main(int argc, char** argv) {
                     } else if ((mask & 0x80U) != 0U) {
                         start_returns = true;
                     }
-
                     if (open_force) {
                         if (!field_scene.magic_force_selection_open() ||
                             field_scene.magic_spell_selection().column !=
@@ -69198,7 +69199,6 @@ int main(int argc, char** argv) {
                         return 3;
                     }
                 }
-
                 if (!field_scene.magic_spell_panel_open()) {
                     std::cerr << "field Magic spell dump: spell-page sweep "
                                  "did not leave the route on Magic\n";
