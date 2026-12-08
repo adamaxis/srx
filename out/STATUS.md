@@ -443,3 +443,9 @@ The Lua zero-success-roll table covers all 11 requested program classes at codes
 ## Matrix combat module 10 progress
 
 The production Lua route exercises SAN entry and SAN→CPU selection through pad input, resolves Test Deck Attack at +63, crashes CPU with repeated Attacks, leaves through Go To Node, and re-enters with no live IC/combat. The focused suite passes. Remaining: Qt headless captures and typed phase checks, Killer rating-10 damage, ROM/port contact sheets, and the final phase table.
+
+## Matrix combat module 10 progress
+
+The Qt GPGX Test Deck QA now loads Attack through the deck UI, opens System 0 at SAN, follows Enter System to CPU through pad input, saves hop captures at f150/f250/f377/f384, and checks IC visibility, combat pose, and the 239-frame approach sequence at f384. Focused CTest passed 1/1; the unskipped `walkthrough|beat|save|fixture|matrix` gate passed 123/123; `python3 tools/size_budget.py --check` passed. The complete single-run sequence still needs attack/crash/leave/re-entry and the Killer rating-10 damage case; ROM/port contact sheets and the final phase table remain open.
+
+The production IC scheduler Lua fixture now covers the captured Killer rating-10 case against a weak deck: first impact condition 10→2, second impact 286 frames later condition 2→0, then the existing dump timeline checks. Direct `matrix_ic_scheduler_tests.lua` and registered `shadowrun_gameplay_lua_suites` pass. The official 123-test gate passed after the preceding production-code slice; this follow-up changes only its Lua test. The full module-10 capture/differential remains incomplete.

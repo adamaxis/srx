@@ -321,14 +321,14 @@ idle_frames(hit_screen, hit_context, 60)
 assert(hit_record.persona_condition == 4 and
        hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.DAMAGE,
        "production second Killer hit drops persona from 6 to 4 on phase 3")
-local dump_screen, dump_state, dump_context, dump_record = make_cpu_node(
-    MatrixRules.ACTIVE, roll_sequence({ 0, 6, 0 }), 4)
+local dump_screen, dump_state, dump_context, dump_record = make_cpu_node(MatrixRules.ACTIVE, roll_sequence({ 0, 10, 0, 10, 0 }), 10)
+dump_record.mpcp = 1; dump_record.persona[0], dump_record.persona[1] = 1, 1; dump_state.nodes[4].ic_rating2 = 8
 arm_with_attack(dump_screen, dump_context)
 idle_frames(dump_screen, dump_context, 201)
 idle_frames(dump_screen, dump_context, 60)
-assert(dump_record.persona_condition == 0 and
-       dump_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.DAMAGE,
-       "production persona zero is reached on phase 3")
+assert(dump_record.persona_condition == 2 and MatrixRules.ic_rating(dump_state.nodes[4], MatrixRules.ACTIVE) == 10 and dump_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.DAMAGE, "rating-10 Killer deals 8 damage to the weak deck at first impact")
+idle_frames(dump_screen, dump_context, 286)
+assert(dump_record.persona_condition == 0 and dump_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.DAMAGE, "second rating-10 Killer hit dumps the persona at the ROM impact interval")
 idle_frames(dump_screen, dump_context, 24)
 assert(dump_state.persona_dump and
        dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE and
