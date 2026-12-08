@@ -50,7 +50,7 @@ for frame = 1, 72 do
     local view = screen.matrix_traversal_view
     local burst = frame < 64 or frame > 71 and -1 or frame < 66 and 0 or frame < 69 and 1 or 2
     if frame < 64 or frame > 71 then burst = -1 end
-    if frame >= 17 and frame <= 62 then burst = 3 + ({ 0, 1, 2, 3, 2, 1 })[((frame - 17) // 4) % 6 + 1] end
+    if frame >= 17 and frame <= 63 then burst = 3 + ({ 0, 1, 2, 3, 2, 1 })[((frame - 17) // 4) % 6 + 1] end
     assert(view.program_effect_frame == burst, "Attack ROM burst frame at +" .. frame)
     assert(view.persona_pose == (frame < 5 and E.MatrixPersonaPose.ATTACK_STEP_1 or frame < 10 and E.MatrixPersonaPose.ATTACK_STEP_2 or frame < 15 and E.MatrixPersonaPose.ATTACK_STEP_3 or frame < 17 and E.MatrixPersonaPose.ATTACK_STEP_2 or frame < 65 and E.MatrixPersonaPose.ATTACK_STEP_3 or E.MatrixPersonaPose.COMBAT_BACK), "Attack semantic pose at +" .. frame)
     if frame == 63 then assert(rolls() == 2 and slots[0].phase == S.HIT, "Attack resolves on +63") end

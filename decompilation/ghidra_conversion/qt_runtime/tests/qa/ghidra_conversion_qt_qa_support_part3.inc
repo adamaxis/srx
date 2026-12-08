@@ -313,8 +313,8 @@ bool field_hud_meter_assets_survive(const QImage& scene,
 bool capture_matrix_attack_timeline(
     FieldSceneRuntime& field_scene, const std::filesystem::path& output,
     const std::uint8_t pad_confirm) {
-    constexpr int kFirstFrame = 1, kPoseFrame = 17, kResultFrame = 63;
-    tap_qa_controller_button(field_scene, pad_confirm);
+    constexpr int kFirstFrame = 1, kPoseFrame = 17, kResultFrame = 63, kAttackBeamReturnStep = 1, kEntryFlashFrames = 7;
+    for (int frame = 0; frame < kEntryFlashFrames; ++frame) field_scene.advance_frame(); tap_qa_controller_button(field_scene, pad_confirm);
     auto route = field_scene.field_menu_route_snapshot_for_dump();
     const auto attack_frame = [&]() { route = field_scene.field_menu_route_snapshot_for_dump(); return route.top_matrix_traversal_view ? route.top_matrix_traversal_view->program_attack_frame : -1; };
     const auto save = [&](const char* name) { return save_qa_image(output, name, render_qa_field(field_scene)); };
@@ -323,7 +323,7 @@ bool capture_matrix_attack_timeline(
     for (int frame = 2; frame <= kResultFrame; ++frame) {
         field_scene.advance_frame();
         const int observed = attack_frame();
-        if (observed != (frame < kResultFrame ? frame : -1)) { std::cerr << "Matrix GPGX Test Deck QA: Attack timeline differs at +" << frame << '\n'; return false; }
+        if ((frame < kResultFrame && observed != frame) || (frame == kResultFrame && (observed != -1 || !route.top_matrix_traversal_view || route.top_matrix_traversal_view->program_attack_beam_step != kAttackBeamReturnStep))) { std::cerr << "Matrix GPGX Test Deck QA: Attack timeline differs at +" << frame << '\n'; return false; }
         if ((frame == kPoseFrame && !save("matrix-attack-f018.bmp")) || (frame == kResultFrame && !save("matrix-attack-f064.bmp"))) return false;
     }
     return true;

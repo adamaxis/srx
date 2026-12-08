@@ -7,7 +7,7 @@ local arms = { { frame = 1, asset = A.BOTH_ARMS_INITIAL, pose = Pose.BOTH_ARMS }
 return {
     source = "ROM GPGX t_atk1/t_pslow/t_pmedic/t_pdecep, spec section 4.1..4.4", confidence = "confirmed",
     [P.ATTACK] = { name = "attack", result_frame = 63, end_frame = 72, status = S.ATTACKING, poses = attack_steps,
-        beam_first = 17, beam_last = 62, beam_ticks = 4, beam_effect_base = 3, beam_frames = { 0, 1, 2, 3, 2, 1 }, burst_first = 64, burst_last = 71 },
+        beam_first = 17, beam_last = 63, beam_ticks = 4, beam_effect_base = 3, beam_frames = { 0, 1, 2, 3, 2, 1 }, burst_first = 64, burst_last = 71 }, -- t_atk1 f64 retains beam; f65 starts burst.
     [P.SLOW] = { name = "slow_throw", result_frame = 76, end_frame = 86, status = S.ATTACKING,
         sample_first = 17, sample_pose = Pose.SLOW_THROW, samples = Art.slow, poses = { { frame = 1, asset = A.SLOW_STEP_1, pose = Pose.ATTACK_STEP_1 }, { frame = 5, asset = A.SLOW_STEP_2, pose = Pose.ATTACK_STEP_2 }, { frame = 10, asset = A.SLOW_STEP_3, pose = Pose.ATTACK_STEP_3 }, { frame = 15, asset = A.SLOW_STEP_2, pose = Pose.ATTACK_STEP_2 }, { frame = 77, asset = A.COMBAT_BACK, pose = Pose.COMBAT_BACK } }, burst_first = 78, burst_last = 85 },
     [P.MEDIC] = { name = "medic_glow", result_frame = 65, end_frame = 72, status = S.RUNNING, sample_first = 1, samples = Art.medic, poses = arms },

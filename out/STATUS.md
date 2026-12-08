@@ -466,3 +466,7 @@ Approach ROM/port contact sheet: `/tmp/srx_walk_matrix_qt/qt_runtime/field-matri
 ### Module 10 verified slice: pad-driven Attack capture
 
 The headless GPGX Test Deck QA now captures Attack at +1, pose at +17, and result at +63 after the pad-driven SAN→CPU route. Lua assertions, the focused GPGX QA, both traversal-entry neighbors, and the unskipped `walkthrough|beat|save|fixture|matrix` gate passed; the gate result was 123/123. The approach node’s seven-frame white flash remains drawn. Module 10 is still open: capture the crash/leave/re-entry and Killer rating-10 phases in the same QA run, compare those captures with ROM fixtures, and complete the phase table.
+
+### Module 10 verified slice: Attack result-frame beam tail
+
+The t_atk1 trace keeps the return beam visible on frame 64 (Attack +63) and starts the burst on frame 65; the Lua animation data, scheduler assertion, and headless GPGX Test Deck capture now pin that overlap. The 3-row ROM/port contact sheet is at `/tmp/srx_walk_matrix_qt/qt_runtime/field-matrix-gpgx-test-deck-qa/matrix-attack-rom-port-contact.png`. Focused Lua and GPGX QA passed 2/2; the official unskipped walkthrough/beat/save/fixture/matrix gate passed 123/123; `python3 tools/size_budget.py --check` passed. Module 10 remains open: the single QA route still needs crash, leave/re-entry without combat, Killer rating-10 damage, and the full phase contact sheet/table.

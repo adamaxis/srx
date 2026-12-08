@@ -187,7 +187,7 @@ assert(attack_roll_calls > 0 and
        fire_screen.matrix_traversal_view.program_attack_frame ==
            E.MatrixProgramTiming.INACTIVE_FRAME and
        fire_screen.matrix_traversal_view.program_attack_beam_step ==
-           E.MatrixProgramAnimation.NO_BEAM,
+           E.MatrixProgramAnimation.ATTACK_BEAM_RETURN,
        "Attack resolves only on fire frame 63")
 IcScheduler.stop_combat(fire_state.ic_scheduler)
 local first_attack_result_label = fire_screen.active_program_status_label
