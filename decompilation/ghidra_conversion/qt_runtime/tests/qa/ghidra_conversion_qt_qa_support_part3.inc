@@ -1,4 +1,3 @@
-
 bool field_hud_chrome_survives(const QImage& scene,
                                const std::filesystem::path& asset_root) {
     const QImage shell(QString::fromStdWString(
@@ -9,7 +8,6 @@ bool field_hud_chrome_survives(const QImage& scene,
          QPoint(319, 32), QPoint(319, 80), QPoint(319, 160),
          QPoint(272, 223), QPoint(300, 223), QPoint(319, 223)});
 }
-
 bool save_qa_field_capture(
     FieldSceneRuntime& field_scene,
     const std::filesystem::path& asset_root,
@@ -89,7 +87,6 @@ void settle_qa_field_dialogue(
         field_scene.advance_frame();
     }
 }
-
 std::uint16_t walk_qa_field_to_entry_transition(
     FieldSceneRuntime& field_scene,
     const std::uint16_t source_scene,
@@ -195,7 +192,6 @@ bool dialogue_more_delimiters_are_mirrored(const QImage& scene) {
     }
     return has_ink;
 }
-
 bool field_hud_face_family_survives(const QImage& scene,
                                     const std::filesystem::path& asset_root,
                                     const std::size_t archetype_index) {
@@ -300,11 +296,11 @@ bool field_hud_meter_assets_survive(const QImage& scene,
     };
     return matches_at(delay, 272, 24) && matches_at(behavior, 280, 56);
 }
-
-bool capture_matrix_attack_timeline(FieldSceneRuntime& field_scene, const std::filesystem::path& output, const std::uint8_t pad_confirm) {
-    constexpr int kFirstFrame = 1, kPoseFrame = 17, kResultFrame = 63, kRefreshStageFrame = 202, kRefreshReadyFrame = 203, kAttackBeamReturnStep = 1, kEntryFlashFrames = 7, kMaximumFollowupAttacks = 8, kRefreshWaitFrames = 140, kCrashAssetMode = 9;
+bool capture_matrix_attack_timeline(FieldSceneRuntime& field_scene, const std::filesystem::path& output, const std::uint8_t pad_confirm, const std::uint8_t pad_commit) {
+    constexpr int kFirstFrame = 1, kPoseFrame = 17, kResultFrame = 63, kRefreshStageFrame = 202, kRefreshReadyFrame = 203, kAttackBeamReturnStep = 1, kEntryFlashFrames = 7, kMaximumFollowupAttacks = 8, kRefreshWaitFrames = 140, kCrashAssetMode = 9, kNodeTransitionFrames = 700, kSanNode = 0, kCpuNode = 4; constexpr std::uint16_t kNodeActionSeed = 0x1234U; constexpr std::size_t kComputerSkill = static_cast<std::size_t>(RunnerSkillIndex::computer); constexpr std::uint8_t kNavigationComputerSkill = 10U;
     for (int frame = 0; frame < kEntryFlashFrames; ++frame) field_scene.advance_frame(); tap_qa_controller_button(field_scene, pad_confirm);
     auto route = field_scene.field_menu_route_snapshot_for_dump(); const auto attack_frame = [&]() { route = field_scene.field_menu_route_snapshot_for_dump(); return route.top_matrix_traversal_view ? route.top_matrix_traversal_view->program_attack_frame : -1; };
+    const auto wait_for_node_menu = [&](const int node) { bool entry_seen = false; for (int frame = 0; frame < kNodeTransitionFrames; ++frame) { route = field_scene.field_menu_route_snapshot_for_dump(); if (route.top_matrix_node == node && route.top_matrix_phase == "node") { entry_seen = entry_seen || route.top_matrix_traversal_view.has_value(); if (entry_seen && !route.top_matrix_traversal_view) return true; } field_scene.advance_frame(); } route = field_scene.field_menu_route_snapshot_for_dump(); return entry_seen && route.top_matrix_node == node && route.top_matrix_phase == "node" && !route.top_matrix_traversal_view; };
     const auto save = [&](const char* name) { return save_qa_image(output, name, render_qa_field(field_scene)); }; const auto run_attack = [&](const bool capture) {
         if (attack_frame() != kFirstFrame || !route.top_matrix_traversal_view || route.top_matrix_traversal_view->active_program_status_label != "Attacking... ") { std::cerr << "Matrix GPGX Test Deck QA: " << (capture ? "Attack did not start at +1" : "second Attack did not start after refresh +203") << '\n'; return false; }
         if (capture && !save("matrix-attack-f001.bmp")) return false; for (int frame = 2; frame <= kResultFrame; ++frame) {
@@ -325,6 +321,10 @@ bool capture_matrix_attack_timeline(FieldSceneRuntime& field_scene, const std::f
         tap_qa_controller_button(field_scene, pad_confirm); if (!run_attack(false)) return false;
     }
     for (int frame = 0; frame < 300 && route.top_matrix_traversal_view; ++frame) { field_scene.advance_frame(); (void)attack_frame(); }
-    if (!crash_seen || route.top_matrix_traversal_view) { std::cerr << "Matrix GPGX Test Deck QA: CPU crash did not finish its exit transition\n"; return false; }
-    return true;
+    if (!crash_seen || route.top_matrix_traversal_view || !route.top_matrix_node_status) { std::cerr << "Matrix GPGX Test Deck QA: CPU crash did not finish its exit transition\n"; return false; }
+    field_scene.active_runner_record().skills[kComputerSkill] = kNavigationComputerSkill; field_scene.set_source_random_seed_for_dump(kNodeActionSeed); tap_qa_controller_button(field_scene, pad_confirm); route = field_scene.field_menu_route_snapshot_for_dump();
+    if (route.top_matrix_phase != "goto" || route.top_matrix_pending_action != "go_to_node") { std::cerr << "Matrix GPGX Test Deck QA: crashed CPU did not select Go To Node: phase=" << route.top_matrix_phase << " text=" << route.top_text << '\n'; return false; }
+    tap_qa_controller_button(field_scene, pad_commit); if (!wait_for_node_menu(kSanNode) || route.top_matrix_previous_node != kCpuNode || !save("matrix-crash-return-san.bmp")) { std::cerr << "Matrix GPGX Test Deck QA: Go To Node did not return to SAN\n"; return false; }
+    tap_qa_controller_button(field_scene, pad_confirm); route = field_scene.field_menu_route_snapshot_for_dump(); if (route.top_matrix_phase != "link_select" || route.top_matrix_pending_action != "enter_system") { std::cerr << "Matrix GPGX Test Deck QA: SAN did not select Enter System\n"; return false; }
+    tap_qa_controller_button(field_scene, pad_commit); if (!wait_for_node_menu(kCpuNode) || route.top_matrix_previous_node != kSanNode || !route.top_matrix_node_status || route.top_option_labels.empty() || !save("matrix-cpu-reentry-no-ic.bmp")) { std::cerr << "Matrix GPGX Test Deck QA: re-entered CPU did not settle at its no-IC node menu\n"; return false; } return true;
 }

@@ -53809,7 +53809,7 @@ int main(int argc, char** argv) {
                                  "at hop frame 384\n";
                     return 3;
                 }
-                if (!capture_matrix_attack_timeline(field_scene, output, kPadA)) return 3;
+                if (!capture_matrix_attack_timeline(field_scene, output, kPadA, kPadC)) return 3;
                 std::cout << "field_matrix_gpgx_test_deck_qa=passed "
                           << "search_frames=" << search_frames
                           << " foreground_masks=matched "
