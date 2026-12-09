@@ -43,7 +43,6 @@ bool save_qa_field_capture(
     }
     return true;
 }
-
 auto qa_field_capture_saver(
     FieldSceneRuntime& field_scene,
     const std::filesystem::path& asset_root,
@@ -64,7 +63,6 @@ auto qa_field_capture_saver(
             expect_dialogue_open, report_failure);
     };
 }
-
 bool qa_field_dialogue_contains(
     FieldSceneRuntime& field_scene, const std::string_view needle) {
     const auto& panel = field_scene.dialogue_panel();
@@ -75,13 +73,11 @@ bool qa_field_dialogue_contains(
     }
     return false;
 }
-
 auto qa_field_dialogue_matcher(FieldSceneRuntime& field_scene) {
     return [&field_scene](const std::string_view needle) {
         return qa_field_dialogue_contains(field_scene, needle);
     };
 }
-
 template <typename SceneReference>
 void settle_qa_field_dialogue(
     FieldSceneRuntime& field_scene, const SceneReference source_scene,
@@ -119,7 +115,6 @@ std::uint16_t walk_qa_field_to_entry_transition(
     field_scene.set_controller_nibble(0U);
     return movement_ticks;
 }
-
 std::array<int, 4> target_marker_corner_pixel_matches(
     const QImage& scene, const QImage& tile,
     const FieldTargetMarkerDebugState& marker) {
@@ -176,7 +171,6 @@ std::array<int, 4> target_marker_corner_pixel_matches(
     }
     return matches;
 }
-
 bool dialogue_more_delimiters_are_mirrored(const QImage& scene) {
     if (scene.size() != QSize(kSceneWidth, kSceneHeight)) {
         return false;
@@ -239,7 +233,6 @@ bool field_hud_face_family_survives(const QImage& scene,
     }
     return false;
 }
-
 bool field_hud_party_slot_asset_survives(
     const QImage& scene, const std::filesystem::path& asset_root,
     const std::string& relative_path, const int x, const int y,
@@ -265,7 +258,6 @@ bool field_hud_party_slot_asset_survives(
     }
     return opaque > 8U;
 }
-
 bool field_hud_meter_assets_survive(const QImage& scene,
                                     const std::filesystem::path& asset_root,
                                     const std::uint8_t delay_meter,
@@ -289,7 +281,6 @@ bool field_hud_meter_assets_survive(const QImage& scene,
         scene.width() < 312 || scene.height() < 64) {
         return false;
     }
-
     const auto matches_at = [&scene](const QImage& asset, const int x,
                                      const int y) {
         std::size_t checked = 0U;
@@ -311,20 +302,29 @@ bool field_hud_meter_assets_survive(const QImage& scene,
 }
 
 bool capture_matrix_attack_timeline(FieldSceneRuntime& field_scene, const std::filesystem::path& output, const std::uint8_t pad_confirm) {
-    constexpr int kFirstFrame = 1, kPoseFrame = 17, kResultFrame = 63, kRefreshStageFrame = 202, kRefreshReadyFrame = 203, kAttackBeamReturnStep = 1, kEntryFlashFrames = 7;
+    constexpr int kFirstFrame = 1, kPoseFrame = 17, kResultFrame = 63, kRefreshStageFrame = 202, kRefreshReadyFrame = 203, kAttackBeamReturnStep = 1, kEntryFlashFrames = 7, kMaximumFollowupAttacks = 8, kRefreshWaitFrames = 140, kCrashAssetMode = 9;
     for (int frame = 0; frame < kEntryFlashFrames; ++frame) field_scene.advance_frame(); tap_qa_controller_button(field_scene, pad_confirm);
-    auto route = field_scene.field_menu_route_snapshot_for_dump();
-    const auto attack_frame = [&]() { route = field_scene.field_menu_route_snapshot_for_dump(); return route.top_matrix_traversal_view ? route.top_matrix_traversal_view->program_attack_frame : -1; };
-    const auto save = [&](const char* name) { return save_qa_image(output, name, render_qa_field(field_scene)); };
-    const auto run_attack = [&](const bool capture) {
+    auto route = field_scene.field_menu_route_snapshot_for_dump(); const auto attack_frame = [&]() { route = field_scene.field_menu_route_snapshot_for_dump(); return route.top_matrix_traversal_view ? route.top_matrix_traversal_view->program_attack_frame : -1; };
+    const auto save = [&](const char* name) { return save_qa_image(output, name, render_qa_field(field_scene)); }; const auto run_attack = [&](const bool capture) {
         if (attack_frame() != kFirstFrame || !route.top_matrix_traversal_view || route.top_matrix_traversal_view->active_program_status_label != "Attacking... ") { std::cerr << "Matrix GPGX Test Deck QA: " << (capture ? "Attack did not start at +1" : "second Attack did not start after refresh +203") << '\n'; return false; }
         if (capture && !save("matrix-attack-f001.bmp")) return false; for (int frame = 2; frame <= kResultFrame; ++frame) {
-            field_scene.advance_frame(); const int observed = attack_frame();
-            if ((frame < kResultFrame && observed != frame) || (frame == kResultFrame && (observed != -1 || !route.top_matrix_traversal_view || route.top_matrix_traversal_view->program_attack_beam_step != kAttackBeamReturnStep))) { std::cerr << "Matrix GPGX Test Deck QA: " << (capture ? "Attack timeline differs at +" : "second Attack timeline differs at +") << frame << '\n'; return false; }
+            field_scene.advance_frame(); const int observed = attack_frame(); if ((frame < kResultFrame && observed != frame) || (frame == kResultFrame && (observed != -1 || !route.top_matrix_traversal_view || route.top_matrix_traversal_view->program_attack_beam_step != kAttackBeamReturnStep))) { std::cerr << "Matrix GPGX Test Deck QA: " << (capture ? "Attack timeline differs at +" : "second Attack timeline differs at +") << frame << '\n'; return false; }
             if (capture && ((frame == kPoseFrame && !save("matrix-attack-f018.bmp")) || (frame == kResultFrame && !save("matrix-attack-f064.bmp")))) return false;
         } return true; };
     if (!run_attack(true)) return false; for (int frame = kResultFrame + 1; frame <= kRefreshReadyFrame; ++frame) {
-        field_scene.advance_frame(); const int observed = attack_frame();
-        if ((frame == kRefreshStageFrame || frame == kRefreshReadyFrame) && (observed != -1 || !route.top_matrix_traversal_view || route.top_matrix_traversal_view->program_refresh_stage != 12 || !save(frame == kRefreshStageFrame ? "matrix-refresh-f202.bmp" : "matrix-refresh-f203.bmp"))) { std::cerr << "Matrix GPGX Test Deck QA: " << (frame == kRefreshStageFrame ? "refresh stage differs at +" : "refresh readiness boundary differs at +") << frame << '\n'; return false; }
-    } tap_qa_controller_button(field_scene, pad_confirm); return run_attack(false);
+        field_scene.advance_frame(); const int observed = attack_frame(); if ((frame == kRefreshStageFrame || frame == kRefreshReadyFrame) && (observed != -1 || !route.top_matrix_traversal_view || route.top_matrix_traversal_view->program_refresh_stage != 12 || !save(frame == kRefreshStageFrame ? "matrix-refresh-f202.bmp" : "matrix-refresh-f203.bmp"))) { std::cerr << "Matrix GPGX Test Deck QA: " << (frame == kRefreshStageFrame ? "refresh stage differs at +" : "refresh readiness boundary differs at +") << frame << '\n'; return false; }
+    } tap_qa_controller_button(field_scene, pad_confirm);
+    bool crash_seen = false; if (!run_attack(false)) return false;
+    for (int attempt = 0; attempt <= kMaximumFollowupAttacks; ++attempt) {
+        for (int frame = 0; frame < kRefreshWaitFrames; ++frame) {
+            field_scene.advance_frame(); (void)attack_frame();
+            if (!crash_seen && route.top_matrix_traversal_view && route.top_matrix_traversal_view->ic_asset_mode == kCrashAssetMode) { crash_seen = true; if (route.top_matrix_traversal_view->ic_asset_frame != 0 || !save("matrix-crash-ic-f010.bmp")) { std::cerr << "Matrix GPGX Test Deck QA: crash explosion did not begin on its first frame\n"; return false; } }
+        }
+        if (!route.top_matrix_traversal_view || !route.top_matrix_traversal_view->ic_visible) break;
+        if (attempt == kMaximumFollowupAttacks || route.top_matrix_traversal_view->program_refresh_stage != 12) { std::cerr << "Matrix GPGX Test Deck QA: Attack did not crash the CPU IC after refresh\n"; return false; }
+        tap_qa_controller_button(field_scene, pad_confirm); if (!run_attack(false)) return false;
+    }
+    for (int frame = 0; frame < 300 && route.top_matrix_traversal_view; ++frame) { field_scene.advance_frame(); (void)attack_frame(); }
+    if (!crash_seen || route.top_matrix_traversal_view) { std::cerr << "Matrix GPGX Test Deck QA: CPU crash did not finish its exit transition\n"; return false; }
+    return true;
 }
