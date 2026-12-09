@@ -53,31 +53,15 @@ namespace {
 using NumericVisualAlignment =
     shadowrun::ghidra_conversion::qt_runtime::NumericVisualAlignment;
 
+std::size_t emulator_reference_pixel_mismatches(const QImage& actual,
+                                                 const QImage& reference,
+                                                 const QRect& region,
+                                                 int channel_tolerance);
 bool image_matches_emulator_reference(const QImage& actual,
                                       const QImage& reference,
                                       const int channel_tolerance) {
-    if (actual.isNull() || reference.isNull() ||
-        actual.size() != reference.size() || channel_tolerance < 0) {
-        return false;
-    }
-    const auto actual_rgb = actual.convertToFormat(QImage::Format_RGB32);
-    const auto reference_rgb =
-        reference.convertToFormat(QImage::Format_RGB32);
-    for (int y = 0; y < actual_rgb.height(); ++y) {
-        for (int x = 0; x < actual_rgb.width(); ++x) {
-            const auto actual_color = actual_rgb.pixelColor(x, y);
-            const auto reference_color = reference_rgb.pixelColor(x, y);
-            if (std::abs(actual_color.red() - reference_color.red()) >
-                    channel_tolerance ||
-                std::abs(actual_color.green() - reference_color.green()) >
-                    channel_tolerance ||
-                std::abs(actual_color.blue() - reference_color.blue()) >
-                    channel_tolerance) {
-                return false;
-            }
-        }
-    }
-    return true;
+    return emulator_reference_pixel_mismatches(
+               actual, reference, actual.rect(), channel_tolerance) == 0U;
 }
 
 std::size_t emulator_reference_pixel_mismatches(
@@ -53809,7 +53793,10 @@ int main(int argc, char** argv) {
                                  "at hop frame 384\n";
                     return 3;
                 }
-                if (!capture_matrix_attack_timeline(field_scene, output, kPadA, kPadC)) return 3;
+                if (!capture_matrix_attack_timeline(
+                        field_scene, output,
+                        reference_directory.parent_path() / "matrix_ic_render",
+                        kPadA, kPadC)) return 3;
                 std::cout << "field_matrix_gpgx_test_deck_qa=passed "
                           << "search_frames=" << search_frames
                           << " foreground_masks=matched "
