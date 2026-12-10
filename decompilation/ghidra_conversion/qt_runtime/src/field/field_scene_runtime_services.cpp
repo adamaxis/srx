@@ -693,15 +693,16 @@ bool FieldSceneRuntime::open_matrix_traversal_for_dump(
     auto deck = field_matrix_deck_record_.value_or(CyberdeckRecord{});
     deck.memory_megapulses = 15U;
     deck.load_io_speed = 10U;
-    constexpr std::size_t kAttackProgram = 0U, kMedicProgram = 4U,
-                          kAnalyzeProgram = 11U;
+    constexpr std::size_t kMedicProgram = 4U, kAnalyzeProgram = 11U;
     constexpr std::uint8_t kAttackRating = 4U, kMedicRating = 1U,
                            kAnalyzeRating = 2U, kWeakMpcp = 1U,
                            kWeakPersonaCondition = 10U, kWeakHardening = 2U,
                            kWeakComputerSkill = 6U,
                            kUnknownNodeAnalysisLevel = 0U, kVisitedNodeAnalysisLevel = 4U;
     constexpr std::array<std::uint8_t, 4U> kWeakPersona{1U, 1U, 4U, 4U};
-    constexpr std::array<std::int8_t, 5U> kWeakPrograms{0, -1, -1, -1, -1};
+    constexpr std::array<std::int8_t, 5U> kWeakPrograms{{
+        static_cast<std::int8_t>(scripting::ScriptCyberdeckProgramId::attack), static_cast<std::int8_t>(scripting::ScriptCyberdeckProgramId::slow),
+        static_cast<std::int8_t>(scripting::ScriptCyberdeckProgramId::medic), static_cast<std::int8_t>(scripting::ScriptCyberdeckProgramId::deception), -1}};
     std::array<std::uint8_t, 12U> ratings{};
     ratings[kMedicProgram] = kMedicRating;
     ratings[kAnalyzeProgram] = kAnalyzeRating;
@@ -710,8 +711,7 @@ bool FieldSceneRuntime::open_matrix_traversal_for_dump(
         deck.persona = kWeakPersona;
         deck.persona_condition = kWeakPersonaCondition;
         deck.hardening = kWeakHardening;
-        ratings.fill(0U);
-        ratings[kAttackProgram] = kAttackRating;
+        ratings.fill(kAttackRating);
         active_runner_record().skills[static_cast<std::size_t>(RunnerSkillIndex::computer)] = kWeakComputerSkill;
         field_matrix_field_state_.alarm = true;
     }

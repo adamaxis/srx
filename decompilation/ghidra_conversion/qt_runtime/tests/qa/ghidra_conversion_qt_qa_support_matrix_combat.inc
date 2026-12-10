@@ -56,6 +56,15 @@ bool prepare_matrix_killer_damage_route(
         std::cerr << "Matrix GPGX Test Deck QA: Killer CPU entry did not settle with live IC\n";
         return false;
     }
+    using ProgramId = scripting::ScriptCyberdeckProgramId;
+    constexpr std::array<std::int8_t, 5U> kTestDeckPrograms{{
+        static_cast<std::int8_t>(ProgramId::attack), static_cast<std::int8_t>(ProgramId::slow),
+        static_cast<std::int8_t>(ProgramId::medic), static_cast<std::int8_t>(ProgramId::deception), -1}};
+    if (!route.top_matrix_deck_active_programs_present ||
+        route.top_matrix_deck_active_programs != kTestDeckPrograms) {
+        std::cerr << "Matrix GPGX Test Deck QA: Killer fixture lost the ROM Test Deck programs\n";
+        return false;
+    }
     return true;
 }
 
