@@ -737,12 +737,10 @@ public:
     bool seed_cyberdeck_reference_frame_for_dump();
     bool seed_cyberdeck_pull_plug_reference_for_dump();
     bool seed_matrix_storage_files_for_dump();
-    bool open_matrix_traversal_for_dump(std::uint8_t system_id,
-                                        std::uint8_t node_id,
-                                        std::optional<std::uint8_t>
-                                            node_ic_condition =
-                                                std::uint8_t{0U},
-                                        std::optional<std::uint8_t> node_ic_rating2 = std::nullopt);
+    bool open_matrix_traversal_for_dump(
+        std::uint8_t system_id, std::uint8_t node_id,
+        std::optional<std::uint8_t> node_ic_condition = std::uint8_t{0U},
+        std::optional<std::uint8_t> killer_fixture_rating = std::nullopt);
     bool seed_matrix_degrade_action_for_dump();
     bool seed_run_target_for_dump(std::string_view run_id,
                                   std::uint8_t map_id,

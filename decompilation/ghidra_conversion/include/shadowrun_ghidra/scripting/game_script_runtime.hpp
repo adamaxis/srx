@@ -653,11 +653,11 @@ struct ScriptMenuRouteStartArguments {
     std::optional<std::uint8_t> matrix_system_id;
     // Optional source-node seed used by deterministic full-frame QA starts.
     std::optional<std::uint8_t> matrix_node_id;
-    // Optional prior node for a progressed Matrix QA snapshot.
     std::optional<std::uint8_t> matrix_previous_node_id;
-    // Optional IC condition and second-layer rating for Matrix fixtures.
+    // Optional source-node condition, combo and rating for deterministic Matrix fixtures.
     std::optional<std::uint8_t> matrix_node_ic_condition;
-    std::optional<std::uint8_t> matrix_node_ic_rating2;
+    std::optional<std::string> matrix_node_ic_combo_key;
+    std::optional<std::uint8_t> matrix_node_ic_rating;
     // Nodes whose FF1100 IC condition byte (+0x0F) is already 0 because
     // their IC was crashed earlier in this system session.
     std::vector<std::uint8_t> matrix_crashed_ic_nodes;

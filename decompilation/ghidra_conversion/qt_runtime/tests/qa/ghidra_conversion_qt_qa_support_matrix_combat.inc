@@ -52,7 +52,8 @@ bool prepare_matrix_killer_damage_route(
         route = field_scene.field_menu_route_snapshot_for_dump();
     }
     if (!settled() || route.top_matrix_node != kCpuNode ||
-        !route.top_matrix_traversal_view->ic_visible) {
+        !route.top_matrix_traversal_view->ic_visible ||
+        route.top_matrix_traversal_view->alert_label != "Active Alert ") {
         std::cerr << "Matrix GPGX Test Deck QA: Killer CPU entry did not settle with live IC\n";
         return false;
     }

@@ -17803,7 +17803,7 @@ bool GameScriptRuntime::open_menu_route(
     }
     lua_pushvalue(state, route_index);
     lua_pushinteger(state, static_cast<lua_Integer>(root_screen));
-    lua_createtable(state, 0, 8);
+    lua_createtable(state, 0, 10);
     const auto push_optional_integer = [state](const char* name,
                                                 const auto& value) {
         if (value) {
@@ -17819,7 +17819,12 @@ bool GameScriptRuntime::open_menu_route(
     push_optional_integer("node_id", start_arguments.matrix_node_id);
     push_optional_integer("previous_node_id", start_arguments.matrix_previous_node_id);
     push_optional_integer("node_ic_condition", start_arguments.matrix_node_ic_condition);
-    push_optional_integer("node_ic_rating2", start_arguments.matrix_node_ic_rating2);
+    if (start_arguments.matrix_node_ic_combo_key) {
+        const auto& key = *start_arguments.matrix_node_ic_combo_key;
+        lua_pushlstring(state, key.data(), key.size());
+        lua_setfield(state, -2, "node_ic_combo_key");
+    }
+    push_optional_integer("node_ic_rating", start_arguments.matrix_node_ic_rating);
     if (!start_arguments.matrix_crashed_ic_nodes.empty()) {
         lua_createtable(state, static_cast<int>(
             start_arguments.matrix_crashed_ic_nodes.size()), 0);

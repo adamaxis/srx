@@ -684,11 +684,10 @@ bool FieldSceneRuntime::seed_cyberdeck_pull_plug_reference_for_dump() {
 bool FieldSceneRuntime::open_matrix_traversal_for_dump(
     const std::uint8_t system_id, const std::uint8_t node_id,
     const std::optional<std::uint8_t> node_ic_condition,
-    const std::optional<std::uint8_t> node_ic_rating2) {
+    const std::optional<std::uint8_t> killer_fixture_rating) {
     if (!ready_ || system_id > 24U || !seed_cyberspace_access_for_dump()) {
         return false;
     }
-
     // Section 21: loaded Medic-1 and Analyze-2 in the first footer cells.
     auto deck = field_matrix_deck_record_.value_or(CyberdeckRecord{});
     deck.memory_megapulses = 15U;
@@ -704,9 +703,8 @@ bool FieldSceneRuntime::open_matrix_traversal_for_dump(
         static_cast<std::int8_t>(scripting::ScriptCyberdeckProgramId::attack), static_cast<std::int8_t>(scripting::ScriptCyberdeckProgramId::slow),
         static_cast<std::int8_t>(scripting::ScriptCyberdeckProgramId::medic), static_cast<std::int8_t>(scripting::ScriptCyberdeckProgramId::deception), -1}};
     std::array<std::uint8_t, 12U> ratings{};
-    ratings[kMedicProgram] = kMedicRating;
-    ratings[kAnalyzeProgram] = kAnalyzeRating;
-    if (node_ic_rating2.has_value()) {
+    ratings[kMedicProgram] = kMedicRating; ratings[kAnalyzeProgram] = kAnalyzeRating;
+    if (killer_fixture_rating.has_value()) {
         deck.mpcp = kWeakMpcp;
         deck.persona = kWeakPersona;
         deck.persona_condition = kWeakPersonaCondition;
@@ -716,7 +714,7 @@ bool FieldSceneRuntime::open_matrix_traversal_for_dump(
         field_matrix_field_state_.alarm = true;
     }
     deck.program_ratings = ratings;
-    deck.active_programs = node_ic_rating2.has_value()
+    deck.active_programs = killer_fixture_rating.has_value()
         ? kWeakPrograms : std::array<std::int8_t, 5U>{4, 11, -1, -1, -1};
     field_matrix_deck_record_ = std::move(deck);
     field_matrix_program_slots_.fill(scripting::ScriptCyberdeckProgramSlot{});
@@ -725,9 +723,11 @@ bool FieldSceneRuntime::open_matrix_traversal_for_dump(
     arguments.matrix_system_id = system_id;
     arguments.matrix_node_id = node_id;
     arguments.matrix_node_ic_condition = node_ic_condition; // nullopt keeps the stock-node fixture.
-    arguments.matrix_node_ic_rating2 = node_ic_rating2;
+    arguments.matrix_node_ic_combo_key = killer_fixture_rating
+        ? std::optional<std::string>{"COMBO_02"} : std::nullopt;
+    arguments.matrix_node_ic_rating = killer_fixture_rating;
     // The ROM t_kdmg turn starts with an unknown IC; other fixtures use rank 4.
-    arguments.matrix_node_analysis_level = node_ic_rating2 ? kUnknownNodeAnalysisLevel : kVisitedNodeAnalysisLevel;
+    arguments.matrix_node_analysis_level = killer_fixture_rating ? kUnknownNodeAnalysisLevel : kVisitedNodeAnalysisLevel;
     arguments.return_to_field = true; game_scripts_.close_menu_route();
     command_overview_.close(); menu_route_active_ = false; menu_route_screen_ = 0U;
     open_command_overview(
