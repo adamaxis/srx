@@ -698,7 +698,8 @@ bool FieldSceneRuntime::open_matrix_traversal_for_dump(
     constexpr std::uint8_t kAttackRating = 4U, kMedicRating = 1U,
                            kAnalyzeRating = 2U, kWeakMpcp = 1U,
                            kWeakPersonaCondition = 10U, kWeakHardening = 2U,
-                           kWeakComputerSkill = 6U;
+                           kWeakComputerSkill = 6U,
+                           kUnknownNodeAnalysisLevel = 0U, kVisitedNodeAnalysisLevel = 4U;
     constexpr std::array<std::uint8_t, 4U> kWeakPersona{1U, 1U, 4U, 4U};
     constexpr std::array<std::int8_t, 5U> kWeakPrograms{0, -1, -1, -1, -1};
     std::array<std::uint8_t, 12U> ratings{};
@@ -723,11 +724,10 @@ bool FieldSceneRuntime::open_matrix_traversal_for_dump(
     scripting::ScriptMenuRouteStartArguments arguments{};
     arguments.matrix_system_id = system_id;
     arguments.matrix_node_id = node_id;
-    // nullopt keeps the historical depleted-node fixture.
-    arguments.matrix_node_ic_condition = node_ic_condition;
+    arguments.matrix_node_ic_condition = node_ic_condition; // nullopt keeps the stock-node fixture.
     arguments.matrix_node_ic_rating2 = node_ic_rating2;
-    // ROM FFFB30 preserves explored-node rank across direct Matrix entry.
-    arguments.matrix_node_analysis_level = 4U;
+    // The ROM t_kdmg turn starts with an unknown IC; other fixtures use rank 4.
+    arguments.matrix_node_analysis_level = node_ic_rating2 ? kUnknownNodeAnalysisLevel : kVisitedNodeAnalysisLevel;
     arguments.return_to_field = true; game_scripts_.close_menu_route();
     command_overview_.close(); menu_route_active_ = false; menu_route_screen_ = 0U;
     open_command_overview(

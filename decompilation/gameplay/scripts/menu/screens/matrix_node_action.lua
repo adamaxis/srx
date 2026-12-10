@@ -496,9 +496,9 @@ local function advance_ic_turn(st, ctx)
     if not MatrixIcScheduler.tick(scheduler, node, state.alert) then
         return false
     end
-    local ic_type = MatrixRules.ic_type(
-        node, state.alert, state.world_effect_gate_negative,
-        MatrixSession.current_node_discovered(state))
+    -- The player has armed combat; resolve the live IC independently of the
+    -- HUD's still-unknown analysis level.
+    local ic_type = MatrixRules.ic_type(node, state.alert, true, true)
     if ic_type == MatrixRules.NO_IC or ic_type == MatrixRules.UNSEEN then
         MatrixIcScheduler.stop_combat(scheduler)
         return true

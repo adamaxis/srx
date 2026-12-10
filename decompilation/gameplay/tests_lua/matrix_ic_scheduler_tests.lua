@@ -121,6 +121,23 @@ local function settle_world_entry(screen, ctx)
         MatrixNodeAction.input(screen, 0, ctx)
     end
 end
+local unknown_screen, unknown_state, unknown_context = make_cpu_node(
+    MatrixRules.ACTIVE, roll_sequence({ 0, 6, 0 }), nil, 6, nil, true)
+settle_world_entry(unknown_screen, unknown_context)
+assert(MatrixSession.current_node_analysis_level(unknown_state) ==
+           E.MatrixNodeKnowledge.UNKNOWN and
+       MatrixSession.traversal_view(unknown_state).ice_label ==
+           " Ice Unknown  ",
+       "live IC combat starts with the ROM's unknown HUD label")
+arm_with_attack(unknown_screen, unknown_context)
+idle_frames(unknown_screen, unknown_context, 201)
+assert(unknown_state.ic_scheduler.last_action_kind == "attack" and
+       unknown_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IC_FLASH and
+       MatrixSession.current_node_analysis_level(unknown_state) ==
+           E.MatrixNodeKnowledge.UNKNOWN and
+       MatrixSession.traversal_view(unknown_state).ice_label ==
+           " Ice Unknown  ",
+       "armed IC attacks while its HUD analysis remains unknown")
 local attack_roll_calls = 0
 local no_ic_screen, no_ic_state, no_ic_context = make_cpu_node(MatrixRules.ACTIVE, function() return 6 end, nil, 1)
 no_ic_state.nodes[4].ic_condition = 0

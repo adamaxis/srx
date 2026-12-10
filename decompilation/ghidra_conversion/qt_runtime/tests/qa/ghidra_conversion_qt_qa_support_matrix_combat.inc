@@ -111,7 +111,30 @@ bool capture_matrix_killer_damage_after_reentry(
             view->persona_dump_frame != capture.dump_frame ||
             !save_qa_image(output, capture.name, render_qa_field(field_scene))) {
             std::cerr << "Matrix GPGX Test Deck QA: Killer phase mismatch at "
-                      << capture.name << '\n';
+                      << capture.name << " expected_phase="
+                      << static_cast<int>(capture.phase) << " actual_phase="
+                      << (view ? static_cast<int>(view->ic_action_phase) : -1)
+                      << " expected_condition=" << capture.condition
+                      << " actual_condition="
+                      << (view ? view->persona_condition : -1)
+                      << " expected_dump=" << static_cast<int>(capture.dump)
+                      << " actual_dump="
+                      << (view ? static_cast<int>(view->persona_dump_phase) : -1)
+                      << " expected_dump_frame=" << capture.dump_frame
+                      << " actual_dump_frame="
+                      << (view ? view->persona_dump_frame : -1)
+                      << " attack_frame="
+                      << (view ? view->program_attack_frame : -1)
+                      << " program="
+                      << (view ? view->active_program_label : "")
+                      << " program_status="
+                      << (view ? view->active_program_status_label : "")
+                      << " route_phase=" << route.top_matrix_phase
+                      << " route_text=" << route.top_text << " options=";
+            for (const auto& label : route.top_option_labels) {
+                std::cerr << '[' << label << ']';
+            }
+            std::cerr << '\n';
             shadowrun::ghidra_conversion::set_source_random_trace_enabled(false);
             return false;
         }

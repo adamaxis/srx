@@ -482,3 +482,20 @@ Focused GPGX Test Deck QA passed 1/1; the unskipped `walkthrough|beat|save|fixtu
 ### Module 10 verified slice: Attack ROM/port contact sheet (2026-12-09)
 
 The headless Test Deck QA now saves a three-row contact sheet comparing ROM fixtures and pad-driven port captures at Attack +1, pose +17, and result +63. The ROM captures are 320x224 and the QA validates dimensions before saving the sheet. Focused Lua suite and GPGX QA passed 2/2; `python3 tools/size_budget.py --check` passed. The official unskipped `walkthrough|beat|save|fixture|matrix` gate on this commit passed 123/123 in 239.38 seconds. Module 10 remains open: add Killer rating-10 damage to the consolidated route, include crash/re-entry and all phase contacts in the same QA output, and finish the phase table.
+
+### Module 10 verified slice: Killer rating-10 damage captures (2026-12-10)
+
+Commit `2e8445283` adds the Killer rating-10 phase captures/contact sheet to the pad-driven GPGX Test Deck QA and consolidates pure fixed-frame QA waits without changing their counts or assertions. Focused Lua + GPGX tests passed 2/2; `size_budget --check` passed; the complete unskipped `walkthrough|beat|save|fixture|matrix` gate passed 123/123 (0 skipped). The QA asserts flash/projectile/damage/recoil/idle/dump phases and condition 10→2→0, with the final dump at +71 after the second hit. Contact sheet: `/tmp/srx_walk_matrix_qt/qt_runtime/field-matrix-gpgx-test-deck-qa/matrix-killer-damage-rom-port-contact.png`.
+
+| Phase | ROM frame | Port frame | Result |
+| --- | --- | --- | --- |
+| SAN→CPU approach / reveal | f4800/f4820/f4830 | VBlank 180/220/239 | PASS (existing direct QA) |
+| Attack | t_atk1 +1/+17/+63 | +1/+17/+63 | PASS (GPGX route and Attack contact sheet) |
+| CPU crash / SAN return / re-entry | t_kill +1..230; t_rehop | transition 230; re-entry menu | PASS (pad-driven route assertions and captures) |
+| Killer rating-10 damage | t_kdmg impact +60, then +286 | flash/projectile/damage/recoil; dump +71 after second hit | Timeline PASS; contact sheet generated, but ROM/port panels have different node/status text, so visual differential remains open. |
+
+Setting the Killer fixture's analysis level to unknown exposed a production bug: after Attack armed the scheduler, combat reused HUD analysis to select IC type, classified the live IC as unseen, and stopped before its turn. Combat now resolves the actual IC after the encounter is armed while leaving analysis level and the HUD label unknown. The Lua scheduler regression and focused GPGX Test Deck QA both pass. The ROM/port contact-sheet metadata mismatch remains open.
+
+### Module 10 verified slice: unknown-analysis Killer turn (2026-12-10)
+
+The analysis-0 Killer fixture now advances into the captured IC flash at f0697, then continues to projectile at f0727 while the HUD remains “Ice Unknown.” `shadowrun_gameplay_lua_suites` and focused `shadowrun_ghidra_conversion_qt_field_matrix_gpgx_test_deck_qa` pass. The unskipped `walkthrough|beat|save|fixture|matrix` CTest gate completed with 123 passed, 0 failed, 0 not-run (confirmed in the completed CTest log); `size_budget --check` passes. The ROM/port contact-sheet metadata differential remains open.
