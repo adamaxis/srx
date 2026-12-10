@@ -1,0 +1,121 @@
+bool save_matrix_killer_damage_contact_sheet(
+    const std::filesystem::path& output,
+    const std::filesystem::path& fixture_directory) {
+    constexpr std::array<const char*, 7U> kFrames{{
+        "0697", "0727", "0757", "0765", "0781", "1082", "1153"}};
+    QImage sheet(kSceneWidth * 2, kSceneHeight * 7, QImage::Format_RGB32);
+    sheet.fill(Qt::black);
+    QPainter painter(&sheet);
+    for (std::size_t index = 0U; index < kFrames.size(); ++index) {
+        const auto frame = kFrames[index];
+        const auto read = [](const auto& root, const std::string& name) {
+            return QImage(QString::fromStdString((root / name).string()));
+        };
+        const auto reference = read(fixture_directory,
+            std::string("killer-f") + frame + ".png");
+        const auto actual = read(output,
+            std::string("matrix-killer-f") + frame + ".bmp");
+        if (reference.size() != QSize(kSceneWidth, kSceneHeight) ||
+            actual.size() != QSize(kSceneWidth, kSceneHeight)) return false;
+        const auto y = static_cast<int>(index) * kSceneHeight;
+        painter.drawImage(QPoint(0, y), reference);
+        painter.drawImage(QPoint(kSceneWidth, y), actual);
+    }
+    painter.end();
+    return sheet.save(QString::fromStdString(
+        (output / "matrix-killer-damage-rom-port-contact.png").string()));
+}
+
+bool prepare_matrix_killer_damage_route(
+    FieldSceneRuntime& field_scene, const std::uint8_t pad_start) {
+    constexpr std::uint8_t kSystem0 = 0U, kCpuNode = 4U;
+    constexpr std::uint8_t kWeakCondition = 10U, kKillerRating = 8U;
+    constexpr int kJackInFrames = 21, kTransitionLimit = 700;
+    if (!field_scene.open_matrix_traversal_for_dump(
+            kSystem0, kCpuNode, kWeakCondition, kKillerRating)) {
+        std::cerr << "Matrix GPGX Test Deck QA: Killer fixture setup failed after CPU re-entry\n";
+        return false;
+    }
+    field_scene.set_source_random_seed_for_dump(0x5A31U);
+    for (int frame = 0; frame < kJackInFrames; ++frame) field_scene.advance_frame();
+    if (field_scene.field_menu_route_screen_for_dump() !=
+        static_cast<std::uint16_t>(srx::MenuScreen::CYBERDECK)) return false;
+    tap_qa_controller_button(field_scene, pad_start);
+    auto route = field_scene.field_menu_route_snapshot_for_dump();
+    const auto settled = [&route] {
+        const auto& view = route.top_matrix_traversal_view;
+        return view && view->world_entry_phase == 2 &&
+            view->world_entry_sequence_vblanks >= view->world_entry_sequence_duration;
+    };
+    for (int frame = 0; frame < kTransitionLimit && !settled(); ++frame) {
+        field_scene.advance_frame();
+        route = field_scene.field_menu_route_snapshot_for_dump();
+    }
+    if (!settled() || route.top_matrix_node != kCpuNode ||
+        !route.top_matrix_traversal_view->ic_visible) {
+        std::cerr << "Matrix GPGX Test Deck QA: Killer CPU entry did not settle with live IC\n";
+        return false;
+    }
+    return true;
+}
+
+bool capture_matrix_killer_damage_after_reentry(
+    FieldSceneRuntime& field_scene, const std::filesystem::path& output,
+    const std::filesystem::path& fixture_directory,
+    const std::uint8_t pad_a, const std::uint8_t pad_start) {
+    if (!prepare_matrix_killer_damage_route(field_scene, pad_start)) return false;
+    shadowrun::ghidra_conversion::set_source_random_trace_enabled(true);
+    tap_qa_controller_button(field_scene, pad_a);
+    auto route = field_scene.field_menu_route_snapshot_for_dump();
+    auto attack_frame = [&route] {
+        return route.top_matrix_traversal_view
+            ? route.top_matrix_traversal_view->program_attack_frame : -1;
+    };
+    if (attack_frame() != 1) return false;
+    for (int frame = 2; frame <= 63; ++frame) {
+        field_scene.advance_frame();
+        route = field_scene.field_menu_route_snapshot_for_dump();
+        if (frame < 63 && attack_frame() != frame) return false;
+    }
+    if (!route.top_matrix_traversal_view || attack_frame() != -1 ||
+        route.top_matrix_traversal_view->program_attack_beam_step != 1) return false;
+    shadowrun::ghidra_conversion::clear_source_random_trace();
+    field_scene.set_source_random_seed_for_dump(0x000FU);
+    struct Capture {
+        int wait, frames;
+        const char* name;
+        scripting::ScriptMatrixIcActionPhase phase;
+        int condition;
+        scripting::ScriptMatrixPersonaDumpPhase dump;
+        int dump_frame;
+        bool reseed;
+    };
+    constexpr std::array<Capture, 7U> kCaptures{{
+        {201, 0, "matrix-killer-f0697.bmp", scripting::ScriptMatrixIcActionPhase::ic_flash, 10, scripting::ScriptMatrixPersonaDumpPhase::none, 0, false},
+        {0, 30, "matrix-killer-f0727.bmp", scripting::ScriptMatrixIcActionPhase::projectile, 10, scripting::ScriptMatrixPersonaDumpPhase::none, 0, false},
+        {0, 30, "matrix-killer-f0757.bmp", scripting::ScriptMatrixIcActionPhase::damage, 2, scripting::ScriptMatrixPersonaDumpPhase::none, 0, false},
+        {0, 8, "matrix-killer-f0765.bmp", scripting::ScriptMatrixIcActionPhase::hit_pose, 2, scripting::ScriptMatrixPersonaDumpPhase::none, 0, false},
+        {0, 16, "matrix-killer-f0781.bmp", scripting::ScriptMatrixIcActionPhase::idle, 2, scripting::ScriptMatrixPersonaDumpPhase::none, 0, false},
+        {201, 61, "matrix-killer-f1082.bmp", scripting::ScriptMatrixIcActionPhase::damage, 0, scripting::ScriptMatrixPersonaDumpPhase::none, 0, true},
+        {0, 71, "matrix-killer-f1153.bmp", scripting::ScriptMatrixIcActionPhase::idle, 0, scripting::ScriptMatrixPersonaDumpPhase::static_noise, 47, false},
+    }};
+    for (const auto& capture : kCaptures) {
+        for (int frame = 0; frame < capture.wait; ++frame) field_scene.advance_frame();
+        if (capture.reseed) field_scene.set_source_random_seed_for_dump(0x000FU);
+        for (int frame = 0; frame < capture.frames; ++frame) field_scene.advance_frame();
+        route = field_scene.field_menu_route_snapshot_for_dump();
+        const auto& view = route.top_matrix_traversal_view;
+        if (!view || view->ic_action_phase != capture.phase ||
+            view->persona_condition != capture.condition ||
+            view->persona_dump_phase != capture.dump ||
+            view->persona_dump_frame != capture.dump_frame ||
+            !save_qa_image(output, capture.name, render_qa_field(field_scene))) {
+            std::cerr << "Matrix GPGX Test Deck QA: Killer phase mismatch at "
+                      << capture.name << '\n';
+            shadowrun::ghidra_conversion::set_source_random_trace_enabled(false);
+            return false;
+        }
+    }
+    shadowrun::ghidra_conversion::set_source_random_trace_enabled(false);
+    return save_matrix_killer_damage_contact_sheet(output, fixture_directory);
+}

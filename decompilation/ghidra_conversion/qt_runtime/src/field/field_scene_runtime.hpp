@@ -741,7 +741,8 @@ public:
                                         std::uint8_t node_id,
                                         std::optional<std::uint8_t>
                                             node_ic_condition =
-                                                std::uint8_t{0U});
+                                                std::uint8_t{0U},
+                                        std::optional<std::uint8_t> node_ic_rating2 = std::nullopt);
     bool seed_matrix_degrade_action_for_dump();
     bool seed_run_target_for_dump(std::string_view run_id,
                                   std::uint8_t map_id,

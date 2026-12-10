@@ -13,6 +13,11 @@ QImage render_qa_field(FieldSceneRuntime& field_scene,
     return image;
 }
 
+template <typename Counter, typename Scene, typename Count>
+void advance_qa_frames(Scene& scene, const Count count) {
+    for (Counter frame = 0; frame < count; ++frame) scene.advance_frame();
+}
+
 bool save_qa_image(const std::filesystem::path& output_directory,
                    const std::filesystem::path& relative_path,
                    const QImage& image) {

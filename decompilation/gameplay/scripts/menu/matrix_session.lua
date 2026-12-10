@@ -166,11 +166,16 @@ local function remember_node_security_color(state, node_id)
     end
 end
 
+local function is_unsigned_integer(value, maximum)
+    return type(value) == "number" and value % 1 == 0 and value >= 0 and value <= maximum
+end
+
 function M.begin(system_id, field_alarm, initial_node_id,
                  initial_node_ic_condition,
                  initial_world_effect_gate_negative,
                  initial_node_analysis_level, initial_map_knowledge,
-                 initial_previous_node_id, initial_crashed_ic_nodes)
+                 initial_previous_node_id, initial_crashed_ic_nodes,
+                 initial_node_ic_rating2)
     local source = Systems[system_id]
     if type(source) ~= "table" then return false end
 
@@ -187,24 +192,13 @@ function M.begin(system_id, field_alarm, initial_node_id,
         initial_node_id % 1 ~= 0 or nodes[initial_node_id] == nil) then
         return false
     end
-    if initial_node_ic_condition ~= nil and
-       (type(initial_node_ic_condition) ~= "number" or
-        initial_node_ic_condition % 1 ~= 0 or
-        initial_node_ic_condition < 0 or
-        initial_node_ic_condition > 0x7F) then
-        return false
-    end
+    if initial_node_ic_condition ~= nil and not is_unsigned_integer(initial_node_ic_condition, 0x7F) then return false end
+    if initial_node_ic_rating2 ~= nil and not is_unsigned_integer(initial_node_ic_rating2, 0xFF) then return false end
     if initial_world_effect_gate_negative ~= nil and
        type(initial_world_effect_gate_negative) ~= "boolean" then
         return false
     end
-    if initial_node_analysis_level ~= nil and
-       (type(initial_node_analysis_level) ~= "number" or
-        initial_node_analysis_level % 1 ~= 0 or
-        initial_node_analysis_level < 0 or
-        initial_node_analysis_level > 4) then
-        return false
-    end
+    if initial_node_analysis_level ~= nil and not is_unsigned_integer(initial_node_analysis_level, 4) then return false end
     if initial_previous_node_id ~= nil and
        (type(initial_previous_node_id) ~= "number" or
         initial_previous_node_id % 1 ~= 0 or
@@ -218,6 +212,7 @@ function M.begin(system_id, field_alarm, initial_node_id,
     if initial_node_ic_condition ~= nil then
         selected_node.ic_condition = initial_node_ic_condition
     end
+    if initial_node_ic_rating2 ~= nil then selected_node.ic_rating2 = initial_node_ic_rating2 end
     -- Crashed IC stays down for this system visit (ROM 0x1AE84).
     if type(initial_crashed_ic_nodes) == "table" then
         for _, index in ipairs(initial_crashed_ic_nodes) do

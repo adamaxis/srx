@@ -1658,9 +1658,7 @@ int run_field_pistol_attack_seed_qa(
         return 3;
     }
     const auto corpse_position = final_death_positions[0];
-    for (std::size_t pass = 0U; pass < 8U; ++pass) {
-        field_scene.advance_frame();
-    }
+    advance_qa_frames<std::size_t>(field_scene, 8U);
     const auto held_corpse_positions =
         field_scene.active_default_actor_positions_for_dump();
     const auto held_corpse = render_qa_field(field_scene);
@@ -1813,9 +1811,7 @@ int run_field_audio_qa(FieldSceneRuntime& field_scene) {
                   << print(field_scene.field_attenuation_requests()) << "\n";
         return 1;
     }
-    for (int frame = 0; frame < 10; ++frame) {
-        field_scene.advance_frame();
-    }
+    advance_qa_frames<int>(field_scene, 10);
     if (field_scene.field_attenuation_requests() != ducked) {
         std::cerr << "field audio QA: volume restored while the menu is open\n";
         return 1;
@@ -2022,13 +2018,9 @@ int run_field_world_activity_qa(
         std::cerr << "field world-activity QA: resource-scene entry dump failed\n";
         return 3;
     }
-    for (std::uint8_t frame = 0U; frame < 30U; ++frame) {
-        field_scene.advance_frame();
-    }
+    advance_qa_frames<std::uint8_t>(field_scene, 30U);
     const auto resource_scene = render_field();
-    for (std::uint8_t frame = 0U; frame < 30U; ++frame) {
-        field_scene.advance_frame();
-    }
+    advance_qa_frames<std::uint8_t>(field_scene, 30U);
     const auto resource_scene_held = render_field();
     if (activity.scene_id != 0x1AU ||
         activity.mode != WorldActivityMode::resource_activity ||
@@ -12894,9 +12886,7 @@ int run_field_scene26_event31_matrix_entry_qa(
     field_scene.set_controller_port_byte(0x40U); // Confirm Cyberspace.
     field_scene.advance_frame();
     field_scene.set_controller_port_byte(0U);
-    for (std::uint8_t frame = 0U; frame < 30U; ++frame) {
-        field_scene.advance_frame();
-    }
+    advance_qa_frames<std::uint8_t>(field_scene, 30U);
     const auto route = field_scene.field_menu_route_snapshot_for_dump();
     constexpr auto kExpectedSystem = 0x18;
     constexpr auto kExpectedNode = 0x16;
@@ -14136,9 +14126,7 @@ int run_field_scene5_store_service_entry_qa(
 
         const auto boundary_start = source_boundaries.size();
         field_scene.set_controller_port_byte(0U);
-        for (int frame_index = 0; frame_index < 30; ++frame_index) {
-            field_scene.advance_frame();
-        }
+        advance_qa_frames<int>(field_scene, 30);
         tap_qa_controller_button(field_scene, 0x40U);
         const auto boundary_seen_since_prompt = [&](
             const std::string_view expected) {
@@ -18838,9 +18826,7 @@ int run_field_scene26_event1_physical_entry_qa(
         const auto field_counter_before_exit =
             field_scene.field_world_frame_counter_for_dump();
         tap_qa_controller_button(field_scene, 0x80U); // Start: ROM exit.
-        for (std::uint8_t frame = 0U; frame < 40U; ++frame) {
-            field_scene.advance_frame();
-        }
+        advance_qa_frames<std::uint8_t>(field_scene, 40U);
         if (field_scene.shop_menu_open() ||
             field_scene.command_overview_open() ||
             field_scene.dialogue_open() ||
@@ -19396,9 +19382,7 @@ int run_scene26_table_corner_fallback_qa(
         }
     }
     field_scene.set_controller_nibble(0U);
-    for (std::uint8_t tick = 0U; tick < 24U; ++tick) {
-        field_scene.advance_frame();
-    }
+    advance_qa_frames<std::uint8_t>(field_scene, 24U);
     if (!source_heading_aligned ||
         field_scene.field_scene_reference_for_dump() != 26U ||
         field_scene.dialogue_open() || field_scene.field_interaction_open() ||
@@ -20762,9 +20746,7 @@ int run_scene19_old_man_contact_qa(
     // destination or doorway-return branch, the prompt resumes at contact.
     const auto movement_start = field_scene.field_entity_world_position();
     field_scene.set_controller_nibble(0x02U); // ordinary Down, away from contact
-    for (std::uint8_t frame = 0U; frame < 12U; ++frame) {
-        field_scene.advance_frame();
-    }
+    advance_qa_frames<std::uint8_t>(field_scene, 12U);
     field_scene.set_controller_nibble(0U);
     const auto movement_end = field_scene.field_entity_world_position();
     if (movement_end.x == movement_start.x &&
@@ -24670,9 +24652,7 @@ int run_low_code_object_bounds_census_qa(
                 }
             }
             field_scene.set_controller_nibble(0U);
-            for (std::uint8_t settle = 0U; settle < 24U; ++settle) {
-                field_scene.advance_frame();
-            }
+            advance_qa_frames<std::uint8_t>(field_scene, 24U);
             if (!source_heading_aligned ||
                 field_scene.field_scene_reference_for_dump() != route.scene ||
                 field_scene.dialogue_open() ||
@@ -30326,9 +30306,7 @@ int run_field_default_yakuza_actors_qa(
         return 3;
     }
 
-    for (std::size_t frame = 0U; frame < 60U; ++frame) {
-        field_scene.advance_frame();
-    }
+    advance_qa_frames<std::size_t>(field_scene, 60U);
     const auto target = field_scene.default_actor_ai_target_id_for_dump(0U);
     const auto actual = render_qa_field(field_scene);
     if (!target.has_value() || target->rfind("party.runner.", 0U) != 0U ||
@@ -30477,9 +30455,7 @@ int run_field_scene55_thon_actor_qa(
     // once per actor-service pass. This path does not enter route movement at
     // 0x13D0C [C].
     // Sample after the 58th active C082 pass; the next pass consumes +0xDC.
-    for (std::size_t frame = 0U; frame < 59U; ++frame) {
-        field_scene.advance_frame();
-    }
+    advance_qa_frames<std::size_t>(field_scene, 59U);
     const auto target = field_scene.default_actor_ai_target_id_for_dump(0U);
     const auto final_positions =
         field_scene.active_default_actor_positions_for_dump();
@@ -31457,11 +31433,7 @@ bool ride_scene30_elevator_for_pedestrian_qa(
         field_scene.advance_frame();
         field_scene.set_controller_nibble(0U);
         field_scene.advance_frame();
-        for (std::uint8_t tick = 0U;
-             tick < kElevatorSelectorNavigationFeedbackFrameCount - 2U;
-             ++tick) {
-            field_scene.advance_frame();
-        }
+        advance_qa_frames<std::uint8_t>(field_scene, kElevatorSelectorNavigationFeedbackFrameCount - 2U);
         if (field_scene.elevator_selector_current_floor_for_dump() != 0U ||
             field_scene.elevator_selector_selected_floor_for_dump() !=
                 selected_floor) {
@@ -32277,9 +32249,7 @@ bool verify_random_pedestrian_contact_qa(
             }
         }
         field_scene.set_controller_nibble(0U);
-        for (std::uint16_t frame = 0U; frame < 240U; ++frame) {
-            field_scene.advance_frame();
-        }
+        advance_qa_frames<std::uint16_t>(field_scene, 240U);
         const auto escort_end =
             field_scene.world_activity_script_actor_position_for_dump(0U);
         const auto escort_flags =
@@ -35630,11 +35600,7 @@ int run_field_mitsuhama_after_hours_entry_qa(
         field_scene.advance_frame();
         field_scene.set_controller_nibble(0U);
         field_scene.advance_frame();
-        for (std::uint8_t tick = 0U;
-             tick < kElevatorSelectorNavigationFeedbackFrameCount - 2U;
-             ++tick) {
-            field_scene.advance_frame();
-        }
+        advance_qa_frames<std::uint8_t>(field_scene, kElevatorSelectorNavigationFeedbackFrameCount - 2U);
         const bool selection_feedback_matches =
             field_scene.elevator_selector_navigation_feedback_frames_remaining_for_dump() ==
                 1U &&
@@ -38130,9 +38096,7 @@ int run_field_building_service_exit_sweep_qa(
             // 0x53126 performs six attenuation transactions, each after
             // three VBlanks. Advancing this null backend keeps the fade and
             // stop-all timing identical without decoding or playing audio.
-            for (std::uint8_t frame = 0U; frame < 18U; ++frame) {
-                playback.advance_frame();
-            }
+            advance_qa_frames<std::uint8_t>(playback, 18U);
         });
 
     std::size_t last_backend_event = 0U;
@@ -38575,9 +38539,7 @@ int run_field_boris_greenhouse_dialogue_qa(
     }
     // Same-map service closure applies the saved point during the host's
     // modal-return frames. Measure only after that frame path has run.
-    for (std::uint8_t settle = 0U; settle < 90U; ++settle) {
-        field_scene.advance_frame();
-    }
+    advance_qa_frames<std::uint8_t>(field_scene, 90U);
     const auto greenhouse_return_position =
         field_scene.field_entity_world_position();
     const auto greenhouse_return_heading =
@@ -38702,9 +38664,7 @@ int run_field_boris_greenhouse_dialogue_qa(
         return 3;
     }
     field_scene.set_controller_nibble(0U);
-    for (std::uint8_t settle = 0U; settle < 65U; ++settle) {
-        field_scene.advance_frame();
-    }
+    advance_qa_frames<std::uint8_t>(field_scene, 65U);
 
     // Verify both the unpaid and paid byte values round-trip through the save
     // layer. The Lua suite independently checks the already-paid dialogue
@@ -38847,9 +38807,7 @@ int run_field_boris_greenhouse_passkey_rejection_qa(
         result = FieldDialogueAdvanceResult::returned_to_field;
     }
     field_scene.set_controller_nibble(0U);
-    for (std::uint8_t settle = 0U; settle < 65U; ++settle) {
-        field_scene.advance_frame();
-    }
+    advance_qa_frames<std::uint8_t>(field_scene, 65U);
     if (result != FieldDialogueAdvanceResult::returned_to_field ||
         field_scene.dialogue_open() ||
         field_scene.field_scene_reference_for_dump() != 2U ||
@@ -38972,9 +38930,7 @@ int run_field_boris_greenhouse_mach22_qa(
         result = FieldDialogueAdvanceResult::returned_to_field;
     }
     field_scene.set_controller_nibble(0U);
-    for (std::uint8_t settle = 0U; settle < 65U; ++settle) {
-        field_scene.advance_frame();
-    }
+    advance_qa_frames<std::uint8_t>(field_scene, 65U);
     QString snapshot_error;
     const auto saved =
         field_scene.capture_game_save_snapshot_for_dump(&snapshot_error);
@@ -39024,9 +38980,7 @@ int run_field_boris_greenhouse_mach22_qa(
         return 3;
     }
     field_scene.set_controller_nibble(0U);
-    for (std::uint8_t settle = 0U; settle < 65U; ++settle) {
-        field_scene.advance_frame();
-    }
+    advance_qa_frames<std::uint8_t>(field_scene, 65U);
     const auto restored =
         field_scene.capture_game_save_snapshot_for_dump(&snapshot_error);
     const auto restored_party = restored.has_value()
@@ -40630,9 +40584,7 @@ int run_field_tarislar_city_inn_qa(
         field_scene.advance_frame();
         field_scene.set_controller_port_byte(0U);
         field_scene.advance_frame();
-        for (std::uint8_t frame = 0U; frame < 25U; ++frame) {
-            field_scene.advance_frame();
-        }
+        advance_qa_frames<std::uint8_t>(field_scene, 25U);
         if (!field_scene.dialogue_open() ||
             !field_scene.dialogue_input_locked()) {
             std::cerr << "Tarislar City Inn QA: the Holopix accepted input "
@@ -40773,9 +40725,7 @@ int run_field_tarislar_city_inn_qa(
                                  "service\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 5; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 5);
                 const auto hotel_status = render_qa_field(field_scene);
                 if (hotel_status.size() != QSize(kSceneWidth, kSceneHeight) ||
                     !image_has_green_ink(hotel_status, 24, 48, 240, 48) ||
@@ -40796,9 +40746,7 @@ int run_field_tarislar_city_inn_qa(
                                  "did not reach Hotel Options on scene 1\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 3; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 3);
                 const auto hotel_options = render_qa_field(field_scene);
                 if (hotel_options.size() != QSize(kSceneWidth, kSceneHeight) ||
                     !image_has_green_ink(hotel_options, 88, 72, 160, 8) ||
@@ -40934,9 +40882,7 @@ int run_field_tarislar_city_inn_qa(
     // drawn. The controlled seam does not consume the input/release frames
     // that a physical service outcome would have used, so advance through the
     // full text delay explicitly here.
-    for (int frame = 0; frame < 5; ++frame) {
-        field_scene.advance_frame();
-    }
+    advance_qa_frames<int>(field_scene, 5);
     const auto hotel_options_frame = render_qa_field(field_scene);
     if (hotel_options_frame.size() != QSize(kSceneWidth, kSceneHeight) ||
         !image_has_green_ink(hotel_options_frame, 24, 48, 240, 48) ||
@@ -41111,9 +41057,7 @@ int run_field_wylie_gala_inn_qa(
     }
     // ROM 0xEF08 draws the status page, then 0xF312 waits through 0x0BD2;
     // emulator timing shows its first visible text at the fourth VBlank.
-    for (int frame = 0; frame < 4; ++frame) {
-        field_scene.advance_frame();
-    }
+    advance_qa_frames<int>(field_scene, 4);
     const auto hotel_status = render_qa_field(field_scene);
     if (!hotel_status.save(QString::fromStdWString(
             (output / "hotel-status.bmp").wstring())) ||
@@ -41141,9 +41085,7 @@ int run_field_wylie_gala_inn_qa(
                      "open Hotel Options\n";
         return 3;
     }
-    for (int frame = 0; frame < 3; ++frame) {
-        field_scene.advance_frame();
-    }
+    advance_qa_frames<int>(field_scene, 3);
     const auto hotel_options = render_qa_field(field_scene);
     if (hotel_options.size() != QSize(kSceneWidth, kSceneHeight) ||
         !image_has_green_ink(hotel_options, 88, 72, 160, 8) ||
@@ -41447,9 +41389,7 @@ int run_field_council_island_inn_qa(
                     }
                     // ROM 0xEF08 draws status before its 0xF312/0x0BD2 wait;
                     // the status text is visible after four VBlanks.
-                    for (int frame = 0; frame < 4; ++frame) {
-                        field_scene.advance_frame();
-                    }
+                    advance_qa_frames<int>(field_scene, 4);
                     const auto status = render();
                     if (status.size() != QSize(kSceneWidth, kSceneHeight) ||
                         !image_has_green_ink(status, 64, 72, 192, 72) ||
@@ -41460,9 +41400,7 @@ int run_field_council_island_inn_qa(
                         return 3;
                     }
                     tap_qa_controller_button(field_scene, 0x40U);
-                    for (int frame = 0; frame < 3; ++frame) {
-                        field_scene.advance_frame();
-                    }
+                    advance_qa_frames<int>(field_scene, 3);
                     const auto options = render();
                     if (!field_scene.hotel_menu_open() ||
                         field_scene.hotel_menu_phase() != HotelMenuPhase::options ||
@@ -42873,9 +42811,7 @@ int run_resource_scene_matrix_entry_menu_qa(
     field_scene.set_controller_port_byte(0x40U); // Confirm Cyberspace.
     field_scene.advance_frame();
     field_scene.set_controller_port_byte(0U);
-    for (std::uint8_t frame = 0U; frame < 30U; ++frame) {
-        field_scene.advance_frame();
-    }
+    advance_qa_frames<std::uint8_t>(field_scene, 30U);
     const auto route = field_scene.field_menu_route_snapshot_for_dump();
     const auto expected_screen = static_cast<std::uint16_t>(
         srx::MenuScreen::CYBERDECK);
@@ -49920,9 +49856,7 @@ int run_field_edge_exit_qa(
     const auto destination_scene =
         field_scene.field_scene_reference_for_dump();
     const auto final_position = field_scene.field_entity_world_position();
-    for (std::uint8_t settle = 0U; settle < 36U; ++settle) {
-        field_scene.advance_frame();
-    }
+    advance_qa_frames<std::uint8_t>(field_scene, 36U);
     const auto arrival_mode = field_scene.field_interaction_mode_for_dump();
     const auto arrival_camera_x =
         field_scene.field_camera_follow_for_dump().camera_x;
@@ -49976,9 +49910,7 @@ int run_field_edge_exit_qa(
             }
         }
         field_scene.set_controller_nibble(0U);
-        for (std::uint8_t settle = 0U; settle < 36U; ++settle) {
-            field_scene.advance_frame();
-        }
+        advance_qa_frames<std::uint8_t>(field_scene, 36U);
         return_scene = field_scene.field_scene_reference_for_dump();
         return_position = field_scene.field_entity_world_position();
         return_mode = field_scene.field_interaction_mode_for_dump();
@@ -53589,9 +53521,7 @@ int main(int argc, char** argv) {
                               << search_frames << '\n';
                     return 3;
                 }
-                for (std::uint32_t frame = 0U; frame < 21U; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<std::uint32_t>(field_scene, 21U);
                 if (field_scene.field_menu_route_screen_for_dump() !=
                     static_cast<std::uint16_t>(srx::MenuScreen::CYBERDECK)) {
                     std::cerr << "Matrix GPGX Test Deck QA: jack-in did not "
@@ -53671,6 +53601,7 @@ int main(int argc, char** argv) {
                 }
                 constexpr std::uint8_t kPadRight = 0x01U;
                 constexpr std::uint8_t kPadUp = 0x10U;
+                constexpr std::uint8_t kPadDown = 0x02U;
                 constexpr std::uint8_t kPadC = 0x20U;
                 constexpr std::uint8_t kPadA = 0x40U;
                 constexpr std::uint8_t kPadStart = 0x80U;
@@ -53796,7 +53727,7 @@ int main(int argc, char** argv) {
                 if (!capture_matrix_attack_timeline(
                         field_scene, output,
                         reference_directory.parent_path() / "matrix_ic_render",
-                        kPadA, kPadC)) return 3;
+                        kPadA, kPadC, kPadStart)) return 3;
                 std::cout << "field_matrix_gpgx_test_deck_qa=passed "
                           << "search_frames=" << search_frames
                           << " foreground_masks=matched "
@@ -54170,9 +54101,7 @@ int main(int argc, char** argv) {
                 }
                 // The Start edge that leaves the deck services one VBlank in
                 // the newly entered traversal route.
-                for (int frame = 0; frame < 60; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 60);
                 route = field_scene.field_menu_route_snapshot_for_dump();
                 if (!route.top_matrix_traversal_view.has_value() ||
                     route.top_matrix_traversal_view->world_entry_phase != 1 ||
@@ -54214,9 +54143,7 @@ int main(int argc, char** argv) {
                     {239, 4830, QRect(122, 38, 74, 67)},
                 }};
                 if (persistence_only) {
-                    for (int frame = 0; frame < 239; ++frame) {
-                        field_scene.advance_frame();
-                    }
+                    advance_qa_frames<int>(field_scene, 239);
                 } else {
                     const auto sat_matches_selected_records = [](
                         const scripting::ScriptMatrixTraversalView& view) {
@@ -55030,9 +54957,7 @@ int main(int argc, char** argv) {
                                  "did not open\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 21; ++frame) {
-                    model0_scene.advance_frame();
-                }
+                advance_qa_frames<int>(model0_scene, 21);
                 if (model0_scene.field_menu_route_screen_for_dump() !=
                     static_cast<std::uint16_t>(srx::MenuScreen::CYBERDECK)) {
                     std::cerr << "Matrix model-0 QA: jack-in did not reach "
@@ -55149,9 +55074,7 @@ int main(int argc, char** argv) {
                                  "after the source encounter\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 21; ++frame) {
-                    gate_scene.advance_frame();
-                }
+                advance_qa_frames<int>(gate_scene, 21);
                 if (gate_scene.field_menu_route_screen_for_dump() !=
                     static_cast<std::uint16_t>(srx::MenuScreen::CYBERDECK)) {
                     std::cerr << "Matrix gate QA: jack-in did not reach the "
@@ -55224,9 +55147,7 @@ int main(int argc, char** argv) {
                                  "full Pull Plug screen\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 9; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 9);
                 route = field_scene.field_menu_route_snapshot_for_dump();
                 const auto logout_sound_count = [&field_audio_events,
                                                  logout_audio_start]() {
@@ -55366,9 +55287,7 @@ int main(int argc, char** argv) {
                                  "not show the extracted five-pixel tile\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 11; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 11);
                 route = field_scene.field_menu_route_snapshot_for_dump();
                 const auto center_sparkle_image =
                     capture("matrix-pull-plug-center-sparkle");
@@ -55380,9 +55299,7 @@ int main(int argc, char** argv) {
                                  "not reveal the extracted sparkle tile\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 6; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 6);
                 route = field_scene.field_menu_route_snapshot_for_dump();
                 const auto center_dot_return_image =
                     capture("matrix-pull-plug-center-dot-return");
@@ -55394,9 +55311,7 @@ int main(int argc, char** argv) {
                                  "the five-pixel center tile\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 6; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 6);
                 route = field_scene.field_menu_route_snapshot_for_dump();
                 const auto transition_black_image =
                     capture("matrix-pull-plug-transition-black");
@@ -55408,9 +55323,7 @@ int main(int argc, char** argv) {
                                  "did not leave a full black frame\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 10; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 10);
                 route = field_scene.field_menu_route_snapshot_for_dump();
                 const auto handoff_image =
                     capture("matrix-pull-plug-handoff-black");
@@ -55458,9 +55371,7 @@ int main(int argc, char** argv) {
                         std::cerr << "Matrix active-IC QA: route did not reopen\n";
                         return 3;
                     }
-                    for (int frame = 0; frame < 21; ++frame) {
-                        field_scene.advance_frame();
-                    }
+                    advance_qa_frames<int>(field_scene, 21);
                     if (field_scene.field_menu_route_screen_for_dump() !=
                         static_cast<std::uint16_t>(srx::MenuScreen::CYBERDECK)) {
                         std::cerr << "Matrix active-IC QA: jack-in did not reach "
@@ -55468,12 +55379,8 @@ int main(int argc, char** argv) {
                         return 3;
                     }
                     tap_qa_controller_button(field_scene, 0x80U); // Start.
-                    for (int frame = 0; frame < 60; ++frame) {
-                        field_scene.advance_frame();
-                    }
-                    for (int frame = 0; frame < 3; ++frame) {
-                        field_scene.advance_frame();
-                    }
+                    advance_qa_frames<int>(field_scene, 60);
+                    advance_qa_frames<int>(field_scene, 3);
                     route = field_scene.field_menu_route_snapshot_for_dump();
                     if (!route.top_matrix_traversal_view.has_value()) {
                         std::cerr << "Matrix active-IC QA: traversal snapshot "
@@ -56061,9 +55968,7 @@ int main(int argc, char** argv) {
                                  "close\n";
                     return 3;
                 }
-                for (std::size_t frame = 0U; frame < 60U; ++frame) {
-                    package_scene.advance_frame();
-                }
+                advance_qa_frames<std::size_t>(package_scene, 60U);
                 if (package_scene.dialogue_open() ||
                     !enter_denial(package_scene,
                                   "datajack",
@@ -56112,9 +56017,7 @@ int main(int argc, char** argv) {
                         first_deck_package_page_seen ||
                         panel_contains(first_deck_scene, "Allegiance Alpha");
                 }
-                for (std::size_t frame = 0U; frame < 60U; ++frame) {
-                    first_deck_scene.advance_frame();
-                }
+                advance_qa_frames<std::size_t>(first_deck_scene, 60U);
                 if (first_deck_scene.dialogue_open() ||
                     !first_deck_package_page_seen ||
                     !first_deck_scene.open_command_overview_for_dump() ||
@@ -56321,9 +56224,7 @@ int main(int argc, char** argv) {
                                  "handoff did not close\n";
                     return 3;
                 }
-                for (std::size_t frame = 0U; frame < 60U; ++frame) {
-                    purchase_scene.advance_frame();
-                }
+                advance_qa_frames<std::size_t>(purchase_scene, 60U);
                 // Shop arithmetic uses a separate damaged PCD-500 QA record;
                 // Michael's paid package above is the working Allegiance
                 // Alpha and must never double as a zeroed transaction setup.
@@ -56341,9 +56242,7 @@ int main(int argc, char** argv) {
                     return 3;
                 }
                 purchase_scene.set_controller_port_byte(0U);
-                for (int frame = 0; frame < 30; ++frame) {
-                    purchase_scene.advance_frame();
-                }
+                advance_qa_frames<int>(purchase_scene, 30);
                 tap_qa_controller_button(purchase_scene, 0x40U);
                 if (!purchase_scene.shop_menu_open() ||
                     purchase_scene.shop_menu_mode() != 6U ||
@@ -56659,9 +56558,7 @@ int main(int argc, char** argv) {
                               << '\n';
                     return 3;
                 }
-                for (std::uint32_t frame = 0U; frame < 21U; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<std::uint32_t>(field_scene, 21U);
                 if (field_scene.field_menu_route_screen_for_dump() !=
                     static_cast<std::uint16_t>(
                         srx::MenuScreen::CYBERDECK)) {
@@ -61810,9 +61707,7 @@ int main(int argc, char** argv) {
                 // black frame on key release; finish the remaining 26 black
                 // frames and the reveal before sending navigation, which the
                 // source wait ignores.
-                for (int frame = 0; frame < 27; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 27);
                 for (int move = 0;
                      move < 7 &&
                      field_scene.command_overview_primary_page() != 0U;
@@ -63528,9 +63423,7 @@ int main(int argc, char** argv) {
                         return 3;
                     }
                 }
-                for (std::size_t frame = 0U; frame < 30U; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<std::size_t>(field_scene, 30U);
                 QImage hospital_scene(kSceneWidth, kSceneHeight,
                                       QImage::Format_RGB32);
                 hospital_scene.fill(Qt::black);
@@ -65240,10 +65133,7 @@ int main(int argc, char** argv) {
                         const std::uint8_t frame_count) {
                         settle_qa_dialogue_input(field_scene);
                         field_scene.set_controller_port_byte(port_byte);
-                        for (std::uint8_t frame = 0U; frame < frame_count;
-                             ++frame) {
-                            field_scene.advance_frame();
-                        }
+                        advance_qa_frames<std::uint8_t>(field_scene, frame_count);
                         field_scene.set_controller_port_byte(0U);
                         field_scene.advance_frame();
                     };
@@ -66744,9 +66634,7 @@ int main(int argc, char** argv) {
                             field_scene.active_runner_record();
                         const bool recovery_marker_set =
                             (serviced.flags & 0x1000U) != 0U;
-                        for (int frame = 0; frame < 5; ++frame) {
-                            field_scene.advance_frame();
-                        }
+                        advance_qa_frames<int>(field_scene, 5);
                         const auto status = capture(
                             output / ("status-policy-" + std::string(label)) /
                             "actual.bmp");
@@ -67000,9 +66888,7 @@ int main(int argc, char** argv) {
                         return false;
                     }
                     field_scene.set_controller_port_byte(0U);
-                    for (int frame = 0; frame < 30; ++frame) {
-                        field_scene.advance_frame();
-                    }
+                    advance_qa_frames<int>(field_scene, 30);
                     tap_qa_controller_button(field_scene, 0x40U);
                     return field_scene.shop_menu_open();
                 };
@@ -67021,9 +66907,7 @@ int main(int argc, char** argv) {
                 // controller edge; the prompt's A edge then returns to the
                 // 0x1FA78 caller and dispatches the 0x56AC0 shop.
                 field_scene.set_controller_port_byte(0U);
-                for (int frame = 0; frame < 30; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 30);
                 tap_qa_controller_button(field_scene, 0x40U);
                 if (!field_scene.shop_menu_open()) {
                     std::cerr << "field Ares shop QA: prompt return did not "
@@ -67213,9 +67097,7 @@ int main(int argc, char** argv) {
                     return 3;
                 }
                 field_scene.set_controller_port_byte(0U);
-                for (int frame = 0; frame < 30; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 30);
                 tap_qa_controller_button(field_scene, 0x40U);
                 tap_qa_controller_button(field_scene, 0x08U); // Armor.
                 if (!field_scene.shop_menu_open() ||
@@ -67953,9 +67835,7 @@ int main(int argc, char** argv) {
                                  "refresh the unarmed HUD\n";
                     return 3;
                 }
-                for (std::uint16_t frame = 0U; frame < 30U; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<std::uint16_t>(field_scene, 30U);
                 const auto equipped_sale_settled = render_shop_scene();
                 if (equipped_sale_settled != equipped_weapon_sold ||
                     !save_scene("shop-equipped-sale-settled/actual.bmp",
@@ -70260,9 +70140,7 @@ int main(int argc, char** argv) {
                     field_scene.advance_frame();
                 }
                 tap_qa_controller_button(field_scene, 0x02U); // Down: Renraku.
-                for (int frame = 0; frame < 12; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 12);
                 const auto taxi_route =
                     field_scene.field_menu_route_snapshot_for_dump();
                 if (!taxi_route.row.has_value() ||
@@ -70443,9 +70321,7 @@ int main(int argc, char** argv) {
                         }
                     }
                 }
-                for (std::uint8_t frame = 0U; frame < 30U; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<std::uint8_t>(field_scene, 30U);
                 if (capture_field_scene() != taxi_scene) {
                     std::cerr << "field taxi dump: neutral frames changed "
                                  "the static destination selector\n";
@@ -70476,9 +70352,7 @@ int main(int argc, char** argv) {
                                  "for the A/B current-region response\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 12; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 12);
                 tap_qa_controller_button(field_scene, 0x40U); // A: cabbie.
                 if (!field_scene.dialogue_open()) {
                     std::cerr << "field taxi dump: A did not open the "
@@ -70510,14 +70384,10 @@ int main(int argc, char** argv) {
                                  "for the Puyallup fare audit\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 12; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 12);
                 for (int left = 0; left < 4; ++left) {
                     tap_qa_controller_button(field_scene, 0x04U);
-                    for (int frame = 0; frame < 12; ++frame) {
-                        field_scene.advance_frame();
-                    }
+                    advance_qa_frames<int>(field_scene, 12);
                 }
                 tap_qa_controller_button(field_scene, 0x40U); // A: cabbie call.
                 if (!field_scene.dialogue_open()) {
@@ -70655,17 +70525,11 @@ int main(int argc, char** argv) {
                                  "for the destination route\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 12; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 12);
                 tap_qa_controller_button(field_scene, 0x02U); // Down: row 3.
-                for (int frame = 0; frame < 12; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 12);
                 tap_qa_controller_button(field_scene, 0x02U); // Down: Downtown.
-                for (int frame = 0; frame < 12; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 12);
                 tap_qa_controller_button(field_scene, 0x40U); // A: cabbie call.
                 if (!field_scene.dialogue_open()) {
                     std::cerr << "field taxi dump: selector confirmation did "
@@ -70739,18 +70603,12 @@ int main(int argc, char** argv) {
                               << ")\n";
                     return 3;
                 }
-                for (int frame = 0;
-                     frame < 120U &&
-                     field_scene.field_scene_reference_for_dump() != 0U;
-                     ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 120U &&
+                     field_scene.field_scene_reference_for_dump() != 0U);
                 // The ROM taxi mode reset hands directly to black before the
                 // destination scene appears. Let the destination fade finish
                 // before accepting it as visually loaded.
-                for (int frame = 0; frame < 90; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 90);
                 if (field_scene.command_overview_open() ||
                     field_scene.field_scene_reference_for_dump() != 0U) {
                     std::cerr << "field taxi dump: confirming Downtown did "
@@ -70930,9 +70788,7 @@ int main(int argc, char** argv) {
                 // The command page has no source timer or animated cursor;
                 // drawing it across 30 neutral VBlanks must leave the whole
                 // composition stable while its modal state owns the window.
-                for (std::uint8_t frame = 0U; frame < 30U; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<std::uint8_t>(field_scene, 30U);
                 if (capture_field_scene() != command_scene) {
                     std::cerr << "field command dump: neutral frames changed "
                                  "the static command page\n";
@@ -71265,9 +71121,7 @@ int main(int argc, char** argv) {
                                  "not retain the command shell and HUD\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 30; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 30);
                 if (capture_scene() != focused_scene) {
                     std::cerr << "field Attributes/Skills dump: focused "
                                  "command row changed without input\n";
@@ -71335,9 +71189,7 @@ int main(int argc, char** argv) {
                                  "or leaked Hotel upgrade costs\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 30; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 30);
                 const auto view_only_frame_30 = capture_scene();
                 if (view_only_frame_30 != initial_scene ||
                     !save_scene("frame-30", view_only_frame_30)) {
@@ -72334,9 +72186,7 @@ int main(int argc, char** argv) {
                 }
                 const auto held_populated_group_items_scene =
                     group_items_scene;
-                for (int frame = 0; frame < 30; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 30);
                 group_items_scene = render_secretary_scene();
                 if (image_region_differs(held_populated_group_items_scene,
                                          group_items_scene, 0, 0,
@@ -72380,9 +72230,7 @@ int main(int argc, char** argv) {
                     return 3;
                 }
                 const auto held_group_items_scene = group_items_scene;
-                for (int frame = 0; frame < 30; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 30);
                 group_items_scene = render_secretary_scene();
                 if (image_region_differs(held_group_items_scene,
                                          group_items_scene, 24, 24,
@@ -72740,9 +72588,7 @@ int main(int argc, char** argv) {
                     return 3;
                 }
                 auto last_tip_page = render_secretary_scene();
-                for (int frame = 0; frame < 30; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 30);
                 const auto held_last_tip_page = render_secretary_scene();
                 if (image_region_differs(last_tip_page, held_last_tip_page,
                                          32, 32, 256, 160) ||
@@ -73310,9 +73156,7 @@ int main(int argc, char** argv) {
                 }
                 const auto held_notebook_no_run_scene =
                     notebook_no_run_scene;
-                for (int frame = 0; frame < 30; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 30);
                 notebook_no_run_scene = render_secretary_scene();
                 if (!image_has_green_ink(notebook_no_run_scene, 48, 48,
                                          240, 8) ||
@@ -73500,9 +73344,7 @@ int main(int argc, char** argv) {
                         return 3;
                     }
                 }
-                for (int frame = 0; frame < 30; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 30);
                 auto held_positive_current_run_scene =
                     render_secretary_scene();
                 if (!field_scene
@@ -77934,9 +77776,7 @@ int main(int argc, char** argv) {
 
                     if (page == 2U) {
                         field_audio_events.clear();
-                        for (int frame = 0; frame < 30; ++frame) {
-                            field_scene.advance_frame();
-                        }
+                        advance_qa_frames<int>(field_scene, 30);
                         const auto held_focus = capture();
                         if (held_focus != focused ||
                             !field_audio_events.empty() ||
@@ -78346,9 +78186,7 @@ int main(int argc, char** argv) {
                 // D202F has three static lines. The source loop redraws only
                 // after a fresh input edge; thirty idle frames must be exact
                 // pixel repeats and produce no extra sound requests.
-                for (int frame = 0; frame < 30; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 30);
                 const auto idle_scene = render_scene();
                 if (idle_scene != message_scene ||
                     !field_scene.automatic_use_result_waiting() ||
@@ -78693,9 +78531,7 @@ int main(int argc, char** argv) {
                                  "selector failed\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 30; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 30);
                 if (render_scene() != full_scene ||
                     !field_scene.inventory_trade_open()) {
                     std::cerr << "field inventory-trade dump: static full "
@@ -79021,9 +78857,7 @@ int main(int argc, char** argv) {
                     return 3;
                 }
 
-                for (int frame = 0; frame < 30; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 30);
                 const auto target_idle_scene = render_scene();
                 if (target_idle_scene != target_scene ||
                     !save_scene("first_aid_target_idle_30",
@@ -81103,9 +80937,7 @@ int main(int argc, char** argv) {
                               << unequipped_scene_saved << "\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 30; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 30);
                 const auto unequipped_frame_30 = render_scene();
                 if (!same_image(unequipped_scene, unequipped_frame_30) ||
                     !save_scene("05_weapon_1_unequipped_frame30",
@@ -81206,9 +81038,7 @@ int main(int argc, char** argv) {
                                  "command-confirm event\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 30; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 30);
                 const auto weapon_two_equipped_frame_30 = render_scene();
                 if (!same_image(weapon_two_equipped_scene,
                                 weapon_two_equipped_frame_30) ||
@@ -81264,9 +81094,7 @@ int main(int argc, char** argv) {
                                  "match a fresh scene redraw\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 30; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 30);
                 const auto weapon_two_unequipped_frame_30 = render_scene();
                 if (!same_image(weapon_two_unequipped_scene,
                                 weapon_two_unequipped_frame_30) ||
@@ -81759,9 +81587,7 @@ int main(int argc, char** argv) {
                                  "incorrect\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 30; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 30);
                 const auto armor_equipped_frame30 = render_scene();
                 if (!same_image(armor_equipped_scene,
                                 armor_equipped_frame30) ||
@@ -81826,9 +81652,7 @@ int main(int argc, char** argv) {
                                  "fresh parent frame\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 30; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 30);
                 const auto armor_unequipped_frame30 = render_scene();
                 if (!same_image(armor_unequipped_scene,
                                 armor_unequipped_frame30) ||
@@ -82200,9 +82024,7 @@ int main(int argc, char** argv) {
                               << " grid=" << gear_equipped_grid_matches << '\n';
                     return 3;
                 }
-                for (int frame = 0; frame < 30; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 30);
                 const auto gear_equipped_frame30 = render_scene();
                 if (!same_image(gear_equipped_scene, gear_equipped_frame30) ||
                     !save_scene("33_gear_equipped_frame30",
@@ -82248,9 +82070,7 @@ int main(int argc, char** argv) {
                                  "parent frame\n";
                     return 3;
                 }
-                for (int frame = 0; frame < 30; ++frame) {
-                    field_scene.advance_frame();
-                }
+                advance_qa_frames<int>(field_scene, 30);
                 const auto gear_unequipped_frame30 = render_scene();
                 if (!same_image(gear_unequipped_scene,
                                 gear_unequipped_frame30) ||

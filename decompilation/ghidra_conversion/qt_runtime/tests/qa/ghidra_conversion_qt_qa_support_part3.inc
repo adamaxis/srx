@@ -309,7 +309,7 @@ bool save_matrix_attack_contact_sheet(
     painter.end(); return contact.save(QString::fromStdString((output / "matrix-attack-rom-port-contact.png").string()));
 }
 
-bool capture_matrix_attack_timeline(FieldSceneRuntime& field_scene, const std::filesystem::path& output, const std::filesystem::path& fixture_directory, const std::uint8_t pad_confirm, const std::uint8_t pad_commit) {
+bool capture_matrix_attack_timeline(FieldSceneRuntime& field_scene, const std::filesystem::path& output, const std::filesystem::path& fixture_directory, const std::uint8_t pad_confirm, const std::uint8_t pad_commit, const std::uint8_t pad_start) {
     constexpr int kFirstFrame = 1, kPoseFrame = 17, kResultFrame = 63, kRefreshStageFrame = 202, kRefreshReadyFrame = 203, kAttackBeamReturnStep = 1, kEntryFlashFrames = 7, kMaximumFollowupAttacks = 8, kRefreshWaitFrames = 140, kCrashAssetMode = 9, kNodeTransitionFrames = 700, kSanNode = 0, kCpuNode = 4; constexpr std::uint16_t kNodeActionSeed = 0x1234U; constexpr std::size_t kComputerSkill = static_cast<std::size_t>(RunnerSkillIndex::computer); constexpr std::uint8_t kNavigationComputerSkill = 10U;
     for (int frame = 0; frame < kEntryFlashFrames; ++frame) field_scene.advance_frame(); tap_qa_controller_button(field_scene, pad_confirm);
     auto route = field_scene.field_menu_route_snapshot_for_dump(); const auto attack_frame = [&]() { route = field_scene.field_menu_route_snapshot_for_dump(); return route.top_matrix_traversal_view ? route.top_matrix_traversal_view->program_attack_frame : -1; };
@@ -339,5 +339,8 @@ bool capture_matrix_attack_timeline(FieldSceneRuntime& field_scene, const std::f
     if (route.top_matrix_phase != "goto" || route.top_matrix_pending_action != "go_to_node") { std::cerr << "Matrix GPGX Test Deck QA: crashed CPU did not select Go To Node: phase=" << route.top_matrix_phase << " text=" << route.top_text << '\n'; return false; }
     tap_qa_controller_button(field_scene, pad_commit); if (!wait_for_node_menu(kSanNode) || route.top_matrix_previous_node != kCpuNode || !save("matrix-crash-return-san.bmp")) { std::cerr << "Matrix GPGX Test Deck QA: Go To Node did not return to SAN\n"; return false; }
     tap_qa_controller_button(field_scene, pad_confirm); route = field_scene.field_menu_route_snapshot_for_dump(); if (route.top_matrix_phase != "link_select" || route.top_matrix_pending_action != "enter_system") { std::cerr << "Matrix GPGX Test Deck QA: SAN did not select Enter System\n"; return false; }
-    tap_qa_controller_button(field_scene, pad_commit); if (!wait_for_node_menu(kCpuNode) || route.top_matrix_previous_node != kSanNode || !route.top_matrix_node_status || route.top_option_labels.empty() || !save("matrix-cpu-reentry-no-ic.bmp")) { std::cerr << "Matrix GPGX Test Deck QA: re-entered CPU did not settle at its no-IC node menu\n"; return false; } return save_matrix_attack_contact_sheet(output, fixture_directory);
+    tap_qa_controller_button(field_scene, pad_commit); if (!wait_for_node_menu(kCpuNode) || route.top_matrix_previous_node != kSanNode || !route.top_matrix_node_status || route.top_option_labels.empty() || !save("matrix-cpu-reentry-no-ic.bmp")) { std::cerr << "Matrix GPGX Test Deck QA: re-entered CPU did not settle at its no-IC node menu\n"; return false; }
+    return save_matrix_attack_contact_sheet(output, fixture_directory) &&
+        capture_matrix_killer_damage_after_reentry(field_scene, output,
+            fixture_directory, pad_confirm, pad_start);
 }

@@ -526,8 +526,7 @@ bool FieldSceneRuntime::seed_cyberspace_access_for_dump() {
         return false;
     }
     install_test_deck();
-    // The field script checks the active runner's source Datajack bit before
-    // opening Cyberspace. QA supplies that ROM-defined access condition.
+    // Field entry requires the ROM-defined active-runner Datajack bit.
     active_runner_record().cyberware_flags |= 0x0001U;
     return true;
 }
@@ -538,17 +537,14 @@ bool FieldSceneRuntime::seed_microtronics_deck_upgrade_for_dump(
         return false;
     }
     install_test_deck();
-    // The QA starts from the new-game Test Deck, whose unused data-file
-    // records are empty. Keep this explicit so a missing restored-save field
-    // never gets mistaken for zero usage by a purchase quote.
+    // Persist empty Test Deck files so missing save fields cannot masquerade as zero.
     if (field_matrix_deck_record_.has_value() &&
         !field_matrix_deck_record_->data_files.has_value()) {
         auto deck = *field_matrix_deck_record_;
         deck.data_files = std::array<CyberdeckDataFile, 5U>{};
         field_matrix_deck_record_ = std::move(deck);
     }
-    // ROM 0x57B04 applies its mode-6 discount from the live runner's +0x7A
-    // Charisma byte; use 4 for the deterministic shop transaction fixture.
+    // ROM 0x57B04 reads live Charisma; fixture value 4 is deterministic.
     active_runner_record().attributes[3U] = 4U;
     field_funds_ = funds;
     return field_matrix_deck_record_.has_value() &&
@@ -561,10 +557,8 @@ bool FieldSceneRuntime::seed_microtronics_damaged_deck_for_dump() {
         return false;
     }
 
-    // Shop QA uses a damaged PCD-500 to exercise ROM 0x58394's MPCP repair
-    // quote and 0x19558's no-storage rejection. The New Game deck preset is
-    // copied from ROM 0x14C1F4 by 0x26938; Stoker's 0x213FA command only grants
-    // ownership and does not replace that record.
+    // ROM 0x58394/0x19558: damaged PCD-500; new-game preset 0x14C1F4 via
+    // 0x26938; Stoker's 0x213FA grants ownership only.
     CyberdeckRecord deck;
     deck.mpcp = 0U;
     deck.hardening = 0U;
@@ -607,9 +601,7 @@ bool FieldSceneRuntime::seed_microtronics_rating_upgrade_state_for_dump() {
         *field_matrix_deck_record_->model_index != 2) {
         return false;
     }
-    // The preceding route buys model 2 (MPCP capacity 8). This fixture then
-    // supplies a damaged MPCP value and distinct persona ratings so the
-    // repair and attribute branches use live record data in QA.
+    // Model 2 capacity 8; damaged MPCP and distinct ratings exercise repair/attribute branches.
     auto deck = *field_matrix_deck_record_;
     deck.mpcp = 6U;
     deck.persona = std::array<std::uint8_t, 4U>{6U, 4U, 5U, 1U};
@@ -622,11 +614,8 @@ bool FieldSceneRuntime::seed_gpgx_test_deck_state_for_dump() {
         return false;
     }
 
-    // [C] ROM 0x59B7E installs the Test Deck's six typed fields and twelve
-    // program ratings. The independent GPGX Test Deck capture shows the
-    // untouched persona ratings are 3 and all five active slots remain empty.
-    // [H] The empty footer pixels in cyberdeck.png appear to match status row
-    // 0 rather than the typed slot constructor's default status 6.
+    // [C] ROM 0x59B7E fills six fields/twelve ratings; GPGX shows persona 3
+    // and empty slots. [H] cyberdeck.png footer appears status 0, not 6.
     install_test_deck();
     auto deck = field_matrix_deck_record_.value_or(CyberdeckRecord{});
     deck.persona = std::array<std::uint8_t, 4U>{3U, 3U, 3U, 3U};
@@ -646,11 +635,8 @@ bool FieldSceneRuntime::seed_cyberdeck_reference_frame_for_dump() {
         return false;
     }
 
-    // Visual fixture from independent longplay frame 004220: Attack 3 is
-    // selected; Attack, Medic, Deception, and Analyze are available; loaded
-    // Deception + Analyze consume 2 + 3 Mp from a 15 Mp deck. Only the
-    // selected Attack rating is printed in this frame; Medic uses the
-    // smallest nonzero value because its exact rating is not visible.
+    // Longplay f4220: Attack 3 selected; four programs available; Deception +
+    // Analyze use 5 Mp of 15; Medic rating is minimal nonzero (not visible).
     auto deck = field_matrix_deck_record_.value_or(CyberdeckRecord{});
     deck.memory_megapulses = 15U;
     deck.load_io_speed = 10U;
@@ -672,8 +658,7 @@ bool FieldSceneRuntime::seed_matrix_storage_files_for_dump() {
         return false;
     }
 
-    // Exercise all five ROM records, reverse display order, and three-digit
-    // storage values while keeping the rest of the active deck fixture intact.
+    // Exercise five reversed ROM records with three-digit storage sizes.
     std::array<CyberdeckDataFile, 5U> files{};
     files[0U] = CyberdeckDataFile{0, 4U, 0};
     files[1U] = CyberdeckDataFile{2, 9U, 0};
@@ -690,8 +675,7 @@ bool FieldSceneRuntime::seed_cyberdeck_pull_plug_reference_for_dump() {
         return false;
     }
 
-    // Independent longplay frame 005400 shows Deception and Attack in the
-    // first two active slots while the Pull Plug prompt is open.
+    // Longplay f5400 shows Deception and Attack active in the Pull Plug prompt.
     field_matrix_deck_record_->active_programs =
         std::array<std::int8_t, 5U>{9, 0, -1, -1, -1};
     return true;
@@ -699,37 +683,53 @@ bool FieldSceneRuntime::seed_cyberdeck_pull_plug_reference_for_dump() {
 
 bool FieldSceneRuntime::open_matrix_traversal_for_dump(
     const std::uint8_t system_id, const std::uint8_t node_id,
-    const std::optional<std::uint8_t> node_ic_condition) {
+    const std::optional<std::uint8_t> node_ic_condition,
+    const std::optional<std::uint8_t> node_ic_rating2) {
     if (!ready_ || system_id > 24U || !seed_cyberspace_access_for_dump()) {
         return false;
     }
 
-    // Independent Section 21 traversal fixture: Medic-1 and Analyze-2 are
-    // installed in the first two footer cells, both fully loaded and ready.
+    // Section 21: loaded Medic-1 and Analyze-2 in the first footer cells.
     auto deck = field_matrix_deck_record_.value_or(CyberdeckRecord{});
     deck.memory_megapulses = 15U;
     deck.load_io_speed = 10U;
+    constexpr std::size_t kAttackProgram = 0U, kMedicProgram = 4U,
+                          kAnalyzeProgram = 11U;
+    constexpr std::uint8_t kAttackRating = 4U, kMedicRating = 1U,
+                           kAnalyzeRating = 2U, kWeakMpcp = 1U,
+                           kWeakPersonaCondition = 10U, kWeakHardening = 2U,
+                           kWeakComputerSkill = 6U;
+    constexpr std::array<std::uint8_t, 4U> kWeakPersona{1U, 1U, 4U, 4U};
+    constexpr std::array<std::int8_t, 5U> kWeakPrograms{0, -1, -1, -1, -1};
     std::array<std::uint8_t, 12U> ratings{};
-    ratings[4U] = 1U;
-    ratings[11U] = 2U;
+    ratings[kMedicProgram] = kMedicRating;
+    ratings[kAnalyzeProgram] = kAnalyzeRating;
+    if (node_ic_rating2.has_value()) {
+        deck.mpcp = kWeakMpcp;
+        deck.persona = kWeakPersona;
+        deck.persona_condition = kWeakPersonaCondition;
+        deck.hardening = kWeakHardening;
+        ratings.fill(0U);
+        ratings[kAttackProgram] = kAttackRating;
+        active_runner_record().skills[static_cast<std::size_t>(RunnerSkillIndex::computer)] = kWeakComputerSkill;
+        field_matrix_field_state_.alarm = true;
+    }
     deck.program_ratings = ratings;
-    deck.active_programs =
-        std::array<std::int8_t, 5U>{4, 11, -1, -1, -1};
+    deck.active_programs = node_ic_rating2.has_value()
+        ? kWeakPrograms : std::array<std::int8_t, 5U>{4, 11, -1, -1, -1};
     field_matrix_deck_record_ = std::move(deck);
-    field_matrix_program_slots_.fill(
-        scripting::ScriptCyberdeckProgramSlot{});
+    field_matrix_program_slots_.fill(scripting::ScriptCyberdeckProgramSlot{});
 
     scripting::ScriptMenuRouteStartArguments arguments{};
     arguments.matrix_system_id = system_id;
     arguments.matrix_node_id = node_id;
-    // Keep the historical depleted-node fixture by default; active-IC QA can
-    // pass nullopt to exercise the node's ROM condition unchanged.
+    // nullopt keeps the historical depleted-node fixture.
     arguments.matrix_node_ic_condition = node_ic_condition;
-    // The Section 21 capture is a previously explored node. ROM FFFB30 keeps
-    // its rank across the 0x181F8 direct Matrix entry, so seed rank 4 before
-    // the entry animation rather than deriving it from the test traversal.
+    arguments.matrix_node_ic_rating2 = node_ic_rating2;
+    // ROM FFFB30 preserves explored-node rank across direct Matrix entry.
     arguments.matrix_node_analysis_level = 4U;
-    arguments.return_to_field = true;
+    arguments.return_to_field = true; game_scripts_.close_menu_route();
+    command_overview_.close(); menu_route_active_ = false; menu_route_screen_ = 0U;
     open_command_overview(
         static_cast<std::uint16_t>(srx::MenuScreen::MATRIX_ENTRY),
         std::move(arguments));

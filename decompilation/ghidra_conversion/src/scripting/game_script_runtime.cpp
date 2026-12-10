@@ -17803,28 +17803,23 @@ bool GameScriptRuntime::open_menu_route(
     }
     lua_pushvalue(state, route_index);
     lua_pushinteger(state, static_cast<lua_Integer>(root_screen));
-    lua_createtable(state, 0, 7);
+    lua_createtable(state, 0, 8);
+    const auto push_optional_integer = [state](const char* name,
+                                                const auto& value) {
+        if (value) {
+            lua_pushinteger(state, *value);
+            lua_setfield(state, -2, name);
+        }
+    };
     if (start_arguments.karma_upgrade_attributes) {
         lua_pushboolean(state, 1);
         lua_setfield(state, -2, "karma");
     }
-    if (start_arguments.matrix_system_id.has_value()) {
-        lua_pushinteger(state, *start_arguments.matrix_system_id);
-        lua_setfield(state, -2, "system_id");
-    }
-    if (start_arguments.matrix_node_id.has_value()) {
-        lua_pushinteger(state, *start_arguments.matrix_node_id);
-        lua_setfield(state, -2, "node_id");
-    }
-    if (start_arguments.matrix_previous_node_id.has_value()) {
-        lua_pushinteger(state, *start_arguments.matrix_previous_node_id);
-        lua_setfield(state, -2, "previous_node_id");
-    }
-    if (start_arguments.matrix_node_ic_condition.has_value()) {
-        lua_pushinteger(state,
-                        *start_arguments.matrix_node_ic_condition);
-        lua_setfield(state, -2, "node_ic_condition");
-    }
+    push_optional_integer("system_id", start_arguments.matrix_system_id);
+    push_optional_integer("node_id", start_arguments.matrix_node_id);
+    push_optional_integer("previous_node_id", start_arguments.matrix_previous_node_id);
+    push_optional_integer("node_ic_condition", start_arguments.matrix_node_ic_condition);
+    push_optional_integer("node_ic_rating2", start_arguments.matrix_node_ic_rating2);
     if (!start_arguments.matrix_crashed_ic_nodes.empty()) {
         lua_createtable(state, static_cast<int>(
             start_arguments.matrix_crashed_ic_nodes.size()), 0);
@@ -17835,11 +17830,7 @@ bool GameScriptRuntime::open_menu_route(
         }
         lua_setfield(state, -2, "crashed_ic_nodes");
     }
-    if (start_arguments.matrix_node_analysis_level.has_value()) {
-        lua_pushinteger(state,
-                        *start_arguments.matrix_node_analysis_level);
-        lua_setfield(state, -2, "node_analysis_level");
-    }
+    push_optional_integer("node_analysis_level", start_arguments.matrix_node_analysis_level);
     if (start_arguments.taxi_current_region.has_value()) {
         const auto region_id = script_field_region_id(
             *start_arguments.taxi_current_region);
