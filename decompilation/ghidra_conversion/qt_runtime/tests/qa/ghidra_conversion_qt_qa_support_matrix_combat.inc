@@ -29,7 +29,7 @@ bool save_matrix_killer_damage_contact_sheet(
 bool prepare_matrix_killer_damage_route(
     FieldSceneRuntime& field_scene, const std::uint8_t pad_start) {
     constexpr std::uint8_t kSystem0 = 0U, kCpuNode = 4U;
-    constexpr std::uint8_t kWeakCondition = 10U, kKillerRating = 8U;
+    constexpr std::uint8_t kWeakCondition = 10U, kKillerRating = 10U;
     constexpr int kJackInFrames = 21, kTransitionLimit = 700;
     if (!field_scene.open_matrix_traversal_for_dump(
             kSystem0, kCpuNode, kWeakCondition, kKillerRating)) {
@@ -53,7 +53,7 @@ bool prepare_matrix_killer_damage_route(
     }
     if (!settled() || route.top_matrix_node != kCpuNode ||
         !route.top_matrix_traversal_view->ic_visible ||
-        route.top_matrix_traversal_view->alert_label != "Active Alert ") {
+        route.top_matrix_traversal_view->alert_label != "  No Alert   ") {
         std::cerr << "Matrix GPGX Test Deck QA: Killer CPU entry did not settle with live IC\n";
         return false;
     }
@@ -101,12 +101,12 @@ bool capture_matrix_killer_damage_after_reentry(
         bool reseed;
     };
     constexpr std::array<Capture, 7U> kCaptures{{
-        {201, 0, "matrix-killer-f0697.bmp", scripting::ScriptMatrixIcActionPhase::ic_flash, 10, scripting::ScriptMatrixPersonaDumpPhase::none, 0, false},
+        {178, 0, "matrix-killer-f0697.bmp", scripting::ScriptMatrixIcActionPhase::ic_flash, 10, scripting::ScriptMatrixPersonaDumpPhase::none, 0, false},
         {0, 30, "matrix-killer-f0727.bmp", scripting::ScriptMatrixIcActionPhase::projectile, 10, scripting::ScriptMatrixPersonaDumpPhase::none, 0, false},
         {0, 30, "matrix-killer-f0757.bmp", scripting::ScriptMatrixIcActionPhase::damage, 2, scripting::ScriptMatrixPersonaDumpPhase::none, 0, false},
         {0, 8, "matrix-killer-f0765.bmp", scripting::ScriptMatrixIcActionPhase::hit_pose, 2, scripting::ScriptMatrixPersonaDumpPhase::none, 0, false},
         {0, 16, "matrix-killer-f0781.bmp", scripting::ScriptMatrixIcActionPhase::idle, 2, scripting::ScriptMatrixPersonaDumpPhase::none, 0, false},
-        {201, 61, "matrix-killer-f1082.bmp", scripting::ScriptMatrixIcActionPhase::damage, 0, scripting::ScriptMatrixPersonaDumpPhase::none, 0, true},
+        {241, 61, "matrix-killer-f1082.bmp", scripting::ScriptMatrixIcActionPhase::damage, 0, scripting::ScriptMatrixPersonaDumpPhase::none, 0, true},
         {0, 71, "matrix-killer-f1153.bmp", scripting::ScriptMatrixIcActionPhase::idle, 0, scripting::ScriptMatrixPersonaDumpPhase::static_noise, 47, false},
     }};
     for (const auto& capture : kCaptures) {

@@ -499,3 +499,13 @@ Setting the Killer fixture's analysis level to unknown exposed a production bug:
 ### Module 10 verified slice: unknown-analysis Killer turn (2026-12-10)
 
 The analysis-0 Killer fixture now advances into the captured IC flash at f0697, then continues to projectile at f0727 while the HUD remains “Ice Unknown.” `shadowrun_gameplay_lua_suites` and focused `shadowrun_ghidra_conversion_qt_field_matrix_gpgx_test_deck_qa` pass. The unskipped `walkthrough|beat|save|fixture|matrix` CTest gate completed with 123 passed, 0 failed, 0 not-run (confirmed in the completed CTest log); `size_budget --check` passes. The ROM/port contact-sheet metadata differential remains open.
+
+### Module 10 verified slice: Killer Test Deck inventory (2026-12-10)
+
+The Killer damage fixture now loads the ROM Test Deck's Attack, Slow, Medic, and Deception programs at rating 4, and the QA asserts those active slots after the pad-driven re-entry. The contact sheet now matches the ROM footer inventory at all seven captured phases. Focused GPGX Test Deck QA passed 1/1; the unskipped `walkthrough|beat|save|fixture|matrix` gate passed 123/123 with 0 skipped; `python3 tools/size_budget.py --check` passed. Contact sheet: `/tmp/srx_walk_matrix_qt/qt_runtime/field-matrix-gpgx-test-deck-qa/matrix-killer-damage-rom-port-contact.png`. The ROM says “No Alert” while the port fixture says “Active Alert”; that metadata discrepancy remains open.
+
+Commit `8e9392734` makes the Killer fixture's combo and base rating explicit (effective rating 10 under its active-alert setup). Focused QA, `shadowrun_gameplay_lua_suites`, size budget, and the unskipped 123-test gate passed. The ROM's No Alert timing/text differential remains open.
+
+### Module 10 verified slice: No Alert IC encounter timing (2026-12-10)
+
+The `t_kdmg` trace arms the encounter at f456 and begins the first IC turn at f697 (241 frames later). The Lua scheduler now starts on the first program input, so the Attack animation runs inside that interval. Scheduler and bypass Lua tests, focused GPGX Test Deck QA, and the official unskipped `walkthrough|beat|save|fixture|matrix` gate pass; gate result: 123/123, 0 skipped. `python3 tools/size_budget.py --check` passes. The combat route uses a controlled QA seed; the ROM/port contact-sheet visual differential remains open.

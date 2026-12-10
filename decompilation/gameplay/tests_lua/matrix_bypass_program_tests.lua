@@ -32,7 +32,7 @@ MatrixNodeAction.input(screen, E.Pad.C, ctx)
 assert(#calls == 4 and slots[0].phase == E.MatrixProgramStatus.MASKING, "Deception retries")
 screen, state, ctx, slots, calls = fixture(MatrixPrograms.P.DECEPTION, {})
 state.ic_scheduler = IcScheduler.new(); state.ic_scheduler.node_id = state.current_node
-IcScheduler.program_result(state.ic_scheduler); MatrixNodeAction.input(screen, E.Pad.A, ctx)
+IcScheduler.start_encounter(state.ic_scheduler); MatrixNodeAction.input(screen, E.Pad.A, ctx)
 assert(#calls == 0 and slots[0].phase == 11, "Deception is refused once the IC is engaged")
 screen, state, ctx, slots, calls = fixture(MatrixPrograms.P.DECEPTION, { 0 })
 local record = ctx.game.deck_record(); MatrixNodeAction.input(screen, E.Pad.A, ctx); assert(slots[0].phase == 7 and record.active[0] == MatrixPrograms.P.DECEPTION and state.ic_scheduler.combat_started, "a failed Deception fails, stays loaded, arms")

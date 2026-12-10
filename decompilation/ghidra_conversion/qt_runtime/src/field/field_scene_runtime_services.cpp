@@ -711,7 +711,7 @@ bool FieldSceneRuntime::open_matrix_traversal_for_dump(
         deck.hardening = kWeakHardening;
         ratings.fill(kAttackRating);
         active_runner_record().skills[static_cast<std::size_t>(RunnerSkillIndex::computer)] = kWeakComputerSkill;
-        field_matrix_field_state_.alarm = true;
+        field_matrix_field_state_.alarm = false;
     }
     deck.program_ratings = ratings;
     deck.active_programs = killer_fixture_rating.has_value()

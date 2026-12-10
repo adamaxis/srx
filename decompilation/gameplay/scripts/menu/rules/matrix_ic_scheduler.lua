@@ -16,8 +16,8 @@ function M.new()
     }
 end
 
--- The ROM arms FFDF84 only after the first program result.
-function M.program_result(state)
+-- The ROM t_kdmg trace arms at the first program input (f456), before its result.
+function M.start_encounter(state)
     if state.combat_started then return false end
     state.combat_started = true
     state.interval_frames = 0

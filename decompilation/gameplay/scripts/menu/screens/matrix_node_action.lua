@@ -176,7 +176,7 @@ local function ic_scheduler_for(state)
     return scheduler
 end
 local function arm_encounter(state)
-    if MatrixIcScheduler.program_result(ic_scheduler_for(state)) and state.ic_visual then
+    if MatrixIcScheduler.start_encounter(ic_scheduler_for(state)) and state.ic_visual then
         state.ic_visual.armed_at = state.realtime_frame or 0
     end
 end
@@ -230,7 +230,6 @@ local function resolve_combat_program(st, pending, ctx)
         MatrixSession.commit_world_state(game, world)
     end
     pending.visual.phase = result_state
-    arm_encounter(st.matrix_state)
     MatrixSession.begin_ic_exit(st.matrix_state, false)
     st.pending_combat_program = nil
     commit_deck(st, ctx, pending.record, pending.slots)
@@ -325,6 +324,7 @@ local function start_combat_program(st, events, ctx)
         party_karma = party_karma,
         world = world,
     }
+    arm_encounter(state)
     state.program_refresh = MatrixRules.new_program_refresh(
         deck.response, decker.d81c)
     ProgramAnimation.begin(state, program)
