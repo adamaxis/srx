@@ -117,7 +117,7 @@ bool capture_matrix_killer_damage_after_reentry(
         const auto& view = route.top_matrix_traversal_view;
         if (!view || view->ic_action_phase != capture.phase ||
             view->persona_condition != capture.condition ||
-            view->persona_dump_phase != capture.dump ||
+            view->persona_dump_phase != capture.dump || (capture.dump != scripting::ScriptMatrixPersonaDumpPhase::none && view->hud_visible) ||
             view->persona_dump_frame != capture.dump_frame ||
             !save_qa_image(output, capture.name, render_qa_field(field_scene))) {
             std::cerr << "Matrix GPGX Test Deck QA: Killer phase mismatch at "

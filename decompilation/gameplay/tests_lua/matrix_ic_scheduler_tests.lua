@@ -330,8 +330,8 @@ assert(dump_record.persona_condition == 0 and dump_state.ic_scheduler.action_pha
 idle_frames(dump_screen, dump_context, 24)
 assert(dump_state.persona_dump and
        dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE and
-       dump_state.persona_dump.frame == 0,
-       "persona zero begins the static-noise dump after the hit pose")
+       dump_state.persona_dump.frame == 0 and not MatrixSession.traversal_view(dump_state).hud_visible,
+       "persona zero begins the static-noise dump with the HUD hidden")
 checked_frames(dump_screen, dump_context, 61,
     function(frame) return dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE and dump_state.persona_dump.frame == frame end,
     "static-noise dump frame %d remains visible")

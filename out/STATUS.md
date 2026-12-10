@@ -509,3 +509,5 @@ Commit `8e9392734` makes the Killer fixture's combo and base rating explicit (ef
 ### Module 10 verified slice: No Alert IC encounter timing (2026-12-10)
 
 The `t_kdmg` trace arms the encounter at f456 and begins the first IC turn at f697 (241 frames later). The Lua scheduler now starts on the first program input, so the Attack animation runs inside that interval. Scheduler and bypass Lua tests, focused GPGX Test Deck QA, and the official unskipped `walkthrough|beat|save|fixture|matrix` gate pass; gate result: 123/123, 0 skipped. `python3 tools/size_budget.py --check` passes. The combat route uses a controlled QA seed; the ROM/port contact-sheet visual differential remains open.
+
+The t_kdmg f1153 ROM capture has no HUD text during static dump; the traversal draw list now hides the HUD until the dump ends, with a Lua regression and a GPGX assertion on the captured view. The gameplay Lua suite and focused GPGX QA pass; the unskipped 123-test gate passes with 0 skipped, and size budget passes. The port's dump overlay remains visibly brighter and denser than the ROM capture; that pixel-level mismatch is still open.
