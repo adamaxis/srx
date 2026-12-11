@@ -494,7 +494,7 @@ bool paint_matrix_traversal_view(
             const int x = index < 5U ? 24 + static_cast<int>(index) * 8
                 : index == 5U ? 72 : index < 12U ? 80 + (static_cast<int>(index) - 6) * 8 : 128;
             const auto source = matrix_tile_source(view.refresh_tiles[index],
-                                                   kMatrixHudPaletteZeroAtlasY);
+                                                   kMatrixHudPaletteThreeAtlasY);
             if (index == 12U) {
                 painter.drawImage(QPoint(x + 8, 24),
                                   hud_frame.copy(source).mirrored(true, false));
