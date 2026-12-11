@@ -16,7 +16,7 @@ function M.new()
     }
 end
 
--- The ROM t_kdmg trace arms at the first program input (f456), before its result.
+-- The ROM t_kdmg trace arms on the first program result (f456); its first IC turn is f697.
 function M.start_encounter(state)
     if state.combat_started then return false end
     state.combat_started = true

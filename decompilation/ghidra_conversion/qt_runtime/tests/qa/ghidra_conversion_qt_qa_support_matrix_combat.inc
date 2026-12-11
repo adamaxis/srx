@@ -101,7 +101,7 @@ bool capture_matrix_killer_damage_after_reentry(
         bool reseed;
     };
     constexpr std::array<Capture, 7U> kCaptures{{
-        {178, 0, "matrix-killer-f0697.bmp", scripting::ScriptMatrixIcActionPhase::ic_flash, 10, scripting::ScriptMatrixPersonaDumpPhase::none, 0, 0, false},
+        {241, 0, "matrix-killer-f0697.bmp", scripting::ScriptMatrixIcActionPhase::ic_flash, 10, scripting::ScriptMatrixPersonaDumpPhase::none, 0, 0, false},
         {0, 30, "matrix-killer-f0727.bmp", scripting::ScriptMatrixIcActionPhase::projectile, 10, scripting::ScriptMatrixPersonaDumpPhase::none, 0, 0, false},
         {0, 30, "matrix-killer-f0757.bmp", scripting::ScriptMatrixIcActionPhase::damage, 2, scripting::ScriptMatrixPersonaDumpPhase::none, 0, 0, false},
         {0, 8, "matrix-killer-f0765.bmp", scripting::ScriptMatrixIcActionPhase::hit_pose, 2, scripting::ScriptMatrixPersonaDumpPhase::none, 0, 0, false},

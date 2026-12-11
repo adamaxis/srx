@@ -229,6 +229,7 @@ local function resolve_combat_program(st, pending, ctx)
         end
         MatrixSession.commit_world_state(game, world)
     end
+    arm_encounter(st.matrix_state)
     pending.visual.phase = result_state
     MatrixSession.begin_ic_exit(st.matrix_state, false)
     st.pending_combat_program = nil
@@ -324,7 +325,6 @@ local function start_combat_program(st, events, ctx)
         party_karma = party_karma,
         world = world,
     }
-    arm_encounter(state)
     state.program_refresh = MatrixRules.new_program_refresh(
         deck.response, decker.d81c)
     ProgramAnimation.begin(state, program)
