@@ -7298,7 +7298,7 @@ void write_runtime_resource_manifest(const std::filesystem::path& root) {
     emit_generated_resource_row(
         "field.entities.world.activity.encounter.actors",
         "field/entities/dynamic-world-activity-actors.tsv", "state");
-    for (std::size_t phase = 0; phase < 97; ++phase) {
+    for (std::size_t phase = 0; phase < kMatrixPersonaFrameCount; ++phase) {
         const auto alias = "cyberspace.matrix.persona.phase." + std::to_string(phase);
         const auto path = "cyberspace/matrix/matrix-persona-" + std::to_string(phase) + ".png";
         emit_generated_resource_row(alias.c_str(), path.c_str(), "image");

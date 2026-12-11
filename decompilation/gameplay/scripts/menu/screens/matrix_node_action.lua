@@ -136,9 +136,7 @@ local function update_deck_view(st, ctx)
     local record = ctx.game.deck_record()
     local slots = ctx.game.deck_slots()
     if type(record) ~= "table" or type(slots) ~= "table" then return end
-    if type(record.persona_condition) == "number" then
-        st.matrix_state.persona_condition = record.persona_condition
-    end
+    if type(record.persona_condition) == "number" then st.matrix_state.initial_persona_condition = st.matrix_state.initial_persona_condition or record.persona_condition; st.matrix_state.persona_condition = record.persona_condition end
     st.program_ratings = record.ratings
     st.active_programs = record.active
     local slot_status = {}

@@ -316,7 +316,7 @@ hit_view = MatrixSession.traversal_view(hit_state)
 assert(hit_view.persona_pose == E.MatrixPersonaPose.HIT_RECOIL and hit_view.persona_asset_frame == E.MatrixPersonaAsset.HIT_RECOIL and hit_view.ic_attack_effect_frame == -1,
     "production hit-pose phase publishes the captured recoil sprite")
 idle_frames(hit_screen, hit_context, 16)
-assert(hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IDLE, "production hit animation returns to idle at +84")
+assert(hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IDLE, "production hit animation returns to idle at +84"); assert(MatrixSession.traversal_view(hit_state).persona_asset_frame == E.MatrixPersonaAsset.DAMAGED_IDLE and MatrixSession.traversal_view(hit_state).persona_pose == E.MatrixPersonaPose.DAMAGED_IDLE, "ROM f781 damaged persona pose persists after the recoil window")
 checked_frames(hit_screen, hit_context, 201, function(frame) return hit_state.ic_scheduler.actions_started == 1 end,
     "production hit interval waits through post-gate frame %d")
 MatrixNodeAction.input(hit_screen, 0, hit_context)
@@ -334,7 +334,7 @@ assert(dump_record.persona_condition == 2 and MatrixRules.ic_rating(dump_state.n
 idle_frames(dump_screen, dump_context, 286)
 assert(dump_record.persona_condition == 0 and dump_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.DAMAGE, "second rating-10 Killer hit dumps the persona at the ROM impact interval")
 assert(dump_state.persona_dump and dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE and dump_state.persona_dump.frame == 0 and not MatrixSession.traversal_view(dump_state).hud_visible, "ROM dump service begins on the fatal impact frame"); local dump_world_frame, dump_ic_frame = dump_state.realtime_frame, MatrixSession.traversal_view(dump_state).ic_asset_frame; idle_frames(dump_screen, dump_context, 24)
-assert(dump_state.realtime_frame == dump_world_frame + 24 and MatrixSession.traversal_view(dump_state).ic_asset_frame ~= dump_ic_frame, "Matrix world and IC animation clocks continue through the persona dump"); assert(dump_state.persona_dump and dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE and dump_state.persona_dump.frame == 24 and not MatrixSession.traversal_view(dump_state).hud_visible, "the IC hit pose advances while the dump service runs")
+assert(dump_state.realtime_frame == dump_world_frame + 24 and MatrixSession.traversal_view(dump_state).ic_asset_frame ~= dump_ic_frame and MatrixSession.traversal_view(dump_state).persona_asset_frame == E.MatrixPersonaAsset.DAMAGED_IDLE, "Matrix clocks and fatal-hit pose continue through the persona dump"); assert(dump_state.persona_dump and dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE and dump_state.persona_dump.frame == 24 and not MatrixSession.traversal_view(dump_state).hud_visible, "the IC hit pose advances while the dump service runs")
 checked_frames(dump_screen, dump_context, 35, function(frame) return dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE and dump_state.persona_dump.frame == frame + 24 end, "static-noise service frame %d remains visible")
 MatrixNodeAction.input(dump_screen, 0, dump_context)
 assert(dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_HOLD and dump_state.persona_dump.frame == 60, "the final static frame holds when the 60-frame ROM service ends")

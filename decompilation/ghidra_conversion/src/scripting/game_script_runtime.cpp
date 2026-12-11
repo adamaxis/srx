@@ -4994,7 +4994,7 @@ struct GameScriptRuntime::Impl {
                         world_effect_sprite_records->size() ==
                             static_cast<std::size_t>(
                                 *world_effect_sprite_record_count) &&
-                        persona_pose >= static_cast<int>(MatrixPersonaPose::fly) && persona_pose <= static_cast<int>(MatrixPersonaPose::hit_recoil) &&
+                        persona_pose >= static_cast<int>(MatrixPersonaPose::fly) && persona_pose <= static_cast<int>(MatrixPersonaPose::damaged_idle) &&
                         model_flash >= 0 && model_flash <= 255 && model_palette_ramp.size() == view.model_palette_ramp.size() && model_pulse_window.size() == view.model_pulse_window.size() &&
                         action_mode.has_value() && *action_mode >= -1 &&
                         *action_mode <= 1 &&

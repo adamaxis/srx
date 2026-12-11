@@ -4903,7 +4903,7 @@ int main(const int argc, char** argv) {
         traversal_view.ic_attack_effect_frame =
             shadowrun::ghidra_conversion::scripting::
                 ScriptMatrixIcAttackEffectFrame::none;
-        std::vector<QImage> persona_frames(97);
+        constexpr std::size_t kMatrixPersonaFrameCount = 98U; std::vector<QImage> persona_frames(kMatrixPersonaFrameCount);
         for (std::size_t i = 0; i < persona_frames.size(); ++i) persona_frames[i] = load_traversal_image("matrix-persona-" + std::to_string(i) + ".png");
         const auto render_ic_phase = [&] (
             const shadowrun::ghidra_conversion::scripting::

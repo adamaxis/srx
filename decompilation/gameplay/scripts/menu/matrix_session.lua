@@ -740,7 +740,7 @@ function M.traversal_view(state, active_program_label,
     local persona_dump_phase = persona_dump and persona_dump.phase or
                                E.MatrixIcDumpPhase.NONE
     local persona_dump_frame = persona_dump and persona_dump.frame or 0
-    local attack_feedback = MatrixIcAttackFeedback.view(ic_scheduler)
+    local attack_feedback = MatrixIcAttackFeedback.view(ic_scheduler, state.persona_condition, state.initial_persona_condition, persona_dump_phase, persona_dump_frame)
     local marker_tiles, refresh_tiles = MatrixHud.tile_rows(M.selected_program_slot(state), state.program_refresh and state.program_refresh.stage or E.MatrixProgramRefresh.READY_STAGE)
     local node_pulse = MatrixNodePulse.view(state.realtime_frame, node.security, status.analysis_level, status.palette_theme)
     local effect_animation = world_effect_animation(

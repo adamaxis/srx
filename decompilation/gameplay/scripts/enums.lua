@@ -907,7 +907,7 @@ E.MatrixProgramFailure = { ALERT_IC_CODE_THRESHOLD = 0x11 }
 E.MatrixProgramId = { ATTACK = 0, SLOW = 1, DEGRADE = 2, REBOUND = 3, MEDIC = 4, SHIELD = 5, SMOKE = 6, MIRRORS = 7, SLEAZE = 8, DECEPTION = 9, RELOCATE = 10, ANALYZE = 11 }
 E.MatrixPersonaAsset = { ATTACK_STEP_1 = 0, ATTACK_STEP_2 = 1, ATTACK_STEP_3 = 2, SLOW_STEP_1 = 3, SLOW_STEP_2 = 4, SLOW_STEP_3 = 5,
     BOTH_ARMS_INITIAL = 6, BOTH_ARMS_RAISED = 7, MEDIC_GLOW_1 = 8, MEDIC_GLOW_2 = 9, MEDIC_GLOW_3 = 10, MEDIC_GLOW_4 = 11, MEDIC_GLOW_5 = 12,
-    DIVE_1 = 13, DIVE_2 = 14, DIVE_3 = 15, DIVE_4 = 16, DIVE_5 = 17, FLY = 18, COMBAT_BACK = 19, HIT_RECOIL = 20, SLOW_THROW_FIRST = 21, FLY_WIDE = 96 }
+    DIVE_1 = 13, DIVE_2 = 14, DIVE_3 = 15, DIVE_4 = 16, DIVE_5 = 17, FLY = 18, COMBAT_BACK = 19, HIT_RECOIL = 20, SLOW_THROW_FIRST = 21, FLY_WIDE = 96, DAMAGED_IDLE = 97 }
 E.MatrixProgramTiming = {
     INACTIVE_FRAME = -1,
     RESULT_FRAMES = 63,
@@ -951,7 +951,7 @@ E.MatrixWorldEffectMode = { MODE_00 = 0x00, MODE_01 = 0x01, MODE_02 = 0x02, MODE
 E.MatrixWorldModelId = { MODEL_00 = 0x00, MODEL_01 = 0x01, MODEL_02 = 0x02, MODEL_03 = 0x03, MODEL_04 = 0x04, MODEL_05 = 0x05 } -- [C] node function IDs index world-model records at ROM 0xE2EDA
 -- Signed view used by ROM branches after FFF0B7 is loaded into a signed word.
 E.MatrixModeResult = { ATTACK = -1, BALANCED = 0, DEFENSE = 1 }; E.MatrixNodeKnowledge = { UNKNOWN = 0, FULL = 4 } -- node visibility at 0x17C3C [C]
-E.MatrixPersonaPose = { FLY = 0, COMBAT_BACK = 1, DIVE = 2, ATTACK_STEP_1 = 3, ATTACK_STEP_2 = 4, ATTACK_STEP_3 = 5, SLOW_THROW = 6, BOTH_ARMS = 7, HIT_RECOIL = 8 }; E.MatrixNodeFlash = { NONE = 0, WHITE = 255 }; E.MatrixIcExitPhase = { NONE = 0, EXPLOSION = 1, DIVE = 2, WIPE = 3, MENU = 4 }; E.MatrixIcAttackSprite = { SMALL = 7, LARGE = 8 }
+E.MatrixPersonaPose = { FLY = 0, COMBAT_BACK = 1, DIVE = 2, ATTACK_STEP_1 = 3, ATTACK_STEP_2 = 4, ATTACK_STEP_3 = 5, SLOW_THROW = 6, BOTH_ARMS = 7, HIT_RECOIL = 8, DAMAGED_IDLE = 9 }; E.MatrixNodeFlash = { NONE = 0, WHITE = 255 }; E.MatrixIcExitPhase = { NONE = 0, EXPLOSION = 1, DIVE = 2, WIPE = 3, MENU = 4 }; E.MatrixIcAttackSprite = { SMALL = 7, LARGE = 8 }
 -- Native Matrix run lifecycle translated from the source run word and its
 -- completion gate into explicit gameplay state.
 E.MatrixRunStatus = {
