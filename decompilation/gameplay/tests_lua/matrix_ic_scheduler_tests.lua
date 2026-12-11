@@ -327,25 +327,18 @@ idle_frames(dump_screen, dump_context, 60)
 assert(dump_record.persona_condition == 2 and MatrixRules.ic_rating(dump_state.nodes[4], MatrixRules.ACTIVE) == 10 and dump_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.DAMAGE, "rating-10 Killer deals 8 damage to the weak deck at first impact")
 idle_frames(dump_screen, dump_context, 286)
 assert(dump_record.persona_condition == 0 and dump_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.DAMAGE, "second rating-10 Killer hit dumps the persona at the ROM impact interval")
+assert(dump_state.persona_dump and dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE and dump_state.persona_dump.frame == 0 and not MatrixSession.traversal_view(dump_state).hud_visible, "ROM dump service begins on the fatal impact frame")
 idle_frames(dump_screen, dump_context, 24)
-assert(dump_state.persona_dump and
-       dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE and
-       dump_state.persona_dump.frame == 0 and not MatrixSession.traversal_view(dump_state).hud_visible,
-       "persona zero begins the static-noise dump with the HUD hidden")
-checked_frames(dump_screen, dump_context, 61,
-    function(frame) return dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE and dump_state.persona_dump.frame == frame end,
-    "static-noise dump frame %d remains visible")
+assert(dump_state.persona_dump and dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE and dump_state.persona_dump.frame == 24 and not MatrixSession.traversal_view(dump_state).hud_visible, "the IC hit pose advances while the dump service runs")
+checked_frames(dump_screen, dump_context, 35, function(frame) return dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE and dump_state.persona_dump.frame == frame + 24 end, "static-noise service frame %d remains visible")
 MatrixNodeAction.input(dump_screen, 0, dump_context)
-assert(dump_state.persona_dump.phase == E.MatrixIcDumpPhase.BLACK and
-       dump_state.persona_dump.frame == 0,
-       "62 static-noise frames transition to the black dump")
-checked_frames(dump_screen, dump_context, 139,
-    function(frame) return dump_state.persona_dump.phase == E.MatrixIcDumpPhase.BLACK and dump_state.persona_dump.frame == frame end,
-    "black dump frame %d stays in Matrix")
+assert(dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_HOLD and dump_state.persona_dump.frame == 60, "the final static frame holds when the 60-frame ROM service ends")
+checked_frames(dump_screen, dump_context, 11, function(frame) return dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_HOLD and dump_state.persona_dump.frame == frame + 60 end, "static-hold frame %d remains visible through forced logout")
+MatrixNodeAction.input(dump_screen, 0, dump_context)
+assert(dump_state.persona_dump.phase == E.MatrixIcDumpPhase.BLACK and dump_state.persona_dump.frame == 72, "the 54-frame logout transition follows the captured +71 frame")
+checked_frames(dump_screen, dump_context, 53, function(frame) return dump_state.persona_dump.phase == E.MatrixIcDumpPhase.BLACK and dump_state.persona_dump.frame == frame + 72 end, "black dump frame %d stays in Matrix")
 local dump_exit = MatrixNodeAction.input(dump_screen, 0, dump_context)
-assert(dump_exit and dump_exit.transition == E.MenuTransition.EXIT and
-       dump_exit.result.matrix_crash and dump_exit.result.matrix_dump_complete,
-       "persona dump leaves Matrix after 140 black frames")
+assert(dump_exit and dump_exit.transition == E.MenuTransition.EXIT and dump_exit.result.matrix_crash and dump_exit.result.matrix_dump_complete, "persona dump leaves Matrix after the 54-frame logout transition")
 local passive_rolls = 0
 local passive_screen, passive_state, passive_context = make_cpu_node(
     MatrixRules.PASSIVE, function()

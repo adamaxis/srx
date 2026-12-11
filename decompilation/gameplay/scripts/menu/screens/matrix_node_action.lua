@@ -459,6 +459,15 @@ local function resolve_pending_ic_attack(st, scheduler)
     st.matrix_state.persona_condition = pending.deck.persona
     scheduler.crash_pending = MatrixCombat.crashed(
         pending.deck, pending.decker)
+    if scheduler.crash_pending then
+        scheduler.crash_pending = false
+        st.matrix_dump = {
+            phase = E.MatrixIcDumpPhase.STATIC_NOISE,
+            frames = E.MatrixIcDumpFrames.STATIC_NOISE,
+            frame = 0,
+        }
+        st.matrix_state.persona_dump = st.matrix_dump
+    end
     local hit = not event.miss and not event.dodged
     return hit, event
 end
@@ -480,15 +489,6 @@ local function advance_ic_turn(st, ctx)
                 end)
         if not active then
             scheduler.pending_attack = nil
-            if scheduler.crash_pending then
-                scheduler.crash_pending = false
-                st.matrix_dump = {
-                    phase = E.MatrixIcDumpPhase.STATIC_NOISE,
-                    frames = E.MatrixIcDumpFrames.STATIC_NOISE,
-                    frame = 0,
-                }
-                state.persona_dump = st.matrix_dump
-            end
         end
         return active or phase_changed, active or st.matrix_dump ~= nil
     end
@@ -873,18 +873,17 @@ end
 
 local function advance_persona_dump(st, ctx)
     local dump = st.matrix_dump
+    local scheduler = ic_scheduler_for(st.matrix_state)
+    if scheduler.pending_attack and not MatrixIcScheduler.advance_attack_animation(scheduler) then scheduler.pending_attack = nil end
     dump.frame = dump.frame + 1
     dump.frames = dump.frames - 1
     if dump.frames > 0 then
-        st.matrix_state.persona_dump = dump
         repaint(st, ctx)
         return
     end
-    if dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE then
-        dump.phase = E.MatrixIcDumpPhase.BLACK
-        dump.frames = E.MatrixIcDumpFrames.BLACK
-        dump.frame = 0
-        st.matrix_state.persona_dump = dump
+    if dump.phase ~= E.MatrixIcDumpPhase.BLACK then
+        dump.phase = dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE and E.MatrixIcDumpPhase.STATIC_HOLD or E.MatrixIcDumpPhase.BLACK
+        dump.frames = dump.phase == E.MatrixIcDumpPhase.STATIC_HOLD and E.MatrixIcDumpFrames.STATIC_HOLD or E.MatrixIcDumpFrames.BLACK
         repaint(st, ctx)
         return
     end

@@ -711,7 +711,7 @@ enum class ScriptMatrixIcActionPhase : int {
 enum class ScriptMatrixIcAttackEffectFrame : int { none = -1, small = 7, large = 8 };
 enum class ScriptMatrixPersonaAsset : int { hit_recoil = 20 };
 
-enum class ScriptMatrixPersonaDumpPhase : int { none = 0, static_noise = 1, black = 2 };
+enum class ScriptMatrixPersonaDumpPhase : int { none = 0, static_noise = 1, static_hold = 2, black = 3 };
 enum class MatrixPersonaPose : int { fly = 0, combat = 1, dive = 2, attack_step_1 = 3, attack_step_2 = 4, attack_step_3 = 5, slow_throw = 6, both_arms = 7, hit_recoil = 8 };
 
 struct ScriptMatrixTraversalView {

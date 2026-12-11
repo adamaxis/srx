@@ -933,9 +933,9 @@ E.MatrixAlertFooterColor = {
     PASSIVE_ALERT = 0x00CC, -- 0x54A12: yellow
     ACTIVE_ALERT = 0x000C,  -- 0x54A1A: red
 }
-E.MatrixIcDumpPhase = { NONE = 0, STATIC_NOISE = 1, BLACK = 2 }
-E.MatrixIcDumpFrames = { STATIC_NOISE = 62, BLACK = 140 }
--- 0x1AF3E enters 0x1B302; the capture shows ~62 static frames and 140 black.
+E.MatrixIcDumpPhase = { NONE = 0, STATIC_NOISE = 1, STATIC_HOLD = 2, BLACK = 3 }
+E.MatrixIcDumpFrames = { STATIC_NOISE = 60, STATIC_HOLD = 12, BLACK = 54 }
+-- ROM 0x1AF3E starts the dump on impact; 0x1B302 clears it at 60; logout is 54 frames.
 E.MatrixIcActionPhase = { IDLE = 0, IC_FLASH = 1, PROJECTILE = 2, DAMAGE = 3, MISS_RETURN = 4, HIT_POSE = 5 } -- FFE076 action phases: 0 idle, 1..5 active (0x1A396 gate) [C]
 -- The node's IC-combo byte indexes two selector bytes at ROM 0xE31A7.
 E.MatrixIcComboId = {

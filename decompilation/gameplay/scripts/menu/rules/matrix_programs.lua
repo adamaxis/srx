@@ -77,7 +77,7 @@ function M.analyze(deck, decker, node, st, roll)
         frames = 0x3C,
     }
 end
-M.DUMP_PALETTE_FADE = { first_frame = 40, frames_per_step = 2, maximum_steps = 7, source = "ROM trace t_kdmg f1146-f1154", confidence = "captured" }
+M.DUMP_PALETTE_FADE = { first_frame = 64, frames_per_step = 2, maximum_steps = 7, source = "ROM trace t_kdmg f1146-f1154", confidence = "captured" }
 function M.dump_palette_steps(frame)
     local fade = M.DUMP_PALETTE_FADE
     return frame < fade.first_frame and 0 or math.min(math.floor((frame - fade.first_frame) / fade.frames_per_step) + 1, fade.maximum_steps)

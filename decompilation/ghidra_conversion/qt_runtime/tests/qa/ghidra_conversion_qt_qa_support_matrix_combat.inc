@@ -106,8 +106,8 @@ bool capture_matrix_killer_damage_after_reentry(
         {0, 30, "matrix-killer-f0757.bmp", scripting::ScriptMatrixIcActionPhase::damage, 2, scripting::ScriptMatrixPersonaDumpPhase::none, 0, 0, false},
         {0, 8, "matrix-killer-f0765.bmp", scripting::ScriptMatrixIcActionPhase::hit_pose, 2, scripting::ScriptMatrixPersonaDumpPhase::none, 0, 0, false},
         {0, 16, "matrix-killer-f0781.bmp", scripting::ScriptMatrixIcActionPhase::idle, 2, scripting::ScriptMatrixPersonaDumpPhase::none, 0, 0, false},
-        {241, 61, "matrix-killer-f1082.bmp", scripting::ScriptMatrixIcActionPhase::damage, 0, scripting::ScriptMatrixPersonaDumpPhase::none, 0, 0, true},
-        {0, 71, "matrix-killer-f1153.bmp", scripting::ScriptMatrixIcActionPhase::idle, 0, scripting::ScriptMatrixPersonaDumpPhase::static_noise, 47, 4, false},
+        {241, 61, "matrix-killer-f1082.bmp", scripting::ScriptMatrixIcActionPhase::damage, 0, scripting::ScriptMatrixPersonaDumpPhase::static_noise, 0, 0, true},
+        {0, 71, "matrix-killer-f1153.bmp", scripting::ScriptMatrixIcActionPhase::idle, 0, scripting::ScriptMatrixPersonaDumpPhase::static_hold, 71, 4, false},
     }};
     for (const auto& capture : kCaptures) {
         for (int frame = 0; frame < capture.wait; ++frame) field_scene.advance_frame();
@@ -118,7 +118,7 @@ bool capture_matrix_killer_damage_after_reentry(
         if (!view || view->ic_action_phase != capture.phase ||
             view->persona_condition != capture.condition ||
             view->persona_dump_phase != capture.dump || (capture.dump != scripting::ScriptMatrixPersonaDumpPhase::none && view->hud_visible) ||
-            view->persona_dump_frame != capture.dump_frame || (capture.dump_frame == 47 && view->persona_dump_palette_steps != 4) ||
+            view->persona_dump_frame != capture.dump_frame || (capture.dump_frame == 71 && view->persona_dump_palette_steps != 4) ||
             !save_qa_image(output, capture.name, render_qa_field(field_scene))) {
             std::cerr << "Matrix GPGX Test Deck QA: Killer phase mismatch at "
                       << capture.name << " expected_phase="
