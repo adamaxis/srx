@@ -750,7 +750,7 @@ struct ScriptMatrixTraversalView {
     int persona_condition = 10;
     ScriptMatrixPersonaDumpPhase persona_dump_phase =
         ScriptMatrixPersonaDumpPhase::none;
-    int persona_dump_frame = 0;
+    int persona_dump_frame = 0, persona_dump_palette_steps = 0;
     int analyze_effect_phase = -1;
     int analyze_runner_phase = -1;
     int world_entry_phase = 2;

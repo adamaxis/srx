@@ -4843,7 +4843,7 @@ struct GameScriptRuntime::Impl {
                     const auto ic_attack_effect_flip_x = read_optional_bool(view_index, "ic_attack_effect_flip_x");
                     const auto persona_condition = read_optional(view_index, "persona_condition");
                     const auto persona_dump_phase = read_optional(view_index, "persona_dump_phase");
-                    const auto persona_dump_frame = read_optional(view_index, "persona_dump_frame");
+                    const auto persona_dump_frame = read_optional(view_index, "persona_dump_frame"), persona_dump_palette_steps = read_optional(view_index, "persona_dump_palette_steps");
                     const auto persona_pose = read_optional(view_index, "persona_pose").value_or(static_cast<int>(MatrixPersonaPose::fly));
                     const auto model_flash = read_optional(view_index, "model_flash").value_or(0);
                     const auto model_palette_ramp = read_integer_array(view_index, "model_palette_ramp", 8U, 0, 0x0EEE), model_pulse_window = read_integer_array(view_index, "model_pulse_window", 7U, 0, 0x0EEE);
@@ -5015,9 +5015,8 @@ struct GameScriptRuntime::Impl {
                         persona_dump_phase.has_value() &&
                         *persona_dump_phase >= 0 &&
                         *persona_dump_phase <= 2 &&
-                        persona_dump_frame.has_value() &&
-                        *persona_dump_frame >= 0 &&
-                        *persona_dump_frame < 140 &&
+                        persona_dump_frame.has_value() && *persona_dump_frame >= 0 && *persona_dump_frame < 140 &&
+                        persona_dump_palette_steps.has_value() && *persona_dump_palette_steps >= 0 && *persona_dump_palette_steps <= 7 &&
                         program_refresh_stage.has_value() &&
                         *program_refresh_stage >= -1 &&
                         *program_refresh_stage <= 12 &&
@@ -5131,7 +5130,7 @@ struct GameScriptRuntime::Impl {
                         view.ic_attack_effect_x = *ic_attack_effect_x; view.ic_attack_effect_y = *ic_attack_effect_y; view.ic_attack_effect_flip_x = *ic_attack_effect_flip_x;
                         view.persona_condition = *persona_condition;
                         view.persona_dump_phase = static_cast<ScriptMatrixPersonaDumpPhase>(*persona_dump_phase);
-                        view.persona_dump_frame = *persona_dump_frame;
+                        view.persona_dump_frame = *persona_dump_frame; view.persona_dump_palette_steps = *persona_dump_palette_steps;
                         view.program_refresh_stage = *program_refresh_stage;
                         std::copy(marker_tiles.begin(), marker_tiles.end(), view.deck_bar_marker_tiles.begin()); std::copy(refresh_tiles.begin(), refresh_tiles.end(), view.refresh_tiles.begin());
                         view.program_attack_frame = *program_attack_frame;

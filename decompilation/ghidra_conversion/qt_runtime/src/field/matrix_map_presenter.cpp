@@ -321,6 +321,43 @@ bool paint_matrix_traversal_view(
         painter.fillRect(QRect(0, 0, kScreenWidth, kScreenHeight), Qt::black);
         return true;
     }
+    if (view.persona_dump_palette_steps > 0) {
+        auto unfaded_state = state;
+        unfaded_state.top_matrix_traversal_view->persona_dump_palette_steps = 0;
+        QImage unfaded(kScreenWidth, kScreenHeight,
+                       QImage::Format_ARGB32_Premultiplied);
+        unfaded.fill(Qt::transparent);
+        QPainter layer_painter(&unfaded);
+        if (!paint_matrix_traversal_view(
+                layer_painter, backgrounds, world_models, world_effect_modes,
+                world_effect_fallback, hud_frame, runner,
+                analyze_runner_phase_0, analyze_runner_phase_1,
+                analyze_runner_idle, analyze_rings, font, program_icons,
+                empty_program_icon, slot_status_images, unfaded_state,
+                deck_portrait, persona_frames, program_effects)) {
+            return false;
+        }
+        layer_painter.end();
+        auto faded = unfaded.convertToFormat(QImage::Format_ARGB32);
+        const auto subtract_cram_levels = [steps = view.persona_dump_palette_steps](
+                                               const int component) {
+            const int level = (component * 7 + 127) / 255;
+            const int faded_level = std::max(0, level - steps);
+            return (faded_level * 255 + 3) / 7;
+        };
+        for (int y = 0; y < faded.height(); ++y) {
+            auto* row = reinterpret_cast<QRgb*>(faded.scanLine(y));
+            for (int x = 0; x < faded.width(); ++x) {
+                if (qAlpha(row[x]) == 0) continue;
+                row[x] = qRgba(subtract_cram_levels(qRed(row[x])),
+                               subtract_cram_levels(qGreen(row[x])),
+                               subtract_cram_levels(qBlue(row[x])),
+                               qAlpha(row[x]));
+            }
+        }
+        painter.drawImage(QPoint(0, 0), faded);
+        return true;
+    }
     painter.save();
     painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
     // The floor stays blue independently of the node's knowledge palette.
@@ -508,28 +545,7 @@ bool paint_matrix_traversal_view(
     if (view.deck_portrait_visible && !deck_portrait.isNull())
         painter.drawImage(QPoint(view.deck_portrait_x, view.deck_portrait_y), deck_portrait);
     if (view.persona_dump_phase ==
-        scripting::ScriptMatrixPersonaDumpPhase::static_noise) {
-        QImage noise(kScreenWidth, kScreenHeight,
-                     QImage::Format_ARGB32_Premultiplied);
-        std::uint32_t seed = 0x1B302U ^
-            static_cast<std::uint32_t>(view.persona_dump_frame);
-        for (int y = 0; y < noise.height(); ++y) {
-            auto* line = reinterpret_cast<QRgb*>(noise.scanLine(y));
-            for (int x = 0; x < noise.width(); ++x) {
-                seed = seed * 0x41C64E6DU + 0x3039U;
-                const auto sample = static_cast<std::uint8_t>(seed >> 24U);
-                if (sample > 0xF0U) {
-                    line[x] = qRgba(220, 236, 255, 208);
-                } else if (sample < 0x10U) {
-                    line[x] = qRgba(8, 16, 36, 176);
-                } else {
-                    line[x] = qRgba(0, 0, 0, 0);
-                }
-            }
-        }
-        painter.drawImage(QPoint(0, 0), noise);
-    } else if (view.persona_dump_phase ==
-               scripting::ScriptMatrixPersonaDumpPhase::black) {
+        scripting::ScriptMatrixPersonaDumpPhase::black) {
         painter.fillRect(QRect(0, 0, kScreenWidth, kScreenHeight), Qt::black);
     }
     painter.restore();

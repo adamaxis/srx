@@ -77,18 +77,17 @@ function M.analyze(deck, decker, node, st, roll)
         frames = 0x3C,
     }
 end
--- Dump 0x1B302 (FFE084): 60 frames (FFE086) of screen shake: each frame 0x58 groups of 4 scroll words at FFCB40
--- get += (r & 0x1F, sign bit 7) x2 and ((r >> 8) & 0x1F, sign bit 15) x2, r = 0xD44 (seed*0x20E5+1); then
--- 0x1B5A6 zeroes the 0x1C0 words, FFE084 = 0 and 0x1B1B8 logs out [C]. Presenter-only: lives in C++.
-M.DUMP_FRAMES = 0x3C
+M.DUMP_PALETTE_FADE = { first_frame = 40, frames_per_step = 2, maximum_steps = 7, source = "ROM trace t_kdmg f1146-f1154", confidence = "captured" }
+function M.dump_palette_steps(frame)
+    local fade = M.DUMP_PALETTE_FADE
+    return frame < fade.first_frame and 0 or math.min(math.floor((frame - fade.first_frame) / fade.frames_per_step) + 1, fade.maximum_steps)
+end
 function M.dump_jitter(r)
     local a, b = r & 0x1F, (r >> 8) & 0x1F
     if r & 0x80 ~= 0 then a = -a end; if r & 0x8000 ~= 0 then b = -b end
     return a, b
 end
--- Trace bar (0x1A958, 0x1A3F0, 0x1AB6E / 0x1AC6A). Type 7 -> bar A (FFE0B6, start 0x4800), type 6 -> bar B
--- (FFE0B8, start 0x47C0). 1 = shown, 2 = running at 0x2800 / (max(trace_left,1) * 0xF0) per frame.
--- pos >= 0x7140 -> FFE084 (dump: 0x1B302 then logout). Bar A also runs the 0x563CC MPCP burn first.
+-- Trace bar (0x1A958 / 0x1AC6A): type 7 starts at 0x4800, type 6 at 0x47C0; 0x7140 starts dump.
 -- Relocate (FFE0C8): pos = FFE056 * 4 each frame; >= 0x6B00 -> bar cleared, FFE0F4 = 1.
 M.TRACE_START, M.TRACE_END, M.REWIND_END = { [7] = 0x4800, [6] = 0x47C0 }, 0x7140, 0x6B00
 function M.trace_frame(bar, st, rewind_pos)

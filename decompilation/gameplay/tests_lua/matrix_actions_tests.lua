@@ -81,7 +81,7 @@ do -- Analyze returns a capped semantic discovery level.
   ok(r2.net == 6 and r2.analysis_level == 4, "analyze semantic result")
   PRm.decker_test = dt
 end
-do local a2, b2 = PR.dump_jitter(0x8593); ok(a2 == -19 and b2 == -5, "dump jitter") end
+do local a2, b2 = PR.dump_jitter(0x8593); ok(a2 == -19 and b2 == -5, "dump jitter"); ok(PR.dump_palette_steps(39) == 0 and PR.dump_palette_steps(40) == 1 and PR.dump_palette_steps(41) == 1 and PR.dump_palette_steps(42) == 2 and PR.dump_palette_steps(46) == 4 and PR.dump_palette_steps(47) == 4 and PR.dump_palette_steps(52) == 7 and PR.dump_palette_steps(60) == 7, "ROM dump palette fade") end
 do
   local objective_run = {
     status = E.MatrixRunStatus.ACTIVE,

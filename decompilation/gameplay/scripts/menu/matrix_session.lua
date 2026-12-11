@@ -15,7 +15,7 @@ local MatrixApproachProjection = require("menu.rules.matrix_approach_projection"
 local MatrixEntryTimeline = require("menu.rules.matrix_entry_timeline")
 local MatrixIcVisuals = require("menu.rules.matrix_ic_visuals")
 local MatrixIcExit = require("menu.rules.matrix_ic_exit")
-local MatrixIcAttackFeedback = require("menu.rules.matrix_ic_attack_feedback"); local MatrixNodePulse = require("menu.rules.matrix_node_pulse"); local MatrixHud = require("menu.rules.matrix_hud"); local ProgramAnimation = require("menu.rules.matrix_program_animation")
+local MatrixIcAttackFeedback = require("menu.rules.matrix_ic_attack_feedback"); local MatrixNodePulse = require("menu.rules.matrix_node_pulse"); local MatrixHud = require("menu.rules.matrix_hud"); local ProgramAnimation = require("menu.rules.matrix_program_animation"); local MatrixPrograms = require("menu.rules.matrix_programs")
 
 local M = { active = nil }
 local world_effect_animation
@@ -836,7 +836,7 @@ function M.traversal_view(state, active_program_label,
         ic_attack_effect_frame = attack_feedback.frame, ic_attack_effect_x = attack_feedback.x, ic_attack_effect_y = attack_feedback.y, ic_attack_effect_flip_x = attack_feedback.flip_x,
         persona_condition = state.persona_condition or 10,
         persona_dump_phase = persona_dump_phase,
-        persona_dump_frame = persona_dump_frame,
+        persona_dump_frame = persona_dump_frame, persona_dump_palette_steps = persona_dump_phase == E.MatrixIcDumpPhase.STATIC_NOISE and MatrixPrograms.dump_palette_steps(persona_dump_frame) or 0,
         action_mode = state.mode or E.MatrixModeResult.BALANCED,
         world_entry_phase = entry_phase,
         display_black = entry_visual.display_black,
