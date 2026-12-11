@@ -576,13 +576,13 @@ local function advance_ic_turn(st, ctx)
     return true, scheduler.pending_attack ~= nil
 end
 
-local function advance_matrix_frame(st, ctx)
+local function advance_matrix_frame(st, ctx, allow_combat_actions)
     local state = st.matrix_state
     state.realtime_frame = (state.realtime_frame or 0) + 1
     local changed = MatrixRules.advance_program_refresh(state.program_refresh)
-    local ic_changed = advance_ic_turn(st, ctx)
-    if st.pending_bypass then advance_bypass(st, ctx) end
-    if st.pending_combat_program then advance_combat_program(st, ctx) end
+    local ic_changed = allow_combat_actions ~= false and advance_ic_turn(st, ctx) or false
+    if allow_combat_actions ~= false and st.pending_bypass then advance_bypass(st, ctx) end
+    if allow_combat_actions ~= false and st.pending_combat_program then advance_combat_program(st, ctx) end
     local visuals_changed = MatrixSession.advance_ic_visuals(state)
     local exit_changed = MatrixSession.advance_ic_exit(state, ctx.game)
     return changed or ic_changed or visuals_changed or exit_changed
@@ -874,6 +874,7 @@ end
 local function advance_persona_dump(st, ctx)
     local dump = st.matrix_dump
     local scheduler = ic_scheduler_for(st.matrix_state)
+    advance_matrix_frame(st, ctx, false)
     if scheduler.pending_attack and not MatrixIcScheduler.advance_attack_animation(scheduler) then scheduler.pending_attack = nil end
     dump.frame = dump.frame + 1
     dump.frames = dump.frames - 1
