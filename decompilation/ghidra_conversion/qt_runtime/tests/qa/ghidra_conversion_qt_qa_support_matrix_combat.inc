@@ -16,7 +16,8 @@ bool save_matrix_killer_damage_contact_sheet(
         const auto actual = read(output,
             std::string("matrix-killer-f") + frame + ".bmp");
         if (reference.size() != QSize(kSceneWidth, kSceneHeight) || actual.size() != QSize(kSceneWidth, kSceneHeight) ||
-            (index == 0U && reference.copy(24, 24, 48, 8) != actual.copy(24, 24, 48, 8))) return false;
+            (index == 0U && reference.copy(24, 24, 48, 8) != actual.copy(24, 24, 48, 8)) ||
+            (index == 6U && reference.pixel(160, 70) != actual.pixel(160, 70))) return false;
         const auto y = static_cast<int>(index) * kSceneHeight;
         painter.drawImage(QPoint(0, y), reference);
         painter.drawImage(QPoint(kSceneWidth, y), actual);

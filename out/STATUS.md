@@ -511,3 +511,42 @@ Commit `8e9392734` makes the Killer fixture's combo and base rating explicit (ef
 The `t_kdmg` trace arms the encounter at f456 and begins the first IC turn at f697 (241 frames later). The Lua scheduler now starts on the first program input, so the Attack animation runs inside that interval. Scheduler and bypass Lua tests, focused GPGX Test Deck QA, and the official unskipped `walkthrough|beat|save|fixture|matrix` gate pass; gate result: 123/123, 0 skipped. `python3 tools/size_budget.py --check` passes. The combat route uses a controlled QA seed; the ROM/port contact-sheet visual differential remains open.
 
 The t_kdmg f1153 ROM capture has no HUD text during static dump; the traversal draw list now hides the HUD until the dump ends, with a Lua regression and a GPGX assertion on the captured view. The gameplay Lua suite and focused GPGX QA pass; the unskipped 123-test gate passes with 0 skipped, and size budget passes. The port's dump overlay remains visibly brighter and denser than the ROM capture; that pixel-level mismatch is still open.
+
+### Module 10 verified slice: ROM dump palette fade (2026-12-10)
+
+The static dump now applies the captured CRAM fade schedule (first step at dump frame 40, one 3-bit level every two frames, four levels by frame 47) instead of synthetic bright speckle. Lua pins the frame schedule and the GPGX capture pins frame 47 at four levels. Focused Lua/GPGX tests passed 2/2; the unskipped `walkthrough|beat|save|fixture|matrix` gate passed 123/123 (0 failed, 0 not-run); `python3 tools/size_budget.py --check` and `git diff --check` pass. The refreshed ROM/port contact sheet is under the build QA output; other Module 10 differentials remain open.
+
+### Module 10 verified slice: Refresh palette in Killer capture (2026-12-10)
+
+The Killer f0697 contact pair showed the port drawing the dedicated Refresh row red while the ROM fixture draws it green. The presenter now uses the ROM-matching palette-three HUD atlas, and contact-sheet generation asserts exact equality for the 48x8 Refresh glyph strip against the independent f0697 fixture. Focused GPGX QA passed 1/1; the unskipped `walkthrough|beat|save|fixture|matrix` gate passed 123/123 (exit 0); `python3 tools/size_budget.py --check` and `git diff --check` pass. Other end-to-end differential details remain open.
+
+### Module 10 checkpoint: encounter and dump clocks (2026-12-11)
+
+ROM `t_kdmg` has Attack input at f393, result at f456 (`DF84=FF`), and first IC turn at f697. Commit `6edce794c` arms the encounter on result; `matrix_ic_scheduler_tests.lua` pins the reveal and +241 turn. Commit `d1ebcebff` advances the world clock during persona dump without starting new combat actions; the Lua regression, focused GPGX Test Deck QA, and unskipped `walkthrough|beat|save|fixture|matrix` gate passed (123/123); size budget passed.
+
+| Phase | ROM frame | Port frame | Result |
+| --- | --- | --- | --- |
+| Attack result / first IC turn | f456 / f697 | result / +241 | PASS |
+| Fatal hit / forced logout | f1082 → f1153 | impact → +71 dump | PASS; dump clock advances |
+| Dump visual capture | f1153 | f1153 | OPEN: damaged-idle pose added; 3,265 RGB-exact pixel differences remain, mostly scene/palette colors |
+
+
+Commit `868fab322` adds ROM-extracted damaged-idle persona art from `t_kdmg` f781. The f0781 persona bbox differs at 56 pixels (mean absolute RGB error 0.53); focused Lua and GPGX tests pass. Full 123-test gate completed with 120 initial passes and three unrelated timeouts; all three passed targeted retries. Size budget passes. At f1153, 3,265 of 71,680 pixels differ exactly (mean absolute RGB error 0.735); the contact sheet shows the same damaged-idle pose, with residual differences concentrated in scene/palette colors. Module 10 remains open on this color-space differential.
+
+### Matrix combat rebuild: Module 10 dump-color correction (2026-12-11)
+
+Commit `868fab322` adds the ROM-captured damaged-idle persona art and keeps it visible through fatal dump. The production route now covers the SAN→CPU approach, Attack +1/+17/+63, refresh +202/+203, the 241-frame IC interval, crash exit, leave/re-entry without combat, and the rating-10 Killer captures. ROM/port contact sheets are saved under `out/walkthrough-qt-ninja/qt_runtime/field-matrix-gpgx-test-deck-qa/`.
+
+| Phase | ROM frame | Port frame | Result |
+| --- | --- | --- | --- |
+| Approach / IC reveal | f4800/f4820/f4830 | 180/220/239 | PASS |
+| Attack / refresh | t_atk1 +1/+17/+63; +202/+203 | +1/+17/+63; +202/+203 | PASS |
+| IC action / crash / re-entry | t_kdmg f697..f1153; t_rehop | same captured phases; no-combat CPU re-entry | PASS |
+| Damaged-idle pose | t_kdmg f781/f1153 | f0781/f1153 | PASS; f0781 persona bounds differ at 56 pixels (mean RGB 0.53) |
+| Fatal dump image | t_kdmg f1153 | f1153 | OPEN: CRAM fade now uses the GPGX RGB565 mapping; pixel (160,70) matches the ROM fixture and total differences fell from 3,265 to 1,341/71,680 (mean RGB 0.539) |
+
+Coverage tests named in this status: beaten-node color `matrix_node_approach_logic_tests`; selection marker `shadowrun_matrix_node_menu_render`; real-time `matrix_ic_scheduler_tests`; spin/animation `matrix_ic_visuals_tests` and `matrix_program_animation_tests`; approach intro `matrix_approach_projection_tests`; attack/damage `matrix_ic_scheduler_tests` and `shadowrun_ghidra_conversion_qt_field_matrix_gpgx_test_deck_qa`.
+
+Validation: focused headless GPGX Test Deck QA passes; the unskipped `walkthrough|beat|save|fixture|matrix` gate passes 123/123; `python3 tools/size_budget.py --check` and `git diff --check` pass. No assertions were loosened.
+
+Module 10 remains open: identify and resolve the 1,341-pixel residual before final completion.

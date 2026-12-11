@@ -1,6 +1,7 @@
 #include "matrix_map_presenter.hpp"
 
 #include "enums.hpp"
+#include "genesis_image_compositor.hpp"
 
 #include <QColor>
 #include <QPoint>
@@ -339,20 +340,20 @@ bool paint_matrix_traversal_view(
         }
         layer_painter.end();
         auto faded = unfaded.convertToFormat(QImage::Format_ARGB32);
-        const auto subtract_cram_levels = [steps = view.persona_dump_palette_steps](
-                                               const int component) {
-            const int level = (component * 7 + 127) / 255;
-            const int faded_level = std::max(0, level - steps);
-            return (faded_level * 255 + 3) / 7;
+        const auto fade_level = [steps = view.persona_dump_palette_steps](const int component) {
+            return static_cast<std::uint16_t>(
+                std::max(0, (component * 7 + 127) / 255 - steps));
         };
         for (int y = 0; y < faded.height(); ++y) {
             auto* row = reinterpret_cast<QRgb*>(faded.scanLine(y));
             for (int x = 0; x < faded.width(); ++x) {
                 if (qAlpha(row[x]) == 0) continue;
-                row[x] = qRgba(subtract_cram_levels(qRed(row[x])),
-                               subtract_cram_levels(qGreen(row[x])),
-                               subtract_cram_levels(qBlue(row[x])),
-                               qAlpha(row[x]));
+                const auto cram = static_cast<std::uint16_t>(
+                    (fade_level(qRed(row[x])) << 1U) |
+                    (fade_level(qGreen(row[x])) << 5U) |
+                    (fade_level(qBlue(row[x])) << 9U));
+                const auto color = genesis_cram_word_to_color(cram);
+                row[x] = qRgba(color.red(), color.green(), color.blue(), qAlpha(row[x]));
             }
         }
         painter.drawImage(QPoint(0, 0), faded);
