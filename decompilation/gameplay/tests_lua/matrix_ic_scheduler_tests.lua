@@ -6,6 +6,7 @@ local MatrixSession = require("menu.matrix_session")
 local MatrixNodeAction = require("menu.screens.matrix_node_action")
 local MatrixCombat = require("menu.rules.matrix_combat")
 local DeckRules = require("menu.rules.deck")
+local NodePulse = require("menu.rules.matrix_node_pulse")
 local ic_presence_probe = { current_node = 0,
     nodes = { [0] = { ic_condition = 1, ic_code = E.MatrixIcComboId.COMBO_0E } } }
 assert(MatrixSession.current_node_has_live_ic(ic_presence_probe), "a valid positive-condition IC keeps the combat view live")
@@ -338,7 +339,7 @@ assert(dump_state.realtime_frame == dump_world_frame + 24 and MatrixSession.trav
 checked_frames(dump_screen, dump_context, 35, function(frame) local view, dump_frame = MatrixSession.traversal_view(dump_state), frame + 24; local overlay = (dump_frame >= 28 and dump_frame <= 35) or (dump_frame >= 44 and dump_frame <= 51); return dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE and dump_state.persona_dump.frame == dump_frame and view.persona_asset_frame == (overlay and E.MatrixPersonaAsset.DUMP_STATIC_OVERLAY or E.MatrixPersonaAsset.DAMAGED_IDLE) end, "static-noise service frame %d remains visible")
 MatrixNodeAction.input(dump_screen, 0, dump_context)
 assert(dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_HOLD and dump_state.persona_dump.frame == 60 and MatrixSession.traversal_view(dump_state).persona_asset_frame == E.MatrixPersonaAsset.DUMP_STATIC_OVERLAY, "the final static frame holds its ROM SAT overlay when the 60-frame service ends")
-checked_frames(dump_screen, dump_context, 11, function(frame) return dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_HOLD and dump_state.persona_dump.frame == frame + 60 and MatrixSession.traversal_view(dump_state).persona_asset_frame == E.MatrixPersonaAsset.DUMP_STATIC_OVERLAY end, "static-hold frame %d keeps the captured SAT overlay through forced logout")
+checked_frames(dump_screen, dump_context, 11, function(frame) return dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_HOLD and dump_state.persona_dump.frame == frame + 60 and MatrixSession.traversal_view(dump_state).persona_asset_frame == E.MatrixPersonaAsset.DUMP_STATIC_OVERLAY end, "static-hold frame %d keeps the captured SAT overlay through forced logout"); local dump_view, dump_node, dump_status = MatrixSession.traversal_view(dump_state), MatrixSession.current_node(dump_state), MatrixSession.node_status(dump_state); local expected_dump_window = NodePulse.view(dump_state.realtime_frame, dump_node.security, dump_status.analysis_level, dump_status.palette_theme, true).pulse_window; for index = 1, 7 do assert(dump_view.model_pulse_window[index] == expected_dump_window[index], "production static dump dims model palette entry " .. index) end
 MatrixNodeAction.input(dump_screen, 0, dump_context)
 assert(dump_state.persona_dump.phase == E.MatrixIcDumpPhase.BLACK and dump_state.persona_dump.frame == 72, "the 54-frame logout transition follows the captured +71 frame")
 checked_frames(dump_screen, dump_context, 53, function(frame) return dump_state.persona_dump.phase == E.MatrixIcDumpPhase.BLACK and dump_state.persona_dump.frame == frame + 72 end, "black dump frame %d stays in Matrix")
@@ -372,7 +373,6 @@ concurrent_state.program_refresh = { stage = E.MatrixProgramRefresh.READY_STAGE,
 MatrixNodeAction.input(concurrent_screen, E.Pad.A, concurrent_context)
 idle_frames(concurrent_screen, concurrent_context, 5)
 assert(concurrent_screen.pending_combat_program.frames == 5 and concurrent_state.ic_scheduler.action_phase_frame == 6 and concurrent_state.ic_scheduler.action_frames_remaining == E.MatrixIcPhaseFrames.IC_FLASH - 6 and concurrent_state.realtime_frame == 6 and concurrent_state.program_refresh.elapsed_frames == 5, "IC action, player Attack, refresh, and Matrix frame clocks advance together")
-local NodePulse = require("menu.rules.matrix_node_pulse")
 local pulse_windows = {
     { 0x0EEE, 0, 0, 0x0222, 0x0444, 0x0666, 0x0888 }, { 0x0AAA, 0x0EEE, 0, 0, 0x0222, 0x0444, 0x0666 },
     { 0x0888, 0x0AAA, 0x0EEE, 0, 0, 0x0222, 0x0444 }, { 0x0666, 0x0888, 0x0AAA, 0x0EEE, 0, 0, 0x0222 },
@@ -381,5 +381,5 @@ local pulse_windows = {
 }
 for frame, row in ipairs(pulse_windows) do local view = NodePulse.view(frame, 4, 0, 3); assert(view.period == 99 and view.pulse_frame == frame - 1, "security-4 pulse cadence frame " .. frame); for index, value in ipairs(row) do assert(view.pulse_window[index] == value, "ROM pulse window frame " .. frame .. " entry " .. index) end end
 local unknown = NodePulse.view(0, 4, 0, 3); local known = NodePulse.view(0, 4, 4, 3)
-assert(unknown.palette_theme == 0 and known.palette_theme == 3 and unknown.palette_ramp[3] ~= known.palette_ramp[3], "unknown node uses grey ramp; revealed node uses its color")
+assert(unknown.palette_theme == 0 and known.palette_theme == 3 and unknown.palette_ramp[3] ~= known.palette_ramp[3], "unknown node uses grey ramp; revealed node uses its color"); local dump_fade = NodePulse.view(0, 4, 0, 3, true).pulse_window; assert(dump_fade[3] == 0 and dump_fade[5] == 0x0222 and dump_fade[6] == 0x0444, "ROM static dump applies its two extra CRAM levels to the model palette only")
 print("matrix_ic_scheduler_tests: SAN-to-CPU hop, Attack result, crash, re-entry, IC feedback, pulse windows, palettes, and persona dump pass")
