@@ -737,16 +737,15 @@ function M.traversal_view(state, active_program_label,
     if not node or not status then return nil end
     local ic_scheduler = state.ic_scheduler or {}; local ic_action_phase = ic_scheduler.action_phase or E.MatrixIcActionPhase.IDLE
     local persona_dump = state.persona_dump
-    local persona_dump_phase = persona_dump and persona_dump.phase or
-                               E.MatrixIcDumpPhase.NONE
-    local persona_dump_frame = persona_dump and persona_dump.frame or 0
+    local persona_dump_phase = persona_dump and persona_dump.phase or E.MatrixIcDumpPhase.NONE; local persona_dump_frame = persona_dump and persona_dump.frame or 0
+    local persona_dump_palette_steps = (persona_dump_phase == E.MatrixIcDumpPhase.STATIC_NOISE or persona_dump_phase == E.MatrixIcDumpPhase.STATIC_HOLD) and MatrixPrograms.dump_palette_steps(persona_dump_frame) or 0
     local attack_feedback = MatrixIcAttackFeedback.view(ic_scheduler, state.persona_condition, state.initial_persona_condition, persona_dump_phase, persona_dump_frame)
     local marker_tiles, marker_flip_x, refresh_tiles = MatrixHud.tile_rows(M.selected_program_slot(state), state.program_refresh and state.program_refresh.stage or E.MatrixProgramRefresh.READY_STAGE)
     local node_pulse = MatrixNodePulse.view(state.realtime_frame, node.security, status.analysis_level, status.palette_theme)
     local effect_animation = world_effect_animation(
         state, node, M.current_node_discovered(state))
-    local entry = state.world_entry
-    local entry_visual = MatrixEntryTimeline.view(entry, state.realtime_frame, M.current_node_has_live_ic(state))
+    local entry = state.world_entry; local entry_visual = MatrixEntryTimeline.view(entry, state.realtime_frame, M.current_node_has_live_ic(state))
+    local model_pulse = MatrixNodePulse.view(entry_visual.pulse_frame >= 0 and entry_visual.pulse_frame + 1 or state.realtime_frame, node.security, status.analysis_level, status.palette_theme, persona_dump_palette_steps > 0)
     local exit_view = MatrixIcExit.view(state.ic_exit, state.realtime_frame or 0)
     local visual, ic_view = state.ic_visual, nil
     if visual and (state.realtime_frame or 0) >= visual.arrived_at then
@@ -818,7 +817,7 @@ function M.traversal_view(state, active_program_label,
     return {
         world_model_id = status.world_model_id,
         -- Unknown nodes use the grey model palette (ROM 0x19DF2).
-        palette_theme = node_pulse.palette_theme, model_palette_ramp = node_pulse.palette_ramp, model_pulse_window = MatrixNodePulse.view(entry_visual.pulse_frame >= 0 and entry_visual.pulse_frame + 1 or state.realtime_frame, node.security, status.analysis_level, status.palette_theme, (persona_dump_phase == E.MatrixIcDumpPhase.STATIC_NOISE or persona_dump_phase == E.MatrixIcDumpPhase.STATIC_HOLD) and MatrixPrograms.dump_palette_steps(persona_dump_frame) > 0).pulse_window, model_pulse_frame = node_pulse.pulse_frame,
+        palette_theme = node_pulse.palette_theme, model_palette_ramp = node_pulse.palette_ramp, model_pulse_window = model_pulse.pulse_window, model_palette_animation_active = node_pulse.pulse_frame >= 0 or persona_dump_palette_steps > 0,
         world_effect_mode = effect_animation.mode,
         hud_visible = entry_visual.hud_visible and persona_dump_phase == E.MatrixIcDumpPhase.NONE,
         ic_visible = ic_visible, ic_exit_phase = exit_view.phase, ic_exit_frame = exit_view.frame,
@@ -836,7 +835,7 @@ function M.traversal_view(state, active_program_label,
         ic_attack_effect_frame = attack_feedback.frame, ic_attack_effect_x = attack_feedback.x, ic_attack_effect_y = attack_feedback.y, ic_attack_effect_flip_x = attack_feedback.flip_x,
         persona_condition = state.persona_condition or 10,
         persona_dump_phase = persona_dump_phase,
-        persona_dump_frame = persona_dump_frame, persona_dump_palette_steps = (persona_dump_phase == E.MatrixIcDumpPhase.STATIC_NOISE or persona_dump_phase == E.MatrixIcDumpPhase.STATIC_HOLD) and MatrixPrograms.dump_palette_steps(persona_dump_frame) or 0,
+        persona_dump_frame = persona_dump_frame, persona_dump_palette_steps = persona_dump_palette_steps,
         action_mode = state.mode or E.MatrixModeResult.BALANCED,
         world_entry_phase = entry_phase,
         display_black = entry_visual.display_black,
