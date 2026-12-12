@@ -558,4 +558,19 @@ Commit `92bed150d` mirrors the third selected deck-bar cap from the Lua draw-lis
 
 The captured f1153 SAT overlay now imports palette-line 1 color 15 from the dump-fade preimage (`0x0EEE`) rather than the unrelated static blue. The focused GPGX Test Deck route and `matrix_ic_scheduler_tests.lua` pass. Independent f1153 comparison is down from 227 to 140 differing pixels overall and from 93 to 11 in the persona crop; remaining image differences are still open. `size_budget.py --check` and `git diff --check` pass. The unskipped `walkthrough|beat|save|fixture|matrix` gate passed 123/123 with no skips; focused GPGX QA passed 1/1.
 
-The fatal-dump model draw list now applies the captured two-level CRAM reduction to its palette window during static dump, while the global scene fade remains unchanged. The scheduler test pins both the transform and the production traversal view at dump frame 71; focused Lua and GPGX QA pass. Independent f1153 comparison remains at 140 differing pixels (84 in the model crop, 56 in the stripe), so exact image matching remains open for the bounded follow-up.
+The fatal-dump model draw list applies the captured CRAM reduction only while node-palette animation is active; the global scene fade remains unchanged. The scheduler test pins the dump transform and active state at frame 71. Commit `c53b5c882` preserves the static-dump palette without recoloring the model outside pulse/dump windows. The latest independent 320x224 f1153 comparison has 114 differing RGB pixels: 58 in the model crop and 56 in the stripe; color-pair counts are black→(98,101,98): 56, (32,32,32)→black: 55, and (98,101,98)→black: 3. This is the documented residual accepted for Module 10; no image assertion was loosened.
+
+### Matrix combat rebuild: final verification (2026-12-12)
+
+| Phase | ROM checkpoint | Port checkpoint | Result |
+| --- | --- | --- | --- |
+| SAN→CPU approach / IC reveal | t_hop1 f4800/f4820/f4830 | VBlank 180/220/239 | PASS |
+| Attack, pose, result, refresh | t_atk1 +1/+17/+63, +202/+203 | +1/+17/+63, +202/+203 | PASS |
+| IC turn / fatal hit / logout | t_kdmg f697/f1082/f1153 | same phase frames; dump logout +71 | PASS; f1153 has documented 114-pixel residual above |
+| Crash, SAN return, CPU re-entry | t_kill +1..230; t_rehop | explosion 46; transition 230; re-entry without IC/combat | PASS |
+
+Coverage mapping: P1 beaten-node color — `matrix_node_approach_logic_tests`; P2 IC spin/reveal/damage frames — `matrix_ic_visuals_tests`; P3 approach — `matrix_approach_projection_tests` and traversal-entry QA; P4/P5 persona and program effects — `matrix_program_animation_tests` and GPGX Test Deck QA; P6 marker/HUD — `shadowrun_matrix_node_menu_render` and GPGX Test Deck QA; P7 attack/damage — `matrix_ic_scheduler_tests` and GPGX Test Deck QA; P8 pulse — `matrix_ic_scheduler_tests`; P9 HUD/Refresh and failed-program path — `matrix_program_animation_tests` and `shadowrun_gameplay_lua_suites`; P10 concurrent clocks — `matrix_ic_scheduler_tests`.
+
+The current unskipped headless `walkthrough|beat|save|fixture|matrix` gate passed 123/123 with 0 failed and 0 not-run. `python3 tools/size_budget.py --check` and `git diff --check` pass. The remaining `port_diff.md` items are explicitly not compared because the ROM spec has no captures for them (per-program SFX ids, Tar Paper/Pit, uncaptured program animations, probe-IC visuals, and the in-session beaten-node replay); they are outside P1–P10 acceptance.
+
+GOAL DONE: matrix_combat_rebuild
