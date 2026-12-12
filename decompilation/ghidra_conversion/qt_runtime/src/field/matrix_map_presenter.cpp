@@ -369,7 +369,9 @@ bool paint_matrix_traversal_view(
 
     if (view.world_entry_phase != 0 && view.model_canvas_width > 0 &&
         view.model_canvas_height > 0) {
-        auto model = matrix_node_palette_image(world_models[model_id][palette_id], view.model_palette_ramp, view.model_pulse_window);
+        auto model = view.model_pulse_frame >= 0
+            ? matrix_node_palette_image(world_models[model_id][palette_id], view.model_palette_ramp, view.model_pulse_window)
+            : world_models[model_id][palette_id];
         if (view.model_flash > 0) {
             model = model.convertToFormat(QImage::Format_ARGB32_Premultiplied);
             QPainter flash(&model);
