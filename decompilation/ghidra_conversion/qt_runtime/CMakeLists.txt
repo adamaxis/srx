@@ -636,8 +636,7 @@ add_test(NAME shadowrun_ghidra_run_actor_defeat
 
 add_executable(shadowrun_gameplay_script_menu_route_test
     ../tests/gameplay_script_menu_route_conversion_test.cpp
-    src/field/matrix_map_presenter.cpp
-    src/rendering/genesis_image_compositor.cpp)
+    src/field/matrix_map_presenter.cpp src/rendering/genesis_image_compositor.cpp)
 set(SHADOWRUN_MATRIX_ATTACK_BEAM_TEST_ASSET_DIR
     "${CMAKE_CURRENT_BINARY_DIR}/matrix-attack-beam-test-assets")
 set(SHADOWRUN_MATRIX_ATTACK_BEAM_TEST_ASSET_STAMP
