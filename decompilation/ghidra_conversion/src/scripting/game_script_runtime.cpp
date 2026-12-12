@@ -4179,32 +4179,33 @@ struct GameScriptRuntime::Impl {
             return value.has_value() ? value
                                      : read_optional(table_index, alias);
         };
-        const auto read_integer_array = [lua](
-            const int table_index, const char* name,
-            const std::size_t maximum_count, const int minimum,
-            const int maximum) {
+        const auto read_integer_array = [lua](const int table_index,
+            const char* name, const std::size_t maximum_count,
+            const int minimum, const int maximum) {
             std::vector<int> values;
             lua_getfield(lua, table_index, name);
             if (lua_istable(lua, -1)) {
                 const auto array_index = lua_absindex(lua, -1);
                 const auto count = std::min<std::size_t>(
-                    static_cast<std::size_t>(lua_rawlen(lua, array_index)),
-                    maximum_count);
+                    static_cast<std::size_t>(lua_rawlen(lua, array_index)), maximum_count);
                 values.reserve(count);
                 for (std::size_t index = 0; index < count; ++index) {
-                    lua_rawgeti(lua, array_index,
-                                static_cast<lua_Integer>(index + 1U));
-                    if (lua_isinteger(lua, -1)) {
-                        const auto value = lua_tointeger(lua, -1);
-                        if (value >= minimum && value <= maximum) {
-                            values.push_back(static_cast<int>(value));
-                        }
-                    }
+                    lua_rawgeti(lua, array_index, static_cast<lua_Integer>(index + 1U));
+                    if (lua_isinteger(lua, -1)) { const auto value = lua_tointeger(lua, -1); if (value >= minimum && value <= maximum) values.push_back(static_cast<int>(value)); }
                     lua_pop(lua, 1);
                 }
             }
             lua_pop(lua, 1);
             return values;
+        };
+        const auto read_boolean_array = [lua](int table_index, const char* name,
+            std::size_t maximum_count) {
+            std::vector<bool> values; lua_getfield(lua, table_index, name);
+            if (lua_istable(lua, -1)) for (std::size_t i = 1U, n = std::min<std::size_t>(maximum_count, static_cast<std::size_t>(lua_rawlen(lua, -1))); i <= n; ++i) {
+                lua_rawgeti(lua, -1, static_cast<lua_Integer>(i));
+                values.push_back(lua_toboolean(lua, -1) != 0); lua_pop(lua, 1);
+            }
+            lua_pop(lua, 1); return values;
         };
         const auto read_string_array = [lua](
             const int table_index, const char* name,
@@ -4849,7 +4850,7 @@ struct GameScriptRuntime::Impl {
                     const auto model_palette_ramp = read_integer_array(view_index, "model_palette_ramp", 8U, 0, 0x0EEE), model_pulse_window = read_integer_array(view_index, "model_pulse_window", 7U, 0, 0x0EEE);
                     const auto program_refresh_stage =
                         read_optional(view_index, "program_refresh_stage");
-                    const auto marker_tiles = read_integer_array(view_index, "deck_bar_marker_tiles", 15U, 0x2CU, 0x00BAU), refresh_tiles = read_integer_array(view_index, "refresh_tiles", 13U, 0x2CU, 0x00BAU);
+                    const auto marker_tiles = read_integer_array(view_index, "deck_bar_marker_tiles", 15U, 0x2CU, 0x00BAU); const auto marker_flip_x = read_boolean_array(view_index, "deck_bar_marker_flip_x", 15U); const auto refresh_tiles = read_integer_array(view_index, "refresh_tiles", 13U, 0x2CU, 0x00BAU);
                     const auto program_attack_frame =
                         read_optional(view_index, "program_attack_frame");
                     const auto program_attack_beam_step =
@@ -5132,7 +5133,7 @@ struct GameScriptRuntime::Impl {
                         view.persona_dump_phase = static_cast<ScriptMatrixPersonaDumpPhase>(*persona_dump_phase);
                         view.persona_dump_frame = *persona_dump_frame; view.persona_dump_palette_steps = *persona_dump_palette_steps;
                         view.program_refresh_stage = *program_refresh_stage;
-                        std::copy(marker_tiles.begin(), marker_tiles.end(), view.deck_bar_marker_tiles.begin()); std::copy(refresh_tiles.begin(), refresh_tiles.end(), view.refresh_tiles.begin());
+                        std::copy(marker_tiles.begin(), marker_tiles.end(), view.deck_bar_marker_tiles.begin()); std::copy(marker_flip_x.begin(), marker_flip_x.end(), view.deck_bar_marker_flip_x.begin()); std::copy(refresh_tiles.begin(), refresh_tiles.end(), view.refresh_tiles.begin());
                         view.program_attack_frame = *program_attack_frame;
                         view.program_attack_beam_step = *program_attack_beam_step;
                         view.analyze_effect_phase = *analyze_effect_phase;

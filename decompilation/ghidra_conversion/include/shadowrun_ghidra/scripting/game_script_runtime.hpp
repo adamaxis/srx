@@ -793,7 +793,7 @@ struct ScriptMatrixTraversalView {
     int program_attack_beam_step = -1;
     // Lua publishes FFF0E4; -1 means the refresh display has not started.
     int program_refresh_stage = -1;
-    std::array<int, 15> deck_bar_marker_tiles{}; std::array<int, 13> refresh_tiles{};
+    std::array<int, 15> deck_bar_marker_tiles{}; std::array<bool, 15> deck_bar_marker_flip_x{}; std::array<int, 13> refresh_tiles{};
 };
 
 enum class ScriptMatrixRunInfoKind : std::uint8_t {

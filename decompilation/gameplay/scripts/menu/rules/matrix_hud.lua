@@ -1,10 +1,10 @@
 local D, M = require("data.matrix_hud"), {}
 function M.tile_rows(selected_slot, refresh_stage)
     selected_slot = math.max(0, math.min(4, math.floor(selected_slot or 0))); local stage = math.max(0, math.min(12, math.floor(refresh_stage or 0)))
-    local markers, refresh = {}, {}
-    for slot = 0, 4 do local row = slot == selected_slot and D.marker_selected or D.marker_empty; for _, tile in ipairs(row) do markers[#markers + 1] = tile end end
+    local markers, marker_flips, refresh = {}, {}, {}
+    for slot = 0, 4 do local selected = slot == selected_slot; local row = selected and D.marker_selected or D.marker_empty; local flips = selected and D.marker_selected_flip_x or D.marker_empty_flip_x; for piece, tile in ipairs(row) do markers[#markers + 1] = tile; marker_flips[#marker_flips + 1] = flips[piece] end end
     for _, tile in ipairs(D.refresh_label) do refresh[#refresh + 1] = tile end; refresh[#refresh + 1] = D.refresh_cap
     for cell = 0, 5 do local threshold = 2 * cell + 2; refresh[#refresh + 1] = stage >= threshold and D.refresh_full or stage == threshold - 1 and D.refresh_half or D.refresh_empty end
-    refresh[#refresh + 1] = D.refresh_cap; return markers, refresh
+    refresh[#refresh + 1] = D.refresh_cap; return markers, marker_flips, refresh
 end
 return M

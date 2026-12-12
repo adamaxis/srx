@@ -479,18 +479,14 @@ bool paint_matrix_traversal_view(
         return QRect((index % 16) * 8,
                      atlas_y + (index / 16) * 8, 8, 8);
     };
-    if (view.hud_visible) {
-        for (std::size_t slot = 0U; slot < 5U; ++slot) {
-            for (std::size_t piece = 0U; piece < 3U; ++piece) {
-                const auto index = slot * 3U + piece;
-                painter.drawImage(
-                    QPoint(80 + static_cast<int>(slot) * 48 +
-                               static_cast<int>(piece) * 8,
-                           200), hud_frame,
-                    matrix_tile_source(view.deck_bar_marker_tiles[index],
-                                       kMatrixHudPaletteThreeAtlasY));
-            }
+    for (std::size_t slot = 0U; slot < 5U; ++slot) {
+        for (std::size_t piece = 0U; piece < 3U; ++piece) {
+            const auto index = slot * 3U + piece;
+            const auto marker = hud_frame.copy(matrix_tile_source(view.deck_bar_marker_tiles[index], kMatrixHudPaletteThreeAtlasY));
+            painter.drawImage(QPoint(80 + static_cast<int>(slot) * 48 + static_cast<int>(piece) * 8, 200), view.deck_bar_marker_flip_x[index] ? marker.mirrored(true, false) : marker);
         }
+    }
+    if (view.hud_visible) {
         for (std::size_t index = 0U; index < view.refresh_tiles.size(); ++index) {
             const int x = index < 5U ? 24 + static_cast<int>(index) * 8
                 : index == 5U ? 72 : index < 12U ? 80 + (static_cast<int>(index) - 6) * 8 : 128;
