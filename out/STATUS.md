@@ -553,3 +553,7 @@ Module 10 remains open: resolve the 321-pixel residual before final completion. 
 
 ### Module 10 marker correction (2026-12-11)
 Commit `92bed150d` mirrors the third selected deck-bar cap from the Lua draw-list and keeps the marker visible during persona dump. The f1153 marker crop matches ROM exactly (0 differing pixels); focused GPGX, Lua, and menu-render checks pass. `size_budget.py --check` passes. A prior unskipped 123-test gate passed on this patch; the latest repeat was interrupted after 77/123 completed with no failures reported. The full f1153 image still has 227 differing pixels outside the marker crop; Module 10 remains open on that residual.
+
+### Module 10 checkpoint: static dump overlay (2026-12-12)
+
+The captured f1153 SAT overlay now imports palette-line 1 color 15 from the dump-fade preimage (`0x0EEE`) rather than the unrelated static blue. The focused GPGX Test Deck route and `matrix_ic_scheduler_tests.lua` pass. Independent f1153 comparison is down from 227 to 140 differing pixels overall and from 93 to 11 in the persona crop; remaining image differences are still open. `size_budget.py --check` and `git diff --check` pass. The unskipped 123-test walkthrough/beat/save/fixture/matrix gate is running (66/123 complete; no failures reported yet).

@@ -1,10 +1,11 @@
-constexpr std::size_t kMatrixPersonaFrameCount = 98U;
+constexpr std::size_t kMatrixPersonaFrameCount = 99U;
 constexpr int kMatrixActionPatternTileBase = 367;
 constexpr int kMatrixIcAttackPatternTile = 1760;
 
 // Offline importer: capture sprite layouts plus ROM pattern banks.
 struct PersonaCaptureSprite {
-    int asset, phase, x, y, width, height, tile, flip_x, flip_y;
+    int asset, phase, x, y, width, height, tile, flip_x, flip_y, palette,
+        palette_color_15_word;
 };
 
 // Crops one imported Matrix sprite. A fully transparent capture is kept as an
@@ -34,16 +35,33 @@ void import_matrix_persona_captures(const std::vector<std::uint8_t>& rom,
         std::istringstream row(line);
         std::string value;
         while (std::getline(row, value, '\t')) columns.push_back(value);
-        if (columns.size() != 13U) throw std::runtime_error("invalid Matrix persona layout row");
+        if (columns.size() < 13U || columns.size() > 15U) throw std::runtime_error("invalid Matrix persona layout row");
         PersonaCaptureSprite sprite{std::stoi(columns[0]), std::stoi(columns[3]),
             std::stoi(columns[4]), std::stoi(columns[5]), std::stoi(columns[6]),
-            std::stoi(columns[7]), std::stoi(columns[8]), std::stoi(columns[9]), std::stoi(columns[10])};
+            std::stoi(columns[7]), std::stoi(columns[8]), std::stoi(columns[9]),
+            std::stoi(columns[10]), columns.size() >= 14U ? std::stoi(columns[13]) : 0,
+            columns.size() == 15U ? std::stoi(columns[14], nullptr, 0) : -1};
         sprites[sprite.asset].push_back(sprite);
     }
-    const auto palette = shadowrun::graphics::read_genesis_palette(rom, 0x0E2E9AU);
+    const auto palette_set = shadowrun::graphics::read_genesis_palette_set(rom, 0x0E2E9AU);
+    std::array<shadowrun::native::Rgba8, 16U> palette{}, palette_one{};
+    std::copy_n(palette_set.begin(), palette.size(), palette.begin());
+    std::copy_n(palette_set.begin() + static_cast<std::ptrdiff_t>(palette.size()),
+                palette_one.size(), palette_one.begin());
+    for (const auto& [asset, rows] : sprites) {
+        (void)asset;
+        for (const auto& sprite : rows) {
+            if (sprite.palette == 1 && sprite.palette_color_15_word >= 0) {
+                palette_one[15U] = shadowrun::graphics::decode_genesis_cram_word(
+                    static_cast<std::uint16_t>(sprite.palette_color_15_word),
+                    false);
+            }
+        }
+    }
     const auto fixed = shadowrun::graphics::decode_tile_atlas(rom, 0xDA038U, 0x0A80U / 32U, palette, 16U, 0U);
     const auto action_data = shadowrun::graphics::decode_genesis_resource_stream(rom, 0xDAAB8U);
     const auto action = shadowrun::graphics::decode_tile_atlas(action_data, 0U, action_data.size() / 32U, palette, 16U, 0U);
+    const auto action_palette_one = shadowrun::graphics::decode_tile_atlas(action_data, 0U, action_data.size() / 32U, palette_one, 16U, 0U);
     constexpr std::array<std::size_t, 4> jet_tables{0x1DAF4U, 0x1DB08U, 0xEA490U, 0xEA4A4U};
     std::filesystem::create_directories(root);
     std::ofstream positions(root / "positions.tsv");
@@ -67,7 +85,7 @@ void import_matrix_persona_captures(const std::vector<std::uint8_t>& rom,
                 jet = shadowrun::graphics::decode_tile_atlas(rom, pattern_source, columns, palette, columns, 0U);
                 atlas = &jet; tile_base = sprite.tile >= 1984 ? 1984 : 1920;
             } else if (sprite.tile >= 367) {
-                atlas = &action; tile_base = 367;
+                atlas = sprite.palette == 1 ? &action_palette_one : &action; tile_base = 367;
             } else {
                 atlas = &fixed; tile_base = 283;
             }
