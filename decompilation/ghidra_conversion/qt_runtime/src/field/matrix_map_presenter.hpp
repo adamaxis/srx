@@ -1,5 +1,6 @@
 #pragma once
 
+#include "genesis_image_compositor.hpp"
 #include "shadowrun_ghidra/scripting/game_script_runtime.hpp"
 
 #include <QImage>
@@ -23,10 +24,7 @@ struct MatrixWorldEffectSatPiece {
 };
 
 inline QRgb matrix_palette_rgb(const std::uint16_t word) {
-    const auto channel = [](const std::uint16_t value) {
-        return ((value & 0x0EU) / 2U * 255U + 3U) / 7U;
-    };
-    return qRgb(channel(word), channel(word >> 4U), channel(word >> 8U));
+    return genesis_cram_word_to_color(word).rgb();
 }
 
 inline QImage matrix_node_palette_image(
@@ -35,15 +33,15 @@ inline QImage matrix_node_palette_image(
     if (source.isNull() || ramp[7] == 0U) return source;
     auto image = source.convertToFormat(QImage::Format_ARGB32);
     std::array<QRgb, 7> from{}, to{};
-    for (std::size_t index = 1U; index < from.size(); ++index) {
-        from[index] = matrix_palette_rgb(ramp[index]);
+    for (std::size_t index = 0U; index < from.size(); ++index) {
+        from[index] = matrix_palette_rgb(ramp[index + 1U]);
         to[index] = matrix_palette_rgb(window[index]);
     }
     for (int y = 0; y < image.height(); ++y) {
         auto* row = reinterpret_cast<QRgb*>(image.scanLine(y));
         for (int x = 0; x < image.width(); ++x) {
             if (qAlpha(row[x]) == 0) continue;
-            for (std::size_t index = 1U; index < from.size(); ++index) {
+            for (std::size_t index = 0U; index < from.size(); ++index) {
                 if (row[x] == from[index]) { row[x] = to[index]; break; }
             }
         }
