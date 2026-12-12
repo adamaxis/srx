@@ -543,10 +543,10 @@ Commit `868fab322` adds the ROM-captured damaged-idle persona art and keeps it v
 | Attack / refresh | t_atk1 +1/+17/+63; +202/+203 | +1/+17/+63; +202/+203 | PASS |
 | IC action / crash / re-entry | t_kdmg f697..f1153; t_rehop | same captured phases; no-combat CPU re-entry | PASS |
 | Damaged-idle pose | t_kdmg f781/f1153 | f0781/f1153 | PASS; f0781 persona bounds differ at 56 pixels (mean RGB 0.53) |
-| Fatal dump image | t_kdmg f1153 | f1153 | OPEN: CRAM fade now uses the GPGX RGB565 mapping; pixel (160,70) matches the ROM fixture and total differences fell from 3,265 to 1,341/71,680 (mean RGB 0.539) |
+| Fatal dump image | t_kdmg f1153 | f1153 | OPEN: traversal field patterns now use the runtime palette line 3 from 0xE2E9A; exact floor pixels match and differences fell from 1,341 to 321/71,680 |
 
 Coverage tests named in this status: beaten-node color `matrix_node_approach_logic_tests`; selection marker `shadowrun_matrix_node_menu_render`; real-time `matrix_ic_scheduler_tests`; spin/animation `matrix_ic_visuals_tests` and `matrix_program_animation_tests`; approach intro `matrix_approach_projection_tests`; attack/damage `matrix_ic_scheduler_tests` and `shadowrun_ghidra_conversion_qt_field_matrix_gpgx_test_deck_qa`.
 
 Validation: focused headless GPGX Test Deck QA passes; the unskipped `walkthrough|beat|save|fixture|matrix` gate passes 123/123; `python3 tools/size_budget.py --check` and `git diff --check` pass. No assertions were loosened.
 
-Module 10 remains open: identify and resolve the 1,341-pixel residual before final completion.
+Module 10 remains open: resolve the 321-pixel residual before final completion. The 1,020 corrected pixels were from using the node-action palette pointer table rather than the traversal palette actually loaded at runtime.

@@ -4464,9 +4464,8 @@ shadowrun::graphics::RgbaImage compose_matrix_traversal_background(
     // the 304 field patterns from 0xD646A at $8160, then draws the world view
     // with the 0x1728 streams at 0xD806C/$E000 (40x13) and 0xD74F4/$E680
     // (40x9). 0x17708 draws the shared six-row footer from 0xD8316 at $EB00.
-    // D806C and D8316 use the menu patterns at $02C with palette 0xE2E9A;
-    // D74F4 uses the field patterns at $040B and the selected palette pointer
-    // from 0x166448. This is an offline composition; the Qt runtime loads the
+    // D806C, D74F4, and D8316 are displayed on palette line 3 initialized
+    // from 0xE2E9A. This is an offline composition; the Qt runtime loads the
     // resulting image and never decodes the source streams.
     constexpr std::size_t kWidth = 320U;
     constexpr std::size_t kHeight = 224U;
@@ -4476,7 +4475,7 @@ shadowrun::graphics::RgbaImage compose_matrix_traversal_background(
     constexpr std::size_t kFieldPatternCount = 304U;
     constexpr std::size_t kMenuPatternBase = 0x002CU;
     constexpr std::size_t kMenuPatternCount = 147U;
-    constexpr std::size_t kPalettePointerTable = 0x166448U;
+    constexpr std::size_t kTraversalPalette = 0xE2E9AU;
     constexpr std::array<std::size_t, 3> kStreamSources{
         0xD806CU, 0xD74F4U, 0xD8316U};
     constexpr std::array<std::size_t, 3> kStreamFirstRows{0U, 13U, 22U};
@@ -4490,11 +4489,9 @@ shadowrun::graphics::RgbaImage compose_matrix_traversal_background(
             "Matrix traversal background selection is invalid");
     }
 
-    const auto palette_source = static_cast<std::size_t>(
-        read_big_endian_long(rom, kPalettePointerTable + theme * 4U));
     const auto field_patterns = shadowrun::graphics::decode_tile_atlas(
         matrix_field_resource, 0U, kFieldPatternCount,
-        shadowrun::graphics::read_genesis_palette(rom, palette_source),
+        shadowrun::graphics::read_genesis_palette(rom, kTraversalPalette),
         16U, 0U);
     if (field_patterns.width != 128U || field_patterns.height != 152U) {
         throw std::runtime_error(
@@ -7620,7 +7617,7 @@ void extract_all_assets(const std::vector<std::uint8_t>& rom,
             "background",
             "0x1745E field-mode presentation: 0xD646A patterns; 0xD806C "
             "and 0xD74F4 Plane-B streams; 0xD8316 shared footer; "
-            "palette 0x166448[" + std::to_string(theme) + "]",
+            "palette line 3 from 0xE2E9A",
             false, manifest, written, missing, blank);
         write_catalog_asset(
             root, "cyberspace/matrix/node-action-cursor-color-" +
