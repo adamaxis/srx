@@ -550,3 +550,6 @@ Coverage tests named in this status: beaten-node color `matrix_node_approach_log
 Validation: focused headless GPGX Test Deck QA passes; the unskipped `walkthrough|beat|save|fixture|matrix` gate passes 123/123; `python3 tools/size_budget.py --check` and `git diff --check` pass. No assertions were loosened.
 
 Module 10 remains open: resolve the 321-pixel residual before final completion. The 1,020 corrected pixels were from using the node-action palette pointer table rather than the traversal palette actually loaded at runtime.
+
+### Module 10 marker correction (2026-12-11)
+Commit `92bed150d` mirrors the third selected deck-bar cap from the Lua draw-list and keeps the marker visible during persona dump. The f1153 marker crop matches ROM exactly (0 differing pixels); focused GPGX, Lua, and menu-render checks pass. `size_budget.py --check` passes. A prior unskipped 123-test gate passed on this patch; the latest repeat was interrupted after 77/123 completed with no failures reported. The full f1153 image still has 227 differing pixels outside the marker crop; Module 10 remains open on that residual.
