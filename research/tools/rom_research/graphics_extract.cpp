@@ -5237,6 +5237,32 @@ shadowrun::graphics::RgbaImage compose_matrix_traversal_idle_runner(
         rom, 0x1C34AU, 0U, 0x1C344U, 0U, "descriptor-E idle runner");
 }
 
+struct MatrixAttackPatternAtlas {
+    shadowrun::graphics::RgbaImage image;
+    std::size_t first_vram_tile = 0U;
+    std::size_t tile_count = 0U;
+};
+
+MatrixAttackPatternAtlas read_matrix_attack_pattern_atlas(
+    const std::vector<std::uint8_t>& rom) {
+    constexpr std::size_t kPatternSource = 0x14C222U;
+    constexpr std::size_t kFirstVramTile = 0x0462U;
+    constexpr std::size_t kTilesPerRow = 16U;
+    const auto pattern_bytes =
+        shadowrun::graphics::decode_genesis_resource_stream(
+            rom, kPatternSource);
+    if (pattern_bytes.empty() || pattern_bytes.size() % 32U != 0U) {
+        throw std::runtime_error("Matrix Attack pattern bank is invalid");
+    }
+    const auto tile_count = pattern_bytes.size() / 32U;
+    auto image = shadowrun::graphics::decode_tile_atlas(
+        pattern_bytes, 0U, tile_count,
+        shadowrun::graphics::read_genesis_palette(rom, 0x0E2E5AU),
+        kTilesPerRow, 0U);
+    return MatrixAttackPatternAtlas{
+        std::move(image), kFirstVramTile, tile_count};
+}
+
 shadowrun::graphics::RgbaImage compose_matrix_program_attack_beam_phase(
     const std::vector<std::uint8_t>& rom,
     const std::size_t pointer_table,
@@ -5247,8 +5273,6 @@ shadowrun::graphics::RgbaImage compose_matrix_program_attack_beam_phase(
         0x1C926U, 0x1C956U,
     }};
     constexpr std::size_t kPhaseCount = 12U;
-    constexpr std::size_t kPatternSource = 0x14C222U;
-    constexpr std::size_t kPatternFirstTile = 0x0462U;
     constexpr std::size_t kTilesPerRow = 16U;
     constexpr std::size_t kFrameWidth = 320U;
     constexpr std::size_t kFrameHeight = 224U;
@@ -5261,17 +5285,9 @@ shadowrun::graphics::RgbaImage compose_matrix_program_attack_beam_phase(
         throw std::out_of_range("Matrix Attack beam table phase is invalid");
     }
 
-    const auto pattern_bytes =
-        shadowrun::graphics::decode_genesis_resource_stream(
-            rom, kPatternSource);
-    if (pattern_bytes.empty() || pattern_bytes.size() % 32U != 0U) {
-        throw std::runtime_error("Matrix Attack beam pattern bank is invalid");
-    }
-    const auto tile_count = pattern_bytes.size() / 32U;
-    const auto atlas = shadowrun::graphics::decode_tile_atlas(
-        pattern_bytes, 0U, tile_count,
-        shadowrun::graphics::read_genesis_palette(rom, 0x0E2E5AU),
-        kTilesPerRow, 0U);
+    const auto attack_patterns = read_matrix_attack_pattern_atlas(rom);
+    const auto& atlas = attack_patterns.image;
+    const auto tile_count = attack_patterns.tile_count;
     shadowrun::graphics::RgbaImage image{
         static_cast<std::uint16_t>(kFrameWidth),
         static_cast<std::uint16_t>(kFrameHeight),
@@ -5302,7 +5318,7 @@ shadowrun::graphics::RgbaImage compose_matrix_program_attack_beam_phase(
             throw std::runtime_error("Matrix Attack beam SAT record is invalid");
         }
         const auto first_tile = static_cast<std::size_t>(attributes & 0x07FFU);
-        if (first_tile < kPatternFirstTile) {
+        if (first_tile < attack_patterns.first_vram_tile) {
             throw std::runtime_error(
                 "Matrix Attack beam sprite precedes its pattern bank");
         }
@@ -5310,7 +5326,7 @@ shadowrun::graphics::RgbaImage compose_matrix_program_attack_beam_phase(
             ((size_word >> 2U) & 0x03U) + 1U);
         const auto height_tiles = static_cast<std::size_t>(
             (size_word & 0x03U) + 1U);
-        const auto tile_offset = first_tile - kPatternFirstTile;
+        const auto tile_offset = first_tile - attack_patterns.first_vram_tile;
         const auto sprite_tile_count = width_tiles * height_tiles;
         if (tile_offset > tile_count ||
             sprite_tile_count > tile_count - tile_offset) {

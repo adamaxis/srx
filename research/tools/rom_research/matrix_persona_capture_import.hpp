@@ -1,6 +1,20 @@
 constexpr std::size_t kMatrixPersonaFrameCount = 99U;
-constexpr int kMatrixActionPatternTileBase = 367;
-constexpr int kMatrixIcAttackPatternTile = 1760;
+
+struct MatrixEffectAssetSourceRow {
+    std::size_t phase;
+    std::size_t tile_size;
+    std::size_t pattern_source;
+    std::size_t palette_source;
+    std::string_view source;
+};
+
+// t_kdmg f727/f757 SAT tile 1760 is the same captured impact graphic in 2x2
+// and 3x3 layouts. Its decoded bytes begin at ROM 0xF187E; palette line 1 at
+// ROM 0xE2E5A matches the captured CRAM values.
+constexpr std::array<MatrixEffectAssetSourceRow, 2> kMatrixImpactSources{{
+    {7U, 2U, 0xF187EU, 0xE2E5AU, "ROM 0xF187E / ROM 0xE2E5A"},
+    {8U, 3U, 0xF187EU, 0xE2E5AU, "ROM 0xF187E / ROM 0xE2E5A"},
+}};
 
 // Offline importer: capture sprite layouts plus ROM pattern banks.
 struct PersonaCaptureSprite {
@@ -125,29 +139,37 @@ void import_matrix_program_effects(const std::vector<std::uint8_t>& rom,
         effects << phase << '\t' << frame.origin_x << '\t' << frame.origin_y << '\t'
                 << frame.image.width << '\t' << frame.image.height << '\n';
     }
-    const auto palette = shadowrun::graphics::read_genesis_palette(rom, 0x0E2E9AU);
-    const auto action_data = shadowrun::graphics::decode_genesis_resource_stream(rom, 0xDAAB8U);
-    const auto action = shadowrun::graphics::decode_tile_atlas(
-        action_data, 0U, action_data.size() / 32U, palette, 16U, 0U);
-    for (const int size : {2, 3}) {
+    for (const auto& source : kMatrixImpactSources) {
+        const auto palette = shadowrun::graphics::read_genesis_palette(
+            rom, source.palette_source);
+        const auto atlas = shadowrun::graphics::decode_tile_atlas(
+            rom, source.pattern_source, source.tile_size * source.tile_size,
+            palette, 16U, 0);
+        const auto size = static_cast<int>(source.tile_size);
         shadowrun::graphics::RgbaImage sprite{
             static_cast<std::uint16_t>(size * 8), static_cast<std::uint16_t>(size * 8),
             std::vector<shadowrun::native::Rgba8>(
                 static_cast<std::size_t>(size * size * 64), {0U, 0U, 0U, 0U})};
         for (int y = 0; y < size * 8; ++y) {
             for (int x = 0; x < size * 8; ++x) {
-                const int tile = kMatrixIcAttackPatternTile -
-                    kMatrixActionPatternTileBase + (x / 8) * size + y / 8;
+                const int tile = (x / 8) * size + y / 8;
                 const int atlas_x = (tile % 16) * 8 + x % 8;
                 const int atlas_y = (tile / 16) * 8 + y % 8;
-                const auto color = action.pixels[
-                    static_cast<std::size_t>(atlas_y) * action.width + atlas_x];
+                if (tile < 0 || atlas_x < 0 || atlas_y < 0 ||
+                    atlas_x >= atlas.width || atlas_y >= atlas.height) {
+                    throw std::runtime_error(
+                        "Matrix impact sprite tile " + std::to_string(tile) +
+                        " exceeds captured ROM pattern data (" +
+                        std::string(source.source) + ")");
+                }
+                const auto color = atlas.pixels[
+                    static_cast<std::size_t>(atlas_y) * atlas.width + atlas_x];
                 if (color.alpha != 0U) {
                     sprite.pixels[static_cast<std::size_t>(y) * sprite.width + x] = color;
                 }
             }
         }
-        const std::size_t phase = size == 2 ? 7U : 8U;
+        const auto phase = source.phase;
         const auto frame = crop_matrix_import_sprite(
             sprite, "matrix-effect-" + std::to_string(phase));
         write_png32((root / ("matrix-effect-" + std::to_string(phase) + ".png")).string(), frame.image);
