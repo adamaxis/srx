@@ -367,6 +367,19 @@ bool paint_matrix_traversal_view(
         painter.drawImage(QRect(0, 0, kScreenWidth, kScreenHeight), hud_frame,
                           QRect(0, 0, kScreenWidth, kScreenHeight));
 
+    const auto ic_attack_effect_frame =
+        static_cast<int>(view.ic_attack_effect_frame);
+    if (ic_attack_effect_frame >= 0 &&
+        static_cast<std::size_t>(ic_attack_effect_frame) <
+            program_effects.size()) {
+        const auto& effect = program_effects[
+            static_cast<std::size_t>(ic_attack_effect_frame)];
+        const QPoint origin(view.ic_attack_effect_x,
+                            view.ic_attack_effect_y);
+        painter.drawImage(origin, view.ic_attack_effect_flip_x
+            ? effect.mirrored(true, false) : effect);
+    }
+
     if (view.world_entry_phase != 0 && view.model_canvas_width > 0 &&
         view.model_canvas_height > 0) {
         auto model = (view.model_palette_animation_active || palette_id == static_cast<std::size_t>(scripting::ScriptMatrixSecurityColor::unvisited))
@@ -428,19 +441,6 @@ bool paint_matrix_traversal_view(
     else painter.drawImage(QPoint(0, 0), *runner_layer);
     if (view.program_effect_frame >= 0 && static_cast<std::size_t>(view.program_effect_frame) < program_effects.size())
         painter.drawImage(QPoint(view.program_effect_x, view.program_effect_y), program_effects[static_cast<std::size_t>(view.program_effect_frame)]);
-
-    const auto ic_attack_effect_frame =
-        static_cast<int>(view.ic_attack_effect_frame);
-    if (ic_attack_effect_frame >= 0 &&
-        static_cast<std::size_t>(ic_attack_effect_frame) <
-            program_effects.size()) {
-        const auto& effect = program_effects[
-            static_cast<std::size_t>(ic_attack_effect_frame)];
-        const QPoint origin(view.ic_attack_effect_x,
-                            view.ic_attack_effect_y);
-        painter.drawImage(origin, view.ic_attack_effect_flip_x
-            ? effect.mirrored(true, false) : effect);
-    }
 
     // Lua selects the active Analyze ring and runner layers.
     if (view.analyze_effect_phase >= 0 &&
