@@ -1,9 +1,9 @@
 bool save_matrix_killer_damage_contact_sheet(
     const std::filesystem::path& output,
     const std::filesystem::path& fixture_directory) {
-    constexpr std::array<const char*, 7U> kFrames{{
-        "0697", "0727", "0757", "0765", "0781", "1082", "1153"}};
-    QImage sheet(kSceneWidth * 2, kSceneHeight * 7, QImage::Format_RGB32);
+    constexpr std::array<const char*, 8U> kFrames{{
+        "0697", "0727", "0757", "0765", "0781", "1082", "1152", "1153"}};
+    QImage sheet(kSceneWidth * 2, kSceneHeight * 8, QImage::Format_RGB32);
     sheet.fill(Qt::black);
     QPainter painter(&sheet);
     for (std::size_t index = 0U; index < kFrames.size(); ++index) {
@@ -17,13 +17,13 @@ bool save_matrix_killer_damage_contact_sheet(
             std::string("matrix-killer-f") + frame + ".bmp");
         if (reference.size() != QSize(kSceneWidth, kSceneHeight) || actual.size() != QSize(kSceneWidth, kSceneHeight) ||
             (index == 0U && reference.copy(24, 24, 48, 8) != actual.copy(24, 24, 48, 8)) ||
-            (index == 6U && (reference.pixel(160, 70) != actual.pixel(160, 70) || reference.pixel(150, 106) != actual.pixel(150, 106) || reference.copy(80, 200, 24, 8) != actual.copy(80, 200, 24, 8)))) return false;
+            ((index == 5U || index == 6U || index == 7U) && reference.pixel(41, 16) != actual.pixel(41, 16)) ||
+            (index == 7U && (reference.pixel(160, 70) != actual.pixel(160, 70) || reference.pixel(150, 106) != actual.pixel(150, 106) || reference.copy(80, 200, 24, 8) != actual.copy(80, 200, 24, 8)))) return false;
         const auto y = static_cast<int>(index) * kSceneHeight;
         painter.drawImage(QPoint(0, y), reference);
         painter.drawImage(QPoint(kSceneWidth, y), actual);
     }
-    painter.end();
-    return sheet.save(QString::fromStdString(
+    painter.end(); return sheet.save(QString::fromStdString(
         (output / "matrix-killer-damage-rom-port-contact.png").string()));
 }
 
@@ -99,16 +99,17 @@ bool capture_matrix_killer_damage_after_reentry(
         int condition;
         scripting::ScriptMatrixPersonaDumpPhase dump;
         int dump_frame, palette_steps;
-        bool reseed;
+        bool hud_visible, reseed;
     };
-    constexpr std::array<Capture, 7U> kCaptures{{
-        {241, 0, "matrix-killer-f0697.bmp", scripting::ScriptMatrixIcActionPhase::ic_flash, 10, scripting::ScriptMatrixPersonaDumpPhase::none, 0, 0, false},
-        {0, 30, "matrix-killer-f0727.bmp", scripting::ScriptMatrixIcActionPhase::projectile, 10, scripting::ScriptMatrixPersonaDumpPhase::none, 0, 0, false},
-        {0, 30, "matrix-killer-f0757.bmp", scripting::ScriptMatrixIcActionPhase::damage, 2, scripting::ScriptMatrixPersonaDumpPhase::none, 0, 0, false},
-        {0, 8, "matrix-killer-f0765.bmp", scripting::ScriptMatrixIcActionPhase::hit_pose, 2, scripting::ScriptMatrixPersonaDumpPhase::none, 0, 0, false},
-        {0, 16, "matrix-killer-f0781.bmp", scripting::ScriptMatrixIcActionPhase::idle, 2, scripting::ScriptMatrixPersonaDumpPhase::none, 0, 0, false},
-        {241, 61, "matrix-killer-f1082.bmp", scripting::ScriptMatrixIcActionPhase::damage, 0, scripting::ScriptMatrixPersonaDumpPhase::static_noise, 0, 0, true},
-        {0, 71, "matrix-killer-f1153.bmp", scripting::ScriptMatrixIcActionPhase::idle, 0, scripting::ScriptMatrixPersonaDumpPhase::static_hold, 71, 4, false},
+    constexpr std::array<Capture, 8U> kCaptures{{
+        {241, 0, "matrix-killer-f0697.bmp", scripting::ScriptMatrixIcActionPhase::ic_flash, 10, scripting::ScriptMatrixPersonaDumpPhase::none, 0, 0, true, false},
+        {0, 30, "matrix-killer-f0727.bmp", scripting::ScriptMatrixIcActionPhase::projectile, 10, scripting::ScriptMatrixPersonaDumpPhase::none, 0, 0, true, false},
+        {0, 30, "matrix-killer-f0757.bmp", scripting::ScriptMatrixIcActionPhase::damage, 2, scripting::ScriptMatrixPersonaDumpPhase::none, 0, 0, true, false},
+        {0, 8, "matrix-killer-f0765.bmp", scripting::ScriptMatrixIcActionPhase::hit_pose, 2, scripting::ScriptMatrixPersonaDumpPhase::none, 0, 0, true, false},
+        {0, 16, "matrix-killer-f0781.bmp", scripting::ScriptMatrixIcActionPhase::idle, 2, scripting::ScriptMatrixPersonaDumpPhase::none, 0, 0, true, false},
+        {241, 61, "matrix-killer-f1082.bmp", scripting::ScriptMatrixIcActionPhase::damage, 0, scripting::ScriptMatrixPersonaDumpPhase::static_noise, 0, 0, true, true},
+        {0, 70, "matrix-killer-f1152.bmp", scripting::ScriptMatrixIcActionPhase::idle, 0, scripting::ScriptMatrixPersonaDumpPhase::static_hold, 70, 4, true, false},
+        {0, 1, "matrix-killer-f1153.bmp", scripting::ScriptMatrixIcActionPhase::idle, 0, scripting::ScriptMatrixPersonaDumpPhase::static_hold, 71, 4, false, false},
     }};
     for (const auto& capture : kCaptures) {
         for (int frame = 0; frame < capture.wait; ++frame) field_scene.advance_frame();
@@ -118,7 +119,7 @@ bool capture_matrix_killer_damage_after_reentry(
         const auto& view = route.top_matrix_traversal_view;
         if (!view || view->ic_action_phase != capture.phase ||
             view->persona_condition != capture.condition ||
-            view->persona_dump_phase != capture.dump || (capture.dump != scripting::ScriptMatrixPersonaDumpPhase::none && view->hud_visible) ||
+            view->persona_dump_phase != capture.dump || view->hud_visible != capture.hud_visible ||
             view->persona_dump_frame != capture.dump_frame || (capture.dump_frame == 71 && view->persona_dump_palette_steps != 4) ||
             !save_qa_image(output, capture.name, render_qa_field(field_scene))) {
             std::cerr << "Matrix GPGX Test Deck QA: Killer phase mismatch at "
@@ -132,8 +133,8 @@ bool capture_matrix_killer_damage_after_reentry(
                       << " actual_dump="
                       << (view ? static_cast<int>(view->persona_dump_phase) : -1)
                       << " expected_dump_frame=" << capture.dump_frame
-                      << " actual_dump_frame="
-                      << (view ? view->persona_dump_frame : -1)
+                      << " actual_dump_frame=" << (view ? view->persona_dump_frame : -1)
+                      << " expected_hud=" << capture.hud_visible << " actual_hud=" << (view && view->hud_visible)
                       << " attack_frame="
                       << (view ? view->program_attack_frame : -1)
                       << " program="
@@ -150,6 +151,5 @@ bool capture_matrix_killer_damage_after_reentry(
             return false;
         }
     }
-    shadowrun::ghidra_conversion::set_source_random_trace_enabled(false);
-    return save_matrix_killer_damage_contact_sheet(output, fixture_directory);
+    shadowrun::ghidra_conversion::set_source_random_trace_enabled(false); return save_matrix_killer_damage_contact_sheet(output, fixture_directory);
 }
