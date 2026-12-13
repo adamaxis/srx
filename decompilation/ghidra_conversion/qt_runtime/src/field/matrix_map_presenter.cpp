@@ -369,7 +369,7 @@ bool paint_matrix_traversal_view(
 
     if (view.world_entry_phase != 0 && view.model_canvas_width > 0 &&
         view.model_canvas_height > 0) {
-        auto model = view.model_palette_animation_active
+        auto model = (view.model_palette_animation_active || palette_id == static_cast<std::size_t>(scripting::ScriptMatrixSecurityColor::unvisited))
             ? matrix_node_palette_image(world_models[model_id][palette_id], view.model_palette_ramp, view.model_pulse_window)
             : world_models[model_id][palette_id];
         if (view.model_flash > 0) {
