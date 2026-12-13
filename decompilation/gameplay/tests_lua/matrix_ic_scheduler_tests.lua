@@ -379,7 +379,7 @@ local pulse_windows = {
     { 0x0444, 0x0666, 0x0888, 0x0AAA, 0x0EEE, 0, 0 }, { 0x0222, 0x0444, 0x0666, 0x0888, 0x0AAA, 0x0EEE, 0 },
     { 0, 0x0222, 0x0444, 0x0666, 0x0888, 0x0AAA, 0x0EEE }, { 0, 0, 0x0222, 0x0444, 0x0666, 0x0888, 0x0AAA },
 }
-for frame, row in ipairs(pulse_windows) do local view = NodePulse.view(frame, 4, 0, 3); assert(view.period == 99 and view.pulse_frame == frame - 1, "security-4 pulse cadence frame " .. frame); for index, value in ipairs(row) do assert(view.pulse_window[index] == value, "ROM pulse window frame " .. frame .. " entry " .. index) end end
+for frame, row in ipairs(pulse_windows) do local view = NodePulse.view(384 + frame - 1, 4, 0, 3, false, 384); assert(view.period == 99 and view.pulse_frame == frame - 1, "security-4 pulse cadence from IC appearance frame " .. frame); for index, value in ipairs(row) do assert(view.pulse_window[index] == value, "ROM pulse window frame " .. frame .. " entry " .. index) end end
 local unknown = NodePulse.view(0, 4, 0, 3); local known = NodePulse.view(0, 4, 4, 3)
 assert(unknown.palette_theme == 0 and known.palette_theme == 3 and unknown.palette_ramp[3] ~= known.palette_ramp[3], "unknown node uses grey ramp; revealed node uses its color"); local dump_fade = NodePulse.view(0, 4, 0, 3, true).pulse_window; assert(dump_fade[3] == 0 and dump_fade[5] == 0x0222 and dump_fade[6] == 0x0444, "ROM static dump applies its two extra CRAM levels to the model palette only")
 print("matrix_ic_scheduler_tests: SAN-to-CPU hop, Attack result, crash, re-entry, IC feedback, pulse windows, palettes, and persona dump pass")

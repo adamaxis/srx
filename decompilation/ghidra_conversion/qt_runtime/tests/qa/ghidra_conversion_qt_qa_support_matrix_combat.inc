@@ -31,7 +31,7 @@ bool prepare_matrix_killer_damage_route(
     FieldSceneRuntime& field_scene, const std::uint8_t pad_start) {
     constexpr std::uint8_t kSystem0 = 0U, kCpuNode = 4U;
     constexpr std::uint8_t kWeakCondition = 10U, kKillerRating = 10U;
-    constexpr int kJackInFrames = 21, kTransitionLimit = 700;
+    constexpr int kJackInFrames = 21, kTransitionLimit = 700, kRomFramesBeforeFirstPlayerAction = 8; // t_kdmg: IC f384, first input f393.
     if (!field_scene.open_matrix_traversal_for_dump(
             kSystem0, kCpuNode, kWeakCondition, kKillerRating)) {
         std::cerr << "Matrix GPGX Test Deck QA: Killer fixture setup failed after CPU re-entry\n";
@@ -67,7 +67,7 @@ bool prepare_matrix_killer_damage_route(
         std::cerr << "Matrix GPGX Test Deck QA: Killer fixture lost the ROM Test Deck programs\n";
         return false;
     }
-    return true;
+    for (int frame = 0; frame < kRomFramesBeforeFirstPlayerAction; ++frame) field_scene.advance_frame(); return true;
 }
 
 bool capture_matrix_killer_damage_after_reentry(
@@ -111,15 +111,15 @@ bool capture_matrix_killer_damage_after_reentry(
         {0, 70, "matrix-killer-f1152.bmp", scripting::ScriptMatrixIcActionPhase::idle, 0, scripting::ScriptMatrixPersonaDumpPhase::static_hold, 70, 4, true, false},
         {0, 1, "matrix-killer-f1153.bmp", scripting::ScriptMatrixIcActionPhase::idle, 0, scripting::ScriptMatrixPersonaDumpPhase::static_hold, 71, 4, false, false},
     }};
+    constexpr std::array<std::uint16_t, 7U> kRomF781NodePulseWindow{{0x0AAAU, 0x0EEEU, 0x0000U, 0x0000U, 0x0222U, 0x0444U, 0x0666U}}; // t_kdmg CRAM line 0, f781
     for (const auto& capture : kCaptures) {
         for (int frame = 0; frame < capture.wait; ++frame) field_scene.advance_frame();
         if (capture.reseed) field_scene.set_source_random_seed_for_dump(0x000FU);
         for (int frame = 0; frame < capture.frames; ++frame) field_scene.advance_frame();
-        route = field_scene.field_menu_route_snapshot_for_dump();
-        const auto& view = route.top_matrix_traversal_view;
+        route = field_scene.field_menu_route_snapshot_for_dump(); const auto& view = route.top_matrix_traversal_view;
         if (!view || view->ic_action_phase != capture.phase ||
             view->persona_condition != capture.condition ||
-            view->persona_dump_phase != capture.dump || view->hud_visible != capture.hud_visible ||
+            view->persona_dump_phase != capture.dump || view->hud_visible != capture.hud_visible || (capture.name == std::string("matrix-killer-f0781.bmp") && (!view->model_palette_animation_active || view->model_pulse_window != kRomF781NodePulseWindow)) ||
             view->persona_dump_frame != capture.dump_frame || (capture.dump_frame == 71 && view->persona_dump_palette_steps != 4) ||
             !save_qa_image(output, capture.name, render_qa_field(field_scene))) {
             std::cerr << "Matrix GPGX Test Deck QA: Killer phase mismatch at "

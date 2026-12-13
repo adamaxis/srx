@@ -741,11 +741,11 @@ function M.traversal_view(state, active_program_label,
     local persona_dump_palette_steps = (persona_dump_phase == E.MatrixIcDumpPhase.STATIC_NOISE or persona_dump_phase == E.MatrixIcDumpPhase.STATIC_HOLD) and MatrixPrograms.dump_palette_steps(persona_dump_frame) or 0
     local attack_feedback = MatrixIcAttackFeedback.view(ic_scheduler, state.persona_condition, state.initial_persona_condition, persona_dump_phase, persona_dump_frame)
     local marker_tiles, marker_flip_x, refresh_tiles = MatrixHud.tile_rows(M.selected_program_slot(state), state.program_refresh and state.program_refresh.stage or E.MatrixProgramRefresh.READY_STAGE)
-    local node_pulse = MatrixNodePulse.view(state.realtime_frame, node.security, status.analysis_level, status.palette_theme)
-    local effect_animation = world_effect_animation(
-        state, node, M.current_node_discovered(state))
-    local entry = state.world_entry; local entry_visual = MatrixEntryTimeline.view(entry, state.realtime_frame, M.current_node_has_live_ic(state))
-    local model_pulse = MatrixNodePulse.view(entry_visual.pulse_frame >= 0 and entry_visual.pulse_frame + 1 or state.realtime_frame, node.security, status.analysis_level, status.palette_theme, persona_dump_palette_steps > 0)
+    local node_pulse = MatrixNodePulse.view(state.realtime_frame, node.security, status.analysis_level, status.palette_theme); local live_ic = M.current_node_has_live_ic(state)
+    local effect_animation = world_effect_animation(state, node, M.current_node_discovered(state))
+    local entry = state.world_entry; local entry_visual = MatrixEntryTimeline.view(entry, state.realtime_frame, live_ic)
+    local model_pulse = MatrixNodePulse.view(entry_visual.pulse_frame >= 0 and entry_visual.pulse_frame + 1 or state.realtime_frame, node.security, status.analysis_level, status.palette_theme, persona_dump_palette_steps > 0, entry_visual.pulse_frame < 0 and live_ic and state.ic_visual and state.ic_visual.arrived_at or nil)
+    local model_palette_animation_active = persona_dump_palette_steps > 0 or live_ic and model_pulse.pulse_frame >= 0 or not live_ic and node_pulse.pulse_frame >= 0
     local exit_view = MatrixIcExit.view(state.ic_exit, state.realtime_frame or 0)
     local visual, ic_view = state.ic_visual, nil
     if visual and (state.realtime_frame or 0) >= visual.arrived_at then
@@ -817,7 +817,7 @@ function M.traversal_view(state, active_program_label,
     return {
         world_model_id = status.world_model_id,
         -- Unknown nodes use the grey model palette (ROM 0x19DF2).
-        palette_theme = node_pulse.palette_theme, model_palette_ramp = node_pulse.palette_ramp, model_pulse_window = model_pulse.pulse_window, model_palette_animation_active = node_pulse.pulse_frame >= 0 or persona_dump_palette_steps > 0,
+        palette_theme = node_pulse.palette_theme, model_palette_ramp = node_pulse.palette_ramp, model_pulse_window = model_pulse.pulse_window, model_palette_animation_active = model_palette_animation_active,
         world_effect_mode = effect_animation.mode,
         hud_visible = entry_visual.hud_visible and MatrixIcAttackFeedback.hud_visible(persona_dump_phase, persona_dump_frame),
         ic_visible = ic_visible, ic_exit_phase = exit_view.phase, ic_exit_frame = exit_view.frame,

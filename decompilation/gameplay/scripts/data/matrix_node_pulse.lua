@@ -1,6 +1,6 @@
 return {
-source = "ROM 0x1BF7A, 0x1BFFC, 0x1C022; t_kdmg CRAM trace", confidence = "captured",
-MatrixPulsePeriod = { 0x00F0, 0x00D2, 0x00B4, 0x0078, 0x005A, 0x002D, 0x001E, 0x0014, 0x000A, 0x0008, 0x0005 }, period_add = 9, window_frames = 8, window_entries = 7, cram_component_shifts = { red = 1, green = 5, blue = 9 }, cram_component_level_mask = 7, dump_model_fade = { levels = 2, source = "ROM trace t_kdmg f1146-f1153", confidence = "captured" },
+source = "ROM 0x1BF7A, 0x1BFFC, 0x1C022; t_kdmg CRAM trace f384, f780-f787", confidence = "captured",
+MatrixPulsePeriod = { 0x00F0, 0x00D2, 0x00B4, 0x0078, 0x005A, 0x002D, 0x001E, 0x0014, 0x000A, 0x0008, 0x0005 }, period_add = 9, first_arrival_tick = 1, window_frames = 8, window_entries = 7, cram_component_shifts = { red = 1, green = 5, blue = 9 }, cram_component_level_mask = 7, dump_model_fade = { levels = 2, source = "ROM trace t_kdmg f1146-f1153", confidence = "captured" },
 ramps = {
 { 0x0000, 0x0000, 0x0222, 0x0444, 0x0666, 0x0888, 0x0AAA, 0x0EEE },
 { 0x0000, 0x0000, 0x0300, 0x0500, 0x0800, 0x0A00, 0x0C00, 0x0EAA },
