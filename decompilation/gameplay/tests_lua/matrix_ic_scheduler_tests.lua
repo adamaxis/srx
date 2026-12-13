@@ -279,12 +279,12 @@ assert(miss_record.persona_condition == 10 and
 idle_frames(miss_screen, miss_context, 16)
 assert(miss_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IDLE,
        "production miss animation returns to idle at +76")
-checked_frames(miss_screen, miss_context, 201,
+checked_frames(miss_screen, miss_context, 200,
     function(frame) return miss_state.ic_scheduler.actions_started == 1 end,
-    "production next miss turn waits through interval frame %d")
+    "production next miss turn waits through 200 idle interval frames")
 MatrixNodeAction.input(miss_screen, 0, miss_context)
 assert(miss_state.ic_scheduler.actions_started == 2,
-       "production miss cadence repeats at the ROM's 278-frame interval")
+       "production miss cadence repeats at the ROM's 277-frame interval")
 local hit_screen, hit_state, hit_context, hit_record = make_cpu_node(MatrixRules.ACTIVE, roll_sequence({ 0, 6, 0, 4, 0 }))
 arm_with_attack(hit_screen, hit_context); idle_frames(hit_screen, hit_context, 200); MatrixNodeAction.input(hit_screen, 0, hit_context)
 assert(hit_state.ic_scheduler.actions_started == 1, "production hit fixture begins its first IC turn 201 frames after the result")
@@ -318,10 +318,10 @@ assert(hit_view.persona_pose == E.MatrixPersonaPose.HIT_RECOIL and hit_view.pers
     "production hit-pose phase publishes the captured recoil sprite")
 idle_frames(hit_screen, hit_context, 16)
 assert(hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IDLE, "production hit animation returns to idle at +84"); assert(MatrixSession.traversal_view(hit_state).persona_asset_frame == E.MatrixPersonaAsset.DAMAGED_IDLE and MatrixSession.traversal_view(hit_state).persona_pose == E.MatrixPersonaPose.DAMAGED_IDLE, "ROM f781 damaged persona pose persists after the recoil window")
-checked_frames(hit_screen, hit_context, 201, function(frame) return hit_state.ic_scheduler.actions_started == 1 end,
-    "production hit interval waits through post-gate frame %d")
+checked_frames(hit_screen, hit_context, 200, function() return hit_state.ic_scheduler.actions_started == 1 end,
+    "production hit interval waits through 200 idle frames")
 MatrixNodeAction.input(hit_screen, 0, hit_context)
-assert(hit_state.ic_scheduler.actions_started == 2, "production hit cadence repeats at the ROM's 286-frame interval")
+assert(hit_state.ic_scheduler.actions_started == 2, "production hit cadence repeats at the ROM's 285-frame interval")
 idle_frames(hit_screen, hit_context, 60)
 assert(hit_record.persona_condition == 4 and
        hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.DAMAGE,
@@ -332,7 +332,7 @@ arm_with_attack(dump_screen, dump_context)
 idle_frames(dump_screen, dump_context, 200); MatrixNodeAction.input(dump_screen, 0, dump_context)
 idle_frames(dump_screen, dump_context, 60)
 assert(dump_record.persona_condition == 2 and MatrixRules.ic_rating(dump_state.nodes[4], MatrixRules.ACTIVE) == 10 and dump_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.DAMAGE, "rating-10 Killer deals 8 damage to the weak deck at first impact")
-idle_frames(dump_screen, dump_context, 286)
+idle_frames(dump_screen, dump_context, 285)
 assert(dump_record.persona_condition == 0 and dump_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.DAMAGE, "second rating-10 Killer hit dumps the persona at the ROM impact interval")
 assert(dump_state.persona_dump and dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE and dump_state.persona_dump.frame == 0 and MatrixSession.traversal_view(dump_state).hud_visible, "ROM f1082 keeps the HUD visible on the fatal impact frame"); local dump_world_frame, dump_ic_frame = dump_state.realtime_frame, MatrixSession.traversal_view(dump_state).ic_asset_frame; idle_frames(dump_screen, dump_context, 1); checked_frames(dump_screen, dump_context, 2, function(frame) return dump_state.persona_dump.frame == frame + 1 and MatrixSession.traversal_view(dump_state).persona_asset_frame == E.MatrixPersonaAsset.DUMP_STATIC_OVERLAY end, "captured dump SAT overlay at initial frame %d"); idle_frames(dump_screen, dump_context, 21)
 assert(dump_state.realtime_frame == dump_world_frame + 24 and MatrixSession.traversal_view(dump_state).ic_asset_frame ~= dump_ic_frame and MatrixSession.traversal_view(dump_state).persona_asset_frame == E.MatrixPersonaAsset.DAMAGED_IDLE, "Matrix clocks and fatal-hit pose continue through the persona dump"); assert(dump_state.persona_dump and dump_state.persona_dump.phase == E.MatrixIcDumpPhase.STATIC_NOISE and dump_state.persona_dump.frame == 24 and MatrixSession.traversal_view(dump_state).hud_visible, "the HUD remains visible while the IC hit pose advances")
