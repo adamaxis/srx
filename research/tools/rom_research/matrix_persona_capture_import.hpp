@@ -8,6 +8,28 @@ struct MatrixEffectAssetSourceRow {
     std::string_view source;
 };
 
+std::array<shadowrun::native::Rgba8, 16U> read_matrix_capture_palette(
+    const std::vector<std::uint8_t>& rom, const std::size_t palette_source) {
+    const auto component = [](const int level, const bool green) {
+        const auto four_bit = level * 2;
+        const auto packed = green
+            ? ((four_bit << 2) | (four_bit >> 2))
+            : ((four_bit << 1) | (four_bit >> 3));
+        const auto maximum = green ? 63 : 31;
+        return static_cast<std::uint8_t>(packed * 255 / maximum);
+    };
+    std::array<shadowrun::native::Rgba8, 16U> palette{};
+    for (std::size_t index = 0U; index < palette.size(); ++index) {
+        const auto word = read_big_endian_word(rom, palette_source + index * 2U);
+        const auto alpha = static_cast<std::uint8_t>(index == 0U ? 0U : 255U);
+        palette[index] = {
+            component((word >> 1U) & 7U, false),
+            component((word >> 5U) & 7U, true),
+            component((word >> 9U) & 7U, false), alpha};
+    }
+    return palette;
+}
+
 // t_kdmg f727/f757 SAT tile 1760 is the same captured impact graphic in 2x2
 // and 3x3 layouts. Its decoded bytes begin at ROM 0xF187E; palette line 1 at
 // ROM 0xE2E5A matches the captured CRAM values.
@@ -140,7 +162,7 @@ void import_matrix_program_effects(const std::vector<std::uint8_t>& rom,
                 << frame.image.width << '\t' << frame.image.height << '\n';
     }
     for (const auto& source : kMatrixImpactSources) {
-        const auto palette = shadowrun::graphics::read_genesis_palette(
+        const auto palette = read_matrix_capture_palette(
             rom, source.palette_source);
         const auto atlas = shadowrun::graphics::decode_tile_atlas(
             rom, source.pattern_source, source.tile_size * source.tile_size,
