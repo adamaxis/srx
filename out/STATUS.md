@@ -608,3 +608,9 @@ Module 10 remains open. Current full-frame differences after the edge fix: f0697
 Pixel inspection localized 50 of the persistent f0697/f0727/f0757/f0765/f0781/f1082 differences to opaque pixels in `traversal-hud-frame.png` covered by the active node sprite. The visible HUD plane is now composited after world sprites, while deck icons and live labels remain later layers; the overlay is not repeated when the HUD is hidden at f1153. The new strict ROM crop (139,31,54x13) is exact on f0697 through f1082; a focused 4x13 HUD-border crop is exact at faded f1152. GPGX Test Deck QA and traversal-entry QA pass.
 
 Full-frame differences after this fix are f0697=12, f0727=45, f0757=43, f0765=12, f0781=12, f1082=12, f1152=68, f1153=58. The 12-pixel persistent mismatch is the refresh-bar final cap at ROM x128 versus port x136; this is the next differential. f1153 remains documented at 58 pixels.
+
+### Module 10 checkpoint: refresh-bar end-cap position (2026-12-14)
+
+The strict refresh-cap crop showed the final tile begins at ROM x128; the presenter had added another 8 pixels and drew it at x136. The cap now uses its published x coordinate and keeps the captured horizontal flip. The new 16x8 ROI `(128,24)` is exact for each visible capture f0697 through f1152; f1153 has HUD hidden. GPGX Test Deck QA and `shadowrun_matrix_node_menu_render` pass; size budget passes.
+
+Full-frame differences are now f0697=0, f0727=33, f0757=31, f0765=0, f0781=0, f1082=0, f1152=58, f1153=58. Module 10 remains open on the 33-pixel f0727 difference, the 31-pixel f0757 attack overlap, and the documented 58-pixel dump residual.
