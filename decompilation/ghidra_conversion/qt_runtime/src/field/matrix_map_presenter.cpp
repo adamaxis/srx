@@ -366,7 +366,7 @@ bool paint_matrix_traversal_view(
     if (view.hud_visible)
         painter.drawImage(QRect(0, 0, kScreenWidth, kScreenHeight), hud_frame,
                           QRect(0, 0, kScreenWidth, kScreenHeight));
-    if (const int empty_rows = view.condition_meter_height - view.condition_meter_filled_rows; empty_rows > 0) painter.fillRect(QRect(view.condition_meter_x, view.condition_meter_y, view.condition_meter_width, empty_rows), genesis_cram_word_to_color(static_cast<std::uint16_t>(view.condition_meter_empty_color)));
+    if (view.condition_meter_edge_height > 0) painter.drawImage(QPoint(view.condition_meter_edge_x, view.condition_meter_edge_y), backgrounds[0].copy(QRect(view.condition_meter_edge_x, view.condition_meter_edge_y, view.condition_meter_edge_width, view.condition_meter_edge_height)).mirrored(true, false)); if (const int empty_rows = view.condition_meter_height - view.condition_meter_filled_rows; empty_rows > 0) painter.fillRect(QRect(view.condition_meter_x, view.condition_meter_y, view.condition_meter_width, empty_rows), genesis_cram_word_to_color(static_cast<std::uint16_t>(view.condition_meter_empty_color)));
     const auto ic_attack_effect_frame =
         static_cast<int>(view.ic_attack_effect_frame);
     if (ic_attack_effect_frame >= 0 &&

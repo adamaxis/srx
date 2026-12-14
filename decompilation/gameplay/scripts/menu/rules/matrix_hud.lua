@@ -9,7 +9,9 @@ function M.tile_rows(selected_slot, refresh_stage)
 end
 function M.condition_meter(condition)
     local meter = D.condition_meter
-    local filled = math.min(meter.height, math.max(0, math.floor(condition or 0)) * meter.rows_per_condition)
-    return { x = meter.x, y = meter.y, width = meter.width, height = meter.height, filled_rows = filled, empty_color = meter.empty_color }
+    local value = math.max(0, math.floor(condition or 0))
+    local filled = math.min(meter.height, value * meter.rows_per_condition)
+    local edge_height = value >= meter.full_condition and meter.edge_frame.full_height or meter.edge_frame.damaged_height
+    return { x = meter.x, y = meter.y, width = meter.width, height = meter.height, filled_rows = filled, empty_color = meter.empty_color, edge_x = meter.edge_frame.x, edge_y = meter.edge_frame.y, edge_width = meter.edge_frame.width, edge_height = edge_height }
 end
 return M

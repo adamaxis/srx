@@ -747,7 +747,7 @@ struct ScriptMatrixTraversalView {
     ScriptMatrixIcAttackEffectFrame ic_attack_effect_frame = ScriptMatrixIcAttackEffectFrame::none;
     int ic_attack_effect_x = 0, ic_attack_effect_y = 0;
     bool ic_attack_effect_flip_x = false;
-    int persona_condition = 10, condition_meter_x = 0, condition_meter_y = 0, condition_meter_width = 0, condition_meter_height = 0, condition_meter_filled_rows = 0, condition_meter_empty_color = 0x0222;
+    int persona_condition = 10, condition_meter_x = 0, condition_meter_y = 0, condition_meter_width = 0, condition_meter_height = 0, condition_meter_filled_rows = 0, condition_meter_empty_color = 0, condition_meter_edge_x = 0, condition_meter_edge_y = 0, condition_meter_edge_width = 0, condition_meter_edge_height = 0;
     ScriptMatrixPersonaDumpPhase persona_dump_phase =
         ScriptMatrixPersonaDumpPhase::none;
     int persona_dump_frame = 0, persona_dump_palette_steps = 0;
