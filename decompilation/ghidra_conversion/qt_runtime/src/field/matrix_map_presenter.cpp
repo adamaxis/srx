@@ -364,19 +364,6 @@ bool paint_matrix_traversal_view(
     // The floor stays blue independently of the node's knowledge palette.
     painter.drawImage(QPoint(0, 0), backgrounds[0]);
     if (view.condition_meter_edge_height > 0) painter.drawImage(QPoint(view.condition_meter_edge_x, view.condition_meter_edge_y), backgrounds[0].copy(QRect(view.condition_meter_edge_x, view.condition_meter_edge_y, view.condition_meter_edge_width, view.condition_meter_edge_height)).mirrored(true, false)); if (const int empty_rows = view.condition_meter_height - view.condition_meter_filled_rows; empty_rows > 0) painter.fillRect(QRect(view.condition_meter_x, view.condition_meter_y, view.condition_meter_width, empty_rows), genesis_cram_word_to_color(static_cast<std::uint16_t>(view.condition_meter_empty_color)));
-    const auto ic_attack_effect_frame =
-        static_cast<int>(view.ic_attack_effect_frame);
-    if (ic_attack_effect_frame >= 0 &&
-        static_cast<std::size_t>(ic_attack_effect_frame) <
-            program_effects.size()) {
-        const auto& effect = program_effects[
-            static_cast<std::size_t>(ic_attack_effect_frame)];
-        const QPoint origin(view.ic_attack_effect_x,
-                            view.ic_attack_effect_y);
-        painter.drawImage(origin, view.ic_attack_effect_flip_x
-            ? effect.mirrored(true, false) : effect);
-    }
-
     if (view.world_entry_phase != 0 && view.model_canvas_width > 0 &&
         view.model_canvas_height > 0) {
         auto model = (view.model_palette_animation_active || palette_id == static_cast<std::size_t>(scripting::ScriptMatrixSecurityColor::unvisited))
@@ -426,6 +413,19 @@ bool paint_matrix_traversal_view(
         } else {
             painter.drawImage(QPoint(0, 0), *world_effect);
         }
+    }
+
+    const auto ic_attack_effect_frame =
+        static_cast<int>(view.ic_attack_effect_frame);
+    if (ic_attack_effect_frame >= 0 &&
+        static_cast<std::size_t>(ic_attack_effect_frame) <
+            program_effects.size()) {
+        const auto& effect = program_effects[
+            static_cast<std::size_t>(ic_attack_effect_frame)];
+        const QPoint origin(view.ic_attack_effect_x,
+                            view.ic_attack_effect_y);
+        painter.drawImage(origin, view.ic_attack_effect_flip_x
+            ? effect.mirrored(true, false) : effect);
     }
 
     const QImage* runner_layer = view.persona_pose == scripting::MatrixPersonaPose::combat &&
