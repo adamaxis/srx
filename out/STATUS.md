@@ -573,4 +573,14 @@ Coverage mapping: P1 beaten-node color — `matrix_node_approach_logic_tests`; P
 
 The current unskipped headless `walkthrough|beat|save|fixture|matrix` gate passed 123/123 with 0 failed and 0 not-run. `python3 tools/size_budget.py --check` and `git diff --check` pass. The remaining `port_diff.md` items are explicitly not compared because the ROM spec has no captures for them (per-program SFX ids, Tar Paper/Pit, uncaptured program animations, probe-IC visuals, and the in-session beaten-node replay); they are outside P1–P10 acceptance.
 
-GOAL DONE: matrix_combat_rebuild
+GOAL REVIEW PENDING: matrix_combat_rebuild (Grok Bot review: not accepted until f0781, f1082 and the persona shade rows are verified against ROM)
+
+### Matrix Module 10 follow-up: impact capture and SAT ordering (2026-12-13)
+
+Commit `95994e4d2` extracts the 2x2/3x3 tile-1760 impact patterns from the verified ROM bytes at 0xF187E with palette line 1 from 0xE2E5A; generated frames have only binary alpha. Commit `2bb66d712` draws the IC effect in its recorded SAT order, before the later node/persona sprites. Focused `shadowrun_ghidra_conversion_qt_field_matrix_gpgx_test_deck_qa` passed; the unskipped `walkthrough|beat|save|fixture|matrix` gate passed 123/123; `size_budget.py --check` passed before both commits.
+
+Independent fixture comparison: f0697/f0727/f0765/f0781 persona crop (110,44 96x64) is exact; f0781 body crop (112,112 96x70) is exact. f1082 HUD visibility is true and is hidden at f1153, matching captured endpoints. The f0757/f1082 impact-area difference fell from 117 to 28 pixels after SAT ordering; f1082 remains 248 full-frame differences, mainly HUD/footer plus those 28 impact pixels. f1153 remains the documented 114-pixel residual. Goal remains open on the remaining differential.
+
+Commit `1178b64c3` makes the captured effect palette use the same RGB565 expansion as the GPGX capture; the remaining 28 f0757/f1082 pixels are unchanged and are localized to sprite/background overlap. Commit `d16af10c1` adds exact RGB fixture assertions for the unobscured persona body on all damage checkpoints and the full f0781 damaged-idle crop. Focused GPGX QA and the unskipped 123-test gate pass; size budget passes. Next differential item: model the remaining low-priority effect/background overlap rather than alter persona or HUD timing.
+
+Impact checkpoint: the live f0757 sprite uses its captured flipped SAT origin, while the fatal f1082 sprite uses its captured unflipped origin. The importer retains the full 24x24 canvas so horizontal flip preserves the SAT origin. Strict impact-region comparisons pass at both captures; focused GPGX QA passes and the unskipped `walkthrough|beat|save|fixture|matrix` gate passes 123/123. The f0781 palette, f1082 HUD interval and other persona shade rows remain open; f1153 retains its documented 114-pixel residual.

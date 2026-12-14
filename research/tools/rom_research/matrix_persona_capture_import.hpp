@@ -192,10 +192,8 @@ void import_matrix_program_effects(const std::vector<std::uint8_t>& rom,
             }
         }
         const auto phase = source.phase;
-        const auto frame = crop_matrix_import_sprite(
-            sprite, "matrix-effect-" + std::to_string(phase));
-        write_png32((root / ("matrix-effect-" + std::to_string(phase) + ".png")).string(), frame.image);
-        effects << phase << '\t' << frame.origin_x << '\t' << frame.origin_y << '\t'
-                << frame.image.width << '\t' << frame.image.height << '\n';
+        write_png32((root / ("matrix-effect-" + std::to_string(phase) + ".png")).string(), sprite);
+        effects << phase << '\t' << 0 << '\t' << 0 << '\t'
+                << sprite.width << '\t' << sprite.height << '\n';
     }
 }
