@@ -746,8 +746,8 @@ function M.traversal_view(state, active_program_label,
     local node_pulse = MatrixNodePulse.view(state.realtime_frame, node.security, status.analysis_level, status.palette_theme); local live_ic = M.current_node_has_live_ic(state)
     local effect_animation = world_effect_animation(state, node, M.current_node_discovered(state))
     local entry = state.world_entry; local entry_visual = MatrixEntryTimeline.view(entry, state.realtime_frame, live_ic)
-    local model_pulse = MatrixNodePulse.view(entry_visual.pulse_frame >= 0 and entry_visual.pulse_frame + 1 or state.realtime_frame, node.security, status.analysis_level, status.palette_theme, persona_dump_palette_steps > 0, entry_visual.pulse_frame < 0 and live_ic and state.ic_visual and state.ic_visual.arrived_at or nil)
-    local model_palette_animation_active = persona_dump_palette_steps > 0 or live_ic and model_pulse.pulse_frame >= 0 or not live_ic and node_pulse.pulse_frame >= 0
+    local model_pulse = MatrixNodePulse.view(entry_visual.pulse_frame >= 0 and entry_visual.pulse_frame + 1 or state.realtime_frame, node.security, status.analysis_level, status.palette_theme, entry_visual.pulse_frame < 0 and live_ic and state.ic_visual and state.ic_visual.arrived_at or nil)
+    local model_palette_animation_active = live_ic and model_pulse.pulse_frame >= 0 or not live_ic and node_pulse.pulse_frame >= 0
     local exit_view = MatrixIcExit.view(state.ic_exit, state.realtime_frame or 0)
     local visual, ic_view = state.ic_visual, nil
     if visual and (state.realtime_frame or 0) >= visual.arrived_at then
