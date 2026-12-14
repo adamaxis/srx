@@ -15,16 +15,15 @@ bool save_matrix_killer_damage_contact_sheet(
             std::string("killer-f") + frame + ".png");
         const auto actual = read(output,
             std::string("matrix-killer-f") + frame + ".bmp");
+        const auto persona_body_matches = reference.copy(112, 142, 96, 40) == actual.copy(112, 142, 96, 40); const auto damaged_idle_matches = index != 4U || reference.copy(112, 112, 96, 70) == actual.copy(112, 112, 96, 70);
         if (reference.size() != QSize(kSceneWidth, kSceneHeight) || actual.size() != QSize(kSceneWidth, kSceneHeight) ||
+            !persona_body_matches || !damaged_idle_matches ||
             ((index == 0U && reference.copy(24, 24, 48, 8) != actual.copy(24, 24, 48, 8)) || ((index == 0U || index == 2U || index == 3U || index == 4U) && reference.copy(110, 44, 96, 64) != actual.copy(110, 44, 96, 64))) ||
             ((index == 5U || index == 6U || index == 7U) && reference.pixel(41, 16) != actual.pixel(41, 16)) ||
             (index == 7U && (reference.pixel(160, 70) != actual.pixel(160, 70) || reference.pixel(150, 106) != actual.pixel(150, 106) || reference.copy(80, 200, 24, 8) != actual.copy(80, 200, 24, 8)))) return false;
-        const auto y = static_cast<int>(index) * kSceneHeight;
-        painter.drawImage(QPoint(0, y), reference);
-        painter.drawImage(QPoint(kSceneWidth, y), actual);
+        const auto y = static_cast<int>(index) * kSceneHeight; painter.drawImage(QPoint(0, y), reference); painter.drawImage(QPoint(kSceneWidth, y), actual);
     }
-    painter.end(); return sheet.save(QString::fromStdString(
-        (output / "matrix-killer-damage-rom-port-contact.png").string()));
+    painter.end(); return sheet.save(QString::fromStdString((output / "matrix-killer-damage-rom-port-contact.png").string()));
 }
 
 bool prepare_matrix_killer_damage_route(
