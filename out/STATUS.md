@@ -613,4 +613,17 @@ Full-frame differences after this fix are f0697=12, f0727=45, f0757=43, f0765=12
 
 The strict refresh-cap crop showed the final tile begins at ROM x128; the presenter had added another 8 pixels and drew it at x136. The cap now uses its published x coordinate and keeps the captured horizontal flip. The new 16x8 ROI `(128,24)` is exact for each visible capture f0697 through f1152; f1153 has HUD hidden. GPGX Test Deck QA and `shadowrun_matrix_node_menu_render` pass; size budget passes.
 
-Full-frame differences are now f0697=0, f0727=33, f0757=31, f0765=0, f0781=0, f1082=0, f1152=58, f1153=58. Module 10 remains open on the 33-pixel f0727 difference, the 31-pixel f0757 attack overlap, and the documented 58-pixel dump residual.
+Full-frame differences are now f0697=0, f0727=33, f0757=31, f0765=0, f0781=0, f1082=0, f1152=58, f1153=58. Module 10 remains open on the 33-pixel f0727 projectile mismatch, the 31-pixel f0757 ambient spark, and the 58-pixel dump residual.
+
+
+### Module 10 checkpoint: f0727 projectile pattern (2026-12-14)
+
+Commit `a968b181f` uses the separate ROM projectile pattern for tile 1760 at f0727 (`0xF14AA`, 4 tiles; t_kdmg VRAM hash `ada2eb`) and keeps the f0757 impact pattern at `0xF187E` (9 tiles; hash `01b39a`). Both use palette line 1 from `0xE2E5A`. The presenter now places the SAT effect over the IC body; the strict f0727 16x16 ROM crop passes and f0727 is exact across the full 320x224 frame.
+
+Focused `shadowrun_ghidra_conversion_qt_field_matrix_gpgx_test_deck_qa` passes. The unskipped `walkthrough|beat|save|fixture|matrix` gate reached 122/123; `shadowrun_beat_w6_gillian_gift_return` timed out under `-j3` and passed alone in 6.38s. Size budget and diff checks pass. Remaining full-frame counts: f0757=31, f1152=58, f1153=58.
+
+### Module 10 checkpoint: f0757 ambient spark source (2026-12-14)
+
+The remaining 31-pixel f0757 mismatch is the ROM's ambient Plane-A spark at x232..239/y104..110, absent from the port. A replay from `x_enter.state` with the captured Killer setup and inputs reproduces the spark crop exactly; the ROM Plane-A entry there is tile 0x71 on f752..753, tile 0x72 on f754..755, tile 0x71 on f756..758, then tile 0x70 from f759. No SAT sprite intersects the area. This confirms a dynamic background-tile animation rather than an attack sprite. The port still needs an ambient-spark draw path. f1152/f1153 remain at 58 pixels pending their dump-frame source explanation.
+
+Rechecked the committed f0727 fix: focused GPGX Test Deck QA passes 1/1 and `python3 tools/size_budget.py --check` passes. The source change is already committed as `a968b181f`; no implementation diff is pending for that slice.
