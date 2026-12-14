@@ -708,8 +708,9 @@ function M.node_status(state)
                                node.function_id - 1
     return {
         analysis_level = analysis_level,
-        file_class_label = analysis_level >= 3 and
-                           (FILE_CLASSES[node.file_class_id] or "") or "",
+        file_class_label = (analysis_level >= 3 and
+                            (FILE_CLASSES[node.file_class_id] or HUD.unknown_file_class.text)) or
+                           (M.current_node_has_live_ic(state) and HUD.unknown_file_class.text or ""),
         alert_band_label = HUD.security_bands[
             analysis_level > 0 and node.colour or 0] or HUD.security_bands[0],
         action_difficulty = analysis_level >= 2 and node.security or -1,

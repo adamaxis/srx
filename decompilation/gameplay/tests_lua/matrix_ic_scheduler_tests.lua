@@ -127,8 +127,8 @@ local unknown_screen, unknown_state, unknown_context = make_cpu_node(
 settle_world_entry(unknown_screen, unknown_context)
 assert(MatrixSession.current_node_analysis_level(unknown_state) ==
            E.MatrixNodeKnowledge.UNKNOWN and
-       MatrixSession.traversal_view(unknown_state).ice_label ==
-           " Ice Unknown  ",
+       MatrixSession.traversal_view(unknown_state).ice_label == " Ice Unknown  " and
+       MatrixSession.traversal_view(unknown_state).file_class_label == "     ???",
        "live IC combat starts with the ROM's unknown HUD label")
 arm_with_attack(unknown_screen, unknown_context)
 idle_frames(unknown_screen, unknown_context, 200); MatrixNodeAction.input(unknown_screen, 0, unknown_context)
