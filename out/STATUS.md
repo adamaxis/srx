@@ -602,3 +602,9 @@ ROM t_kdmg captures show the condition-meter side frame at x48..55/y184..191 for
 `shadowrun_gameplay_lua_suites`, `shadowrun_matrix_node_menu_render`, and the focused GPGX QA pass. The official unskipped `walkthrough|beat|save|fixture|matrix` run at `-j3` reached 118/123; five tests timed out under parallel load (`shadowrun_walkthrough_w4_fixture_determinism`, `shadowrun_walkthrough_w5_downtown_arrival`, `shadowrun_ghidra_conversion_qt_field_resource_matrix_entry_qa`, `shadowrun_ghidra_conversion_qt_field_matrix_gpgx_test_deck_qa`, `shadowrun_ghidra_conversion_qt_field_matrix_traversal_entry_qa`). All five passed when rerun individually at `-j1` on this tree. `python3 tools/size_budget.py --check` and `git diff --check` pass.
 
 Module 10 remains open. Current full-frame differences after the edge fix: f0697=62, f0727=95, f0757=93, f0765=62, f0781=62, f1082=62, f1152=118, f1153=58 pixels. Next: resolve the shared upper node/HUD differences, the 31-pixel f0757 attack overlap, and the documented f1153 residual.
+
+### Module 10 checkpoint: foreground HUD frame priority (2026-12-14)
+
+Pixel inspection localized 50 of the persistent f0697/f0727/f0757/f0765/f0781/f1082 differences to opaque pixels in `traversal-hud-frame.png` covered by the active node sprite. The visible HUD plane is now composited after world sprites, while deck icons and live labels remain later layers; the overlay is not repeated when the HUD is hidden at f1153. The new strict ROM crop (139,31,54x13) is exact on f0697 through f1082; a focused 4x13 HUD-border crop is exact at faded f1152. GPGX Test Deck QA and traversal-entry QA pass.
+
+Full-frame differences after this fix are f0697=12, f0727=45, f0757=43, f0765=12, f0781=12, f1082=12, f1152=68, f1153=58. The 12-pixel persistent mismatch is the refresh-bar final cap at ROM x128 versus port x136; this is the next differential. f1153 remains documented at 58 pixels.
