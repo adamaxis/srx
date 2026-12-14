@@ -742,6 +742,7 @@ function M.traversal_view(state, active_program_label,
     local persona_dump_palette_steps = (persona_dump_phase == E.MatrixIcDumpPhase.STATIC_NOISE or persona_dump_phase == E.MatrixIcDumpPhase.STATIC_HOLD) and MatrixPrograms.dump_palette_steps(persona_dump_frame) or 0
     local attack_feedback = MatrixIcAttackFeedback.view(ic_scheduler, state.persona_condition, state.initial_persona_condition, persona_dump_phase, persona_dump_frame)
     local marker_tiles, marker_flip_x, refresh_tiles = MatrixHud.tile_rows(M.selected_program_slot(state), state.program_refresh and state.program_refresh.stage or E.MatrixProgramRefresh.READY_STAGE)
+    local condition_meter = MatrixHud.condition_meter(state.persona_condition or 10)
     local node_pulse = MatrixNodePulse.view(state.realtime_frame, node.security, status.analysis_level, status.palette_theme); local live_ic = M.current_node_has_live_ic(state)
     local effect_animation = world_effect_animation(state, node, M.current_node_discovered(state))
     local entry = state.world_entry; local entry_visual = MatrixEntryTimeline.view(entry, state.realtime_frame, live_ic)
@@ -835,6 +836,7 @@ function M.traversal_view(state, active_program_label,
         ic_action_phase = ic_action_phase,
         ic_attack_effect_frame = attack_feedback.frame, ic_attack_effect_x = attack_feedback.x, ic_attack_effect_y = attack_feedback.y, ic_attack_effect_flip_x = attack_feedback.flip_x,
         persona_condition = state.persona_condition or 10,
+        condition_meter_x = condition_meter.x, condition_meter_y = condition_meter.y, condition_meter_width = condition_meter.width, condition_meter_height = condition_meter.height, condition_meter_filled_rows = condition_meter.filled_rows, condition_meter_empty_color = condition_meter.empty_color,
         persona_dump_phase = persona_dump_phase,
         persona_dump_frame = persona_dump_frame, persona_dump_palette_steps = persona_dump_palette_steps,
         action_mode = state.mode or E.MatrixModeResult.BALANCED,

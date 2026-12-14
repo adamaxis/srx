@@ -6,7 +6,7 @@ local MatrixSession = require("menu.matrix_session")
 local MatrixNodeAction = require("menu.screens.matrix_node_action")
 local MatrixCombat = require("menu.rules.matrix_combat")
 local DeckRules = require("menu.rules.deck")
-local NodePulse = require("menu.rules.matrix_node_pulse")
+local NodePulse = require("menu.rules.matrix_node_pulse"); local MatrixHud = require("menu.rules.matrix_hud"); for condition, filled in pairs({ [10] = 28, [2] = 6, [0] = 0 }) do local meter = MatrixHud.condition_meter(condition); assert(meter.x == 51 and meter.y == 186 and meter.width == 2 and meter.height == 28 and meter.filled_rows == filled and meter.empty_color == 0x0222, "ROM persona condition meter geometry/fill for condition " .. condition) end
 local ic_presence_probe = { current_node = 0,
     nodes = { [0] = { ic_condition = 1, ic_code = E.MatrixIcComboId.COMBO_0E } } }
 assert(MatrixSession.current_node_has_live_ic(ic_presence_probe), "a valid positive-condition IC keeps the combat view live")

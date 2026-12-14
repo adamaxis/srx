@@ -7,4 +7,9 @@ function M.tile_rows(selected_slot, refresh_stage)
     for cell = 0, 5 do local threshold = 2 * cell + 2; refresh[#refresh + 1] = stage >= threshold and D.refresh_full or stage == threshold - 1 and D.refresh_half or D.refresh_empty end
     refresh[#refresh + 1] = D.refresh_cap; return markers, marker_flips, refresh
 end
+function M.condition_meter(condition)
+    local meter = D.condition_meter
+    local filled = math.min(meter.height, math.max(0, math.floor(condition or 0)) * meter.rows_per_condition)
+    return { x = meter.x, y = meter.y, width = meter.width, height = meter.height, filled_rows = filled, empty_color = meter.empty_color }
+end
 return M
