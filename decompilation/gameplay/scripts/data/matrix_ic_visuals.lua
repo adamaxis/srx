@@ -7,7 +7,7 @@ return {
     unknown = { name = "unknown", asset_mode = -1, asset_frames = { 1, 2, 3, 4, 5, 0 }, frame_ticks = 11 },
     [Mode.MODE_00] = { name = "access", asset_mode = Mode.MODE_00, asset_frames = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0 }, frame_ticks = 7 },
     [Mode.MODE_01] = { name = "barrier", asset_mode = Mode.MODE_01, asset_frames = { 1, 2, 3, 0 }, frame_ticks = 3 },
-    [Mode.MODE_02] = { name = "killer", asset_mode = Mode.MODE_02, asset_frames = { 1, 2, 3, 4, 5, 0 }, frame_ticks = 8 },
+    [Mode.MODE_02] = { name = "killer", asset_mode = Mode.MODE_02, asset_frames = { 1, 2, 3, 4, 5, 0 }, frame_ticks = 8, dump_visual_hold = { first_dump_frame = 55, asset_frame = 2, source = "GPGX t_kdmg sprite-pattern hashes f1081-f1153", confidence = "captured" } },
     [Mode.MODE_03] = { name = "blaster", asset_mode = Mode.MODE_03, asset_frames = { 1, 2, 3, 4, 5, 0 }, frame_ticks = 6 },
     [Mode.MODE_06] = { name = "trace_dump", asset_mode = Mode.MODE_06, asset_frames = { 1, 2, 3, 0 }, frame_ticks = 3 },
     [Mode.MODE_07] = { name = "trace_burn", asset_mode = Mode.MODE_07, asset_frames = { 1, 2, 3, 0 }, frame_ticks = 3 },

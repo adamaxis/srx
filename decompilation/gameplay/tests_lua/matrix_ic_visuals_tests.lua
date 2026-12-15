@@ -22,6 +22,7 @@ for _, capture in ipairs(captures) do
         assert(view.x_offset == 0 and view.y_offset == 0, "ROM asset keeps its own sprite origin")
     end
 end
+for _, sample in ipairs({ {54, 3}, {55, 2}, {70, 2}, {71, 2} }) do local dump = Visuals.view(node, { frame = 1200, arrived_at = 384, armed_at = 456, resolved_type = Mode.MODE_02, dump_frame = sample[1] }); assert(dump.asset_mode == Mode.MODE_02 and dump.asset_frame == sample[2], "ROM t_kdmg Killer pattern holds through dump frame " .. sample[1]) end
 for _, sample in ipairs({ {384,1}, {394,1}, {395,2}, {406,3}, {417,4}, {428,5}, {439,0}, {450,1} }) do
     local view = Visuals.view(node, { frame = sample[1], arrived_at = 384, resolved_type = Mode.MODE_01 })
     assert(view.name == "unknown" and view.asset_frame == sample[2] and view.x_offset == 0 and view.y_offset == 0,
@@ -52,4 +53,3 @@ for _, sample in ipairs({ {1,Mode.MODE_01}, {9,Mode.MODE_01}, {10,Mode.CRASH,0},
         "ROM t_kill crash sprite phase at +" .. sample[1])
 end
 assert(not Visuals.view(node, { frame = 326, arrived_at = 1, crash_frame = 46 }).visible, "crash sprite ends before the dive at +46")
-print("matrix_ic_visuals_tests: ROM spin/reveal cycles, baked bob and human portrait pass")

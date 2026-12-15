@@ -753,7 +753,8 @@ function M.traversal_view(state, active_program_label,
     if visual and (state.realtime_frame or 0) >= visual.arrived_at then
         ic_view = MatrixIcVisuals.view(node, { frame = state.realtime_frame or 0, arrived_at = visual.arrived_at,
             crash_frame = state.ic_exit and not state.ic_exit.bypass and (state.realtime_frame - state.ic_exit.started_at) or nil, armed_at = visual.armed_at, human_portrait = visual.human_portrait, actions_started = state.ic_scheduler and state.ic_scheduler.actions_started or 0,
-            knowledge = status.analysis_level, resolved_type = visual.resolved_type or Rules.ic_type(node, state.alert, true, true) })
+            knowledge = status.analysis_level, resolved_type = visual.resolved_type or Rules.ic_type(node, state.alert, true, true),
+            dump_frame = persona_dump_phase ~= E.MatrixIcDumpPhase.NONE and persona_dump_frame or nil })
     end
     local ic_visible = entry_visual.ic_visible and M.current_node_has_live_ic(state)
     if ic_view and ic_view.supported then ic_visible = ic_view.visible end

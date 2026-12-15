@@ -23,6 +23,7 @@ function M.view(node, state)
     local phase = (math.max(0, frame - start) // profile.frame_ticks) % #profile.asset_frames + 1
     view.visible, view.supported, view.name = true, true, profile.name
     view.asset_mode, view.asset_frame, view.x_offset, view.y_offset = profile.asset_mode, profile.asset_frames[phase], 0, 0
+    local hold = profile.dump_visual_hold; if hold and state.dump_frame and state.dump_frame >= hold.first_dump_frame then view.asset_frame = hold.asset_frame end
     return view
 end
 return M
