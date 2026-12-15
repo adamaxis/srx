@@ -708,7 +708,7 @@ enum class ScriptMatrixIcActionPhase : int {
     idle = 0, ic_flash = 1, projectile = 2,
     damage = 3, miss_return = 4, hit_pose = 5,
 };
-enum class ScriptMatrixIcAttackEffectFrame : int { none = -1, small = 7, large = 8 };
+enum class ScriptMatrixIcAttackEffectFrame : int { none = -1, small = 7, large = 8 }; enum class ScriptMatrixPlaneATileEffectFrame : int { none = -1, spark_1 = 0, spark_2 = 1 };
 enum class ScriptMatrixPersonaAsset : int { hit_recoil = 20 };
 
 enum class ScriptMatrixPersonaDumpPhase : int { none = 0, static_noise = 1, static_hold = 2, black = 3 };
@@ -746,7 +746,7 @@ struct ScriptMatrixTraversalView {
         ScriptMatrixIcActionPhase::idle;
     ScriptMatrixIcAttackEffectFrame ic_attack_effect_frame = ScriptMatrixIcAttackEffectFrame::none;
     int ic_attack_effect_x = 0, ic_attack_effect_y = 0;
-    bool ic_attack_effect_flip_x = false;
+    bool ic_attack_effect_flip_x = false; ScriptMatrixPlaneATileEffectFrame plane_a_spark_frame = ScriptMatrixPlaneATileEffectFrame::none; int plane_a_spark_x = 0, plane_a_spark_y = 0;
     int persona_condition = 10, condition_meter_x = 0, condition_meter_y = 0, condition_meter_width = 0, condition_meter_height = 0, condition_meter_filled_rows = 0, condition_meter_empty_color = 0, condition_meter_edge_x = 0, condition_meter_edge_y = 0, condition_meter_edge_width = 0, condition_meter_edge_height = 0;
     ScriptMatrixPersonaDumpPhase persona_dump_phase =
         ScriptMatrixPersonaDumpPhase::none;

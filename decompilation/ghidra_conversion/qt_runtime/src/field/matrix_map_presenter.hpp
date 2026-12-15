@@ -83,7 +83,7 @@ bool paint_matrix_traversal_view(
     const std::array<QImage, 4>& backgrounds,
     const std::array<std::array<QImage, 5>, 6>& world_models,
     const std::array<std::vector<QImage>, 10>& world_effect_modes,
-    const std::vector<QImage>& world_effect_fallback,
+    const std::vector<QImage>& world_effect_fallback, const QImage& plane_a_spark_tiles,
     const QImage& hud_frame,
     const QImage& runner,
     const QImage& analyze_runner_phase_0,

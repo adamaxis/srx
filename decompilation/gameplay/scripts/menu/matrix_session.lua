@@ -740,7 +740,7 @@ function M.traversal_view(state, active_program_label,
     local persona_dump = state.persona_dump
     local persona_dump_phase = persona_dump and persona_dump.phase or E.MatrixIcDumpPhase.NONE; local persona_dump_frame = persona_dump and persona_dump.frame or 0
     local persona_dump_palette_steps = (persona_dump_phase == E.MatrixIcDumpPhase.STATIC_NOISE or persona_dump_phase == E.MatrixIcDumpPhase.STATIC_HOLD) and MatrixPrograms.dump_palette_steps(persona_dump_frame) or 0
-    local attack_feedback = MatrixIcAttackFeedback.view(ic_scheduler, state.persona_condition, state.initial_persona_condition, persona_dump_phase, persona_dump_frame)
+    local attack_feedback = MatrixIcAttackFeedback.view(ic_scheduler, state.persona_condition, state.initial_persona_condition, persona_dump_phase, persona_dump_frame); local plane_a_spark_frame, plane_a_spark_x, plane_a_spark_y = MatrixIcAttackFeedback.plane_a_spark(ic_scheduler)
     local marker_tiles, marker_flip_x, refresh_tiles = MatrixHud.tile_rows(M.selected_program_slot(state), state.program_refresh and state.program_refresh.stage or E.MatrixProgramRefresh.READY_STAGE)
     local condition_meter = MatrixHud.condition_meter(state.persona_condition or 10)
     local node_pulse = MatrixNodePulse.view(state.realtime_frame, node.security, status.analysis_level, status.palette_theme); local live_ic = M.current_node_has_live_ic(state)
@@ -835,7 +835,7 @@ function M.traversal_view(state, active_program_label,
         world_effect_sprite_frame_address = effect_frame and effect_frame.address or 0, world_effect_sprite_list_address = effect_frame and effect_frame.sprite_list_address or 0,
         world_effect_sprite_record_count = effect_frame and #effect_frame.sprite_records or 0, world_effect_sprite_records = effect_frame and effect_frame.sprite_records or {},
         ic_action_phase = ic_action_phase,
-        ic_attack_effect_frame = attack_feedback.frame, ic_attack_effect_x = attack_feedback.x, ic_attack_effect_y = attack_feedback.y, ic_attack_effect_flip_x = attack_feedback.flip_x,
+        ic_attack_effect_frame = attack_feedback.frame, ic_attack_effect_x = attack_feedback.x, ic_attack_effect_y = attack_feedback.y, ic_attack_effect_flip_x = attack_feedback.flip_x, plane_a_spark_frame = plane_a_spark_frame, plane_a_spark_x = plane_a_spark_x, plane_a_spark_y = plane_a_spark_y,
         persona_condition = state.persona_condition or 10,
         condition_meter_x = condition_meter.x, condition_meter_y = condition_meter.y, condition_meter_width = condition_meter.width, condition_meter_height = condition_meter.height, condition_meter_filled_rows = condition_meter.filled_rows, condition_meter_empty_color = condition_meter.empty_color,
         condition_meter_edge_x = condition_meter.edge_x, condition_meter_edge_y = condition_meter.edge_y, condition_meter_edge_width = condition_meter.edge_width, condition_meter_edge_height = condition_meter.edge_height,

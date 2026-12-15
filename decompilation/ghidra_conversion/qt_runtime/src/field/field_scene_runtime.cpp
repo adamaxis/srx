@@ -8023,7 +8023,7 @@ bool FieldSceneRuntime::load_command_overview_assets(
         matrix_traversal_hud_frame_.size() != QSize(320, 384)) {
         failure_ = "Matrix traversal HUD frame is unavailable";
         return false;
-    }
+    } if (!load_image(catalog, "cyberspace.matrix.traversal.plane.a.spark.tiles", matrix_traversal_plane_a_spark_tiles_) || matrix_traversal_plane_a_spark_tiles_.size() != QSize(16, 8)) { failure_ = "Matrix traversal Plane-A spark tiles are unavailable"; return false; }
     for (std::size_t model = 0U; model < matrix_world_models_.size(); ++model) {
         for (std::size_t security_color = 0U; security_color <= 4U;
              ++security_color) {
@@ -19321,7 +19321,7 @@ void FieldSceneRuntime::paint_command_overview(QPainter& painter) const {
             paint_matrix_traversal_view(
                 painter, matrix_traversal_backgrounds_, matrix_world_models_,
                 matrix_traversal_world_effect_modes_,
-                matrix_traversal_world_effect_fallback_,
+                matrix_traversal_world_effect_fallback_, matrix_traversal_plane_a_spark_tiles_,
                 matrix_traversal_hud_frame_,
                 matrix_traversal_runner_entry_pose_,
                 matrix_traversal_runner_action_phase_0_,

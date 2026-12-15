@@ -13079,6 +13079,58 @@ int main(int argc, char** argv) {
             return 1;
         }
     }
+    if (argc == 4 &&
+        std::string(argv[3]) == "--matrix-plane-a-spark-tiles") {
+        try {
+            // GPGX t_kdmg f757/f754: Plane-A patterns 0x71/0x72 and f757 palette line 3.
+            const auto capture = read_file(argv[1]);
+            constexpr std::size_t kSparkPatternBytes = 2U * 32U;
+            constexpr std::size_t kPaletteBytes = 16U * 2U;
+            constexpr std::size_t kSparkTileCount = 2U;
+            if (capture.size() != kSparkPatternBytes + kPaletteBytes) {
+                throw std::runtime_error(
+                    "Matrix Plane-A spark capture must contain two tiles and one palette line");
+            }
+            const std::vector<std::uint8_t> patterns(
+                capture.begin(), capture.begin() +
+                    static_cast<std::ptrdiff_t>(kSparkPatternBytes));
+            std::array<shadowrun::native::Rgba8, 16> palette{};
+            constexpr std::uint16_t kGpgxColorComponentMask = 0x0007U;
+            const auto expand_gpgx_channel = [](const int level,
+                                                 const bool green) {
+                const auto four_bit = level * 2;
+                if (green) {
+                    const auto six_bit = (four_bit << 2) | (four_bit >> 2);
+                    return static_cast<std::uint8_t>(six_bit * 255 / 63);
+                }
+                const auto five_bit = (four_bit << 1) | (four_bit >> 3);
+                return static_cast<std::uint8_t>(five_bit * 255 / 31);
+            };
+            for (std::size_t index = 0U; index < 16U; ++index) {
+                const auto gpgx = read_big_endian_word(
+                    capture, kSparkPatternBytes + index * 2U);
+                palette[index] = {
+                    expand_gpgx_channel(gpgx & kGpgxColorComponentMask, false),
+                    expand_gpgx_channel(
+                        (gpgx >> 3U) & kGpgxColorComponentMask, true),
+                    expand_gpgx_channel(
+                        (gpgx >> 6U) & kGpgxColorComponentMask, false),
+                    static_cast<std::uint8_t>(index == 0U ? 0U : 255U)};
+            }
+            const auto tiles = shadowrun::graphics::decode_tile_atlas(
+                patterns, 0U, kSparkTileCount, palette,
+                kSparkTileCount, 0U);
+            const auto root = std::filesystem::path(argv[2]) /
+                              "cyberspace" / "matrix";
+            std::filesystem::create_directories(root);
+            write_png32((root / "traversal-plane-a-spark-tiles.png").string(),
+                        tiles);
+            return 0;
+        } catch (const std::exception& error) {
+            std::cerr << "error: " << error.what() << "\n";
+            return 1;
+        }
+    }
     if (argc == 5 && std::string(argv[3]) == "--matrix-persona-captures") {
         try {
             const auto rom = read_file(argv[1]);
@@ -14842,6 +14894,8 @@ int main(int argc, char** argv) {
                      "--matrix-cyberdeck-cursors\n";
         std::cerr << "       shadowrun_graphics_extract <rom.bin> <out-dir> "
                      "--matrix-field-atlases\n";
+        std::cerr << "       shadowrun_graphics_extract <spark-capture.bin> <out-dir> "
+                     "--matrix-plane-a-spark-tiles\n";
         std::cerr << "       shadowrun_graphics_extract <rom.bin> <out-dir> "
                      "--matrix-world-models\n";
         std::cerr << "       shadowrun_graphics_extract <rom.bin> <asset-dir> "

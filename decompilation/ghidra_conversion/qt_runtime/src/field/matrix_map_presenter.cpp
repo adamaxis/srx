@@ -281,7 +281,7 @@ bool paint_matrix_traversal_view(
     const std::array<QImage, 4>& backgrounds,
     const std::array<std::array<QImage, 5>, 6>& world_models,
     const std::array<std::vector<QImage>, 10>& world_effect_modes,
-    const std::vector<QImage>& world_effect_fallback,
+    const std::vector<QImage>& world_effect_fallback, const QImage& plane_a_spark_tiles,
     const QImage& hud_frame,
     const QImage& runner,
     const QImage& analyze_runner_phase_0,
@@ -331,7 +331,7 @@ bool paint_matrix_traversal_view(
         QPainter layer_painter(&unfaded);
         if (!paint_matrix_traversal_view(
                 layer_painter, backgrounds, world_models, world_effect_modes,
-                world_effect_fallback, hud_frame, runner,
+                world_effect_fallback, plane_a_spark_tiles, hud_frame, runner,
                 analyze_runner_phase_0, analyze_runner_phase_1,
                 analyze_runner_idle, analyze_rings, font, program_icons,
                 empty_program_icon, slot_status_images, unfaded_state,
@@ -362,7 +362,7 @@ bool paint_matrix_traversal_view(
     painter.save();
     painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
     // The floor stays blue independently of the node's knowledge palette.
-    painter.drawImage(QPoint(0, 0), backgrounds[0]);
+    painter.drawImage(QPoint(0, 0), backgrounds[0]); if (view.plane_a_spark_frame != scripting::ScriptMatrixPlaneATileEffectFrame::none && plane_a_spark_tiles.size() == QSize(2 * kVdpSpriteTilePixels, kVdpSpriteTilePixels)) { const auto frame = static_cast<int>(view.plane_a_spark_frame); painter.drawImage(QPoint(view.plane_a_spark_x, view.plane_a_spark_y), plane_a_spark_tiles, QRect(frame * kVdpSpriteTilePixels, 0, kVdpSpriteTilePixels, kVdpSpriteTilePixels)); }
     if (view.condition_meter_edge_height > 0) painter.drawImage(QPoint(view.condition_meter_edge_x, view.condition_meter_edge_y), backgrounds[0].copy(QRect(view.condition_meter_edge_x, view.condition_meter_edge_y, view.condition_meter_edge_width, view.condition_meter_edge_height)).mirrored(true, false)); if (const int empty_rows = view.condition_meter_height - view.condition_meter_filled_rows; empty_rows > 0) painter.fillRect(QRect(view.condition_meter_x, view.condition_meter_y, view.condition_meter_width, empty_rows), genesis_cram_word_to_color(static_cast<std::uint16_t>(view.condition_meter_empty_color)));
     if (view.world_entry_phase != 0 && view.model_canvas_width > 0 &&
         view.model_canvas_height > 0) {

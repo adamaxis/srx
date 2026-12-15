@@ -4841,7 +4841,7 @@ struct GameScriptRuntime::Impl {
                     const auto action_mode = read_optional(view_index, "action_mode");
                     const auto ic_action_phase = read_optional(view_index, "ic_action_phase");
                     const auto ic_attack_effect_frame = read_optional(view_index, "ic_attack_effect_frame"), ic_attack_effect_x = read_optional(view_index, "ic_attack_effect_x"), ic_attack_effect_y = read_optional(view_index, "ic_attack_effect_y");
-                    const auto ic_attack_effect_flip_x = read_optional_bool(view_index, "ic_attack_effect_flip_x");
+                    const auto ic_attack_effect_flip_x = read_optional_bool(view_index, "ic_attack_effect_flip_x"); const auto plane_a_spark_frame = read_optional(view_index, "plane_a_spark_frame"), plane_a_spark_x = read_optional(view_index, "plane_a_spark_x"), plane_a_spark_y = read_optional(view_index, "plane_a_spark_y");
                     const auto persona_condition = read_optional(view_index, "persona_condition"), condition_meter_x = read_optional(view_index, "condition_meter_x"), condition_meter_y = read_optional(view_index, "condition_meter_y"), condition_meter_width = read_optional(view_index, "condition_meter_width"), condition_meter_height = read_optional(view_index, "condition_meter_height"), condition_meter_filled_rows = read_optional(view_index, "condition_meter_filled_rows"), condition_meter_empty_color = read_optional(view_index, "condition_meter_empty_color"), condition_meter_edge_x = read_optional(view_index, "condition_meter_edge_x"), condition_meter_edge_y = read_optional(view_index, "condition_meter_edge_y"), condition_meter_edge_width = read_optional(view_index, "condition_meter_edge_width"), condition_meter_edge_height = read_optional(view_index, "condition_meter_edge_height");
                     const auto persona_dump_phase = read_optional(view_index, "persona_dump_phase");
                     const auto persona_dump_frame = read_optional(view_index, "persona_dump_frame"), persona_dump_palette_steps = read_optional(view_index, "persona_dump_palette_steps");
@@ -5011,6 +5011,7 @@ struct GameScriptRuntime::Impl {
                         ic_attack_effect_y.has_value() &&
                         *ic_attack_effect_y >= 0 && *ic_attack_effect_y < 224 &&
                         ic_attack_effect_flip_x.has_value() &&
+                        (!plane_a_spark_frame.has_value() || *plane_a_spark_frame == static_cast<int>(ScriptMatrixPlaneATileEffectFrame::none) || *plane_a_spark_frame == static_cast<int>(ScriptMatrixPlaneATileEffectFrame::spark_1) || *plane_a_spark_frame == static_cast<int>(ScriptMatrixPlaneATileEffectFrame::spark_2)) && (!plane_a_spark_frame.has_value() || *plane_a_spark_frame == static_cast<int>(ScriptMatrixPlaneATileEffectFrame::none) || (plane_a_spark_x.has_value() && *plane_a_spark_x >= 0 && *plane_a_spark_x <= 312 && plane_a_spark_y.has_value() && *plane_a_spark_y >= 0 && *plane_a_spark_y <= 216)) &&
                         persona_condition.has_value() &&
                         *persona_condition >= 0 &&
                         *persona_condition <= 10 &&
@@ -5130,7 +5131,7 @@ struct GameScriptRuntime::Impl {
                             static_cast<ScriptMatrixIcActionPhase>(
                                 *ic_action_phase);
                         view.ic_attack_effect_frame = static_cast<ScriptMatrixIcAttackEffectFrame>(*ic_attack_effect_frame);
-                        view.ic_attack_effect_x = *ic_attack_effect_x; view.ic_attack_effect_y = *ic_attack_effect_y; view.ic_attack_effect_flip_x = *ic_attack_effect_flip_x;
+                        view.ic_attack_effect_x = *ic_attack_effect_x; view.ic_attack_effect_y = *ic_attack_effect_y; view.ic_attack_effect_flip_x = *ic_attack_effect_flip_x; view.plane_a_spark_frame = static_cast<ScriptMatrixPlaneATileEffectFrame>(plane_a_spark_frame.value_or(static_cast<int>(ScriptMatrixPlaneATileEffectFrame::none))); view.plane_a_spark_x = plane_a_spark_x.value_or(0); view.plane_a_spark_y = plane_a_spark_y.value_or(0);
                         view.persona_condition = *persona_condition; view.condition_meter_x = *condition_meter_x; view.condition_meter_y = *condition_meter_y; view.condition_meter_width = *condition_meter_width; view.condition_meter_height = *condition_meter_height; view.condition_meter_filled_rows = *condition_meter_filled_rows; view.condition_meter_empty_color = *condition_meter_empty_color; view.condition_meter_edge_x = *condition_meter_edge_x; view.condition_meter_edge_y = *condition_meter_edge_y; view.condition_meter_edge_width = *condition_meter_edge_width; view.condition_meter_edge_height = *condition_meter_edge_height;
                         view.persona_dump_phase = static_cast<ScriptMatrixPersonaDumpPhase>(*persona_dump_phase);
                         view.persona_dump_frame = *persona_dump_frame; view.persona_dump_palette_steps = *persona_dump_palette_steps;

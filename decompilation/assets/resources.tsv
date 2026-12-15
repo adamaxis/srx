@@ -424,6 +424,7 @@ cyberspace.matrix.node.action.cursor.color.2	cyberspace/matrix/node-action-curso
 cyberspace.matrix.traversal.background.theme.3	cyberspace/matrix/traversal-background-theme-3.bmp	image	0	0
 cyberspace.matrix.node.action.cursor.color.3	cyberspace/matrix/node-action-cursor-color-3.bmp	image	0	0
 cyberspace.matrix.traversal.background.theme.4	cyberspace/matrix/traversal-background-theme-4.bmp	image	0	0
+cyberspace.matrix.traversal.plane.a.spark.tiles	cyberspace/matrix/traversal-plane-a-spark-tiles.png	image	0	0
 cyberspace.matrix.node.action.cursor.color.4	cyberspace/matrix/node-action-cursor-color-4.bmp	image	0	0
 cyberspace.matrix.traversal.hud.frame	cyberspace/matrix/traversal-hud-frame.png	image	0	0
 cyberspace.matrix.traversal.runner.idle	cyberspace/matrix/traversal-runner-idle.png	image	0	0
