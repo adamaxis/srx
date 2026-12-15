@@ -2294,7 +2294,7 @@ int main(const int argc, char** argv) {
             approach_view.model_canvas_width = capture.canvas.width(); approach_view.model_canvas_height = capture.canvas.height();
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black);
             QPainter painter(&actual);
-            const auto painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {},
+            const auto painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {}, {},
                 isolated_hud, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach);
             painter.end();
             const auto reference = std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() /
@@ -2339,7 +2339,7 @@ int main(const int argc, char** argv) {
             approach_view.ic_offset_x = approach_view.ic_offset_y = 0;
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black);
             QPainter painter(&actual);
-            const auto painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, ic_modes, ic_unknown,
+            const auto painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, ic_modes, ic_unknown, {},
                 isolated_hud, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach);
             painter.end();
             QImage reference(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_ic_render" / capture.file).string()));
@@ -2361,7 +2361,7 @@ int main(const int argc, char** argv) {
         approach_view.ic_asset_mode = 8; approach_view.ic_asset_frame = 14;
         QImage black_pause(320, 224, QImage::Format_ARGB32); black_pause.fill(Qt::green);
         QPainter pause_painter(&black_pause);
-        check(paint_matrix_traversal_view(pause_painter, approach_backgrounds, approach_models, ic_modes, ic_unknown,
+        check(paint_matrix_traversal_view(pause_painter, approach_backgrounds, approach_models, ic_modes, ic_unknown, {},
             isolated_hud, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach), "Black IC pause reaches the presenter", failures);
         pause_painter.end();
         int opaque_black = 0;
@@ -2375,7 +2375,7 @@ int main(const int argc, char** argv) {
         const QImage human(QString::fromStdString((node_assets / "field/hud/face-0.bmp").string()));
         QImage portrait_actual(320, 224, QImage::Format_ARGB32); portrait_actual.fill(Qt::black);
         QPainter portrait_painter(&portrait_actual);
-        check(paint_matrix_traversal_view(portrait_painter, approach_backgrounds, approach_models, ic_modes, ic_unknown,
+        check(paint_matrix_traversal_view(portrait_painter, approach_backgrounds, approach_models, ic_modes, ic_unknown, {},
             isolated_hud, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach, human), "Black IC portrait reaches the presenter", failures);
         portrait_painter.end();
         const QImage portrait_expected(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_ic_render/black_human_portrait.png").string()));
@@ -2392,7 +2392,7 @@ int main(const int argc, char** argv) {
             ic_modes[9][phase] = QImage(QString::fromStdString((node_assets / ("cyberspace/matrix/traversal-world-effect-mode-9-phase-" + std::to_string(phase) + ".png")).string()));
             approach_view.ic_asset_mode = 9; approach_view.ic_asset_frame = phase;
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black); QPainter painter(&actual);
-            const bool painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, ic_modes, ic_unknown,
+            const bool painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, ic_modes, ic_unknown, {},
                 isolated_hud, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach); painter.end();
             const QImage expected(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_ic_render" / ("ic_crash_" + std::to_string(phase) + ".png")).string()));
             bool matches = expected.size() == QSize(320, 224) && !ic_modes[9][phase].isNull(); int pixels = 0;
@@ -2419,7 +2419,7 @@ int main(const int argc, char** argv) {
             poses_assets[sample.asset] = QImage(QString::fromStdString((node_assets / ("cyberspace/matrix/matrix-persona-" + std::to_string(sample.asset) + ".png")).string()));
             approach_view.persona_asset_frame = sample.asset; approach_view.persona_x = sample.x; approach_view.persona_y = sample.y;
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black); QPainter painter(&actual);
-            const bool painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {}, isolated_hud, isolated_layer,
+            const bool painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {}, {}, isolated_hud, isolated_layer,
                 {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach, {}, poses_assets); painter.end();
             const QImage expected(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_program_render" / sample.file).string()));
             bool matches = expected.size() == QSize(320, 224) && !poses_assets[sample.asset].isNull(); int pixels = 0;
@@ -2438,7 +2438,7 @@ int main(const int argc, char** argv) {
             impact_assets[phase] = QImage(QString::fromStdString((node_assets / ("cyberspace/matrix/matrix-effect-" + std::to_string(phase) + ".png")).string()));
             approach_view.program_effect_frame = phase; approach_view.program_effect_x = origins[phase].x(); approach_view.program_effect_y = origins[phase].y();
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black); QPainter painter(&actual);
-            const bool painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {}, isolated_hud, isolated_layer,
+            const bool painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {}, {}, isolated_hud, isolated_layer,
                 {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach, {}, poses_assets, impact_assets); painter.end();
             const QImage expected(QString::fromStdString((std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_program_render" / (phase < 3 ? "attack_burst_" + std::to_string(phase) + ".png" : "beam_" + std::to_string(phase - 3) + ".png")).string()));
             bool matches = expected.size() == QSize(320, 224) && !impact_assets[phase].isNull(); int pixels = 0;
@@ -4675,7 +4675,7 @@ int main(const int argc, char** argv) {
         QPainter attack_beam_painter(&rendered_attack_beam);
         const auto attack_beam_painted = paint_matrix_traversal_view(
             attack_beam_painter, traversal_backgrounds, world_models,
-            world_effect_modes, world_effect_fallback,
+            world_effect_modes, world_effect_fallback, {},
             load_traversal_image("traversal-hud-frame.png"),
             load_traversal_image(
                 "traversal-runner-world-sequence-phase-4.png"),
@@ -4705,7 +4705,7 @@ int main(const int argc, char** argv) {
         QPainter refresh_painter(&rendered_refresh);
         const auto refresh_painted = paint_matrix_traversal_view(
             refresh_painter, traversal_backgrounds, world_models,
-            world_effect_modes, world_effect_fallback,
+            world_effect_modes, world_effect_fallback, {},
             load_traversal_image("traversal-hud-frame.png"),
             load_traversal_image(
                 "traversal-runner-world-sequence-phase-4.png"),
@@ -4750,7 +4750,7 @@ int main(const int argc, char** argv) {
             QPainter painter(&image);
             const auto painted = paint_matrix_traversal_view(
                 painter, traversal_backgrounds, world_models,
-                world_effect_modes, world_effect_fallback,
+                world_effect_modes, world_effect_fallback, {},
                 load_traversal_image("traversal-hud-frame.png"),
                 load_traversal_image("traversal-runner-world-sequence-phase-4.png"),
                 load_traversal_image("traversal-runner-action-phase-0.png"),
@@ -4798,7 +4798,7 @@ int main(const int argc, char** argv) {
             QPainter traversal_painter(&rendered_alert);
             const auto painted = paint_matrix_traversal_view(
                 traversal_painter, traversal_backgrounds, world_models,
-                world_effect_modes, world_effect_fallback,
+                world_effect_modes, world_effect_fallback, {},
                 load_traversal_image("traversal-hud-frame.png"),
                 load_traversal_image(
                     "traversal-runner-world-sequence-phase-4.png"),
@@ -4915,7 +4915,7 @@ int main(const int argc, char** argv) {
             QPainter painter(&rendered);
             const auto painted = paint_matrix_traversal_view(
                 painter, traversal_backgrounds, world_models,
-                world_effect_modes, world_effect_fallback,
+                world_effect_modes, world_effect_fallback, {},
                 load_traversal_image("traversal-hud-frame.png"),
                 load_traversal_image(
                     "traversal-runner-world-sequence-phase-4.png"),
