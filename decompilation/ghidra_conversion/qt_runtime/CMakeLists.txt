@@ -3025,7 +3025,6 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_grenade_no
                  --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
                  --field-scene20-grenade-no-item-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene20-grenade-no-item-qa")
-
 # Follow the same physical map route with one QA-only passkey in the active
 # runner's live inventory. Ordinary A must disable record 117's lock, request
 # sound 0x4B, preserve the item, update the map counter, and return without a
@@ -3034,7 +3033,6 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_passkey_qa
                  --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
                  --field-scene20-passkey-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene20-passkey-qa")
-
 # Follow the same physical route with a QA-only quality-1 passkey. ROM 0x21628
 # compares key quality with the current selection (2 here), so ordinary A must
 # retain the generic three-choice prompt, leave the key and map untouched, and
@@ -3043,7 +3041,6 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_insufficie
                  --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
                  --field-scene20-insufficient-passkey-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene20-insufficient-passkey-qa")
-
 # The US ROM's Samurai template at 0x7291A has Electronics 0 at +0x8A. Follow
 # its normal C0 doorway route; ROM 0x21692 must show the no-skill result
 # without running the random trial, changing the map/inventory, or adding a
@@ -3053,7 +3050,6 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_electronic
                  --field-archetype samurai
                  --field-scene20-electronics-no-skill-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene20-electronics-no-skill-qa")
-
 # Follow the same physical route with the New Game Decker. Seed 0 yields a
 # below-target no-kit trial; ROM 0x21692 must show the klaxon text and arm the
 # scene-0x14 timeout without changing selection, inventory, map, or audio.
@@ -3062,7 +3058,6 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_electronic
                  --field-archetype decker
                  --field-scene20-electronics-alert-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene20-electronics-alert-qa")
-
 # The US Decker template has Electronics 1 and no Electronics Kit. Verify
 # one partial no-kit attempt, source collision re-entry resetting selection
 # from event 2, then a QA-seeded Electronics Kit trial that opens the lock.
@@ -3072,7 +3067,6 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_electronic
                  --field-archetype decker
                  --field-scene20-electronics-trials-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene20-electronics-trials-qa")
-
 # Follow ordinary D-pad movement through a scene-2 obstacle edge and collision
 # record 2. The source record is a type-2 collision object, not a Stoker
 # identity or event code; this QA checks the ROM's side-step fallback, its
@@ -3171,7 +3165,6 @@ add_shadowrun_qt_qa_case(
     --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
     --field-mitsuhama-after-hours-entry-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-mitsuhama-after-hours-entry-qa")
-
 # Exercise the production Scene-30 guard prompt through its ordinary MORE,
 # no-ID choices, and ROM Attack command. The existing six elevator routes keep
 # their original input and outcome expectations.
@@ -3197,7 +3190,6 @@ add_shadowrun_qt_qa_case(
     --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
     --field-mitsuhama-after-hours-insufficient-passkey-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-mitsuhama-after-hours-insufficient-passkey-qa")
-
 # The ordinary New Game Samurai has Electronics 0 in ROM template 0x7291A.
 # Reach Scene-34 record 90 and verify ROM 0x21692 takes the no-skill branch
 # before rolling, leaving the locked cell and active-party inventory unchanged.
@@ -3207,7 +3199,6 @@ add_shadowrun_qt_qa_case(
     --field-archetype samurai
     --field-mitsuhama-after-hours-electronics-no-skill-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-mitsuhama-after-hours-electronics-no-skill-qa")
-
 # Follow the same record-90 route with the ordinary New Game Decker. Source
 # seed 6 yields one face-5 success against target 5, reducing selection 2->1.
 add_shadowrun_qt_qa_case(
@@ -3216,7 +3207,6 @@ add_shadowrun_qt_qa_case(
     --field-archetype decker
     --field-mitsuhama-after-hours-electronics-partial-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-mitsuhama-after-hours-electronics-partial-qa")
-
 # Keep the ordinary Decker profile and seed only ROM item 0x15 as a QA fixture.
 # ROM 0x21692 then uses three dice at target 3; seed 0x0004 yields 4, 2, 4.
 # The success sound plays on selection, while record 90 opens only after A.
@@ -3226,7 +3216,6 @@ add_shadowrun_qt_qa_case(
     --field-archetype decker
     --field-mitsuhama-after-hours-electronics-kit-success-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-mitsuhama-after-hours-electronics-kit-success-qa")
-
 # Seed the ordinary New Game Decker's source roll to zero at record 90. QA
 # suppresses the separate 0x1DB576 region alarm on walk-in; ROM 0x21692 then
 # reaches the fresh Scene-34 0x1E04A path, sound 0x30, and all three 0x1DB518
@@ -3325,6 +3314,17 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_matrix_gpgx_test_d
                  --field-matrix-gpgx-test-deck-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-matrix-gpgx-test-deck-qa"
                  "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/gpgx_test_deck")
+
+# Keep cached IC attack art current when broad asset extraction is disabled.
+if(NOT srx_extract_assets_enabled AND EXISTS "${SHADOWRUN_US_ROM}")
+    set(matrix_persona_layouts "${CMAKE_CURRENT_SOURCE_DIR}/../../../research/tools/rom_research/matrix_persona_layouts.tsv")
+    set(matrix_attack_assets "${SHADOWRUN_ASSET_DIR}/cyberspace/matrix/matrix-effect-7.png" "${SHADOWRUN_ASSET_DIR}/cyberspace/matrix/matrix-effect-8.png")
+    add_custom_command(OUTPUT ${matrix_attack_assets}
+        COMMAND "$<TARGET_FILE:shadowrun_graphics_extract>" "${SHADOWRUN_US_ROM}" "${SHADOWRUN_ASSET_DIR}/cyberspace/matrix" --matrix-persona-captures "${matrix_persona_layouts}"
+        DEPENDS shadowrun_graphics_extract "${SHADOWRUN_US_ROM}" "${matrix_persona_layouts}" VERBATIM)
+    add_custom_target(shadowrun_matrix_capture_assets DEPENDS ${matrix_attack_assets})
+    add_dependencies(shadowrun_ghidra_conversion_qt_qa shadowrun_matrix_capture_assets)
+endif()
 
 # Drive the ROM-timed Matrix entry stream from a deterministic System 2 SPU
 # state. Full 320x224 captures at each visual anchor protect the model growth,
