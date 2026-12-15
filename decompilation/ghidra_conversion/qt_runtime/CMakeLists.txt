@@ -3326,13 +3326,13 @@ if(NOT srx_extract_assets_enabled AND EXISTS "${SHADOWRUN_US_ROM}")
     add_dependencies(shadowrun_ghidra_conversion_qt_qa shadowrun_matrix_capture_assets)
 endif()
 
-# Drive the ROM-timed Matrix entry stream from a deterministic System 2 SPU
-# state. Full 320x224 captures at each visual anchor protect the model growth,
-# bottom footer, and source-derived setup/entry durations.
+# ROM-timed Matrix entry capture checkpoints use deterministic System 2 SPU state.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_matrix_traversal_entry_qa
                  --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
                  --field-matrix-traversal-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-matrix-traversal-entry-qa")
+set_tests_properties(shadowrun_ghidra_conversion_qt_field_matrix_traversal_entry_qa
+                     PROPERTIES PROCESSORS 3)
 
 # Exercise the second active IC family selected by ROM combo 6 (system 3/node
 # 3) through the same VBlank-3/120/239 traversal sprite checkpoints.
