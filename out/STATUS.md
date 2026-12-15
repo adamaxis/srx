@@ -642,4 +642,12 @@ ROM tile-bank hashes identify the Killer frame used during dump: phase 2 appears
 
 The rebuilt headless GPGX Test Deck QA passes 1/1 with the strict f1152/f1153 crop assertion; regenerated full-frame RGB differences are f1152=0 and f1153=0. The unskipped `walkthrough|beat|save|fixture|matrix` gate passed 123/123 at `-j3` (378.07 sec). `python3 tools/size_budget.py --check` and `git diff --check` pass. The remaining module-10 visual residual is f0757's 31-pixel ambient Plane-A spark at x232..239/y104..110; its producer is still unverified. No assertion was loosened.
 
-IN PROGRESS: matrix_combat_rebuild module 10; dump-phase pixels pass; f0757 ambient spark remains.
+Superseded: the 2026-12-15 final verification below completes Module 10.
+
+### Matrix combat rebuild final verification (2026-12-15)
+
+Commit `c6d746de4` renders the captured Plane-A spark from the GPGX `t_kdmg` tile patterns/palette; the new strict f0757 crop passes. ROM/port full-frame RGB differences are 0 at f0697, f0727, f0757, f0765, f0781, f1082, f1152, and f1153. The focused `shadowrun_ghidra_conversion_qt_field_matrix_gpgx_test_deck_qa` passed 1/1, and the unskipped headless `walkthrough|beat|save|fixture|matrix` gate passed 123/123 (`100% tests passed out of 123`). `python3 tools/size_budget.py --check` passes. The five focused Lua suites for node approach, approach projection, program animation, IC visuals, and IC scheduler all exit successfully; no assertion was loosened.
+
+P1–P10 test mapping remains the table above. Approach/reveal, attack/result/refresh, crash/SAN return/CPU re-entry, and Killer fatal dump all match their ROM checkpoints; the eight captured full frames are exact.
+
+GOAL DONE: matrix_combat_rebuild
