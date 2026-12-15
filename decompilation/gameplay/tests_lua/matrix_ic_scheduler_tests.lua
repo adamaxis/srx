@@ -1,11 +1,8 @@
 package.path = "decompilation/gameplay/scripts/?.lua;decompilation/gameplay/scripts/?/init.lua;" .. package.path
 local E = require("enums")
-local MatrixRules = require("menu.rules.matrix")
-local IcScheduler = require("menu.rules.matrix_ic_scheduler")
-local MatrixSession = require("menu.matrix_session")
-local MatrixNodeAction = require("menu.screens.matrix_node_action")
-local MatrixCombat = require("menu.rules.matrix_combat")
-local DeckRules = require("menu.rules.deck")
+local MatrixRules = require("menu.rules.matrix"); local IcScheduler = require("menu.rules.matrix_ic_scheduler")
+local MatrixSession = require("menu.matrix_session"); local MatrixNodeAction = require("menu.screens.matrix_node_action")
+local MatrixCombat = require("menu.rules.matrix_combat"); local DeckRules = require("menu.rules.deck")
 local NodePulse = require("menu.rules.matrix_node_pulse"); local MatrixHud = require("menu.rules.matrix_hud"); for condition, expected in pairs({ [10] = { 28, 8 }, [2] = { 6, 24 }, [0] = { 0, 24 } }) do local meter = MatrixHud.condition_meter(condition); assert(meter.x == 51 and meter.y == 186 and meter.width == 2 and meter.height == 28 and meter.filled_rows == expected[1] and meter.empty_color == 0x0222 and meter.edge_x == 48 and meter.edge_y == 184 and meter.edge_width == 8 and meter.edge_height == expected[2], "ROM persona condition meter geometry/fill for condition " .. condition) end
 local ic_presence_probe = { current_node = 0,
     nodes = { [0] = { ic_condition = 1, ic_code = E.MatrixIcComboId.COMBO_0E } } }
@@ -62,6 +59,9 @@ local function verify_attack_phase_timeline(hit, boundaries, final_frame)
 end
 verify_attack_phase_timeline(true, {{ frame = 30, phase = E.MatrixIcActionPhase.PROJECTILE }, { frame = 60, phase = E.MatrixIcActionPhase.DAMAGE }, { frame = 68, phase = E.MatrixIcActionPhase.HIT_POSE }, { frame = 84, phase = E.MatrixIcActionPhase.IDLE }}, 84)
 verify_attack_phase_timeline(false, {{ frame = 30, phase = E.MatrixIcActionPhase.PROJECTILE }, { frame = 60, phase = E.MatrixIcActionPhase.MISS_RETURN }, { frame = 76, phase = E.MatrixIcActionPhase.IDLE }}, 76)
+local Spark = E.MatrixPlaneATileEffectFrame; local spark_phases = E.MatrixIcActionPhase; local Feedback = require("menu.rules.matrix_ic_attack_feedback")
+local spark_rows = { {1, spark_phases.PROJECTILE, 25, 0, Spark.SPARK_1}, {1, spark_phases.PROJECTILE, 27, 0, Spark.SPARK_2}, {1, spark_phases.PROJECTILE, 29, 0, Spark.SPARK_1}, {1, spark_phases.DAMAGE, 0, 0, Spark.SPARK_1}, {1, spark_phases.DAMAGE, 2, 0, Spark.NONE}, {1, spark_phases.IDLE, 0, 15, Spark.SPARK_1}, {1, spark_phases.IDLE, 0, 17, Spark.SPARK_2}, {1, spark_phases.IDLE, 0, 22, Spark.NONE}, {2, spark_phases.PROJECTILE, 25, 0, Spark.NONE} }
+for _, row in ipairs(spark_rows) do assert(select(1, Feedback.plane_a_spark({ actions_started = row[1], action_phase = row[2], action_phase_frame = row[3], interval_frames = row[4] })) == row[5], "ROM t_kdmg Plane-A spark follows first-action age") end
 local function roll_sequence(values)
     local index = 0
     return function() index = index + 1; return values[index] or 0 end
