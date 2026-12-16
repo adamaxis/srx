@@ -42,7 +42,7 @@ return {
             milestone = 24,
             expected = {
                 scene = E.Scene.SALISH_SHIDHE,
-                nuyen_delta = -100,
+                nuyen_delta = function(before) return before.nuyen >= 100 and -100 or 0 end, -- ROM 0x208A8: broke rides free
                 group_items = { clear = { visa } },
             },
             run = function(host)
@@ -77,12 +77,13 @@ return {
                 for _ = 1, 900 do
                     local snapshot = host.snapshot()
                     if snapshot.panel_open and
-                       snapshot.panel_text:find("Hop in, chum.", 1, true) then
+                       (snapshot.panel_text:find("Hop in, chum.", 1, true) or
+                        snapshot.panel_text:find("drive ya' for free.", 1, true)) then
                         tap(host, "A", 1, 60)
                         assert(host.wait_for_scene(E.Scene.SALISH_SHIDHE, 180),
                             "accepted cab fare did not reach Salish-Shidhe")
                         advance(host, 90)
-                        return "paid the real Downtown-to-Salish cab fare"
+                        return "rode the real Downtown-to-Salish cab"
                     end
                     advance(host, 1)
                 end

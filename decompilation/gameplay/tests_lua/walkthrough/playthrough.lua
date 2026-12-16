@@ -82,6 +82,13 @@ local TERMINALS = {
 local REGION_SCENE = {}
 for scene, terminal in pairs(TERMINALS) do REGION_SCENE[terminal[1]] = scene end
 
+local function step_off(host) -- placement stands in for a walk, which clears the doorway latch (ROM 0xAC5E)
+    for _ = 1, 60 do
+        if host.snapshot().terrain_collision_word == 0 then return end
+        assert(host.press("DOWN", 1, 1))
+    end
+end
+
 local function check(ok, problem, what)
     if not ok then error(what .. ": " .. tostring(problem), 0) end
 end
@@ -104,6 +111,7 @@ local function travel(host, region, proxy)
     if region == "salish_shidhe" then proxy.grant_group_item("indian_lands_visa") end
     print(string.format("PLAYTHROUGH_TRAVEL	%s -> %s	nuyen=%s", here[1],
         region, tostring(state.nuyen)))
+    step_off(host)
     check(host.place_within_scene(state.scene, here[2], here[3]))
     check(host.hold_until_modal("UP", 600), nil, "reaching the cab terminal")
     check(host.press("A"), nil, "terminal Call Taxi")
@@ -119,7 +127,8 @@ local function travel(host, region, proxy)
     check(host.press("A"), nil, "cabbie ride page")
     for _ = 1, 900 do
         local panel = host.snapshot()
-        if panel.panel_open and panel.panel_text:find("Hop in, chum.", 1, true) then
+        local text = panel.panel_text or "" -- paid fare, or ROM 0x208A8's free ride when broke
+        if panel.panel_open and (text:find("Hop in, chum.", 1, true) or text:find("for free", 1, true)) then
             check(host.press("A", 1, 60), nil, "accepting the ride")
             check(host.wait_for_scene(REGION_SCENE[region], 180), nil,
                 "cab arrival in " .. region)
@@ -236,6 +245,7 @@ local function new_proxy(host, mode, log)
         return true
     end
     proxy.place_within_scene = function(scene, x, y)
+        step_off(host)
         local ok, problem = host.place_within_scene(scene, x, y)
         if not ok then
             gap("location", false, string.format(

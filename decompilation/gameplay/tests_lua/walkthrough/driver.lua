@@ -162,10 +162,10 @@ local function validate(before, after, expected, host_result)
 
     local expected_scene = expected.scene or before.scene
     if after.scene ~= expected_scene then
-        return "scene expected " .. tostring(expected_scene) ..
-            " but was " .. tostring(after.scene)
+        return "scene expected " .. tostring(expected_scene) .. " but was " .. tostring(after.scene)
     end
-    local expected_nuyen_delta = expected.nuyen_delta or 0
+    local expected_nuyen_delta = type(expected.nuyen_delta) == "function" and
+        expected.nuyen_delta(before) or expected.nuyen_delta or 0
     if type(before.nuyen) ~= "number" or type(after.nuyen) ~= "number" or
        after.nuyen - before.nuyen ~= expected_nuyen_delta then
         return "nuyen delta expected " .. tostring(expected_nuyen_delta) ..
