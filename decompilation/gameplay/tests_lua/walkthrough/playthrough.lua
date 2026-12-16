@@ -42,7 +42,9 @@ local ORDER = {
     { route = "w5_b25_gate", from = "downtown_seattle" },
     { route = "w5_b25_cave_entry", from = "salish_shidhe" },
     { route = "beat_w5_cave_continuation" },
-    { route = "beat_w5_cave_room7_to_scene7" },
+    -- Real cave legs (ROM table 0x2E42): room 4 north -> room 5, room 5 east -> Salish, Salish SE -> room 7.
+    { route = "beat_w5_cave_room7_to_scene7", legs = { { 44, 24832, 8960, "RIGHT", 45 },
+        { 45, 24832, 8960, "RIGHT", 6 }, { 6, 29952, 28928, "RIGHT", 45 } } },
     { route = "beat_w5_scene7_exit" },
     { route = "w5_b25", from = "downtown_seattle" },
     { route = "w5_b14_entry", from = "downtown_seattle" },
@@ -75,8 +77,7 @@ local TERMINALS = {
     [E.Scene.SALISH_SHIDHE] = { "salish_shidhe", 7424, 2304 },
     [E.Scene.PENUMBRA_DISTRICT] = { "penumbra_district", 3328, 3840 },
     [E.Scene.DOWNTOWN_SEATTLE] = { "downtown_seattle", 768, 14080 },
-    -- Scene-4 event-31 terminal record 0x15BDEC, bounds 0x60..0x7F by
-    -- 0x200..0x21F; no existing route leaves Council Island, so use its centre.
+    -- Scene-4 event-31 terminal record 0x15BDEC (bounds 0x60..0x7F x 0x200..0x21F), centre.
     [E.Scene.COUNCIL_ISLAND] = { "council_island", 1792, 8448 },
 }
 local REGION_SCENE = {}
@@ -327,6 +328,13 @@ local function run(host, segment)
                     first_broken = "travel", failure = tostring(problem) }
             end
         end
+        for _, leg in ipairs(result == nil and entry.legs or {}) do -- { scene, x, y, pad, next scene }
+            step_off(host)
+            local ok, problem = host.place_within_scene(leg[1], leg[2], leg[3])
+            if ok then ok, problem = host.hold_until_modal(leg[4], 600, leg[5]) end
+            if not (ok and host.advance(90) and host.snapshot().scene == leg[5]) then result = { steps = {},
+                complete = false, last_step = "none", first_broken = "cave_leg", failure = tostring(problem) } break end
+        end
         result = result or run_route(proxy, entry.route, false)
         for _, step in ipairs(result.steps) do
             step.id = entry.route .. "/" .. step.id
@@ -367,16 +375,9 @@ local function run(host, segment)
         segment, last_step, breaks, first_broken == "" and "end" or first_broken,
         stopped_known and (" (known " .. stopped_known .. ")") or "",
         #log, table.concat(kinds, " ")))
-    return {
-        passed = passed,
-        complete = first_broken == "",
-        last_step = last_step,
-        first_broken = first_broken,
-        failure = failure,
-        last_milestone = last_milestone,
-        steps = steps,
-        gaps = log,
-    }
+    return { passed = passed, complete = first_broken == "", last_step = last_step,
+        first_broken = first_broken, failure = failure, last_milestone = last_milestone,
+        steps = steps, gaps = log }
 end
 
 return { run = run, ORDER = ORDER }
