@@ -1621,7 +1621,7 @@ foreach(_srx_playthrough_mode playthrough playthrough_bridge)
             "${CMAKE_CURRENT_BINARY_DIR}/${_srx_playthrough_mode}-continuous")
     set_tests_properties(shadowrun_${_srx_playthrough_mode}_continuous
         PROPERTIES LABELS "playthrough" TIMEOUT 3600
-            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null;SRX_DISABLE_RANDOM_EVENTS=1")
 endforeach()
 
 add_test(NAME shadowrun_beat_w5_b25_stark_admission

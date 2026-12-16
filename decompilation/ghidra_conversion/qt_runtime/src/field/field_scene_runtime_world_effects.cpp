@@ -1,6 +1,7 @@
 #include "field_scene_runtime.hpp"
 #include "field_scene_runtime_internal.hpp"
 
+#include <cstdlib>
 #include <iomanip>
 #include <sstream>
 
@@ -543,8 +544,7 @@ void FieldSceneRuntime::trigger_field_world_effect_sequence() {
     }
     scripting::ScriptFieldEncounterTriggerInput trigger{};
     trigger.scene_id = state_.field_scene_buffers.scene_reference;
-    // FFDF88 low 10 bits == 10 at ROM 0x1E1A8..0x1E1B6 [C]. The host's
-    // field-frame clock is the source-counter mapping [H].
+    // FFDF88 low 10 bits == 10 at ROM 0x1E1A8..0x1E1B6 [C]. The host's field-frame clock is the source-counter mapping [H].
     trigger.encounter_check_due =
         encounter_check_is_due(field_world_frame_counter_);
     trigger.display_busy = field_runtime_state_.display_service_word != 0U;
@@ -564,8 +564,7 @@ void FieldSceneRuntime::trigger_field_world_effect_sequence() {
     const auto source_probability_threshold = state_.field_scene_buffers.profile[
         field_scene_profile_word_index(
             FieldSceneProfileWord::random_event_probability_threshold)];
-    // ROM 0x1E1BC..0x1E1CA accepts the unsigned PRNG result below FFDE18.
-    // Scaling both operands by 2^-16 preserves that comparison exactly [C].
+    // ROM 0x1E1BC..0x1E1CA accepts the unsigned PRNG result below FFDE18. Scaling both operands by 2^-16 preserves that comparison exactly [C].
     trigger.encounter_probability =
         static_cast<double>(source_probability_threshold) /
         kSourceRandomRange;
@@ -581,8 +580,7 @@ void FieldSceneRuntime::trigger_field_world_effect_sequence() {
         return;
     }
 
-    // Lua requests this draw only after all state and cadence gates pass.
-    // 0x1E1BC..0x1E1CA compares the source unsigned result with FFDE18 [C].
+    // Lua requests this draw only after all state and cadence gates pass. 0x1E1BC..0x1E1CA compares the source unsigned result with FFDE18 [C].
     trigger.probability_sample =
         static_cast<double>(next_source_random_word(
             source_random_site::world_effect_probability)) /
@@ -618,6 +616,8 @@ void FieldSceneRuntime::trigger_field_world_effect_sequence() {
         return;
     }
     case scripting::ScriptFieldEncounterTriggerAction::select_scene_outcome:
+        // Test toggle: SRX_DISABLE_RANDOM_EVENTS set non-empty and not 0 skips random dialogue/enemy events.
+        if (const char* off = std::getenv("SRX_DISABLE_RANDOM_EVENTS"); off != nullptr && off[0] != 0 && *off != '0') return;
         (void)select_field_world_effect_sequence();
         if (!pending_field_encounter_outcome_.has_value()) {
             return;
