@@ -122,6 +122,7 @@ struct EntitySpawnCycleState {
     std::optional<SpawnEntityLinkedState> linked_target;
     bool action_animation_available = true;
     std::uint8_t global_mode = 0;
+    std::uint8_t scene_runtime_state = 0;
     bool collision_gate_active = false;
     // The byte at A0 + 0x10. Bit 1 controls the late-window overflow latch.
     std::uint8_t entity_flags = 0;
@@ -129,6 +130,8 @@ struct EntitySpawnCycleState {
     // audio-event table and drive the world-effect marker at FFDD6D.
     std::uint8_t source_status_flags = 0;
 };
+
+inline constexpr std::uint8_t kEntitySpawnEndingSceneState = 3U;
 
 using EntitySpawnCycleGate = std::function<bool()>;
 using EntitySpawnCycleSlotAllocator =

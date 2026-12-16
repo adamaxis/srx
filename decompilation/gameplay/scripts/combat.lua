@@ -362,7 +362,7 @@ local function adjusted_meters(record, physical, damage, context)
     end
 
     if record.is_party_member then
-        if context.combat_meter_service_blocked then
+        if context.combat_meter_service_blocked or context.final_battle_active then
             return physical_meter, mental_meter
         end
         local function advance_delay(amount)

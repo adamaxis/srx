@@ -5046,8 +5046,6 @@ void FieldSceneRuntime::publish_pending_world_activity_script_actors(
             script_action_profile_modifiers(state_.action_selection_profiles);
         context.action_profile_attributes =
             script_action_profile_attributes();
-        context.combat_meter_service_blocked =
-            field_movement_transition_state_.world_mode == 3U;
         context.world_effect_slot_occupancy =
             field_world_effect_slots_occupied_;
         context.world_effect_slot_occupancy[actor.effect_slot.value()] = true;
@@ -5388,8 +5386,6 @@ void FieldSceneRuntime::advance_default_field_actors(
             script_action_profile_modifiers(state_.action_selection_profiles);
         context.action_profile_attributes =
             script_action_profile_attributes();
-        context.combat_meter_service_blocked =
-            field_movement_transition_state_.world_mode == 3U;
         context.combatant = actor.combatant;
         context.actor_behavior_profile =
             scripting::script_actor_behavior_profile_from_source_posture(
@@ -6974,7 +6970,8 @@ void FieldSceneRuntime::service_source_actor_weapon_action(
     // ordinary C052/C062 poses. Carry that as an animation policy fact.
     spawn_state.action_animation_available =
         actor.animation_id == "idle" || actor.animation_id == "walk";
-    spawn_state.global_mode = context.world_scene_state;
+    spawn_state.global_mode = field_runtime_state_.field_scene_gate;
+    spawn_state.scene_runtime_state = context.world_scene_state;
     spawn_state.entity_flags = actor.source_record_flags;
     if (actor.equipped_action_slot < actor.combatant.item_phases.size()) {
         spawn_state.source_status_flags =
@@ -7765,8 +7762,6 @@ FieldSceneRuntime::spawn_field_world_effect_sequence() {
             script_action_profile_modifiers(state_.action_selection_profiles);
         context.action_profile_attributes =
             script_action_profile_attributes();
-        context.combat_meter_service_blocked =
-            field_movement_transition_state_.world_mode == 3U;
         context.actor_facts = actor_facts_from_field_record(
             actor.source_record_flags, actor.source_interaction_flags,
             actor.source_behavior_flags, actor.source_spawn_state_flags);
@@ -13847,8 +13842,6 @@ FieldSceneRuntime::heartbeat_field_player(
     }
     actor_context.combatant =
         script_combatant_facts(active_runner_record());
-    actor_context.combat_meter_service_blocked =
-        field_movement_transition_state_.world_mode == 3U;
     actor_context.ai_random_bound = [this](const std::uint16_t bound)
         -> std::optional<std::uint16_t> {
         if (bound == 0U) {
@@ -14156,6 +14149,7 @@ void FieldSceneRuntime::service_player_weapon_action(
     spawn_state.action_animation_available = true;
     spawn_state.global_mode = static_cast<std::uint8_t>(
         field_runtime_state_.field_scene_gate);
+    spawn_state.scene_runtime_state = field_runtime_state_.scene_runtime_state;
     spawn_state.entity_flags = spawn_state.parent.flags;
     spawn_state.source_status_flags = source_status_flags;
     // ROM 0x151BE loads the shooter's +0xA2. 0x14FF8 aims the projectile at
@@ -14695,8 +14689,6 @@ void FieldSceneRuntime::advance_field_weapon_projectiles(
             script_action_profile_modifiers(state_.action_selection_profiles);
         context.action_profile_attributes =
             script_action_profile_attributes();
-        context.combat_meter_service_blocked =
-            field_movement_transition_state_.world_mode == 3U;
         context.ai_random_bound = [this](const std::uint16_t bound)
             -> std::optional<std::uint16_t> {
             if (bound == 0U) {
@@ -15102,8 +15094,6 @@ void FieldSceneRuntime::advance_default_field_actor_animations() {
             // combat records when its final render heartbeat reaches 0x55B78.
             // These are source actor facts only; Lua retains the pending
             // target identity and decides when the effect lands.
-            context.combat_meter_service_blocked =
-                field_movement_transition_state_.world_mode == 3U;
             for (std::size_t slot = 0U;
                  slot < FieldPartyRosterRuntime::kSlotCount; ++slot) {
                 if (!field_party_roster_.slot_active(slot)) {

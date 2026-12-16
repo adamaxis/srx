@@ -1,4 +1,5 @@
 #include "shadowrun_ghidra/entities/entity_transition_conversion.hpp"
+#include "shadowrun_ghidra/integration/field_runtime_coordinator_conversion.hpp"
 
 #include <array>
 #include <cstdint>
@@ -283,37 +284,24 @@ int main() {
     }
 
     EntitySpawnCycleState regular_state = cycle_state;
-    regular_state.source_status_flags = 0U;
-    regular_state.equipment.current_ammo = 3U;
-    std::vector<std::uint16_t> regular_slots{9U, 10U};
+    // ROM's mode-3 scripted scene still permits shots while FFE186 is 2.
+    regular_state.global_mode = 3U;
+    regular_state.scene_runtime_state =
+        integration::kSceneRuntimeStateTombAntechamber;
     const auto regular_cycle = process_entity_spawn_cycle(
-        regular_state,
-        []() { return true; },
-        [&regular_slots]() -> std::optional<std::uint16_t> {
-            if (regular_slots.empty()) {
-                return std::nullopt;
-            }
-            const auto slot = regular_slots.front();
-            regular_slots.erase(regular_slots.begin());
-            return slot;
-        },
-        {}, {}, {}, {},
-        [](EntityEquipmentState& equipment,
-           const std::uint8_t source_action_code) {
-            return service_entity_ammo(
-                equipment, source_action_code,
-                weapon_rounds_per_action,
-                [&equipment](const std::int8_t delta) {
-                    const auto adjusted =
-                        static_cast<int>(equipment.current_ammo) + delta;
-                    equipment.current_ammo = static_cast<std::uint8_t>(
-                        adjusted > 0 ? adjusted : 0);
-                });
-        });
-    if (expect(regular_cycle.action == EntitySpawnCycleAction::spawned &&
-               regular_state.equipment.current_ammo == 0U &&
-               regular_cycle.selected_audio_event == 0x001EU) != 0) {
+        regular_state, {}, {}, {}, {}, {}, {});
+    if (expect(regular_cycle.action ==
+               EntitySpawnCycleAction::behavior_gate_blocked) != 0) {
         return 18;
+    }
+
+    EntitySpawnCycleState ending_state = cycle_state;
+    ending_state.scene_runtime_state = kEntitySpawnEndingSceneState;
+    const auto ending_cycle = process_entity_spawn_cycle(
+        ending_state, {}, {}, {}, {}, {}, {});
+    if (expect(ending_cycle.action ==
+               EntitySpawnCycleAction::global_mode_blocked) != 0) {
+        return 30;
     }
 
     EntitySpawnCycleState single_shot_state = cycle_state;

@@ -190,7 +190,7 @@ EntitySpawnCycleResult process_entity_spawn_cycle(
     const EntitySpawnCycleModeEffect& apply_mode_maintenance,
     const EntitySpawnCycleAmmoService& service_ammo) {
     EntitySpawnCycleResult result{};
-    if (state.global_mode == 3U) {
+    if (state.scene_runtime_state == kEntitySpawnEndingSceneState) { // ROM 0x1517A checks FFE186, not FFDF40 [C].
         result.action = EntitySpawnCycleAction::global_mode_blocked;
         return result;
     }

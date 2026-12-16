@@ -64,7 +64,7 @@ local function thon_action_path(state, context)
     -- ROM 0xAE6E exits at its FFE186 == 3 gate before calculating the link
     -- probe or calling 0x1033E. The caller still installs the C082 pose below.
     local line_clear = false
-    if context.combat_meter_service_blocked ~= true then
+    if context.combat_meter_service_blocked ~= true and context.final_battle_active ~= true then
         if type(target.world_x) ~= "number" or
            type(target.world_y) ~= "number" or
            type(context.action_line_clear) ~= "function" then
