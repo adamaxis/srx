@@ -1876,7 +1876,8 @@ inline int run_walkthrough_qa(
     host.from_fixture = resumed_from_fixture;
     host.pending_stderr = bootstrap_stderr.str();
     lua_getglobal(state, "require");
-    lua_pushliteral(state, "walkthrough.driver");
+    lua_pushstring(state, segment.rfind("playthrough", 0U) == 0U
+        ? "walkthrough.playthrough" : "walkthrough.driver");
     if (lua_pcall(state, 1, 1, 0) != LUA_OK) {
         const auto* error_text = lua_tostring(state, -1);
         const std::string message = error_text != nullptr

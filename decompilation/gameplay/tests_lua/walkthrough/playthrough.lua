@@ -1,0 +1,372 @@
+-- Continuous story playthrough (ctest label "playthrough", outside the push
+-- gate).  The QA host loads this module instead of walkthrough.driver for
+-- segments named playthrough*.  Runs the existing walkthrough routes in story order inside ONE game
+-- session that starts at New Game, so every route inherits the state the
+-- previous routes actually produced instead of loading its own fixture.
+--
+-- Every fixture primitive a route calls (the host's *_for_setup functions and
+-- the grant_* helpers) goes through a recording proxy.  When the carried state
+-- already matches what the fixture wants, nothing happens.  When it differs,
+-- the difference is printed as a PLAYTHROUGH_GAP line and the mode decides
+-- whether the override is applied:
+--   playthrough         resource grants (nuyen, Karma, group items) applied,
+--                       story/flag/runtime overrides NOT applied (default)
+--   playthrough_strict  no override applied
+--   playthrough_bridge  every override applied and the run keeps going past
+--                       breaks (diagnostic: lists every gap and break)
+-- Within-scene placement stays real (it stands in for walking); a scene
+-- mismatch is reported by the host as a refusal and logged as a gap.
+
+local E = require("enums")
+local Taxi = require("data.taxi_destinations")
+
+local MODES = {
+    playthrough = { resources = true, story = false },
+    playthrough_strict = { resources = false, story = false },
+    playthrough_bridge = { resources = true, story = true, keep_going = true },
+}
+
+-- Story order.  "known" marks a route whose standalone beat is a tracked
+-- expected failure; reaching it ends the run without failing the test.
+-- "from" = taxi region the route starts in (the run rides a real cab there
+-- when it is somewhere else); "skip" = no route reaches the start yet.
+local ORDER = {
+    { route = "seg1" },
+    { route = "w3" },
+    { route = "w4", from = "salish_shidhe" },
+    { route = "beat_w4_serpent_scale",
+      skip = "no route walks into the Feathered Serpent lair (scene 47)" },
+    { route = "w5_b13", from = "salish_shidhe" },
+    { route = "w5_b23", from = "downtown_seattle" },
+    { route = "w5_b24", from = "downtown_seattle" },
+    { route = "w5_b25_gate", from = "downtown_seattle" },
+    { route = "w5_b25_cave_entry", from = "salish_shidhe" },
+    { route = "beat_w5_cave_continuation" },
+    { route = "beat_w5_cave_room7_to_scene7" },
+    { route = "beat_w5_scene7_exit" },
+    { route = "w5_b25", from = "downtown_seattle" },
+    { route = "w5_b14_entry", from = "downtown_seattle" },
+    { route = "beat_w5_fuchi_safe_reward" },
+    { route = "w5_b29", from = "downtown_seattle" },
+    { route = "w6_b17" },
+    { route = "w6_b18", from = "salish_shidhe" },
+    { route = "beat_w6_gillian_gift_return" },
+    { route = "w6_b19" },
+    { route = "w6_b20" },
+    { route = "beat_w6_gillian_frosty_referral" },
+    { route = "beat_w7_tarislar_apartments_first_entry", from = "puyallup_barrens" },
+    { route = "beat_w7_tarislar_renraku_map_briefing", from = "puyallup_barrens" },
+    { route = "beat_w7_renraku_map_overlay" },
+    -- Mako (WALK-010) only exists as --field-penumbra-mako-live-combat-qa,
+    -- not as a Lua route, so it cannot be chained here yet.
+    { route = "beat_w7_tarislar_paired_map_briefing", from = "puyallup_barrens" },
+    { route = "beat_w7_b16_ito_producer", from = "downtown_seattle" },
+    { route = "beat_w7_b16_ito_live_fight", known = "WALK-010" },
+    { route = "beat_w7_tarislar_post_ito_briefing", from = "puyallup_barrens" },
+    { route = "beat_w7_tarislar_tomb_departure", from = "puyallup_barrens" },
+    { route = "beat_w8_tomb_antechamber_entry" },
+    { route = "beat_w8_tomb_live_outro", known = "WALK-015" },
+}
+
+-- Outdoor cab terminals the routes already use: scene -> region, stand x, y.
+local TERMINALS = {
+    [E.Scene.STOKER_MOTEL] = { "redmond_barrens", 29952, 2816 },
+    [E.Scene.PUYALLUP_BARRENS] = { "puyallup_barrens", 1280, 3328 },
+    [E.Scene.SALISH_SHIDHE] = { "salish_shidhe", 7424, 2304 },
+    [E.Scene.PENUMBRA_DISTRICT] = { "penumbra_district", 3328, 3840 },
+    [E.Scene.DOWNTOWN_SEATTLE] = { "downtown_seattle", 768, 14080 },
+    -- Scene-4 event-31 terminal record 0x15BDEC, bounds 0x60..0x7F by
+    -- 0x200..0x21F; no existing route leaves Council Island, so use its centre.
+    [E.Scene.COUNCIL_ISLAND] = { "council_island", 1792, 8448 },
+}
+local REGION_SCENE = {}
+for scene, terminal in pairs(TERMINALS) do REGION_SCENE[terminal[1]] = scene end
+
+local function check(ok, problem, what)
+    if not ok then error(what .. ": " .. tostring(problem), 0) end
+end
+
+-- Real input only: walk out of an interior, then ride a cab like a player.
+-- Cab rides into Salish-Shidhe consume an Indian-lands visa (route_w3 grants
+-- one per trip); a player buys it at the Council Island Passport Lodge.
+local function travel(host, region, proxy)
+    for _ = 1, 4 do
+        if TERMINALS[host.snapshot().scene] then break end
+        check(host.hold_pad("DOWN", 240), nil, "walking out of an interior")
+        check(host.advance(60), nil, "settling after the exit")
+    end
+    local state = host.snapshot()
+    local here = TERMINALS[state.scene]
+    if here == nil then
+        error("no known cab terminal in scene " .. tostring(state.scene), 0)
+    end
+    if here[1] == region then return end
+    if region == "salish_shidhe" then proxy.grant_group_item("indian_lands_visa") end
+    print(string.format("PLAYTHROUGH_TRAVEL	%s -> %s	nuyen=%s", here[1],
+        region, tostring(state.nuyen)))
+    check(host.place_within_scene(state.scene, here[2], here[3]))
+    check(host.hold_until_modal("UP", 600), nil, "reaching the cab terminal")
+    check(host.press("A"), nil, "terminal Call Taxi")
+    check(host.wait_for_taxi_selector(180), nil, "taxi selector")
+    check(host.advance(12), nil, "selector settle")
+    for _ = 1, (Taxi.region_to_cursor[region] - Taxi.region_to_cursor[here[1]]) %
+        #Taxi.cursor_to_region do
+        check(host.press("LEFT"), nil, "taxi cursor")
+    end
+    check(host.press("A"), nil, "taxi destination")
+    check(host.wait_for_dialogue(120), nil, "cabbie dialogue")
+    check(host.press("A"), nil, "cabbie fare")
+    check(host.press("A"), nil, "cabbie ride page")
+    for _ = 1, 900 do
+        local panel = host.snapshot()
+        if panel.panel_open and panel.panel_text:find("Hop in, chum.", 1, true) then
+            check(host.press("A", 1, 60), nil, "accepting the ride")
+            check(host.wait_for_scene(REGION_SCENE[region], 180), nil,
+                "cab arrival in " .. region)
+            check(host.advance(90), nil, "arrival settle")
+            return
+        end
+        check(host.advance(1), nil, "cabbie wait")
+    end
+    error("cabbie never offered the ride to " .. region .. "; panel=" ..
+        tostring(host.snapshot().panel_text), 0)
+end
+
+local function bit_of(word, index)
+    if type(word) ~= "number" then return nil end
+    return (word >> index) & 1 == 1
+end
+
+local function new_proxy(host, mode, log)
+    local proxy = setmetatable({ from_fixture = false }, { __index = host })
+    local current = { route = "", step = "" }
+    proxy.current = current
+
+    local function gap(kind, applied, detail)
+        log[#log + 1] = {
+            route = current.route, step = current.step, kind = kind,
+            applied = applied, detail = detail,
+        }
+        print(string.format("PLAYTHROUGH_GAP\t%s\t%s/%s\t%s\t%s", kind,
+            current.route, current.step,
+            applied and "applied" or "not-applied", detail))
+    end
+
+    proxy.gap = gap
+    proxy.begin_step = function(id)
+        current.step = id
+        return host.begin_step(id)
+    end
+
+    -- Flag-word setters: compare the carried bit with the fixture's bit.
+    local function flag_setter(name, word, kind)
+        proxy[name] = function(index, value)
+            local carried = bit_of(host.snapshot()[word], index)
+            local wanted = value and true or false
+            if carried == wanted then return true end
+            local detail = string.format("%s bit %d carried=%s fixture=%s",
+                word, index, tostring(carried), tostring(wanted))
+            gap(kind, mode.story, detail)
+            if mode.story then return host[name](index, value) end
+            return true
+        end
+    end
+    flag_setter("set_story_fact_for_setup", "story", "story-fact")
+    flag_setter("set_field_mode_flag_for_setup", "mode", "mode-flag")
+    flag_setter("set_field_mode_effect_flag_for_setup", "effect", "effect-flag")
+    flag_setter("set_field_auxiliary_flag_for_setup", "auxiliary", "auxiliary-flag")
+    flag_setter("set_field_dialogue_flag_for_setup", "dialogue", "dialogue-flag")
+
+    -- Scalar runtime setters with a snapshot field to compare against.
+    local function scalar_setter(name, field, kind)
+        proxy[name] = function(value, ...)
+            local carried = host.snapshot()[field]
+            if type(value) == "boolean" or type(carried) == "boolean" then
+                if (carried and true or false) == (value and true or false) then
+                    return true
+                end
+            elseif carried == value then
+                return true
+            end
+            gap(kind, mode.story, string.format("%s carried=%s fixture=%s",
+                field, tostring(carried), tostring(value)))
+            if mode.story then return host[name](value, ...) end
+            return true
+        end
+    end
+    scalar_setter("set_field_interaction_mode_for_setup",
+        "field_interaction_mode", "runtime-state")
+    scalar_setter("set_field_scene_runtime_state_for_setup",
+        "field_scene_runtime_state", "runtime-state")
+    scalar_setter("set_heat_level_for_setup", "heat_level", "runtime-state")
+    scalar_setter("set_pending_world_effect_for_setup",
+        "pending_world_effect", "runtime-state")
+    scalar_setter("set_world_effect_active_for_setup",
+        "world_effect_active", "runtime-state")
+
+    -- Setters the snapshot cannot see: always a gap, applied only in bridge.
+    for _, name in ipairs({
+        "set_runner_reputation_for_setup",
+        "set_field_transition_context_for_setup",
+        "set_field_resource_mode_for_setup",
+        "set_effect_terrain_marker_context_for_setup",
+        "prepare_ito_combat_for_setup",
+    }) do
+        proxy[name] = function(...)
+            local args = {}
+            for index = 1, select("#", ...) do
+                args[#args + 1] = tostring((select(index, ...)))
+            end
+            gap("opaque-override", mode.story,
+                name .. "(" .. table.concat(args, ",") .. ")")
+            if mode.story then return host[name](...) end
+            return true
+        end
+    end
+
+    -- Re-entering the scene the player already stands in is a door round
+    -- trip; re-entering another scene is a teleport.
+    proxy.reenter_scene_for_setup = function(scene, ...)
+        local carried = host.snapshot().scene
+        if carried == scene then return host.reenter_scene_for_setup(scene, ...) end
+        gap("location", mode.story, string.format(
+            "reenter scene %s while carried scene=%s", tostring(scene),
+            tostring(carried)))
+        if mode.story then return host.reenter_scene_for_setup(scene, ...) end
+        return true
+    end
+    proxy.place_within_scene = function(scene, x, y)
+        local ok, problem = host.place_within_scene(scene, x, y)
+        if not ok then
+            gap("location", false, string.format(
+                "placement in scene %s refused; carried scene=%s (%s)",
+                tostring(scene), tostring(host.snapshot().scene),
+                tostring(problem)))
+        end
+        return ok, problem
+    end
+
+    -- Resources a player earns by playing (fights, shops, loot).
+    proxy.grant_nuyen = function(amount)
+        gap("resource-nuyen", mode.resources, string.format(
+            "grant %d nuyen; carried=%s", amount,
+            tostring(host.snapshot().nuyen)))
+        if mode.resources then return host.grant_nuyen(amount) end
+        return true
+    end
+    proxy.grant_karma = function(amounts)
+        local karma = host.snapshot().karma or {}
+        gap("resource-karma", mode.resources, string.format(
+            "grant karma %s; carried=%s", table.concat(amounts, ","),
+            table.concat(karma, ",")))
+        if mode.resources then return host.grant_karma(amounts) end
+        return true
+    end
+    proxy.grant_group_item = function(item)
+        local items = host.snapshot().group_items or {}
+        if items[item] then return true end
+        gap("resource-item", mode.resources, "grant group item " .. item ..
+            " not carried")
+        if mode.resources then return host.grant_group_item(item) end
+        return true
+    end
+    return proxy
+end
+
+-- A route may end mid-conversation (its last check reads an open panel);
+-- the fixture save between standalone routes silently drops that state.  A
+-- player would page the conversation closed, so do exactly that with real
+-- input and report it.
+local function close_open_dialogue(host, route)
+    for _ = 1, 40 do
+        local state = host.snapshot()
+        if not state.dialogue_open and not state.panel_open then return end
+        local button = (state.panel_option_count or 0) > 1 and "B" or "A"
+        print(string.format("PLAYTHROUGH_BOUNDARY\t%s\tdialogue still open " ..
+            "(%s: %s); pressing %s", route, tostring(state.panel_actor),
+            tostring(state.panel_text):sub(1, 60), button))
+        assert(host.press(button))
+        assert(host.advance(20))
+    end
+    error("dialogue left open by " .. route .. " would not close")
+end
+
+local function run(host, segment)
+    local run_route = require("walkthrough.driver").run
+    local mode = assert(MODES[segment], "unknown playthrough mode " .. segment)
+    local log = {}
+    local proxy = new_proxy(host, mode, log)
+    local gap = proxy.gap
+    local steps = {}
+    local last_step, last_milestone = "none", 0
+    local first_broken, failure = "", ""
+    local passed, stopped_known, breaks = true, nil, 0
+    for _, entry in ipairs(ORDER) do
+        proxy.current.route = entry.route
+        local before = #log
+        local result
+        if entry.skip then
+            proxy.current.step = "start"
+            gap("unreachable-route", false, entry.skip)
+            result = { steps = {}, complete = true, last_step = "none",
+                skipped = true }
+        elseif entry.from then
+            local moved, problem = pcall(travel, host, entry.from, proxy)
+            if not moved then
+                result = { steps = {}, complete = false, last_step = "none",
+                    first_broken = "travel", failure = tostring(problem) }
+            end
+        end
+        result = result or run_route(proxy, entry.route, false)
+        for _, step in ipairs(result.steps) do
+            step.id = entry.route .. "/" .. step.id
+            steps[#steps + 1] = step
+        end
+        if result.last_step ~= "none" then
+            last_step = entry.route .. "/" .. result.last_step
+            last_milestone = math.max(last_milestone, result.last_milestone)
+        end
+        print(string.format("PLAYTHROUGH_ROUTE\t%s\t%s\tgaps=%d%s",
+            entry.route, result.skipped and "SKIP" or
+                (result.complete and "PASS" or "BREAK"), #log - before,
+            result.complete and "" or ("\t" .. result.first_broken .. ": " ..
+                tostring(result.failure))))
+        if result.complete then
+            local closed, problem = pcall(close_open_dialogue, host, entry.route)
+            if not closed then result.complete, result.first_broken,
+                result.failure = false, "boundary", tostring(problem) end
+        end
+        if not result.complete then
+            if first_broken == "" then
+                first_broken = entry.route .. "/" .. result.first_broken
+                failure = result.failure
+                stopped_known = entry.known
+            end
+            if not entry.known then passed = false end
+            breaks = breaks + 1
+            if not mode.keep_going then break end
+            pcall(close_open_dialogue, host, entry.route)
+        end
+    end
+    local counts = {}
+    for _, item in ipairs(log) do counts[item.kind] = (counts[item.kind] or 0) + 1 end
+    local kinds = {}
+    for kind, count in pairs(counts) do kinds[#kinds + 1] = kind .. "=" .. count end
+    table.sort(kinds)
+    print(string.format("PLAYTHROUGH_SUMMARY\tmode=%s\treached=%s\tbreaks=%d\tfirst_break=%s%s\tgaps=%d\t%s",
+        segment, last_step, breaks, first_broken == "" and "end" or first_broken,
+        stopped_known and (" (known " .. stopped_known .. ")") or "",
+        #log, table.concat(kinds, " ")))
+    return {
+        passed = passed,
+        complete = first_broken == "",
+        last_step = last_step,
+        first_broken = first_broken,
+        failure = failure,
+        last_milestone = last_milestone,
+        steps = steps,
+        gaps = log,
+    }
+end
+
+return { run = run, ORDER = ORDER }

@@ -1613,6 +1613,21 @@ add_test(NAME shadowrun_beat_w8_tomb_live_outro_expected_fail_WALK_015
 set_tests_properties(shadowrun_beat_w8_tomb_live_outro_expected_fail_WALK_015
     PROPERTIES LABELS "walkthrough;expected-failure" TIMEOUT 180
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
+# Continuous New Game -> ending playthrough in ONE session: the walkthrough
+# routes run in story order and inherit real state instead of fixtures.
+# Fixture overrides are logged as PLAYTHROUGH_GAP lines (playthrough.lua).
+# Label "playthrough" only; the names stay outside the push-gate regex.
+foreach(_srx_playthrough_mode playthrough playthrough_bridge)
+    add_test(NAME shadowrun_${_srx_playthrough_mode}_continuous
+        COMMAND shadowrun_ghidra_conversion_qt_qa
+            --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+            --walkthrough ${_srx_playthrough_mode}
+            "${CMAKE_CURRENT_BINARY_DIR}/${_srx_playthrough_mode}-continuous")
+    set_tests_properties(shadowrun_${_srx_playthrough_mode}_continuous
+        PROPERTIES LABELS "playthrough" TIMEOUT 3600
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
+endforeach()
+
 add_test(NAME shadowrun_beat_w5_b25_stark_admission
     COMMAND shadowrun_ghidra_conversion_qt_qa
         --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
