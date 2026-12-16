@@ -10,8 +10,6 @@ local ito_won_mask = 1 << E.StoryFlagBit.ITO_FIGHT_WON
 local baseline
 local transitions_total = 0
 local callbacks_total = 0
-local shots_total = 0
-local hits_total = 0
 
 local function hold(host, button, frames)
     local ok, problem = host.hold_pad(button, frames)
@@ -20,8 +18,12 @@ end
 
 local function combat_window(host, initial)
     if initial then
-        -- Release the entry modal, then begin the Mako live-combat pattern.
+        -- Release the entry modal, then begin the live-combat pattern.
         hold(host, "NEUTRAL", 240)
+    else
+        -- The second row of the ROM actor group is one map stride south.
+        hold(host, "DOWN", 8)
+        hold(host, "NEUTRAL", 1)
     end
     hold(host, "B", 1)
     hold(host, "A", 1)
@@ -38,10 +40,6 @@ local function combat_window(host, initial)
         "field.world_activity.matchstick_ito_actor_transition_completed")
     callbacks_total = callbacks_total + host.count_source_events(
         "field.world_activity.matchstick_ito_callback_dispatched")
-    shots_total = shots_total + host.count_source_events(
-        "field.combat.player_weapon_spawned")
-    hits_total = hits_total + host.count_source_events(
-        "field.combat.weapon_hit_resolved:")
     return after
 end
 
@@ -56,9 +54,9 @@ steps[#steps + 1] = {
             E.Scene.MATCHSTICK, 4480, 1152)
         assert(placed, placement_error or
             "Ito combat setup position was rejected in Matchstick")
-        -- ROM item table 0xD4540: grant/equip Warhawk with test ammunition.
+        -- ROM item table 0xD4540: grant/equip Allegiance, goggles, and ammo.
         local armed, arm_error = host.prepare_ito_combat_for_setup()
-        assert(armed, arm_error or "Warhawk combat setup failed")
+        assert(armed, arm_error or "Ito combat weapon setup failed")
         -- Start at heat 7 so the callback must apply its +2 cap at 8.
         local heat_set, heat_error = host.set_heat_level_for_setup(7)
         assert(heat_set, heat_error or "Ito heat setup failed")
@@ -73,18 +71,28 @@ steps[#steps + 1] = {
         local after = combat_window(host, true)
         assert((after.story & ito_won_mask) ~= 0 or
                after.activity_transitions_remaining < 4,
-            "Ito live combat window one made no actor transition; shots=" ..
-            tostring(shots_total) .. ", hits=" .. tostring(hits_total))
+            "Ito live combat window one made no actor transition; remaining=" ..
+            tostring(after.activity_transitions_remaining))
         return "first live-pad combat window: transitions=" ..
-            tostring(transitions_total) .. ", shots=" .. tostring(shots_total) ..
-            ", hits=" .. tostring(hits_total)
+            tostring(transitions_total)
     end,
 }
 
 steps[#steps + 1] = {
     id = "ito_live_combat_window_two_and_callback",
     milestone = 16,
-    expected = { scene = E.Scene.MATCHSTICK },
+    expected = {
+        scene = E.Scene.MATCHSTICK,
+        nuyen_delta = 10000,
+        flags = {
+            story = { set = { E.StoryFact.ITO_FIGHT_WON } },
+            effect = { set = {
+                E.FieldModeEffectFlagBit.BIT_15,
+                E.FieldModeEffectFlagBit.BIT_16,
+                E.FieldModeEffectFlagBit.BIT_17,
+            } },
+        },
+    },
     run = function(host)
         local after = host.snapshot()
         if (after.story & ito_won_mask) == 0 then
@@ -93,16 +101,16 @@ steps[#steps + 1] = {
         assert((after.story & ito_won_mask) ~= 0,
             "Ito live pad combat did not dispatch the callback after two windows; transitions=" ..
             tostring(after.activity_transitions_remaining) ..
-            ", completed=" .. tostring(transitions_total) ..
-            ", shots=" .. tostring(shots_total) .. ", hits=" ..
-            tostring(hits_total) .. ", actors=" ..
-            tostring(after.script_actor_summaries))
+            ", completed=" .. tostring(transitions_total))
         assert(after.nuyen == baseline.nuyen + 10000 and
                after.heat_level == 8 and
                after.strike_team_stage == math.min(
                    8, baseline.strike_team_stage + 2),
             "Ito callback effects differ from ROM 0x54286 (+10000 nuyen, " ..
-            "+2 capped heat, +2 strike-team stage)")
+            "+2 capped heat, +2 strike-team stage): nuyen=" ..
+            tostring(after.nuyen) .. "/" .. tostring(baseline.nuyen + 10000) ..
+            ", heat=" .. tostring(after.heat_level) ..
+            ", stage=" .. tostring(after.strike_team_stage))
         assert(after.activity_transitions_remaining == -1 and
                not after.activity_callback_pending,
             "Ito callback did not drain its four-transition gate")

@@ -43,7 +43,7 @@ function Matchstick.apply_ito_callback()
 
     -- ROM 0x542D0..0x542FA clears FFFC30 bits 24/25/27 and sets
     -- FFFC34 bits 15/16/17. 0x54300 clears FFFC38 bit 0 (tip index 64).
-    game.state["field_mode_flag_bit_" .. E.FieldModeFlagBit.BIT_24] = false
+    game.state[E.FieldModeFact.MAKO_RESULT_CALLBACK_APPLIED] = false
     game.state["field_mode_flag_bit_" .. E.FieldModeFlagBit.RENRAKU_HEADHUNTER_TOLD] = false
     game.state["field_mode_flag_bit_" .. E.FieldModeFlagBit.BIT_27] = false
     game.state["field_mode_effect_flag_bit_" .. E.FieldModeEffectFlagBit.BIT_15] = true

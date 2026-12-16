@@ -651,3 +651,11 @@ Commit `c6d746de4` renders the captured Plane-A spark from the GPGX `t_kdmg` til
 P1–P10 test mapping remains the table above. Approach/reveal, attack/result/refresh, crash/SAN return/CPU re-entry, and Killer fatal dump all match their ROM checkpoints; the eight captured full frames are exact.
 
 GOAL DONE: matrix_combat_rebuild
+
+### late_game_finish: W7 B11 Mako live combat
+
+`ctest --test-dir out/walkthrough-qt-ninja --output-on-failure --timeout 300 -R 'mako'` — `100% tests passed out of 6` (all six registered Mako tests, including `shadowrun_beat_w7_b11_mako_defeat`). The QA driver had carried the intro's closing A press into modal return; the return transition blocks held inputs until release, so combat input did not behave like a player's fresh post-dialogue input. The driver now releases the pad through the return interval and stages on a collision-clear floor. Commit: `bd3c62dc1`. Next target: Ito B16 live fight.
+
+### late_game_finish: W7 B16 Ito live fight
+
+`QT_QPA_PLATFORM=offscreen SRX_HEADLESS=1 SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null ctest --test-dir out/walkthrough-qt-ninja --output-on-failure -R '^(shadowrun_beat_w7_b11_mako_defeat|shadowrun_beat_w7_b16_ito_live_fight|shadowrun_beat_w7_b16_ito_producer)$'` — `100% tests passed out of 3`. The callback failed at its first FFFC30 bit-24 clear: the host rejects raw bit aliases when that bit has a named fact mapping. Using `E.FieldModeFact.MAKO_RESULT_CALLBACK_APPLIED` lets the callback complete its remaining ROM effects; the live test now asserts the +10,000 nuyen, +2 capped heat, +2 stage, story fact, and mode-effect changes. Commit: pending.

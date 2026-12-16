@@ -246,33 +246,33 @@ inline int grant_group_item(lua_State* state) {
 
 inline int prepare_ito_combat_for_setup(lua_State* state) {
     auto* host = context(state);
-    constexpr auto kWarhawkItemCode = static_cast<std::uint8_t>(
-        srx::ItemId::WARHAWK); // Item table 0xD4540 [C].
-    constexpr auto kRunnerActionEligibilityMask = std::uint16_t{0x0300U};
-    constexpr auto kWarhawkRounds = std::uint8_t{60U};
-    constexpr auto kUniversalGunClips = std::uint8_t{5U};
+    constexpr auto kCombatWeaponItemCode = static_cast<std::uint8_t>(srx::ItemId::ALLEGIANCE);
+    constexpr auto kSmartGogglesItemCode = static_cast<std::uint8_t>(srx::ItemId::SMART_GOGGLES); // Item table 0xD4540 [C].
+    constexpr auto kRunnerActionEligibilityMask = std::uint16_t{0x0300U}; // ROM 0xAD86 [C].
+    constexpr auto kWeaponRounds = std::uint8_t{60U};
+    constexpr auto kUniversalGunClips = std::uint8_t{20U};
     auto& runner = host->runtime->active_runner_record();
-    const auto existing = std::find(runner.inventory_item_codes.begin(),
-                                    runner.inventory_item_codes.end(),
-                                    kWarhawkItemCode);
-    const auto slot = existing != runner.inventory_item_codes.end()
-        ? static_cast<std::size_t>(std::distance(
-              runner.inventory_item_codes.begin(), existing))
-        : static_cast<std::size_t>(std::distance(
-              runner.inventory_item_codes.begin(),
-              std::find(runner.inventory_item_codes.begin(),
-                        runner.inventory_item_codes.end(), 0U)));
-    if (slot >= runner.inventory_item_codes.size()) {
+    const auto ensure_item = [&runner](const std::uint8_t item_code) {
+        auto slot = std::find(runner.inventory_item_codes.begin(),
+                              runner.inventory_item_codes.end(), item_code);
+        if (slot == runner.inventory_item_codes.end())
+            slot = std::find(runner.inventory_item_codes.begin(),
+                             runner.inventory_item_codes.end(), 0U);
+        if (slot != runner.inventory_item_codes.end()) *slot = item_code;
+        return slot;
+    };
+    const auto weapon_slot = ensure_item(kCombatWeaponItemCode);
+    const auto goggles_slot = ensure_item(kSmartGogglesItemCode);
+    if (weapon_slot == runner.inventory_item_codes.end() ||
+        goggles_slot == runner.inventory_item_codes.end()) {
         lua_pushboolean(state, 0);
-        lua_pushliteral(state, "no runner inventory slot for Ito combat weapon");
+        lua_pushliteral(state, "no runner inventory slot for Ito combat items");
         return 2;
     }
-    runner.inventory_item_codes[slot] = kWarhawkItemCode;
-    runner.equipped_inventory_slot = static_cast<std::int8_t>(slot);
-    runner.equipped_item_code = kWarhawkItemCode;
-    runner.ammo_rounds = kWarhawkRounds;
+    runner.equipped_inventory_slot = static_cast<std::int8_t>(weapon_slot - runner.inventory_item_codes.begin());
+    runner.equipped_item_code = kCombatWeaponItemCode;
+    runner.ammo_rounds = kWeaponRounds;
     runner.ammo_clips = kUniversalGunClips;
-    // ROM 0xAD86 requires both active-runner action bits before weapon use.
     runner.flags = static_cast<std::uint16_t>(
         runner.flags | kRunnerActionEligibilityMask);
     host->runtime->set_source_random_seed_for_dump(0xDF65U);
