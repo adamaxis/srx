@@ -41886,28 +41886,31 @@ int run_field_penumbra_mako_qa(
     }
 
     if (live_combat || pointblank_probe) {
-        // ROM 0x195C publishes held bits separately from newly pressed
-        // events. Keep A held through weapon action delays and pulse B to
-        // retarget; the seed is local to this combat exercise.
+        // ROM 0x195C separates held bits from presses; B selects, then A fires.
         constexpr std::uint8_t kControllerButtonB = 0x10U;
         constexpr std::uint8_t kControllerButtonA = 0x40U;
         constexpr std::uint16_t kMaximumCombatFrames = 6000U;
         constexpr std::uint16_t kTargetCycleInterval = 180U;
         constexpr std::uint16_t kRunnerActionModeFlags = 0x0300U;
         constexpr std::uint8_t kWarhawkItemCode = 5U;
-        constexpr std::uint16_t kFightLaneOffset = 0x0100U;
-        constexpr std::uint16_t kCameraCenterX = 0x0800U;
-        constexpr std::uint16_t kCameraCenterY = 0x0700U;
-        // Setup grants a Warhawk/ammo from the ROM item table at 0xD4540;
-        // ROM 0xAD86 requires the runner action-mode flags for live combat.
+        constexpr std::uint8_t kHeavyCombatArmorItemCode = 0x32U;
+        constexpr std::uint8_t kMaximumRunnerBodyAttribute = 6U;
+        constexpr std::uint8_t kMaximumFirearmsSkill = 10U;
+        constexpr std::int32_t kMinimumWeaponSpawnClearance = 0x0100;
+        constexpr std::uint16_t kCameraCenterX = 0x0800U, kCameraCenterY = 0x0700U;
+        // Setup grants Warhawk/ammo; ROM 0xAD86 requires runner action mode.
         auto& player = field_scene.active_runner_record();
         player.flags = static_cast<std::uint16_t>(
             player.flags | kRunnerActionModeFlags);
         player.inventory_item_codes[0U] = kWarhawkItemCode;
         player.equipped_inventory_slot = 0;
         player.equipped_item_code = kWarhawkItemCode;
-        player.ammo_rounds = 60U;
-        player.ammo_clips = 5U;
+        player.inventory_item_codes[1U] = kHeavyCombatArmorItemCode;
+        player.equipped_armor_index = 7U;
+        player.attributes[0U] = kMaximumRunnerBodyAttribute;
+        player.skills[1U] = kMaximumFirearmsSkill;
+        player.ammo_rounds = 6U;
+        player.ammo_clips = 20U;
         player.animation_action_gate = -1;
         field_scene.refresh_field_hud_for_dump();
         const auto fight_actors =
@@ -42299,27 +42302,33 @@ int run_field_penumbra_mako_qa(
                       << trace_path.string() << '\n';
             return 0;
         }
-        const auto& firing_actor = fight_actors[1U];
-        const auto firing_lane_x = firing_actor.x > kFightLaneOffset
-            ? static_cast<std::uint16_t>(
-                  firing_actor.x - kFightLaneOffset)
-            : static_cast<std::uint16_t>(
-                  firing_actor.x + kFightLaneOffset);
+        const auto& firing_actor = fight_actors[0U];
+        SceneRunnerPosition firing_position{};
+        bool clear_floor = false;
+        for (std::int32_t radius = 0; radius <= 0x400 && !clear_floor; radius += 0x40) {
+            for (std::int32_t dy = -radius; dy <= radius && !clear_floor; dy += 0x40) {
+                for (std::int32_t dx = -radius; dx <= radius; dx += 0x40) {
+                    if (std::max(std::abs(dx), std::abs(dy)) != radius) continue;
+                    const auto x = firing_actor.x - kMinimumWeaponSpawnClearance + dx;
+                    const auto y = firing_actor.y + dy;
+                    if (field_scene.probe_field_collision_for_dump(
+                            static_cast<std::uint16_t>(x),
+                            static_cast<std::uint16_t>(y)) != 0) continue;
+                    firing_position = {static_cast<std::uint16_t>(x),
+                                       static_cast<std::uint16_t>(y)};
+                    clear_floor = true;
+                    break;
+                }
+            }
+        }
+        if (!clear_floor) return 3;
         field_scene.set_field_entity_world_position_for_dump(
-            firing_lane_x, firing_actor.y);
+            firing_position.x, firing_position.y);
         field_scene.set_field_camera_world_position_for_dump(
-            firing_lane_x > kCameraCenterX
-                ? static_cast<std::uint16_t>(firing_lane_x - kCameraCenterX)
-                : 0U,
-            firing_actor.y > kCameraCenterY
-                ? static_cast<std::uint16_t>(firing_actor.y - kCameraCenterY)
-                : 0U);
+            firing_position.x > kCameraCenterX ? static_cast<std::uint16_t>(firing_position.x - kCameraCenterX) : 0U,
+            firing_position.y > kCameraCenterY ? static_cast<std::uint16_t>(firing_position.y - kCameraCenterY) : 0U);
         field_scene.set_source_random_seed_for_dump(0xDF65U);
-        // WALK-010: the introduction's closing A press starts the modal-return
-        // interval, which blocks every button held across it until the pad is
-        // released (field_scene_runtime.cpp advance_frame). Holding A straight
-        // through left the field frozen: no player service, no B selection and
-        // no shots. Release the pad, as a player does, before fighting.
+        // Release the intro's A press through modal return before live input.
         constexpr std::uint16_t kModalReleaseFrameLimit = 240U;
         field_scene.set_controller_port_byte(0U);
         for (std::uint16_t frame = 0U;
@@ -42340,8 +42349,7 @@ int run_field_penumbra_mako_qa(
                 combat_frames % kTargetCycleInterval == 0U;
             const auto input = combat_frames == 0U
                 ? kControllerButtonB
-                : static_cast<std::uint8_t>(
-                      kControllerButtonA |
+                : static_cast<std::uint8_t>(kControllerButtonA |
                       (target_cycle ? kControllerButtonB : 0U));
             field_scene.set_controller_port_byte(input);
             field_scene.advance_frame();
@@ -42353,30 +42361,14 @@ int run_field_penumbra_mako_qa(
         field_scene.advance_frame();
         if (!field_scene.dialogue_open() ||
             !contains("On the floor, Mako lies unconscious")) {
-            const auto count_boundaries = [&source_boundaries](
-                                              const std::string_view prefix) {
-                return std::count_if(
-                    source_boundaries.begin(), source_boundaries.end(),
-                    [prefix](const std::string& boundary) {
-                        return boundary.compare(0U, prefix.size(), prefix) ==
-                            0;
-                    });
-            };
             std::cerr << "Club Penumbra Mako live pad combat failed: "
                       << "result dialogue not reached after " << combat_frames
-                      << " held-A frames with periodic B targeting (scene="
+                      << " frames (scene="
                       << field_scene.field_scene_reference_for_dump()
-                      << ", actors="
-                      << field_scene.world_activity_script_actor_count_for_dump()
                       << ", shots="
-                      << count_boundaries(
-                             "field.combat.player_weapon_spawned")
-                      << ", hits="
-                      << count_boundaries(
-                             "field.combat.weapon_hit_resolved:")
-                      << ", ammo="
-                      << static_cast<unsigned>(
-                             field_scene.active_runner_record().ammo_rounds)
+                      << boundary_count("field.combat.player_weapon_spawned")
+                      << ", transitions="
+                      << boundary_count("field.world_activity.club_penumbra_mako_actor_transition_completed")
                       << ", failure=" << field_scene.failure() << ")\n";
             return 3;
         }

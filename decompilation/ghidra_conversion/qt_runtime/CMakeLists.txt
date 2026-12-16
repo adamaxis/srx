@@ -2532,17 +2532,13 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_penumbra_mako_poin
                  --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
                  --field-penumbra-mako-pointblank-probe-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-penumbra-mako-pointblank-probe-qa")
-add_test(NAME shadowrun_beat_w7_b11_mako_defeat_expected_fail_WALK_010
-    COMMAND ${CMAKE_COMMAND}
-        "-DTEST_EXECUTABLE=$<TARGET_FILE:shadowrun_ghidra_conversion_qt_qa>"
-        "-DASSET_ROOT=${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        "-DFIELD_QA_FLAG=--field-penumbra-mako-live-combat-qa"
-        "-DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/beat-w7-b11-mako-defeat"
-        "-DBUG_ID=WALK-010"
-        "-DEXPECTED_FAILURE_PATTERN=Club Penumbra Mako live pad combat failed: result dialogue not reached"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/qa/expect_field_qa_failure.cmake")
-set_tests_properties(shadowrun_beat_w7_b11_mako_defeat_expected_fail_WALK_010 PROPERTIES
-    LABELS "walkthrough;expected-failure" TIMEOUT 360
+add_test(NAME shadowrun_beat_w7_b11_mako_defeat
+    COMMAND shadowrun_ghidra_conversion_qt_qa
+        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --field-penumbra-mako-live-combat-qa
+        "${CMAKE_CURRENT_BINARY_DIR}/beat-w7-b11-mako-defeat")
+set_tests_properties(shadowrun_beat_w7_b11_mako_defeat PROPERTIES
+    LABELS "walkthrough" TIMEOUT 360
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
 
 # Cover the entry choices, reputation and wallet rejections, and the known
