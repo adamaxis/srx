@@ -6,7 +6,7 @@ local Rules = require("menu.rules.matrix")
 local Hud, HudData = require("menu.rules.matrix_hud"), require("data.matrix_hud")
 local FailedProgram, FailureData = require("menu.rules.matrix_combat"), require("data.matrix_failed_program")
 local Deck = require("menu.rules.deck")
-local A, P, S = E.MatrixPersonaAsset, E.MatrixProgramId, E.MatrixProgramStatus
+local A, P, S = E.MatrixPersonaAsset, E.MatrixProgramId, E.MatrixProgramStatus; for _, choice in ipairs({{ E.Pad.A, E.MatrixModeResult.ATTACK }, { E.Pad.B, E.MatrixModeResult.BALANCED }, { E.Pad.C, E.MatrixModeResult.DEFENSE }, { E.Pad.A | E.Pad.B, E.MatrixModeResult.ATTACK }, { E.Pad.B | E.Pad.C, E.MatrixModeResult.BALANCED }}) do assert(Session.program_mode_from_buttons(choice[1]) == choice[2], "ROM attack mode for controller input " .. choice[1]) end
 local function fixture(program, alert, rolls)
     local record = { mpcp = 6, hardening = 2, response = 1, load_io = 8, persona_condition = 5,
         persona = { [0] = 4, [1] = 4, [2] = 4, [3] = 4 }, ratings = { [program] = 4 }, active = { [0] = program } }

@@ -448,8 +448,8 @@ function M.begin_world_entry(state, world_effect_gate_negative, is_hop)
     if type(state) ~= "table" or state.phase ~= "node" then return false end
     if world_effect_gate_negative ~= nil and type(world_effect_gate_negative) ~= "boolean" then return false end
     if world_effect_gate_negative ~= nil then state.world_effect_gate_negative = world_effect_gate_negative end
-    local node = M.current_node(state)
-    if not node then return false end
+    state.attempts = 0 -- ROM 0x54662 clears accumulated node-action attempts.
+    local node = M.current_node(state); if not node then return false end
     local profile_id = node.function_id == 0 and "primary" or "compact"
     if type(WORLD_ENTRY[profile_id]) ~= "table" then return false end
     local source_frames = profile_id == "compact" and NODE_APPROACH.qa_compact_entry.frames or nil
@@ -555,11 +555,11 @@ function M.selected_program_slot(state)
     return state and state.selected_program_slot or 0
 end
 
--- Held confirmation priority is C, A, B (ROM 0x199D6).
+-- Held confirmation priority is A, B, then C/default (ROM 0x199D6).
 function M.program_mode_from_buttons(events)
     events = type(events) == "number" and events or 0
-    if events & E.Pad.C ~= 0 then return E.MatrixModeResult.ATTACK end
-    if events & E.Pad.A ~= 0 then return E.MatrixModeResult.BALANCED end
+    if events & E.Pad.A ~= 0 then return E.MatrixModeResult.ATTACK end
+    if events & E.Pad.B ~= 0 then return E.MatrixModeResult.BALANCED end
     return E.MatrixModeResult.DEFENSE
 end
 

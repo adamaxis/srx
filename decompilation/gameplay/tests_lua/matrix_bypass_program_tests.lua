@@ -63,8 +63,8 @@ for _ = 1, 185 do MatrixNodeAction.input(screen, 0, ctx) end
 assert(state.nodes[1].ic_condition == 0 and MatrixSession.current_node_analysis_level(state) == E.MatrixNodeKnowledge.FULL, "bypass node-menu entry grants full knowledge")
 assert(MatrixSession.select_node_action(state, "leave_node") and MatrixSession.commit_node_selection(state) and state.current_node == 2, "leave the beaten node in the same system")
 assert(MatrixSession.select_node_action(state, "leave_node") and MatrixSession.step_link(state, true) and MatrixSession.commit_node_selection(state) and state.current_node == 1, "return to the beaten node")
-MatrixNodeAction.enter(screen, ctx); view = MatrixSession.traversal_view(state)
-assert(screen.world_entry_pending and view.palette_theme == state.nodes[1].colour and not MatrixSession.current_node_has_live_ic(state), "beaten node is coloured and has no IC at the first re-entry frame")
+state.attempts = 3; MatrixNodeAction.enter(screen, ctx); view = MatrixSession.traversal_view(state)
+assert(screen.world_entry_pending and state.attempts == 0 and view.palette_theme == state.nodes[1].colour and not MatrixSession.current_node_has_live_ic(state), "ROM node entry clears alert attempts before rebuilding its coloured no-IC menu")
 while screen.world_entry_pending do MatrixNodeAction.input(screen, 0, ctx) end
 MatrixNodeAction.input(screen, 0, ctx)
 assert(screen.matrix_traversal_view == nil and #screen.labels > 0, "beaten re-entry settles into the node menu")

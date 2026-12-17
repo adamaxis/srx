@@ -739,7 +739,7 @@ struct ScriptMatrixTraversalView {
     std::uint32_t world_effect_sprite_list_address = 0;
     int world_effect_sprite_record_count = 0;
     std::vector<WorldEffectSpriteRecord> world_effect_sprite_records;
-    // ROM 0x199D6 copies C/A/B confirmation into FFF0B7 (-1/0/1).
+    // ROM 0x199D6 copies A/B/C confirmation into FFF0B7 (-1/0/1).
     int action_mode = 0;
     // Lua publishes the independent IC sprite and the persona pose.
     ScriptMatrixIcActionPhase ic_action_phase =
