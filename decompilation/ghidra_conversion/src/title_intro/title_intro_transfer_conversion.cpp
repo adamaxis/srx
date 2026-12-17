@@ -1,16 +1,8 @@
 #include "shadowrun_ghidra/title_intro/title_intro_transfer_conversion.hpp"
 
-#include "shadowrun_ghidra/entities/entity_route_primitives_conversion.hpp"
 #include "shadowrun_ghidra/entities/entity_state_primitives_conversion.hpp"
 
 namespace shadowrun::ghidra_conversion {
-
-void clear_title_intro_display_buffer(
-    const std::function<void(const TitleIntroDisplayClearRequest&)>& clear) {
-    if (clear) {
-        clear({});
-    }
-}
 
 void fill_title_intro_word_block(
     const TitleIntroWordFillPlan& plan,
@@ -513,16 +505,6 @@ WorldSceneEntityEffectResult advance_world_scene_entity_effect(
     }
     return {WorldSceneEntityEffectAction::rendered_active_effect,
             std::nullopt};
-}
-
-std::vector<BuiltSpriteRecord> render_title_intro_scene_entities(
-    const std::int16_t y_offset,
-    const std::int16_t x_offset,
-    const std::uint8_t first_sequence) {
-    return build_title_sprite_records(
-        {kTitleIntroSceneEntitySource.begin(),
-         kTitleIntroSceneEntitySource.end()},
-        y_offset, x_offset, first_sequence, 0x2000U);
 }
 
 } // namespace shadowrun::ghidra_conversion

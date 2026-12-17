@@ -12,16 +12,6 @@
 
 namespace shadowrun::ghidra_conversion {
 
-struct TitleIntroDisplayClearRequest {
-    std::uint16_t transfer_command = 0x3000U;
-    std::uint32_t packed_fill_word = 0x07FF07FFU;
-    std::uint16_t long_write_count = 0x0400U;
-};
-
-// ROM 0x5B29A: clear the title-stage display buffer as one typed host plan.
-void clear_title_intro_display_buffer(
-    const std::function<void(const TitleIntroDisplayClearRequest&)>& clear);
-
 struct TitleIntroFillRowRequest {
     std::uint16_t destination_offset = 0;
     std::uint16_t word_count = 0;
@@ -294,16 +284,5 @@ WorldSceneEntityEffectResult advance_world_scene_entity_effect(
     WorldFrameServiceState& frame_state,
     WorldSceneEntityEffectRuntimeState& runtime_state,
     const WorldSceneEntityEffectCallbacks& callbacks);
-
-constexpr std::array<SpriteSourceRecord, 2> kTitleIntroSceneEntitySource{{
-    {6, -15, 4, 0x04F6U},
-    {1, -7, 8, 0x04F8U},
-}};
-
-// ROM 0x5A37C: A2=0x1DF1B2, D1=FFDD46, D2=FFDD48, D6=0x2000, jmp 0x1378.
-std::vector<BuiltSpriteRecord> render_title_intro_scene_entities(
-    std::int16_t y_offset,
-    std::int16_t x_offset,
-    std::uint8_t first_sequence);
 
 } // namespace shadowrun::ghidra_conversion

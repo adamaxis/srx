@@ -6,15 +6,6 @@
 int main() {
     using namespace shadowrun::ghidra_conversion;
 
-    TitleIntroDisplayClearRequest clear_request{};
-    clear_title_intro_display_buffer(
-        [&clear_request](const auto& request) { clear_request = request; });
-    if (clear_request.transfer_command != 0x3000U ||
-        clear_request.packed_fill_word != 0x07FF07FFU ||
-        clear_request.long_write_count != 0x0400U) {
-        return 1;
-    }
-
     std::vector<TitleIntroFillRowRequest> rows;
     fill_title_intro_word_block(
         {0x0786U, 20U, 13U, 0x0080U, 0x07FFU},
@@ -257,15 +248,6 @@ int main() {
         sprite.records[0].sequence != 7U ||
         sprite.records[0].attributes != 0x431AU) {
         return 18;
-    }
-
-    const auto entities = render_title_intro_scene_entities(100, 200, 3U);
-    if (entities.size() != 2U || entities[0].y != 106 || entities[0].x != 185 ||
-        entities[0].size != 4U || entities[0].sequence != 3U ||
-        entities[0].attributes != 0x24F6U || entities[1].y != 101 ||
-        entities[1].x != 193 || entities[1].sequence != 4U ||
-        entities[1].attributes != 0x24F8U) {
-        return 19;
     }
 
     WorldFrameServiceState coordinator_frame{};
