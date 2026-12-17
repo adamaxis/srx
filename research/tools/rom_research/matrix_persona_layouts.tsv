@@ -1250,3 +1250,7 @@ asset	name	frame	jet_phase	x	y	width_tiles	height_tiles	pattern_tile	flip_x	flip
 98	dump_static_overlay	1153	-1	173	173	1	1	774	0	0	ROM t_kdmg f1153 SAT composite	confirmed
 98	dump_static_overlay	1153	-1	163	118	4	3	888	0	0	ROM t_kdmg f1153 SAT composite	confirmed	1	0x0EEE
 98	dump_static_overlay	1153	-1	124	118	4	3	888	1	0	ROM t_kdmg f1153 SAT composite	confirmed	1	0x0EEE
+1000	attack_defense_shuriken_large	18	0	125	121	3	2	668	1	0	ROM GPGX t_atk1 f18 SAT	confirmed	1
+1001	attack_defense_shuriken_medium	19	0	132	109	2	3	674	1	0	ROM GPGX t_atk1 f19 SAT	confirmed	1
+1002	attack_defense_shuriken_slim	22	0	140	112	1	2	680	1	0	ROM GPGX t_atk1 f22 SAT	confirmed	1
+1003	attack_defense_shuriken_small	35	0	143	89	2	2	682	1	0	ROM GPGX t_atk1 f35 SAT	confirmed	1

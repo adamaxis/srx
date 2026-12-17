@@ -1,6 +1,5 @@
 local E = require("enums")
-local Facts = require("data.matrix_program_animations")
-local Art = require("data.matrix_persona_frames")
+local Facts = require("data.matrix_program_animations"); local Art = require("data.matrix_persona_frames"); local AttackModeTracks = require("data.matrix_attack_mode_tracks")
 local M = {}
 function M.profile(program) return Facts[program] end
 function M.begin(state, program)
@@ -9,17 +8,18 @@ end
 function M.view(state, base_pose, entry_frame, dive_frame)
     local A, animation = E.MatrixPersonaAsset, state.program_animation
     local frame = animation and (state.realtime_frame or 0) - animation.started_at or -1
-    local profile = animation and Facts[animation.program]
+    local profile = animation and Facts[animation.program]; local mode_track = profile and animation.program == E.MatrixProgramId.ATTACK and AttackModeTracks[state.mode]; local mode_effect = mode_track and mode_track[frame]
     local asset = base_pose == E.MatrixPersonaPose.FLY and ((entry_frame or 0) >= 104 and A.FLY_WIDE or A.FLY) or
         base_pose == E.MatrixPersonaPose.DIVE and (Art.dive[math.max(0, math.min(dive_frame or 0, #Art.dive - 1)) + 1] or A.DIVE_1) or A.COMBAT_BACK
     local view = { frame = frame, pose = base_pose, asset = asset, beam = -1, effect = -1 }
+    if mode_effect then view.effect, view.effect_x, view.effect_y = mode_effect.asset, mode_effect.x, mode_effect.y end
     if profile and frame >= 0 and frame < profile.end_frame then
     for _, pose in ipairs(profile.poses) do if frame >= pose.frame then view.asset = pose.asset; view.pose = pose.pose or view.pose end end
     if profile.samples and frame >= profile.sample_first then
         local sample = profile.samples[frame - profile.sample_first + 1]
         if sample then view.asset = sample; view.pose = profile.sample_pose or view.pose end
     end
-    if profile.beam_first and frame >= profile.beam_first and frame <= profile.beam_last then
+    if not mode_track and profile.beam_first and frame >= profile.beam_first and frame <= profile.beam_last then
         view.beam = profile.beam_frames[((frame - profile.beam_first) // profile.beam_ticks) % #profile.beam_frames + 1]
         view.effect = profile.beam_effect_base + view.beam
     end

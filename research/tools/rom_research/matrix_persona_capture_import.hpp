@@ -1,4 +1,6 @@
 constexpr std::size_t kMatrixPersonaFrameCount = 99U;
+constexpr int kMatrixProgramEffectCaptureBase = 1000;
+constexpr int kMatrixProgramEffectCaptureCount = 4;
 
 struct MatrixEffectAssetSourceRow {
     std::size_t phase;
@@ -105,7 +107,11 @@ void import_matrix_persona_captures(const std::vector<std::uint8_t>& rom,
     std::ofstream positions(root / "positions.tsv");
     positions << "asset\tx\ty\twidth\theight\n";
     for (const auto& entry : sprites) {
-        if (entry.first < 0 || static_cast<std::size_t>(entry.first) >= kMatrixPersonaFrameCount) continue; // exclude duplicate post-transition SAT entries
+        if (entry.first < 0 ||
+            (static_cast<std::size_t>(entry.first) >= kMatrixPersonaFrameCount &&
+             (entry.first < kMatrixProgramEffectCaptureBase ||
+              entry.first >= kMatrixProgramEffectCaptureBase +
+                                 kMatrixProgramEffectCaptureCount))) continue;
         shadowrun::graphics::RgbaImage image{320U, 224U,
             std::vector<shadowrun::native::Rgba8>(320U * 224U, {0U, 0U, 0U, 0U})};
         for (auto it = entry.second.rbegin(); it != entry.second.rend(); ++it) {

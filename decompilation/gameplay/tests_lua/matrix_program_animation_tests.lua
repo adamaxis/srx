@@ -4,7 +4,7 @@ local Session = require("menu.matrix_session")
 local Screen = require("menu.screens.matrix_node_action")
 local Rules = require("menu.rules.matrix")
 local Hud, HudData = require("menu.rules.matrix_hud"), require("data.matrix_hud")
-local FailedProgram, FailureData = require("menu.rules.matrix_combat"), require("data.matrix_failed_program")
+local FailedProgram, FailureData = require("menu.rules.matrix_combat"), require("data.matrix_failed_program"); local AttackModeTracks = require("data.matrix_attack_mode_tracks")
 local Deck = require("menu.rules.deck")
 local A, P, S = E.MatrixPersonaAsset, E.MatrixProgramId, E.MatrixProgramStatus; for _, choice in ipairs({{ E.Pad.A, E.MatrixModeResult.ATTACK }, { E.Pad.B, E.MatrixModeResult.BALANCED }, { E.Pad.C, E.MatrixModeResult.DEFENSE }, { E.Pad.A | E.Pad.B, E.MatrixModeResult.ATTACK }, { E.Pad.B | E.Pad.C, E.MatrixModeResult.BALANCED }}) do assert(Session.program_mode_from_buttons(choice[1]) == choice[2], "ROM attack mode for controller input " .. choice[1]) end
 local function fixture(program, alert, rolls)
@@ -26,8 +26,8 @@ local function fixture(program, alert, rolls)
     Screen.enter(screen, ctx); screen.traversal_view = true
     return screen, state, ctx, record, slots, function() return calls end
 end
-local function press(screen, ctx, button) Screen.input(screen, button or 0, ctx) end
-local screen, state, ctx, record, slots, rolls = fixture(P.SLOW, Rules.ACTIVE, { 4, 0 })
+local function press(screen, ctx, button) Screen.input(screen, button or 0, ctx) end; local screen, state, ctx, record, slots, rolls = fixture(P.ATTACK, Rules.ACTIVE, { 2, 0 }); press(screen, ctx, E.Pad.C); assert(state.mode == E.MatrixModeResult.DEFENSE, "C button selects the ROM defense attack"); for frame = 1, 45 do press(screen, ctx); local view, expected = screen.matrix_traversal_view, AttackModeTracks[E.MatrixModeResult.DEFENSE][frame]; if expected then assert(view.program_effect_frame == expected.asset and view.program_effect_x == expected.x and view.program_effect_y == expected.y, "ROM C shuriken frame " .. frame) else assert(view.program_effect_frame == -1, "C attack does not show A lightning at frame " .. frame) end end; Session.finish(state)
+screen, state, ctx, record, slots, rolls = fixture(P.SLOW, Rules.ACTIVE, { 4, 0 })
 local initial_reaction = state.nodes[4].ic_reaction
 press(screen, ctx, E.Pad.A)
 for frame = 1, 85 do
