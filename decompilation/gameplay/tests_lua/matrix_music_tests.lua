@@ -37,7 +37,7 @@ while not (res and res.screen == E.MenuScreen.CYBERDECK) and guard < 2000 do
     res = Node.input(st, guard % 2 == 0 and E.Pad.START or 0, ctx)
     guard = guard + 1
 end
-assert(res and res.screen == E.MenuScreen.CYBERDECK, "Start opens the deck")
+assert(res and res.screen == E.MenuScreen.CYBERDECK, "Start opens the deck"); assert(table.concat(log, ",") == "stop,music:5,stop,music:4", "world entry selects NODE_MENU before node actions and DECK_MENU for the grid: " .. table.concat(log, ","))
 assert(log[#log - 1] == "stop" and log[#log] == "music:4",
        "deck plays DECK_MENU after stop-all: " .. table.concat(log, ","))
 

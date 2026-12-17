@@ -916,7 +916,7 @@ function M.input(st, events, ctx)
                 MatrixSession.advance_world_effect_frame(state)
             end
             if next_phase == "settled" then
-                st.world_entry_pending = false
+                st.world_entry_pending = false; if st.traversal_view then switch_music(ctx, E.MusicId.NODE_MENU) end -- ROM 0x1AEF8 selects NODE_MENU before node actions.
                 MatrixSession.reveal_node_without_ic(state, game)
                 -- Longplay f4830: retain the finished world view until menu handoff.
                 if not MatrixSession.current_node_has_live_ic(state) then
