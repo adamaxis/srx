@@ -57,14 +57,13 @@ local ORDER = {
     { route = "w6_b20" },
     { route = "beat_w6_gillian_frosty_referral" },
     { route = "beat_w7_tarislar_apartments_first_entry", from = "puyallup_barrens" },
+    { route = "beat_w7_b16_ito_live_fight", from = "downtown_seattle", known = "WALK-010" }, -- runs the producer steps too; map briefing needs b16/b28 (0x54286, 0x21F58)
+    { route = "beat_w7_tarislar_post_ito_briefing", from = "puyallup_barrens" },
     { route = "beat_w7_tarislar_renraku_map_briefing", from = "puyallup_barrens" },
     { route = "beat_w7_renraku_map_overlay" },
     -- Mako (WALK-010) only exists as --field-penumbra-mako-live-combat-qa,
     -- not as a Lua route, so it cannot be chained here yet.
     { route = "beat_w7_tarislar_paired_map_briefing", from = "puyallup_barrens" },
-    { route = "beat_w7_b16_ito_producer", from = "downtown_seattle" },
-    { route = "beat_w7_b16_ito_live_fight", known = "WALK-010" },
-    { route = "beat_w7_tarislar_post_ito_briefing", from = "puyallup_barrens" },
     { route = "beat_w7_tarislar_tomb_departure", from = "puyallup_barrens" },
     { route = "beat_w8_tomb_antechamber_entry" },
     { route = "beat_w8_tomb_live_outro", steps = { 3, 3 }, known = "WALK-015" }, -- its steps 1-2 repeat the antechamber entry
