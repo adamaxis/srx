@@ -82,8 +82,10 @@ void import_matrix_persona_captures(const std::vector<std::uint8_t>& rom,
     const auto palette_set = shadowrun::graphics::read_genesis_palette_set(rom, 0x0E2E9AU);
     std::array<shadowrun::native::Rgba8, 16U> palette{}, palette_one{};
     std::copy_n(palette_set.begin(), palette.size(), palette.begin());
-    std::copy_n(palette_set.begin() + static_cast<std::ptrdiff_t>(palette.size()),
-                palette_one.size(), palette_one.begin());
+    // GPGX f18 CRAM line 1 matches the Matrix action palette at ROM 0xE2E5A.
+    const auto palette_line_one =
+        shadowrun::graphics::read_genesis_palette_set(rom, 0x0E2E5AU);
+    std::copy_n(palette_line_one.begin(), palette_one.size(), palette_one.begin());
     for (const auto& [asset, rows] : sprites) {
         (void)asset;
         for (const auto& sprite : rows) {
