@@ -12230,6 +12230,10 @@ bool FieldSceneRuntime::bootstrap(
                     : *notebook_contacts_flags_ & ~mask;
                 return true;
             }
+            if (name == "player_spawn_request_active" && !value) return field_world_effect_player_spawn_actor_template_.reset(), true; // FFFC3C clear
+            const std::pair<std::string_view, unsigned> phone_rows[] = {{"vid_phone_contact_", 0U}, {"vid_phone_called_", 13U}};
+            for (const auto& [prefix, shift] : phone_rows) // the FFFC2C rows the getter reads
+                if (const auto row = story_fact_bit_index(name, prefix, 13U); row && notebook_contacts_flags_) return (value ? *notebook_contacts_flags_ |= 1U << (*row + shift) : *notebook_contacts_flags_ &= ~(1U << (*row + shift))), true;
             if (const auto bit = story_fact_bit_index(
                     name, kFieldRouteFlagBitPrefix, 32U)) {
                 if (*bit < kFieldRouteFlagFirstBit ||
