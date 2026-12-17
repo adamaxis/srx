@@ -59,8 +59,7 @@ function Ilene.complete_scene_20_activity()
     game.state.field_mode_effect_flag_bit_0 = false
     game.state.field_mode_effect_flag_bit_1 = true
     -- [C] ROM 0x54440..0x54454 clears FFFC38 bits 12 and 13.
-    game.state.notebook_tip_flag_bit_76 = false
-    game.state.notebook_tip_flag_bit_77 = false
+    game.state.notebook_tip_flag_bit_76, game.state.notebook_tip_flag_bit_77 = false, false
     game.state.player_spawn_request_active = false -- [C] 0x54476 calls 0x1DED8, which clears FFFC3C at 0x1DEE2
 
     game.ui.say_text(ACTIVITY_TEXT, false)

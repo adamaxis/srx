@@ -12205,10 +12205,8 @@ bool FieldSceneRuntime::bootstrap(
                     name.substr(kMatrixPasscodeBitPrefix.size());
                 const auto parsed = std::from_chars(
                     suffix.data(), suffix.data() + suffix.size(), bit);
-                if (parsed.ec != std::errc{} ||
-                    parsed.ptr != suffix.data() + suffix.size() ||
-                    bit > kMatrixPasscodeLastBit ||
-                    !field_matrix_passcode_flags_.has_value()) {
+                if (parsed.ec != std::errc{} || parsed.ptr != suffix.data() + suffix.size() ||
+                    bit > kMatrixPasscodeLastBit || !field_matrix_passcode_flags_.has_value()) {
                     return false;
                 }
                 const auto mask = static_cast<std::uint16_t>(1U << bit);
@@ -12221,9 +12219,7 @@ bool FieldSceneRuntime::bootstrap(
                 return true;
             }
             if (name == "hollywood_access_granted") {
-                if (!notebook_contacts_flags_.has_value()) {
-                    return false;
-                }
+                if (!notebook_contacts_flags_.has_value()) return false;
                 const auto mask = std::uint32_t{1U} << 27U;
                 *notebook_contacts_flags_ = value
                     ? *notebook_contacts_flags_ | mask
