@@ -1,6 +1,6 @@
 constexpr std::size_t kMatrixPersonaFrameCount = 99U;
 constexpr int kMatrixProgramEffectCaptureBase = 1000;
-constexpr int kMatrixProgramEffectCaptureCount = 4;
+constexpr int kMatrixProgramEffectCaptureCount = 11;
 
 struct MatrixEffectAssetSourceRow {
     std::size_t phase;

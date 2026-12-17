@@ -1254,3 +1254,10 @@ asset	name	frame	jet_phase	x	y	width_tiles	height_tiles	pattern_tile	flip_x	flip
 1001	attack_defense_shuriken_medium	19	0	132	109	2	3	674	1	0	ROM GPGX t_atk1 f19 SAT	confirmed	1
 1002	attack_defense_shuriken_slim	22	0	140	112	1	2	680	1	0	ROM GPGX t_atk1 f22 SAT	confirmed	1
 1003	attack_defense_shuriken_small	35	0	143	89	2	2	682	1	0	ROM GPGX t_atk1 f35 SAT	confirmed	1
+1004	attack_balanced_projectile_large	18	0	126	121	4	3	540	0	0	ROM GPGX t_atk1 f18 SAT	confirmed	3
+1005	attack_balanced_projectile_medium	46	0	149	103	3	2	570	0	0	ROM GPGX t_atk1 f46 SAT	confirmed	3
+1006	attack_balanced_projectile_angled	48	0	138	101	3	2	576	0	0	ROM GPGX t_atk1 f48 SAT	confirmed	3
+1007	attack_balanced_projectile_small	51	0	124	99	3	2	564	0	0	ROM GPGX t_atk1 f51 SAT	confirmed	3
+1008	attack_balanced_projectile_tiny	60	0	110	93	3	2	582	0	0	ROM GPGX t_atk1 f60 SAT	confirmed	3
+1009	attack_balanced_projectile_tip	63	0	117	90	2	1	588	0	0	ROM GPGX t_atk1 f63 SAT	confirmed	3
+1010	attack_balanced_projectile_turn	59	0	112	94	2	2	590	0	0	ROM GPGX t_atk1 f59 SAT	confirmed	3

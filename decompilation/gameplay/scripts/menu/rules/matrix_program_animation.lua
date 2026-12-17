@@ -8,7 +8,7 @@ end
 function M.view(state, base_pose, entry_frame, dive_frame)
     local A, animation = E.MatrixPersonaAsset, state.program_animation
     local frame = animation and (state.realtime_frame or 0) - animation.started_at or -1
-    local profile = animation and Facts[animation.program]; local mode_track = profile and animation.program == E.MatrixProgramId.ATTACK and (state.mode == E.MatrixModeResult.DEFENSE and DefenseTrack or nil); local mode_effect = mode_track and mode_track[frame]
+    local profile = animation and Facts[animation.program]; local mode_track = profile and animation.program == E.MatrixProgramId.ATTACK and (state.mode == E.MatrixModeResult.DEFENSE and DefenseTrack or state.mode == E.MatrixModeResult.BALANCED and Facts.balanced_projectile); local mode_effect = mode_track and mode_track[frame]
     local asset = base_pose == E.MatrixPersonaPose.FLY and ((entry_frame or 0) >= 104 and A.FLY_WIDE or A.FLY) or
         base_pose == E.MatrixPersonaPose.DIVE and (Art.dive[math.max(0, math.min(dive_frame or 0, #Art.dive - 1)) + 1] or A.DIVE_1) or A.COMBAT_BACK
     local view = { frame = frame, pose = base_pose, asset = asset, beam = -1, effect = -1 }
@@ -23,7 +23,7 @@ function M.view(state, base_pose, entry_frame, dive_frame)
         view.beam = profile.beam_frames[((frame - profile.beam_first) // profile.beam_ticks) % #profile.beam_frames + 1]
         view.effect = profile.beam_effect_base + view.beam
     end
-    if profile.burst_first and frame >= profile.burst_first and frame <= profile.burst_last then
+    if not mode_track and profile.burst_first and frame >= profile.burst_first and frame <= profile.burst_last then
         local age = frame - profile.burst_first
         view.effect = age < 2 and 0 or age < 5 and 1 or 2
     end
