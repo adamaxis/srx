@@ -1,12 +1,8 @@
-package.path = "decompilation/gameplay/scripts/?.lua;decompilation/gameplay/scripts/?/init.lua;" .. package.path
-local E = require("enums")
-local Session = require("menu.matrix_session")
-local Screen = require("menu.screens.matrix_node_action")
-local Rules = require("menu.rules.matrix")
-local Hud, HudData = require("menu.rules.matrix_hud"), require("data.matrix_hud")
-local FailedProgram, FailureData = require("menu.rules.matrix_combat"), require("data.matrix_failed_program"); local Facts2 = require("data.matrix_program_animations"); local AttackModeTracks = { [E.MatrixModeResult.DEFENSE] = {} }; do local f = 17; for x, y in Facts2.defense_shuriken:gmatch("(%d+),(%d+)") do AttackModeTracks[E.MatrixModeResult.DEFENSE][f] = { asset = f == 17 and E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_LARGE or f <= 20 and E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_MEDIUM or f <= 33 and E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_SLIM or E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_SMALL, x = tonumber(x), y = tonumber(y) }; f = f + 1 end end; local BalancedAttackTrack = Facts2.balanced_projectile
-local Deck = require("menu.rules.deck")
-local A, P, S = E.MatrixPersonaAsset, E.MatrixProgramId, E.MatrixProgramStatus; for _, choice in ipairs({{ E.Pad.A, E.MatrixModeResult.ATTACK }, { E.Pad.B, E.MatrixModeResult.BALANCED }, { E.Pad.C, E.MatrixModeResult.DEFENSE }, { E.Pad.A | E.Pad.B, E.MatrixModeResult.ATTACK }, { E.Pad.B | E.Pad.C, E.MatrixModeResult.BALANCED }}) do assert(Session.program_mode_from_buttons(choice[1]) == choice[2], "ROM attack mode for controller input " .. choice[1]) end
+package.path = "decompilation/gameplay/scripts/?.lua;decompilation/gameplay/scripts/?/init.lua;" .. package.path; local E = require("enums")
+local Session = require("menu.matrix_session"); local Screen = require("menu.screens.matrix_node_action")
+local Rules = require("menu.rules.matrix"); local Hud, HudData = require("menu.rules.matrix_hud"), require("data.matrix_hud")
+local FailedProgram, FailureData = require("menu.rules.matrix_combat"), require("data.matrix_failed_program"); local Facts2 = require("data.matrix_program_animations"); local AttackModeTracks = { [E.MatrixModeResult.DEFENSE] = {} }; do local f = 17; for x, y in Facts2.defense_shuriken:gmatch("(%d+),(%d+)") do AttackModeTracks[E.MatrixModeResult.DEFENSE][f] = { asset = f == 17 and E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_LARGE or f <= 20 and E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_MEDIUM or f <= 33 and E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_SLIM or E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_SMALL, x = tonumber(x), y = tonumber(y) }; f = f + 1 end end
+local Deck = require("menu.rules.deck"); local A, P, S = E.MatrixPersonaAsset, E.MatrixProgramId, E.MatrixProgramStatus; for _, choice in ipairs({{ E.Pad.A, E.MatrixModeResult.ATTACK }, { E.Pad.B, E.MatrixModeResult.BALANCED }, { E.Pad.C, E.MatrixModeResult.DEFENSE }, { E.Pad.A | E.Pad.B, E.MatrixModeResult.ATTACK }, { E.Pad.B | E.Pad.C, E.MatrixModeResult.BALANCED }}) do assert(Session.program_mode_from_buttons(choice[1]) == choice[2], "ROM attack mode for controller input " .. choice[1]) end
 local function fixture(program, alert, rolls)
     local record = { mpcp = 6, hardening = 2, response = 1, load_io = 8, persona_condition = 5,
         persona = { [0] = 4, [1] = 4, [2] = 4, [3] = 4 }, ratings = { [program] = 4 }, active = { [0] = program } }
@@ -26,7 +22,13 @@ local function fixture(program, alert, rolls)
     Screen.enter(screen, ctx); screen.traversal_view = true
     return screen, state, ctx, record, slots, function() return calls end
 end
-local function press(screen, ctx, button) Screen.input(screen, button or 0, ctx) end; local screen, state, ctx, record, slots, rolls = fixture(P.ATTACK, Rules.ACTIVE, { 2, 0 }); press(screen, ctx, E.Pad.C); assert(state.mode == E.MatrixModeResult.DEFENSE, "C button selects the ROM defense attack"); for frame = 1, 72 do press(screen, ctx); local view, expected = screen.matrix_traversal_view, AttackModeTracks[E.MatrixModeResult.DEFENSE][frame]; if expected then assert(view.program_effect_frame == expected.asset and view.program_effect_x == expected.x and view.program_effect_y == expected.y, "ROM C shuriken frame " .. frame) else assert(view.program_effect_frame == -1, "C attack has no other effect at frame " .. frame) end end; Session.finish(state); screen, state, ctx, record, slots, rolls = fixture(P.ATTACK, Rules.ACTIVE, { 2, 0 }); press(screen, ctx, E.Pad.B); assert(state.mode == E.MatrixModeResult.BALANCED, "B button selects the ROM balanced attack"); for frame = 1, 74 do press(screen, ctx); local view, expected = screen.matrix_traversal_view, BalancedAttackTrack[frame]; if expected then assert(view.program_effect_frame == expected.asset and view.program_effect_x == expected.x and view.program_effect_y == expected.y, "ROM B projectile frame " .. frame) else assert(view.program_effect_frame == -1, "B attack has no other effect at frame " .. frame) end end; Session.finish(state)
+
+local BalancedPatternByTile = { [540] = { E.MatrixProgramEffectAsset.BALANCED_PROJECTILE_LARGE, 4, 3 }, [552] = { E.MatrixProgramEffectAsset.BALANCED_PROJECTILE_FORM_TWO, 4, 3 }, [528] = { E.MatrixProgramEffectAsset.BALANCED_PROJECTILE_FORM_THREE, 4, 3 }, [570] = { E.MatrixProgramEffectAsset.BALANCED_PROJECTILE_MEDIUM, 3, 2 }, [576] = { E.MatrixProgramEffectAsset.BALANCED_PROJECTILE_ANGLED, 3, 2 }, [564] = { E.MatrixProgramEffectAsset.BALANCED_PROJECTILE_SMALL, 3, 2 }, [582] = { E.MatrixProgramEffectAsset.BALANCED_PROJECTILE_TINY, 3, 2 }, [588] = { E.MatrixProgramEffectAsset.BALANCED_PROJECTILE_TIP, 2, 1 }, [590] = { E.MatrixProgramEffectAsset.BALANCED_PROJECTILE_TURN, 2, 2 } }
+local BalancedAttackTrace, next_trace_age = {}, 17; for line in io.lines("research/tools/rom_research/fixtures/matrix_b_projectile_gpgx_trace.tsv") do if line:match("^%d") then
+    local age, capture, tile, x, y, width, height, palette = line:match("^(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)$"); age, capture, tile, x, y, width, height, palette = tonumber(age), tonumber(capture), tonumber(tile), tonumber(x), tonumber(y), tonumber(width), tonumber(height), tonumber(palette); local shape = BalancedPatternByTile[tile]
+    assert(age == next_trace_age and capture == age + 1 and shape and width == shape[2] and height == shape[3] and palette == 3, "ROM GPGX B projectile trace at port age " .. tostring(age)); BalancedAttackTrace[age] = { asset = shape[1], x = x, y = y }; next_trace_age = age + 1
+end end; assert(next_trace_age == 77, "ROM GPGX B projectile trace covers every age 17 through 76")
+local function press(screen, ctx, button) Screen.input(screen, button or 0, ctx) end; local screen, state, ctx, record, slots, rolls = fixture(P.ATTACK, Rules.ACTIVE, { 2, 0 }); press(screen, ctx, E.Pad.C); assert(state.mode == E.MatrixModeResult.DEFENSE, "C button selects the ROM defense attack"); for frame = 1, 72 do press(screen, ctx); local view, expected = screen.matrix_traversal_view, AttackModeTracks[E.MatrixModeResult.DEFENSE][frame]; if expected then assert(view.program_effect_frame == expected.asset and view.program_effect_x == expected.x and view.program_effect_y == expected.y, "ROM C shuriken frame " .. frame) else assert(view.program_effect_frame == -1, "C attack has no other effect at frame " .. frame) end end; Session.finish(state); screen, state, ctx, record, slots, rolls = fixture(P.ATTACK, Rules.ACTIVE, { 2, 0 }); press(screen, ctx, E.Pad.B); assert(state.mode == E.MatrixModeResult.BALANCED, "B button selects the ROM balanced attack"); for frame = 1, 77 do press(screen, ctx); local view, expected = screen.matrix_traversal_view, BalancedAttackTrace[frame]; if expected then assert(view.program_effect_frame == expected.asset and view.program_effect_x == expected.x and view.program_effect_y == expected.y, "ROM GPGX B projectile frame " .. frame) else assert(view.program_effect_frame == -1, "B attack has no other effect at frame " .. frame) end end; Session.finish(state)
 screen, state, ctx, record, slots, rolls = fixture(P.SLOW, Rules.ACTIVE, { 4, 0 })
 local initial_reaction = state.nodes[4].ic_reaction
 press(screen, ctx, E.Pad.A)
@@ -35,15 +37,12 @@ for frame = 1, 85 do
     local view = screen.matrix_traversal_view
     local pose = frame < 5 and A.SLOW_STEP_1 or frame < 10 and A.SLOW_STEP_2 or frame < 15 and A.SLOW_STEP_3 or
         frame < 17 and A.SLOW_STEP_2 or frame <= 77 and A.SLOW_THROW_FIRST + frame - 17 or A.COMBAT_BACK
-    assert(view.persona_asset_frame == pose, "Slow captured pose at +" .. frame)
-    assert(view.persona_pose == (frame < 5 and E.MatrixPersonaPose.ATTACK_STEP_1 or frame < 10 and E.MatrixPersonaPose.ATTACK_STEP_2 or frame < 15 and E.MatrixPersonaPose.ATTACK_STEP_3 or frame < 17 and E.MatrixPersonaPose.ATTACK_STEP_2 or frame <= 77 and E.MatrixPersonaPose.SLOW_THROW or E.MatrixPersonaPose.COMBAT_BACK), "Slow semantic pose at +" .. frame)
-    assert((view.program_effect_frame >= 0) == (frame >= 78), "Slow impact burst at +" .. frame)
-    assert(screen.active_program_status_label == Session.program_status_label(frame < 76 and S.ATTACKING or S.HIT), "Slow status at +" .. frame)
+    assert(view.persona_asset_frame == pose, "Slow captured pose at +" .. frame); assert(view.persona_pose == (frame < 5 and E.MatrixPersonaPose.ATTACK_STEP_1 or frame < 10 and E.MatrixPersonaPose.ATTACK_STEP_2 or frame < 15 and E.MatrixPersonaPose.ATTACK_STEP_3 or frame < 17 and E.MatrixPersonaPose.ATTACK_STEP_2 or frame <= 77 and E.MatrixPersonaPose.SLOW_THROW or E.MatrixPersonaPose.COMBAT_BACK), "Slow semantic pose at +" .. frame)
+    assert((view.program_effect_frame >= 0) == (frame >= 78), "Slow impact burst at +" .. frame); assert(screen.active_program_status_label == Session.program_status_label(frame < 76 and S.ATTACKING or S.HIT), "Slow status at +" .. frame)
     assert((rolls() > 0) == (frame >= 76), "Slow resolves only at +76, frame " .. frame)
     assert((state.nodes[4].ic_reaction < initial_reaction) == (frame >= 76), "Slow applies reaction damage at +76")
 end
-Session.finish(state)
-screen, state, ctx, record, slots, rolls = fixture(P.ATTACK, Rules.ACTIVE, { 2, 0 })
+Session.finish(state); screen, state, ctx, record, slots, rolls = fixture(P.ATTACK, Rules.ACTIVE, { 2, 0 })
 press(screen, ctx, E.Pad.A)
 for frame = 1, 72 do
     press(screen, ctx)
@@ -51,8 +50,7 @@ for frame = 1, 72 do
     local burst = frame < 64 or frame > 71 and -1 or frame < 66 and 0 or frame < 69 and 1 or 2
     if frame < 64 or frame > 71 then burst = -1 end
     if frame >= 17 and frame <= 63 then burst = 3 + ({ 0, 1, 2, 3, 2, 1 })[((frame - 17) // 4) % 6 + 1] end
-    assert(view.program_effect_frame == burst, "Attack ROM burst frame at +" .. frame)
-    assert(view.persona_pose == (frame < 5 and E.MatrixPersonaPose.ATTACK_STEP_1 or frame < 10 and E.MatrixPersonaPose.ATTACK_STEP_2 or frame < 15 and E.MatrixPersonaPose.ATTACK_STEP_3 or frame < 17 and E.MatrixPersonaPose.ATTACK_STEP_2 or frame < 65 and E.MatrixPersonaPose.ATTACK_STEP_3 or E.MatrixPersonaPose.COMBAT_BACK), "Attack semantic pose at +" .. frame)
+    assert(view.program_effect_frame == burst, "Attack ROM burst frame at +" .. frame); assert(view.persona_pose == (frame < 5 and E.MatrixPersonaPose.ATTACK_STEP_1 or frame < 10 and E.MatrixPersonaPose.ATTACK_STEP_2 or frame < 15 and E.MatrixPersonaPose.ATTACK_STEP_3 or frame < 17 and E.MatrixPersonaPose.ATTACK_STEP_2 or frame < 65 and E.MatrixPersonaPose.ATTACK_STEP_3 or E.MatrixPersonaPose.COMBAT_BACK), "Attack semantic pose at +" .. frame)
     if frame == 63 then assert(rolls() == 2 and slots[0].phase == S.HIT, "Attack resolves on +63") end
     if frame == 65 then assert(view.persona_asset_frame == A.COMBAT_BACK, "Attack restores combat pose at +65") end
 end
@@ -62,10 +60,8 @@ press(screen, ctx, E.Pad.A)
 for frame = 1, 71 do
     press(screen, ctx)
     local view = screen.matrix_traversal_view
-    assert(screen.active_program_status_label == Session.program_status_label(frame < 65 and S.RUNNING or S.LOADING), "Medic status at +" .. frame)
-    assert(view.persona_pose == (frame < 71 and E.MatrixPersonaPose.BOTH_ARMS or E.MatrixPersonaPose.COMBAT_BACK), "Medic semantic pose at +" .. frame)
-    assert(record.persona_condition == (frame < 65 and 5 or 7), "Medic heals only at +65, frame " .. frame)
-    assert((rolls() > 0) == (frame >= 65), "Medic rolls only at +65, frame " .. frame)
+    assert(screen.active_program_status_label == Session.program_status_label(frame < 65 and S.RUNNING or S.LOADING), "Medic status at +" .. frame); assert(view.persona_pose == (frame < 71 and E.MatrixPersonaPose.BOTH_ARMS or E.MatrixPersonaPose.COMBAT_BACK), "Medic semantic pose at +" .. frame)
+    assert(record.persona_condition == (frame < 65 and 5 or 7), "Medic heals only at +65, frame " .. frame); assert((rolls() > 0) == (frame >= 65), "Medic rolls only at +65, frame " .. frame)
     if frame == 22 then assert(view.persona_asset_frame == A.MEDIC_GLOW_1, "Medic glow begins at +22") end
     if frame == 24 then assert(view.persona_asset_frame == A.MEDIC_GLOW_2, "Medic glow alternates at +24") end
     if frame == 65 then assert(slots[0].status == 0 and slots[0].phase == S.LOADING, "Medic enters the real reload at +65") end

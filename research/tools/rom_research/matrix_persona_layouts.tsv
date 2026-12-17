@@ -1261,3 +1261,5 @@ asset	name	frame	jet_phase	x	y	width_tiles	height_tiles	pattern_tile	flip_x	flip
 1008	attack_balanced_projectile_tiny	60	0	110	93	3	2	582	0	0	ROM GPGX t_atk1 f60 SAT	confirmed	3
 1009	attack_balanced_projectile_tip	63	0	117	90	2	1	588	0	0	ROM GPGX t_atk1 f63 SAT	confirmed	3
 1010	attack_balanced_projectile_turn	59	0	112	94	2	2	590	0	0	ROM GPGX t_atk1 f59 SAT	confirmed	3
+1011	attack_balanced_projectile_variant_552	21	0	158	122	4	3	552	0	0	ROM GPGX t_atk1 f21 SAT	confirmed	3
+1012	attack_balanced_projectile_variant_528	24	0	182	115	4	3	528	0	0	ROM GPGX t_atk1 f24 SAT	confirmed	3
