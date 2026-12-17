@@ -67,7 +67,7 @@ local ORDER = {
     { route = "beat_w7_tarislar_post_ito_briefing", from = "puyallup_barrens" },
     { route = "beat_w7_tarislar_tomb_departure", from = "puyallup_barrens" },
     { route = "beat_w8_tomb_antechamber_entry" },
-    { route = "beat_w8_tomb_live_outro", known = "WALK-015" },
+    { route = "beat_w8_tomb_live_outro", steps = { 3, 3 }, known = "WALK-015" }, -- its steps 1-2 repeat the antechamber entry
 }
 
 -- Outdoor cab terminals the routes already use: scene -> region, stand x, y.
@@ -215,7 +215,7 @@ local function new_proxy(host, mode, log)
             end
             gap(kind, mode.story, string.format("%s carried=%s fixture=%s",
                 field, tostring(carried), tostring(value)))
-            if mode.story then return host[name](value, ...) end
+            if mode.story then current.undo[#current.undo + 1] = { name, carried, ... } return host[name](value, ...) end
             return true
         end
     end
@@ -322,7 +322,7 @@ local function run(host, segment)
     local first_broken, failure = "", ""
     local passed, stopped_known, breaks = true, nil, 0
     for _, entry in ipairs(ORDER) do
-        proxy.current.route = entry.route
+        proxy.current.route, proxy.current.undo = entry.route, {}
         local before = #log
         local result
         if entry.skip then
@@ -375,6 +375,7 @@ local function run(host, segment)
             breaks = breaks + 1
             if not mode.keep_going then break end
             pcall(close_open_dialogue, host, entry.route)
+            for i = #proxy.current.undo, 1, -1 do local u = proxy.current.undo[i] host[u[1]](table.unpack(u, 2)) end -- undo a broken route's runtime seeds
         end
     end
     local counts = {}
