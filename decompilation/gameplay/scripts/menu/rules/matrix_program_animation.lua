@@ -1,5 +1,5 @@
 local E = require("enums")
-local Facts = require("data.matrix_program_animations"); local Art = require("data.matrix_persona_frames"); local DefenseTrack = {}; do local f = 17; for x, y in Facts.defense_shuriken:gmatch("(%d+),(%d+)") do DefenseTrack[f] = { asset = f == 17 and 9 or f <= 20 and 10 or f <= 33 and 11 or 12, x = tonumber(x), y = tonumber(y) }; f = f + 1 end end
+local Facts = require("data.matrix_program_animations"); local Art = require("data.matrix_persona_frames"); local DefenseTrack = {}; do local f = 17; for x, y in Facts.defense_shuriken:gmatch("(%d+),(%d+)") do DefenseTrack[f] = { asset = f == 17 and E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_LARGE or f <= 20 and E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_MEDIUM or f <= 33 and E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_SLIM or E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_SMALL, x = tonumber(x), y = tonumber(y) }; f = f + 1 end end
 local M = {}
 function M.profile(program) return Facts[program] end
 function M.begin(state, program)
