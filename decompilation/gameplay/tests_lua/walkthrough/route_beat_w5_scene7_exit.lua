@@ -69,14 +69,9 @@ return {
             milestone = 24,
             expected = {
                 scene = E.Scene.SCENE_7,
-                facts = {
-                    [story.ILENE_MET] = true,
-                    [story.MEDICINE_LODGE_TURNED_AWAY] = true,
-                },
+                facts = { [story.MEDICINE_LODGE_TURNED_AWAY] = true },
                 flags = {
-                    story = {
-                        set = { story.ILENE_MET, story.MEDICINE_LODGE_TURNED_AWAY },
-                    },
+                    story = { set = { story.MEDICINE_LODGE_TURNED_AWAY } },
                     -- Command 0x42 (0x21F80) sets FFFC34 bit 18.
                     effect = {
                         set = { E.FieldModeEffectFlagBit.STARK_DYING_TIP },
@@ -85,12 +80,8 @@ return {
             },
             run = function(host)
                 set_up_input_scene(host)
-                -- ROM 0x54402 sets FFFC1E bit 19 (b19, before the lodge).
-                local prerequisite_set, prerequisite_error =
-                    host.set_story_fact_for_setup(
-                        E.StoryFlagBit.ILENE_MET, true)
-                assert(prerequisite_set, prerequisite_error or
-                    "Scene-7 lodge prerequisite setup failed")
+                -- No Ilene (b19) seed: lodge 0x1FDBE tests only bits 24/25, and b25
+                -- (0x1F890) needs this visit, so seg4 comes before b19's seg5.
                 assert(host.snapshot().story_facts[
                     story.MEDICINE_LODGE_TURNED_AWAY] == false,
                     "first lodge visit requires FFFC1E bit 24 clear")
