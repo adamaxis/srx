@@ -120,6 +120,7 @@ return {
             gate = false,
             expected = {
                 scene = E.Scene.ICARUS_DESCENDING,
+                karma_delta = { 2, 2, 2 }, -- ROM 0x20A78..0x20AA4: Caleb's first meeting awards 2 Karma.
                 facts = { [fact.MICHAEL_MISSION_TOLD] = true },
                 flags = {
                     story = { set = { fact.MICHAEL_MISSION_TOLD } },
