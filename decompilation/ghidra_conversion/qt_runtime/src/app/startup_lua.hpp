@@ -3,6 +3,7 @@
 #include "shadowrun_ghidra/integration/startup_integration_conversion.hpp"
 #include "shadowrun_ghidra/core/random_conversion.hpp"
 #include "shadowrun_ghidra/scripting/game_script_runtime.hpp"
+#include "title_loop_services_lua.hpp"
 
 #include <algorithm>
 #include <array>

@@ -1919,7 +1919,7 @@ private:
             return;
         }
         if (title_idle_restart_fade_.active) {
-            if (advance_title_idle_restart_fade(
+            if (advance_title_idle_restart_fade_lua(startup_scripts_,
                     title_idle_restart_fade_, title_loop_callbacks_)) {
                 const auto result = restart_startup_attract_loop(
                     state_, startup_callbacks_);
@@ -1936,16 +1936,16 @@ private:
             return;
         }
         if (title_mode_entry_service_.active) {
-            if (advance_title_mode_entry_service_vblank(
-                    title_mode_entry_service_,
-                    title_mode_entry_callbacks_) ==
+            if (advance_title_mode_entry_service_vblank_lua(startup_scripts_,
+                    title_mode_entry_service_, title_mode_entry_callbacks_) ==
                     TitleModeEntryServiceResult::complete &&
                 title_loop_.controller_events.activity_timer != 0) {
                 pending_title_controller_word_ = 0U;
                 enter_start_options_integration(state_, startup_callbacks_);
             } else if (title_mode_entry_service_.complete &&
                        title_loop_.controller_events.activity_timer == 0) {
-                begin_title_idle_restart_fade(title_idle_restart_fade_);
+                begin_title_idle_restart_fade_lua(startup_scripts_,
+                                                  title_idle_restart_fade_);
             }
             return;
         }
@@ -1957,10 +1957,9 @@ private:
             // the title loop is retired by the following menu/field routes.
             state_.title_debug_menu_unlocked =
                 title_loop_.input_history.sequence_complete;
-            // 0x075E runs the six-command, 18-VBlank audio service after the
-            // title loop returns and before it enters the Start Options page.
-            begin_title_mode_entry_service(title_mode_entry_service_,
-                                           title_mode_entry_callbacks_);
+            // ROM 0x075E services audio before the Start Options page.
+            begin_title_mode_entry_service_lua(
+                startup_scripts_, title_mode_entry_service_, title_mode_entry_callbacks_);
         }
     }
 

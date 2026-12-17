@@ -209,41 +209,35 @@ function Startup.text_keys()
         save_success_2 = "startup.message.save_success.2",
     }
 end
--- Boundary holds freeze/show black through blocking calls; counts follow FFDF88 traces and call structure (docs/ghidra/visual-audits/opening-intro-timeline.md).
-local OPENING_HOLD = {
-    AUDIO_FADE_0x53126 = 18,     -- 0x53126: six steps, wait_for_vblank_frames(2)
-    PALETTE_PASSES_0x131C = 34,  -- 0x131C / 0x12F6: 17 passes x 2 VBlanks
-}
-Startup.OPENING_HOLD = OPENING_HOLD
 function Startup.opening_intro_timeline()
-    local H = OPENING_HOLD
+    local S = E.TitleLoopService; local palette_wait, audio_wait = S.EXIT_PALETTE_PASSES * S.VBLANKS_PER_PASS, S.MODE_ENTRY_AUDIO_TRANSACTIONS * S.VBLANKS_PER_TRANSACTION
     return {
         -- 0x5AF62 -> 0x1406: 34 palette + 22 decode frames; trace spans 56. [C]
-        ["0x5AF62.load_title_font"] = "black." .. (H.PALETTE_PASSES_0x131C + 22),
+        ["0x5AF62.load_title_font"] = "black." .. (palette_wait + 22),
         -- 0x7BA -> 0x1A9E -> 0x1D7A: +34 palette/+35 decode, then 0x12F6 before 0x1AC6; trace lag 720..754, reveal 880. [C]
         ["boot.title_setup"] =
-            "black." .. (H.PALETTE_PASSES_0x131C + 35 + H.PALETTE_PASSES_0x131C),
+            "black." .. (palette_wait + 35 + palette_wait),
         -- Seattle tail: 10 full-song frames after last visual change, incl. deferral. [H]
         ["0x5AF62.schedule_complete"] = "freeze.9",
         -- 0x53126 holds the last Seattle frame; song 0x11 starts at fade end.
-        ["0x59D7C.begin_stage2"] = "freeze." .. H.AUDIO_FADE_0x53126,
+        ["0x59D7C.begin_stage2"] = "freeze." .. audio_wait,
         -- Wilderness 0x1406 decode: 30 lag frames.
         ["0x59D9C.install_wilderness_map_layers"] = "black.30",
         -- After ambush, 0x53126 holds the last wilderness frame.
-        ["0x5AA96.begin_trivid_orchestrator"] = "freeze." .. H.AUDIO_FADE_0x53126,
+        ["0x5AA96.begin_trivid_orchestrator"] = "freeze." .. audio_wait,
         -- 0x5AA96 clears both planes; tri-vid decode takes 22 lag frames.
         ["0x5AA96.decode_trivid_source_streams"] = "black.22",
         -- 0x5AD1A -> 0x1406 decode after 0x131C: 23 lag frames.
         ["0x5AD1A.prepare_airport_resources"] = "black.23",
         -- 0x59D12: 0x131C + 1 lag, plane clears, 0x12F6, then 9 setup lags.
         ["0x59D12.enter_post_intro_mode"] =
-            "black." .. (H.PALETTE_PASSES_0x131C + 1 + H.PALETTE_PASSES_0x131C + 9),
+            "black." .. (palette_wait + 1 + palette_wait + 9),
         -- 0x59CFE: 0x53126 and 0x07F0 setup to first picture: 91 frames, 37 lag.
-        ["0x59CFE.prepare_mode_entry"] = "black." .. (H.AUDIO_FADE_0x53126 + 91),
+        ["0x59CFE.prepare_mode_entry"] = "black." .. (audio_wait + 91),
         -- 0x07F0/0x12F6 reveals field; trace shows first walk step 30 frames later. [C]
         ["field.opening_auto_walk.armed"] = "fade_in.30",
         -- Motel-sign trigger: 0x53126 + dialogue load keep black 18 + 20 frames. [C]
-        ["field.opening_auto_walk.consumed"] = "black." .. (H.AUDIO_FADE_0x53126 + 20),
+        ["field.opening_auto_walk.consumed"] = "black." .. (audio_wait + 20),
     }
 end
 -- One-frame audio setup gaps: after 0x53126 until the next audio command.

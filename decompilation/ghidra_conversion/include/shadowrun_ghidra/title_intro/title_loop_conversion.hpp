@@ -28,6 +28,7 @@ ControllerEventLatchResult latch_controller_events(
 constexpr std::size_t kTitleInputHistoryCapacity = 8;
 constexpr std::uint8_t kTitleExitPalettePasses = 17;
 constexpr std::uint8_t kTitleExitVblanksPerPalettePass = 2;
+// ROM 0x075E host QA expectations for the Lua-owned post-title service.
 constexpr std::uint8_t kTitleModeEntryAudioCommand = 0x14U;
 constexpr std::uint8_t kTitleModeEntryAudioTransactions = 6U;
 constexpr std::uint8_t kTitleModeEntryVblanksPerTransaction = 3U;
@@ -165,15 +166,6 @@ struct TitleExitPaletteFadeState {
     bool complete = false;
 };
 
-// ROM 0x075E runs another 17-pass palette transition on the no-input branch
-// after the 18-VBlank mode-entry audio service, then re-enters run_game_loop.
-struct TitleIdleRestartFadeState {
-    std::uint8_t passes_completed = 0;
-    std::uint8_t vblanks_in_pass = 0;
-    bool active = false;
-    bool complete = false;
-};
-
 // The state owned by ROM 0x1A9E. Each child state remains typed and
 // independently testable; this coordinator preserves the source call order
 // without carrying Genesis addresses or VDP state into the host runtime.
@@ -233,48 +225,11 @@ struct TitleLoopCallbacks {
     std::function<void()> step_palette_transition;
 };
 
-void begin_title_idle_restart_fade(TitleIdleRestartFadeState& state);
-
-// Advances one of the caller's 34 VBlank waits. Returns true on the final
-// palette pass so the host can restart the ordinary boot/title path.
-bool advance_title_idle_restart_fade(
-    TitleIdleRestartFadeState& state,
-    const TitleLoopCallbacks& callbacks);
-
 // ROM 0x1A9E: execute one source title-loop frame in source order. This is
 // the conversion-side coordinator the Qt frontend consumes; it is not a
 // Genesis emulator loop. Missing presentation callbacks leave the typed
 // source state advancing while keeping that host boundary explicit.
 TitleLoopFrameResult advance_title_loop_frame(
     TitleLoopState& state, const TitleLoopCallbacks& callbacks);
-
-// ROM 0x075E calls 0x53126 after the title loop and before 0x59092. Its six
-// command-0x14 transactions each precede three VBlank waits. The command's
-// actual audio resource remains an explicit host boundary.
-struct TitleModeEntryServiceState {
-    std::uint8_t transactions_started = 0;
-    std::uint8_t vblanks_in_transaction = 0;
-    bool active = false;
-    bool complete = false;
-};
-
-struct TitleModeEntryServiceCallbacks {
-    std::function<void()> wait_for_vblank;
-    std::function<void(std::uint8_t)> run_audio_transaction;
-    std::function<void()> flush_audio_bus;
-    std::function<void()> service_audio_tick;
-};
-
-enum class TitleModeEntryServiceResult {
-    waiting,
-    complete,
-};
-
-void begin_title_mode_entry_service(
-    TitleModeEntryServiceState& state,
-    const TitleModeEntryServiceCallbacks& callbacks);
-TitleModeEntryServiceResult advance_title_mode_entry_service_vblank(
-    TitleModeEntryServiceState& state,
-    const TitleModeEntryServiceCallbacks& callbacks);
 
 } // namespace shadowrun::ghidra_conversion

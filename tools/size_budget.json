@@ -1,10 +1,10 @@
 {
  "areas": {
-  "shipping_cpp": 136492,
-  "shipping_lua_data": 19044,
-  "shipping_lua_logic": 33986,
+  "shipping_cpp": 136491,
+  "shipping_lua_data": 19038,
+  "shipping_lua_logic": 33985,
   "shipping_data": 17322,
-  "tests": 239208,
+  "tests": 239147,
   "build": 5115
  },
  "oversize_files": {
@@ -69,7 +69,7 @@
   "decompilation/ghidra_conversion/include/shadowrun_ghidra/session/recruited_runner_service_conversion.hpp": 465,
   "decompilation/ghidra_conversion/include/shadowrun_ghidra/world/world_entity_conversion.hpp": 469,
   "decompilation/ghidra_conversion/qt_runtime/src/app/frame_debug_server.hpp": 1095,
-  "decompilation/ghidra_conversion/qt_runtime/src/app/ghidra_conversion_qt_window.hpp": 3199,
+  "decompilation/ghidra_conversion/qt_runtime/src/app/ghidra_conversion_qt_window.hpp": 3198,
   "decompilation/ghidra_conversion/qt_runtime/src/dialogue/dialogue_panel.cpp": 700,
   "decompilation/ghidra_conversion/qt_runtime/src/dialogue/dialogue_panel_presenter.cpp": 513,
   "decompilation/ghidra_conversion/qt_runtime/src/dialogue/field_dialogue_runtime.cpp": 1886,
@@ -130,7 +130,6 @@
   "decompilation/ghidra_conversion/src/session/recruited_runner_service_conversion.cpp": 879,
   "decompilation/ghidra_conversion/src/title_intro/boot_sequence_conversion.cpp": 481,
   "decompilation/ghidra_conversion/src/title_intro/title_intro_transfer_conversion.cpp": 510,
-  "decompilation/ghidra_conversion/src/title_intro/title_loop_conversion.cpp": 402,
   "decompilation/ghidra_conversion/src/world/world_entity_conversion.cpp": 802,
   "decompilation/ghidra_conversion/tests/entities/entity_action_math_conversion_test.cpp": 562,
   "decompilation/ghidra_conversion/tests/entities/entity_animation_dispatch_conversion_test.cpp": 460,
@@ -149,7 +148,7 @@
   "decompilation/ghidra_conversion/tests/scripting/matrix_lua_rules_conversion_test.cpp": 2587,
   "decompilation/ghidra_conversion/tests/session/recruited_runner_service_conversion_test.cpp": 654,
   "decompilation/ghidra_conversion/tests/title_intro/title_intro_transfer_conversion_test.cpp": 410,
-  "decompilation/ghidra_conversion/tests/title_intro/title_loop_conversion_test.cpp": 622,
+  "decompilation/ghidra_conversion/tests/title_intro/title_loop_conversion_test.cpp": 516,
   "decompilation/ghidra_conversion/tests/world/world_activity_routine_conversion_test.cpp": 506,
   "decompilation/ghidra_conversion/tests/world/world_entity_conversion_test.cpp": 422
  }
