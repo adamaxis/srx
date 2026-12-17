@@ -27,8 +27,8 @@ local TO_SINSEARACH = { { 6, 29952, 28928, "RIGHT", 45 }, { 45, 11520, 15104, "D
 local ORDER = {
     { route = "seg1" },
     { route = "w3" },
-    { route = "w4", from = "salish_shidhe" },
-    { route = "beat_w4_serpent_scale",
+    { route = "w4", from = "salish_shidhe", all = true },
+    { route = "beat_w4_serpent_scale", -- walking in (room 3 S, 16 S, 18 E, 21 N, 20 W) meets a Renraku strike team fight
       skip = "no route walks into the Feathered Serpent lair (scene 47)" },
     { route = "w5_b13", from = "salish_shidhe", all = true }, -- "all" runs gate=false steps (no grants here)
     { route = "w5_b23", from = "downtown_seattle" },
