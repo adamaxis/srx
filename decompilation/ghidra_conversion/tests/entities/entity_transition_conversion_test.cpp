@@ -283,15 +283,41 @@ int main() {
         return 16;
     }
 
+    const auto service_ammo = [](EntityEquipmentState& equipment,
+                                 const std::uint8_t source_action_code) {
+        return service_entity_ammo(
+            equipment, source_action_code, weapon_rounds_per_action,
+            [&equipment](const std::int8_t delta) {
+                const auto adjusted =
+                    static_cast<int>(equipment.current_ammo) + delta;
+                equipment.current_ammo = static_cast<std::uint8_t>(
+                    adjusted > 0 ? adjusted : 0);
+            });
+    };
+    const auto slots_from = [](std::vector<std::uint16_t>& slots) {
+        return [&slots]() -> std::optional<std::uint16_t> {
+            if (slots.empty()) {
+                return std::nullopt;
+            }
+            const auto slot = slots.front();
+            slots.erase(slots.begin());
+            return slot;
+        };
+    };
     EntitySpawnCycleState regular_state = cycle_state;
-    // ROM's mode-3 scripted scene still permits shots while FFE186 is 2.
+    regular_state.source_status_flags = 0U;
+    regular_state.equipment.current_ammo = 3U;
+    // FFDF40 mode 3 still fires: ROM 0x1517A blocks only FFE186 == 3.
     regular_state.global_mode = 3U;
     regular_state.scene_runtime_state =
         integration::kSceneRuntimeStateTombAntechamber;
+    std::vector<std::uint16_t> regular_slots{9U, 10U};
     const auto regular_cycle = process_entity_spawn_cycle(
-        regular_state, {}, {}, {}, {}, {}, {});
-    if (expect(regular_cycle.action ==
-               EntitySpawnCycleAction::behavior_gate_blocked) != 0) {
+        regular_state, []() { return true; }, slots_from(regular_slots),
+        {}, {}, {}, {}, service_ammo);
+    if (expect(regular_cycle.action == EntitySpawnCycleAction::spawned &&
+               regular_state.equipment.current_ammo == 0U &&
+               regular_cycle.selected_audio_event == 0x001EU) != 0) {
         return 18;
     }
 
@@ -310,29 +336,8 @@ int main() {
     single_shot_state.equipment.current_ammo = 4U;
     std::vector<std::uint16_t> single_shot_slots{11U, 12U};
     const auto single_shot_cycle = process_entity_spawn_cycle(
-        single_shot_state,
-        []() { return true; },
-        [&single_shot_slots]() -> std::optional<std::uint16_t> {
-            if (single_shot_slots.empty()) {
-                return std::nullopt;
-            }
-            const auto slot = single_shot_slots.front();
-            single_shot_slots.erase(single_shot_slots.begin());
-            return slot;
-        },
-        {}, {}, {}, {},
-        [](EntityEquipmentState& equipment,
-           const std::uint8_t source_action_code) {
-            return service_entity_ammo(
-                equipment, source_action_code,
-                weapon_rounds_per_action,
-                [&equipment](const std::int8_t delta) {
-                    const auto adjusted =
-                        static_cast<int>(equipment.current_ammo) + delta;
-                    equipment.current_ammo = static_cast<std::uint8_t>(
-                        adjusted > 0 ? adjusted : 0);
-                });
-        });
+        single_shot_state, []() { return true; },
+        slots_from(single_shot_slots), {}, {}, {}, {}, service_ammo);
     // ROM 0x151D0 seeds +0x89=0x7F for an ordinary one-shot action.
     if (expect(single_shot_cycle.action == EntitySpawnCycleAction::spawned &&
                !single_shot_cycle.special_follow_up &&
