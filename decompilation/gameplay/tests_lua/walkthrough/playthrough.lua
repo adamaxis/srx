@@ -21,6 +21,9 @@ local MODES = {
 -- expected failure; reaching it ends the run without failing the test.
 -- "from" = taxi region the route starts in (the run rides a real cab there
 -- when it is somewhere else); "skip" = no route reaches the start yet.
+-- Sinsearach is cave room 3 (0x2E42): Salish SE -> room 7 -> room 1 (Scene 7) -> room 11 -> 12 -> 13 -> 3.
+local TO_SINSEARACH = { { 6, 29952, 28928, "RIGHT", 45 }, { 45, 11520, 15104, "DOWN", 7 }, { 7, 768, 21760, "LEFT", 45 },
+    { 45, 11520, 15104, "DOWN", 48 }, { 48, 768, 9984, "LEFT", 44 }, { 44, 11520, 14592, "DOWN", 9 } }
 local ORDER = {
     { route = "seg1" },
     { route = "w3" },
@@ -43,13 +46,14 @@ local ORDER = {
     { route = "w5_b14_entry", from = "downtown_seattle" },
     { route = "beat_w5_fuchi_safe_reward" },
     { route = "w5_b29", from = "downtown_seattle" },
-    -- Sinsearach is cave room 3 (0x2E42): Salish SE -> room 7 -> room 1 (Scene 7) -> room 11 -> 12 -> 13 -> 3.
-    { route = "w6_b17", from = "salish_shidhe", legs = { { 6, 29952, 28928, "RIGHT", 45 },
-        { 45, 11520, 15104, "DOWN", 7 }, { 7, 768, 21760, "LEFT", 45 }, { 45, 11520, 15104, "DOWN", 48 },
-        { 48, 768, 9984, "LEFT", 44 }, { 44, 11520, 14592, "DOWN", 9 } } },
+    { route = "w6_b17", from = "salish_shidhe", legs = TO_SINSEARACH },
     { route = "w6_b18", from = "salish_shidhe" },
-    { route = "beat_w6_gillian_gift_return" },
-    { route = "w6_b19" },
+    -- Ilene (t19 0x543A2) needs FFFC34 bit 0 from Caleb's Ilene topic (cmd 0x91, 0x23310); the gate (cmd 0x65) needs a pass:
+    -- Caleb's Chillicut number (2000, 0x221E8) and Chillicut's false name (3000, 0x22EE8 sets FFFC2C bit 27), paid with run earnings.
+    { route = "w6_b19", from = "downtown_seattle", legs = { function(p) return p.grant_nuyen(5000) end, { 0, 27392, 10496, "UP", 12 },
+        { 12, 256, 1280, "UP", 12, "A A A A A B A A A B A A A A" }, { 12, 1536, 3328, "DOWN", 0 }, -- Caleb: Ilene topic, then Chillicut
+        { 0, 768, 14080, "UP", 0, "DOWN A A A A B A B A UP A" }, "redmond_barrens", { 2, 4096, 10496, "UP", 20, "A A" } } }, -- vid-phone, gate
+    { route = "beat_w6_gillian_gift_return", from = "salish_shidhe", legs = TO_SINSEARACH },
     { route = "w6_b20" },
     { route = "beat_w6_gillian_frosty_referral" },
     { route = "beat_w7_tarislar_apartments_first_entry", from = "puyallup_barrens" },
@@ -90,13 +94,16 @@ end
 local function walk_leg(host, leg) -- { scene, x, y, pad, next scene }
     step_off(host)
     local ok, problem = host.place_within_scene(leg[1], leg[2], leg[3])
-    if ok then ok, problem = host.hold_until_modal(leg[4], 600, leg[5]) end
+    if ok then ok, problem = host.hold_until_modal(leg[4], 600, not leg[6] and leg[5] or nil) end
+    for key in (leg[6] or ""):gmatch("%u+") do host.press(key) host.advance(10) end -- dialogue choices, then cancel out
+    for _ = 1, leg[6] and 20 or 0 do if not host.snapshot().dialogue_open then break end host.press("C") host.advance(10) end
     return ok and host.advance(90) and host.snapshot().scene == leg[5], problem
 end
 -- Scenes left on foot through real exits (cave table 0x2E42 plus the exit records named here).
 local SCENE7_OUT = { E.Scene.SCENE_7, 29952, 19200, "RIGHT", E.Scene.SALISH_SHIDHE } -- record 0x1B45B0 (room 1 -> Salish)
 local EXITS = { [E.Scene.SCENE_7] = { SCENE7_OUT },
     [E.Scene.RESOURCE_ACTIVITY_21] = { { 21, 17920, 19200, "DOWN", E.Scene.PENUMBRA_DISTRICT } }, -- Fuchi door 0x1D7962
+    [E.Scene.HOLLYWOOD_CORRECTIONAL_INTERIOR] = { { 20, 23040, 2048, "UP", 2 } }, -- the gate's arrival point
     [E.Scene.ICARUS_DESCENDING] = { { 12, 1536, 3328, "DOWN", E.Scene.DOWNTOWN_SEATTLE } }, -- door 0x1D604A
     -- Sinsearach (room 3) has no Salish exit: room 3 E -> 13, 13 N -> 12, 12 N -> 11, 11 E -> 1 (Scene 7).
     [E.Scene.SINSEARACH_VILLAGE_GATE] = { { 9, 25344, 2816, "UP", 44 }, { 44, 24832, 8960, "RIGHT", 48 },
@@ -130,6 +137,7 @@ local function travel(host, region, proxy)
     step_off(host)
     check(host.place_within_scene(state.scene, here[2], here[3]))
     check(host.hold_until_modal("UP", 600), nil, "reaching the cab terminal")
+    for _ = 1, host.snapshot().panel_selected_option or 0 do check(host.press("UP"), nil, "terminal cursor") end -- it keeps its last row
     check(host.press("A"), nil, "terminal Call Taxi")
     check(host.wait_for_taxi_selector(180), nil, "taxi selector")
     check(host.advance(12), nil, "selector settle")
@@ -169,16 +177,11 @@ local function new_proxy(host, mode, log)
 
     local function gap(kind, applied, detail)
         log[#log + 1] = { route = current.route, step = current.step, kind = kind, applied = applied, detail = detail }
-        print(string.format("PLAYTHROUGH_GAP\t%s\t%s/%s\t%s\t%s", kind,
-            current.route, current.step,
-            applied and "applied" or "not-applied", detail))
+        print(string.format("PLAYTHROUGH_GAP\t%s\t%s/%s\t%s\t%s", kind, current.route, current.step, applied and "applied" or "not-applied", detail))
     end
 
     proxy.gap = gap
-    proxy.begin_step = function(id)
-        current.step = id
-        return host.begin_step(id)
-    end
+    proxy.begin_step = function(id) current.step = id return host.begin_step(id) end
 
     -- Flag-word setters: compare the carried bit with the fixture's bit.
     local function flag_setter(name, word, kind)
@@ -216,15 +219,9 @@ local function new_proxy(host, mode, log)
             return true
         end
     end
-    scalar_setter("set_field_interaction_mode_for_setup",
-        "field_interaction_mode", "runtime-state")
-    scalar_setter("set_field_scene_runtime_state_for_setup",
-        "field_scene_runtime_state", "runtime-state")
-    scalar_setter("set_heat_level_for_setup", "heat_level", "runtime-state")
-    scalar_setter("set_pending_world_effect_for_setup",
-        "pending_world_effect", "runtime-state")
-    scalar_setter("set_world_effect_active_for_setup",
-        "world_effect_active", "runtime-state")
+    for _, f in ipairs({ "field_interaction_mode", "field_scene_runtime_state", "heat_level", "pending_world_effect", "world_effect_active" }) do
+        scalar_setter("set_" .. f .. "_for_setup", f, "runtime-state")
+    end
 
     -- Setters the snapshot cannot see: always a gap, applied only in bridge.
     for _, name in ipairs({
@@ -341,7 +338,7 @@ local function run(host, segment)
             end
         end
         for _, leg in ipairs(result == nil and entry.legs or {}) do
-            local ok, problem = walk_leg(host, leg)
+            local ok, problem if type(leg) == "string" then ok, problem = pcall(travel, host, leg, proxy) elseif type(leg) == "function" then ok, problem = leg(proxy) else ok, problem = walk_leg(host, leg) end
             if not ok then result = { steps = {}, complete = false, last_step = "none",
                 first_broken = "cave_leg", failure = tostring(problem) } break end
         end

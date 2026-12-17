@@ -29,8 +29,8 @@ local function reach_gillian_initiation(host)
                 "Gillian's initiation page was not shown")
             return
         end
-        if snapshot.page_key ==
-           "salish.sinsearach.page.ritual_initiation_pleased" then
+        if snapshot.page_key == "salish.sinsearach.page.ritual_initiation_pleased" or -- the guard actor's contact has no page key
+           snapshot.panel_text:find("<Your answer pleases Lady Gillian.", 1, true) then
             saw_initiation_page = true
         end
         if snapshot.panel_actor == "Elven guard" and
