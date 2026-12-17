@@ -27,7 +27,7 @@ local ORDER = {
     { route = "w4", from = "salish_shidhe" },
     { route = "beat_w4_serpent_scale",
       skip = "no route walks into the Feathered Serpent lair (scene 47)" },
-    { route = "w5_b13", from = "salish_shidhe" },
+    { route = "w5_b13", from = "salish_shidhe", all = true }, -- "all" runs gate=false steps (no grants here)
     { route = "w5_b23", from = "downtown_seattle" },
     { route = "w5_b24", from = "downtown_seattle" },
     { route = "w5_b25_gate", from = "downtown_seattle" },
@@ -43,7 +43,10 @@ local ORDER = {
     { route = "w5_b14_entry", from = "downtown_seattle" },
     { route = "beat_w5_fuchi_safe_reward" },
     { route = "w5_b29", from = "downtown_seattle" },
-    { route = "w6_b17" },
+    -- Sinsearach is cave room 3 (0x2E42): Salish SE -> room 7 -> room 1 (Scene 7) -> room 11 -> 12 -> 13 -> 3.
+    { route = "w6_b17", from = "salish_shidhe", legs = { { 6, 29952, 28928, "RIGHT", 45 },
+        { 45, 11520, 15104, "DOWN", 7 }, { 7, 768, 21760, "LEFT", 45 }, { 45, 11520, 15104, "DOWN", 48 },
+        { 48, 768, 9984, "LEFT", 44 }, { 44, 11520, 14592, "DOWN", 9 } } },
     { route = "w6_b18", from = "salish_shidhe" },
     { route = "beat_w6_gillian_gift_return" },
     { route = "w6_b19" },
@@ -90,9 +93,14 @@ local function walk_leg(host, leg) -- { scene, x, y, pad, next scene }
     if ok then ok, problem = host.hold_until_modal(leg[4], 600, leg[5]) end
     return ok and host.advance(90) and host.snapshot().scene == leg[5], problem
 end
--- Scenes left on foot: Scene 7 is cave room 1, whose exit record 0x1B45B0 leads to Salish (ROM 0x2E76).
-local EXITS = { [E.Scene.SCENE_7] = { E.Scene.SCENE_7, 29952, 19200, "RIGHT", E.Scene.SALISH_SHIDHE },
-    [E.Scene.RESOURCE_ACTIVITY_21] = { E.Scene.RESOURCE_ACTIVITY_21, 17920, 19200, "DOWN", E.Scene.PENUMBRA_DISTRICT } }
+-- Scenes left on foot through real exits (cave table 0x2E42 plus the exit records named here).
+local SCENE7_OUT = { E.Scene.SCENE_7, 29952, 19200, "RIGHT", E.Scene.SALISH_SHIDHE } -- record 0x1B45B0 (room 1 -> Salish)
+local EXITS = { [E.Scene.SCENE_7] = { SCENE7_OUT },
+    [E.Scene.RESOURCE_ACTIVITY_21] = { { 21, 17920, 19200, "DOWN", E.Scene.PENUMBRA_DISTRICT } }, -- Fuchi door 0x1D7962
+    [E.Scene.ICARUS_DESCENDING] = { { 12, 1536, 3328, "DOWN", E.Scene.DOWNTOWN_SEATTLE } }, -- door 0x1D604A
+    -- Sinsearach (room 3) has no Salish exit: room 3 E -> 13, 13 N -> 12, 12 N -> 11, 11 E -> 1 (Scene 7).
+    [E.Scene.SINSEARACH_VILLAGE_GATE] = { { 9, 25344, 2816, "UP", 44 }, { 44, 24832, 8960, "RIGHT", 48 },
+        { 48, 7936, 3328, "UP", 45 }, { 45, 24832, 8960, "RIGHT", 7 }, SCENE7_OUT } }
 
 local function check(ok, problem, what)
     if not ok then error(what .. ": " .. tostring(problem), 0) end
@@ -102,8 +110,9 @@ end
 -- Cab rides into Salish-Shidhe consume an Indian-lands visa (route_w3 grants
 -- one per trip); a player buys it at the Council Island Passport Lodge.
 local function travel(host, region, proxy)
-    local exit = EXITS[host.snapshot().scene]
-    if exit then local ok, problem = walk_leg(host, exit) check(ok, problem, "walking out by the cave exit") end
+    for _, leg in ipairs(EXITS[host.snapshot().scene] or {}) do
+        local ok, problem = walk_leg(host, leg) check(ok, problem, "walking out by a real exit to scene " .. leg[5])
+    end
     for _ = 1, 4 do
         if TERMINALS[host.snapshot().scene] then break end
         check(host.hold_pad("DOWN", 240), nil, "walking out of an interior")
@@ -339,7 +348,7 @@ local function run(host, segment)
         local key = "walkthrough.route_" .. entry.route -- "steps" runs a slice of a route here
         local full = entry.steps and require(key)
         if full then package.loaded[key] = { steps = table.move(full.steps, entry.steps[1], entry.steps[2], 1, {}) } end
-        result = result or run_route(proxy, entry.route, false)
+        result = result or run_route(proxy, entry.route, entry.all == true)
         if full then package.loaded[key] = full end
         for _, step in ipairs(result.steps) do
             step.id = entry.route .. "/" .. step.id
