@@ -116,7 +116,7 @@ return {
                     effect = {
                         set = { E.FieldModeEffectFlagBit.RENRAKU_MAP_OVERLAY_GRANTED },
                         clear = {
-                            E.FieldModeEffectFlagBit.BIT_8,
+                            E.FieldModeEffectFlagBit.HARLEQUIN_NO_RENRAKU_MAP_INFORMATION, -- 0x540D6 clears bit 8 too
                             E.FieldModeEffectFlagBit.BIT_16,
                             E.FieldModeEffectFlagBit.BIT_17,
                         },
