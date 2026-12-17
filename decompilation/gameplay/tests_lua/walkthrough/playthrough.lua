@@ -24,6 +24,10 @@ local MODES = {
 -- Sinsearach is cave room 3 (0x2E42): Salish SE -> room 7 -> room 1 (Scene 7) -> room 11 -> 12 -> 13 -> 3.
 local TO_SINSEARACH = { { 6, 29952, 28928, "RIGHT", 45 }, { 45, 11520, 15104, "DOWN", 7 }, { 7, 768, 21760, "LEFT", 45 },
     { 45, 11520, 15104, "DOWN", 48 }, { 48, 768, 9984, "LEFT", 44 }, { 44, 11520, 14592, "DOWN", 9 } }
+local function lift(scene, x, y, key, n, dest) -- lift menu: n floor steps of 136 frames (selector timing), then START
+    return function(p) local ok, why = p.place_within_scene(scene, x, y) if ok then ok, why = p.hold_until_modal("UP", 600) end
+        for _ = 1, n do p.press(key) p.advance(10) end p.press("A") p.advance(n * 136) p.press("START") return ok and p.wait_for_scene(dest, 180), why end
+end
 local ORDER = {
     { route = "seg1" },
     { route = "w3" },
@@ -59,8 +63,8 @@ local ORDER = {
     { route = "beat_w7_tarislar_apartments_first_entry", from = "puyallup_barrens" },
     { route = "beat_w7_b16_ito_live_fight", from = "downtown_seattle", known = "WALK-010" }, -- runs the producer steps too; map briefing needs b16/b28 (0x54286, 0x21F58)
     { route = "beat_w7_tarislar_post_ito_briefing", from = "puyallup_barrens" },
+    { route = "beat_w7_renraku_map_overlay", from = "renraku_arcology", legs = { { 5, 9984, 3328, "UP", 35, "A A A A A A A A A A A A" }, lift(35, 9984, 5376, "UP", 5, 40) } }, -- door 0x067C36, lift 0x1DC886
     { route = "beat_w7_tarislar_renraku_map_briefing", from = "puyallup_barrens" },
-    { route = "beat_w7_renraku_map_overlay" },
     -- Mako (WALK-010) only exists as --field-penumbra-mako-live-combat-qa,
     -- not as a Lua route, so it cannot be chained here yet.
     { route = "beat_w7_tarislar_paired_map_briefing", from = "puyallup_barrens" },
@@ -73,6 +77,7 @@ local ORDER = {
 local TERMINALS = {
     [E.Scene.STOKER_MOTEL] = { "redmond_barrens", 29952, 2816 },
     [E.Scene.PUYALLUP_BARRENS] = { "puyallup_barrens", 1280, 3328 },
+    [5] = { "renraku_arcology", 4864, 2816 }, -- Scene-5 terminal 0x067C90
     [E.Scene.SALISH_SHIDHE] = { "salish_shidhe", 7424, 2304 },
     [E.Scene.PENUMBRA_DISTRICT] = { "penumbra_district", 3328, 3840 },
     [E.Scene.DOWNTOWN_SEATTLE] = { "downtown_seattle", 768, 14080 },
@@ -100,7 +105,7 @@ local function walk_leg(host, leg) -- { scene, x, y, pad, next scene }
 end
 -- Scenes left on foot through real exits (cave table 0x2E42 plus the exit records named here).
 local SCENE7_OUT = { E.Scene.SCENE_7, 29952, 19200, "RIGHT", E.Scene.SALISH_SHIDHE } -- record 0x1B45B0 (room 1 -> Salish)
-local EXITS = { [E.Scene.SCENE_7] = { SCENE7_OUT },
+local EXITS = { [E.Scene.SCENE_7] = { SCENE7_OUT }, [40] = { lift(40, 5632, 1280, "DOWN", 5, 35), { 35, 15104, 16128, "DOWN", 5 } }, -- lift 0x1DE11C, lobby 0x1DC8AE
     [E.Scene.RESOURCE_ACTIVITY_21] = { { 21, 17920, 19200, "DOWN", E.Scene.PENUMBRA_DISTRICT } }, -- Fuchi door 0x1D7962
     [E.Scene.HOLLYWOOD_CORRECTIONAL_INTERIOR] = { { 20, 23040, 2048, "UP", 2 } }, -- the gate's arrival point
     [E.Scene.ICARUS_DESCENDING] = { { 12, 1536, 3328, "DOWN", E.Scene.DOWNTOWN_SEATTLE } }, -- door 0x1D604A
@@ -117,7 +122,8 @@ end
 -- one per trip); a player buys it at the Council Island Passport Lodge.
 local function travel(host, region, proxy)
     for _, leg in ipairs(EXITS[host.snapshot().scene] or {}) do
-        local ok, problem = walk_leg(host, leg) check(ok, problem, "walking out by a real exit to scene " .. leg[5])
+        local ok, problem if type(leg) == "function" then ok, problem = leg(host) else ok, problem = walk_leg(host, leg) end
+        check(ok, problem, "walking out by a real exit to scene " .. (type(leg) == "table" and leg[5] or "below"))
     end
     for _ = 1, 4 do
         if TERMINALS[host.snapshot().scene] then break end
@@ -126,13 +132,10 @@ local function travel(host, region, proxy)
     end
     local state = host.snapshot()
     local here = TERMINALS[state.scene]
-    if here == nil then
-        error("no known cab terminal in scene " .. tostring(state.scene), 0)
-    end
+    if here == nil then error("no known cab terminal in scene " .. tostring(state.scene), 0) end
     if here[1] == region then return end
     if region == "salish_shidhe" then proxy.grant_group_item("indian_lands_visa") end
-    print(string.format("PLAYTHROUGH_TRAVEL	%s -> %s	nuyen=%s", here[1],
-        region, tostring(state.nuyen)))
+    print(string.format("PLAYTHROUGH_TRAVEL	%s -> %s	nuyen=%s", here[1], region, tostring(state.nuyen)))
     step_off(host)
     check(host.place_within_scene(state.scene, here[2], here[3]))
     check(host.hold_until_modal("UP", 600), nil, "reaching the cab terminal")
