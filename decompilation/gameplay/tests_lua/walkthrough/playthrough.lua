@@ -1,21 +1,12 @@
--- Continuous story playthrough (ctest label "playthrough", outside the push
--- gate).  The QA host loads this module instead of walkthrough.driver for
--- segments named playthrough*.  Runs the existing walkthrough routes in story order inside ONE game
--- session that starts at New Game, so every route inherits the state the
--- previous routes actually produced instead of loading its own fixture.
---
--- Every fixture primitive a route calls (the host's *_for_setup functions and
--- the grant_* helpers) goes through a recording proxy.  When the carried state
--- already matches what the fixture wants, nothing happens.  When it differs,
--- the difference is printed as a PLAYTHROUGH_GAP line and the mode decides
--- whether the override is applied:
---   playthrough         resource grants (nuyen, Karma, group items) applied,
---                       story/flag/runtime overrides NOT applied (default)
---   playthrough_strict  no override applied
---   playthrough_bridge  every override applied and the run keeps going past
---                       breaks (diagnostic: lists every gap and break)
--- Within-scene placement stays real (it stands in for walking); a scene
--- mismatch is reported by the host as a refusal and logged as a gap.
+-- Continuous story playthrough (ctest label "playthrough", outside the push gate), loaded instead of
+-- walkthrough.driver for segments named playthrough*: the walkthrough routes run in story order in ONE
+-- session from New Game, so each route inherits the state the previous ones produced.  Every fixture
+-- primitive (*_for_setup, grant_*) goes through a recording proxy: matching carried state is a no-op,
+-- a difference prints a PLAYTHROUGH_GAP line and the mode decides whether it is applied:
+--   playthrough         resource grants (nuyen, Karma, group items) applied, story/flag/runtime not
+--   playthrough_strict  nothing applied
+--   playthrough_bridge  everything applied; keeps going past breaks (lists every gap and break)
+-- Within-scene placement stays real (it stands in for walking); a scene mismatch is logged as a gap.
 
 local E = require("enums")
 local Taxi = require("data.taxi_destinations")
@@ -45,8 +36,10 @@ local ORDER = {
     -- Real cave legs (ROM table 0x2E42): room 4 north -> room 5, room 5 east -> Salish, Salish SE -> room 7.
     { route = "beat_w5_cave_room7_to_scene7", legs = { { 44, 24832, 8960, "RIGHT", 45 },
         { 45, 24832, 8960, "RIGHT", 6 }, { 6, 29952, 28928, "RIGHT", 45 } } },
-    { route = "beat_w5_scene7_exit" },
+    { route = "beat_w5_scene7_exit", steps = { 1, 2 } }, -- the healing visit needs b25 (0x1FDFE)
     { route = "w5_b25", from = "downtown_seattle" },
+    { route = "beat_w5_scene7_exit", steps = { 3, 3 }, from = "salish_shidhe", legs = {
+        { 6, 29952, 28928, "RIGHT", 45 }, { 45, 11520, 15104, "DOWN", E.Scene.SCENE_7 } } },
     { route = "w5_b14_entry", from = "downtown_seattle" },
     { route = "beat_w5_fuchi_safe_reward" },
     { route = "w5_b29", from = "downtown_seattle" },
@@ -90,6 +83,16 @@ local function step_off(host) -- placement stands in for a walk, which clears th
     end
 end
 
+-- One real exit: stand beside it (placement stands in for the walk), hold the pad until the next scene.
+local function walk_leg(host, leg) -- { scene, x, y, pad, next scene }
+    step_off(host)
+    local ok, problem = host.place_within_scene(leg[1], leg[2], leg[3])
+    if ok then ok, problem = host.hold_until_modal(leg[4], 600, leg[5]) end
+    return ok and host.advance(90) and host.snapshot().scene == leg[5], problem
+end
+-- Scenes left on foot: Scene 7 is cave room 1, whose exit record 0x1B45B0 leads to Salish (ROM 0x2E76).
+local EXITS = { [E.Scene.SCENE_7] = { E.Scene.SCENE_7, 29952, 19200, "RIGHT", E.Scene.SALISH_SHIDHE } }
+
 local function check(ok, problem, what)
     if not ok then error(what .. ": " .. tostring(problem), 0) end
 end
@@ -98,6 +101,8 @@ end
 -- Cab rides into Salish-Shidhe consume an Indian-lands visa (route_w3 grants
 -- one per trip); a player buys it at the Council Island Passport Lodge.
 local function travel(host, region, proxy)
+    local exit = EXITS[host.snapshot().scene]
+    if exit then local ok, problem = walk_leg(host, exit) check(ok, problem, "walking out by the cave exit") end
     for _ = 1, 4 do
         if TERMINALS[host.snapshot().scene] then break end
         check(host.hold_pad("DOWN", 240), nil, "walking out of an interior")
@@ -153,10 +158,7 @@ local function new_proxy(host, mode, log)
     proxy.current = current
 
     local function gap(kind, applied, detail)
-        log[#log + 1] = {
-            route = current.route, step = current.step, kind = kind,
-            applied = applied, detail = detail,
-        }
+        log[#log + 1] = { route = current.route, step = current.step, kind = kind, applied = applied, detail = detail }
         print(string.format("PLAYTHROUGH_GAP\t%s\t%s/%s\t%s\t%s", kind,
             current.route, current.step,
             applied and "applied" or "not-applied", detail))
@@ -328,14 +330,16 @@ local function run(host, segment)
                     first_broken = "travel", failure = tostring(problem) }
             end
         end
-        for _, leg in ipairs(result == nil and entry.legs or {}) do -- { scene, x, y, pad, next scene }
-            step_off(host)
-            local ok, problem = host.place_within_scene(leg[1], leg[2], leg[3])
-            if ok then ok, problem = host.hold_until_modal(leg[4], 600, leg[5]) end
-            if not (ok and host.advance(90) and host.snapshot().scene == leg[5]) then result = { steps = {},
-                complete = false, last_step = "none", first_broken = "cave_leg", failure = tostring(problem) } break end
+        for _, leg in ipairs(result == nil and entry.legs or {}) do
+            local ok, problem = walk_leg(host, leg)
+            if not ok then result = { steps = {}, complete = false, last_step = "none",
+                first_broken = "cave_leg", failure = tostring(problem) } break end
         end
+        local key = "walkthrough.route_" .. entry.route -- "steps" runs a slice of a route here
+        local full = entry.steps and require(key)
+        if full then package.loaded[key] = { steps = table.move(full.steps, entry.steps[1], entry.steps[2], 1, {}) } end
         result = result or run_route(proxy, entry.route, false)
+        if full then package.loaded[key] = full end
         for _, step in ipairs(result.steps) do
             step.id = entry.route .. "/" .. step.id
             steps[#steps + 1] = step
