@@ -91,7 +91,8 @@ local function walk_leg(host, leg) -- { scene, x, y, pad, next scene }
     return ok and host.advance(90) and host.snapshot().scene == leg[5], problem
 end
 -- Scenes left on foot: Scene 7 is cave room 1, whose exit record 0x1B45B0 leads to Salish (ROM 0x2E76).
-local EXITS = { [E.Scene.SCENE_7] = { E.Scene.SCENE_7, 29952, 19200, "RIGHT", E.Scene.SALISH_SHIDHE } }
+local EXITS = { [E.Scene.SCENE_7] = { E.Scene.SCENE_7, 29952, 19200, "RIGHT", E.Scene.SALISH_SHIDHE },
+    [E.Scene.RESOURCE_ACTIVITY_21] = { E.Scene.RESOURCE_ACTIVITY_21, 17920, 19200, "DOWN", E.Scene.PENUMBRA_DISTRICT } }
 
 local function check(ok, problem, what)
     if not ok then error(what .. ": " .. tostring(problem), 0) end
