@@ -42,7 +42,7 @@ local function enter_fuchi(host)
         E.StoryFlagBit.HOSPITAL_VISITED, true)
     assert(admitted, admitted_error or
         "Hospital Visited prerequisite setup failed")
-
+    if host.snapshot().scene == E.Scene.RESOURCE_ACTIVITY_21 then return end -- already entered (w5_b14_entry)
     local placed, placement_error = host.place_within_scene(
         E.Scene.PENUMBRA_DISTRICT, kFuchiEntranceX, kFuchiEntranceY)
     assert(placed, placement_error or "Fuchi entrance placement failed")
@@ -99,10 +99,9 @@ return {
                             E.StoryFact.CYBERHEART_SAFE,
                         },
                     },
-                    effect = {
-                        set = {
-                            E.FieldModeEffectFlagBit.CYBERHEART_CARRIED_TIP,
-                        },
+                    effect = { -- ROM 0x541E8 swaps the heart-failing tip for the carried tip.
+                        set = { E.FieldModeEffectFlagBit.CYBERHEART_CARRIED_TIP },
+                        clear = { E.FieldModeEffectFlagBit.STARK_HEART_FAILING_TIP },
                     },
                 },
             },
