@@ -1,15 +1,6 @@
 #include "shadowrun_ghidra/title_intro/title_loop_conversion.hpp"
 
-#include "shadowrun_ghidra/core/random_conversion.hpp"
-
 namespace shadowrun::ghidra_conversion {
-
-ControllerSample derive_controller_sample(std::uint8_t current,
-                                           std::uint8_t previous) {
-    return ControllerSample{
-        current,
-        static_cast<std::uint8_t>((current ^ previous) & current)};
-}
 
 ControllerEventLatchResult latch_controller_events(
     ControllerEventLatchState& state, std::uint16_t pending_events,
@@ -30,114 +21,6 @@ ControllerEventLatchResult latch_controller_events(
         true,
         start_latched,
     };
-}
-
-// docs/24 R2: the title draws from the shared FFF9F8 word; `state` only mirrors it for existing callers.
-std::uint32_t advance_source_prng(std::uint32_t& state) {
-    state = advance_source_random_seed(source_random_seed());
-    return state;
-}
-
-std::int16_t sample_source_random_bound(std::uint32_t& state,
-                                        const std::uint16_t bound) {
-    const auto rolled = sample_source_random_bound(source_random_seed(), bound);
-    state = source_random_seed();
-    return rolled;
-}
-
-std::uint16_t palette_toward_black(std::uint16_t color) {
-    auto component = static_cast<std::uint16_t>(color & 0x000EU);
-    if (component != 0) {
-        component = static_cast<std::uint16_t>(component - 0x0002U);
-    }
-    auto stepped = static_cast<std::uint16_t>((color & 0xEEE0U) | component);
-
-    component = static_cast<std::uint16_t>(stepped & 0x00E0U);
-    if (component != 0) {
-        component = static_cast<std::uint16_t>(component - 0x0020U);
-    }
-    stepped = static_cast<std::uint16_t>((stepped & 0xEE0EU) | component);
-
-    component = static_cast<std::uint16_t>(stepped & 0x0E00U);
-    if (component != 0) {
-        component = static_cast<std::uint16_t>(component - 0x0200U);
-    }
-    return static_cast<std::uint16_t>((stepped & 0xE0EEU) | component);
-}
-
-std::uint16_t palette_toward_target(std::uint16_t color,
-                                    std::uint16_t target) {
-    auto component = static_cast<std::uint16_t>(color & 0x000EU);
-    if (component != (target & 0x000EU)) {
-        component = static_cast<std::uint16_t>(component + 0x0002U);
-    }
-    auto stepped = static_cast<std::uint16_t>((color & 0xEEE0U) | component);
-
-    component = static_cast<std::uint16_t>(stepped & 0x00E0U);
-    if (component != (target & 0x00E0U)) {
-        component = static_cast<std::uint16_t>(component + 0x0020U);
-    }
-    stepped = static_cast<std::uint16_t>((stepped & 0xEE0EU) | component);
-
-    component = static_cast<std::uint16_t>(stepped & 0x0E00U);
-    if (component != (target & 0x0E00U)) {
-        component = static_cast<std::uint16_t>(component + 0x0200U);
-    }
-    return static_cast<std::uint16_t>((stepped & 0xE0EEU) | component);
-}
-
-void run_palette_transition(Palette& current, const Palette& target,
-                            PaletteTransitionMode mode) {
-    for (std::size_t pass = 0; pass < kPaletteTransitionPasses; ++pass) {
-        for (std::size_t index = 0; index < kPaletteEntryCount; ++index) {
-            current[index] = mode == PaletteTransitionMode::TowardBlack
-                ? palette_toward_black(current[index])
-                : palette_toward_target(current[index], target[index]);
-        }
-    }
-}
-
-void copy_target_palette(Palette& target, const Palette& source) {
-    target = source;
-}
-
-bool advance_title_reveal(TitleRevealState& state) {
-    if (state.completion_state == 1U) {
-        --state.text_timer;
-        if (state.text_timer < 0) {
-            state.completion_state = 2U;
-        }
-    }
-
-    --state.reveal_delay;
-    if (state.reveal_delay >= 0 || state.revealed_columns > 0x25U) {
-        return false;
-    }
-
-    bool revealed = false;
-    --state.column_cadence;
-    if (state.column_cadence < 0) {
-        state.column_cadence = 1;
-        if (state.revealed_columns < 38U) {
-            ++state.revealed_columns;
-            revealed = true;
-            if (state.revealed_columns == 0x25U) {
-                state.completion_state = 1U;
-                state.text_timer = 0x5A;
-            }
-        }
-    }
-
-    --state.sprite_cadence;
-    if (state.sprite_cadence < 0) {
-        state.sprite_cadence = 3;
-        ++state.sprite_phase;
-        if (state.sprite_phase >= 6U) {
-            state.sprite_phase = 0;
-        }
-    }
-    state.sprite_x = static_cast<std::int16_t>(state.sprite_x + 4);
-    return revealed;
 }
 
 bool record_title_input_edge(TitleInputHistory& history,

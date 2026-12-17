@@ -1,6 +1,4 @@
 #include "shadowrun_ghidra/title_intro/title_loop_conversion.hpp"
-#include "shadowrun_ghidra/core/random_conversion.hpp"
-
 #include <algorithm>
 #include <cstdint>
 #include <vector>
@@ -15,15 +13,6 @@ bool expect(bool condition) {
 
 int main() {
     using namespace shadowrun::ghidra_conversion;
-
-    const auto first = derive_controller_sample(0x41U, 0U);
-    if (!expect(first.held == 0x41U && first.newly_pressed == 0x41U)) {
-        return 1;
-    }
-    const auto held = derive_controller_sample(0x41U, first.held);
-    if (!expect(held.newly_pressed == 0U)) {
-        return 1;
-    }
 
     ControllerEventLatchState latch;
     const auto no_event = latch_controller_events(latch, 0U, 0U);
@@ -40,68 +29,6 @@ int main() {
     const auto start = latch_controller_events(latch, 0U, 0x8000U);
     if (!expect(start.event_bits == 0x8000U && start.start_latched &&
                 latch.start_latched)) {
-        return 1;
-    }
-
-    // docs/24 R2: the title shares FFF9F8; `random_state` mirrors it.
-    std::uint32_t random_state = 0U;
-    source_random_seed() = 0U;
-    if (!expect(advance_source_prng(random_state) == 1U &&
-                random_state == 1U &&
-                advance_source_prng(random_state) == 0x20E6U)) {
-        return 1;
-    }
-    random_state = 0U;
-    source_random_seed() = 0U;
-    if (!expect(sample_source_random_bound(random_state, 0xFFFFU) == 0 &&
-                random_state == 1U &&
-                sample_source_random_bound(random_state, 0xFFFFU) ==
-                    static_cast<std::int16_t>(0x20E5U))) {
-        return 1;
-    }
-    random_state = 0xFFFFFFFFU;
-    source_random_seed() = 0xFFFFU;
-    if (!expect(advance_source_prng(random_state) == 0xDF1CU &&
-                random_state == 0xDF1CU)) {
-        return 1;
-    }
-
-    Palette current{};
-    Palette target{};
-    current.fill(0x0EEE);
-    run_palette_transition(current, target,
-                            PaletteTransitionMode::TowardBlack);
-    if (!expect(current[0] == 0U)) {
-        return 1;
-    }
-    current.fill(0U);
-    target.fill(0x0EEE);
-    run_palette_transition(current, target,
-                            PaletteTransitionMode::TowardTarget);
-    if (!expect(current[0] == 0x0EEE)) {
-        return 1;
-    }
-
-    TitleRevealState title;
-    for (int frame = 0; frame < 90; ++frame) {
-        if (!expect(!advance_title_reveal(title))) {
-            return 1;
-        }
-    }
-    if (!expect(title.revealed_columns == 0U)) {
-        return 1;
-    }
-    if (!expect(advance_title_reveal(title) &&
-                title.revealed_columns == 1U &&
-                title.sprite_phase == 1U && title.sprite_x == 0x9C)) {
-        return 1;
-    }
-
-    Palette source{};
-    Palette copied{};
-    source[7] = 0x0E60;
-    copy_target_palette(copied, source);
-    if (!expect(copied[7] == 0x0E60)) {
         return 1;
     }
 

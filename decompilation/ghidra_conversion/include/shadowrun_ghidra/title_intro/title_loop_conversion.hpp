@@ -8,18 +8,6 @@
 
 namespace shadowrun::ghidra_conversion {
 
-// These are source-analysis types. This tree is deliberately not included by
-// the native game or by the GenesisBus emulator.
-struct ControllerSample {
-    std::uint8_t held = 0;
-    std::uint8_t newly_pressed = 0;
-};
-
-// ROM 0x195C: FFDD22 keeps the current controller byte in its low half and
-// the newly asserted bits in its high half.
-ControllerSample derive_controller_sample(std::uint8_t current,
-                                           std::uint8_t previous);
-
 struct ControllerEventLatchState {
     std::int16_t activity_timer = 0;
     bool start_latched = false;
@@ -36,53 +24,6 @@ struct ControllerEventLatchResult {
 ControllerEventLatchResult latch_controller_events(
     ControllerEventLatchState& state, std::uint16_t pending_events,
     std::uint16_t sampled_word);
-
-// ROM 0x0D44: MULU #$20E5, ADDQ.W #1, MOVE.W into FFF9F8. Host state may be
-// wider; only the low word is the seed.
-std::uint32_t advance_source_prng(std::uint32_t& state);
-
-// ROM 0x0D3A: tick 0x0D44, MULU bound, SWAP, EXT.L.
-std::int16_t sample_source_random_bound(std::uint32_t& state,
-                                        std::uint16_t bound);
-
-constexpr std::size_t kPaletteEntryCount = 64;
-constexpr std::size_t kPaletteTransitionPasses = 17;
-using Palette = std::array<std::uint16_t, kPaletteEntryCount>;
-
-// ROM 0x1368 copies 32 longwords, i.e. the complete 64-word palette.
-void copy_target_palette(Palette& target, const Palette& source);
-
-// ROM 0x1088 and 0x10D6 each perform one component step across all 64 words.
-std::uint16_t palette_toward_black(std::uint16_t color);
-std::uint16_t palette_toward_target(std::uint16_t color,
-                                    std::uint16_t target);
-
-enum class PaletteTransitionMode {
-    TowardBlack,
-    TowardTarget,
-};
-
-// ROM 0x131C/0x12F6: the 17 color passes are kept separate from the source's
-// vblank wait routine at 0x1342.
-void run_palette_transition(Palette& current, const Palette& target,
-                             PaletteTransitionMode mode);
-
-// Typed state for the source title reveal branch. The caller owns the outer
-// 0x1A9E loop, input sampling, prompt drawing, and hardware presentation.
-struct TitleRevealState {
-    std::int16_t reveal_delay = 0x5A;
-    std::int16_t column_cadence = 0;
-    std::uint16_t revealed_columns = 0;
-    std::int16_t sprite_cadence = 0;
-    std::uint16_t sprite_phase = 0;
-    std::int16_t sprite_x = 0x98;
-    std::uint16_t completion_state = 0;
-    std::int16_t text_timer = 0x5A;
-};
-
-// Source calls represented: 0x1C1E, 0x1C6A, and 0x1E4E. Returns true when a
-// new eight-pixel logo column was revealed during this frame.
-bool advance_title_reveal(TitleRevealState& state);
 
 constexpr std::size_t kTitleInputHistoryCapacity = 8;
 constexpr std::uint8_t kTitleExitPalettePasses = 17;
