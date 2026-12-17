@@ -453,10 +453,10 @@ function RandomEvents.present_phantasmal_watcher()
     end
     local choice = game.ui.prompt_text(
         "phantasmal_watcher", opening, choices, HAGGARD_SPEAKER,
-        HAGGARD_TEXT_PROFILE)
+        HAGGARD_TEXT_PROFILE, true)
     if choice == "menu_cancel" then
         -- The ROM has no cancel row here. The port's ALWAYS_CANCEL policy
-        -- closes this prompt without taking either source response.
+        -- closes this declared cancel edge without either source response.
         return "resolved"
     end
     if choice == WATCHER_INSULT_CHOICE then

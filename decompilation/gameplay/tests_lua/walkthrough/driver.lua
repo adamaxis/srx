@@ -218,89 +218,15 @@ local function validate(before, after, expected, host_result)
 end
 
 local function load_route(segment)
-    local modules = {
-        seg1 = "walkthrough.route_seg1",
-        w3 = "walkthrough.route_w3",
-        beat_w3_scene11_exit = "walkthrough.route_beat_w3_scene11_exit",
-        beat_w1_stoker_bill = "walkthrough.route_beat_w1_stoker_bill",
-        beat_w1_stoker_debt_insufficient = "walkthrough.route_beat_w1_stoker_debt_insufficient",
-        beat_w1_stoker_arrival = "walkthrough.route_beat_w1_stoker_arrival",
-        beat_w1_puyallup_to_redmond_taxi = "walkthrough.route_beat_w1_puyallup_to_redmond_taxi",
-        beat_w1_redmond_to_puyallup_taxi = "walkthrough.route_beat_w1_redmond_to_puyallup_taxi",
-        beat_w1_tarislar_ask_shale = "walkthrough.route_beat_w1_tarislar_ask_shale",
-        beat_w1_boris_reveal_alias = "walkthrough.route_beat_w1_boris_reveal_alias",
-        beat_w3_salish_to_penumbra_taxi = "walkthrough.route_beat_w3_salish_to_penumbra_taxi",
-        beat_w3_redmond_to_salish_taxi = "walkthrough.route_beat_w3_redmond_to_salish_taxi",
-        beat_w3_owlfeather_first_contact = "walkthrough.route_beat_w3_owlfeather_first_contact",
-        beat_w3_owlfeather_asks_about_michael = "walkthrough.route_beat_w3_owlfeather_asks_about_michael",
-        beat_w3_owlfeather_aragorn_task_briefing = "walkthrough.route_beat_w3_owlfeather_aragorn_task_briefing",
-        beat_w3_owlfeather_return_service = "walkthrough.route_beat_w3_owlfeather_return_service",
-        beat_w3_aragorn_mitsuhama_contact = "walkthrough.route_beat_w3_aragorn_mitsuhama_contact",
-        beat_w3_big_rhino_entry = "walkthrough.route_beat_w3_big_rhino_entry",
-        beat_w3_mortimer_aragorn_question = "walkthrough.route_beat_w3_mortimer_aragorn_question",
-        beat_w3_penumbra_to_salish_taxi = "walkthrough.route_beat_w3_penumbra_to_salish_taxi",
-        beat_w3_mitsuhama_entry = "walkthrough.route_beat_w3_mitsuhama_entry",
-        beat_w3_mitsuhama_elevator = "walkthrough.route_beat_w3_mitsuhama_elevator",
-        beat_w3_mitsuhama_elevator_return = "walkthrough.route_beat_w3_mitsuhama_elevator_return",
-        beat_w3_mitsuhama_return_to_field = "walkthrough.route_beat_w3_mitsuhama_return_to_field",
-        beat_w4_salish_to_council_taxi = "walkthrough.route_beat_w4_salish_to_council_taxi",
-        beat_w4_spirit_eyes_first_contact = "walkthrough.route_beat_w4_spirit_eyes_first_contact",
-        beat_w4_spirit_eyes_horn_turn_in = "walkthrough.route_beat_w4_spirit_eyes_horn_turn_in",
-        beat_w4_spirit_eyes_pelt_turn_in = "walkthrough.route_beat_w4_spirit_eyes_pelt_turn_in",
-        beat_w4_serpent_scale = "walkthrough.route_beat_w4_serpent_scale",
-        w3_b2 = "walkthrough.route_w3_b2",
-        beat_w6_red_buffalo_gift = "walkthrough.route_beat_w6_red_buffalo_gift",
-        beat_w7_renraku_map_overlay = "walkthrough.route_beat_w7_renraku_map_overlay",
-        beat_w7_b16_ito_producer = "walkthrough.route_beat_w7_b16_ito_producer",
-        beat_w7_b16_ito_live_fight = "walkthrough.route_beat_w7_b16_ito_live_fight",
-        beat_w5_scene7_exit = "walkthrough.route_beat_w5_scene7_exit",
-        beat_w5_cave_continuation = "walkthrough.route_beat_w5_cave_continuation",
-        beat_w5_cave_room7_to_scene7 = "walkthrough.route_beat_w5_cave_room7_to_scene7",
-        beat_w5_caleb_b13 = "walkthrough.route_beat_w5_caleb_b13",
-        beat_w5_fuchi_entry = "walkthrough.route_beat_w5_fuchi_entry",
-        beat_w5_fuchi_safe_reward = "walkthrough.route_beat_w5_fuchi_safe_reward",
-        beat_w5_b23_holopix = "walkthrough.route_beat_w5_b23_holopix",
-        beat_w5_b24_salish_taxi = "walkthrough.route_beat_w5_b24_salish_taxi",
-        beat_w5_salish_to_downtown_taxi = "walkthrough.route_beat_w5_salish_to_downtown_taxi",
-        beat_w5_b25_stark_admission = "walkthrough.route_beat_w5_b25_stark_admission",
-        beat_w5_b29_cyberheart_turn_in = "walkthrough.route_beat_w5_b29_cyberheart_turn_in",
-        beat_w6_sinsearach_first_audience = "walkthrough.route_beat_w6_sinsearach_first_audience",
-        beat_w6_ilene_contact = "walkthrough.route_beat_w6_ilene_contact",
-        beat_w6_gillian_gift_return = "walkthrough.route_beat_w6_gillian_gift_return",
-        beat_w6_gillian_initiation = "walkthrough.route_beat_w6_gillian_initiation",
-        beat_w6_gillian_frosty_referral = "walkthrough.route_beat_w6_gillian_frosty_referral",
-        beat_w7_tarislar_apartments_first_entry = "walkthrough.route_beat_w7_tarislar_apartments_first_entry",
-        beat_w7_tarislar_tomb_departure = "walkthrough.route_beat_w7_tarislar_tomb_departure",
-        beat_w7_tarislar_paired_map_briefing = "walkthrough.route_beat_w7_tarislar_paired_map_briefing",
-        beat_w7_tarislar_post_ito_briefing = "walkthrough.route_beat_w7_tarislar_post_ito_briefing",
-        beat_w7_tarislar_renraku_map_briefing = "walkthrough.route_beat_w7_tarislar_renraku_map_briefing",
-        beat_w8_tomb_antechamber_entry = "walkthrough.route_beat_w8_tomb_antechamber_entry",
-        beat_w8_tomb_live_outro = "walkthrough.route_beat_w8_tomb_live_outro",
-        w4 = "walkthrough.route_w4",
-        w4_b6 = "walkthrough.route_w4_b6",
-        w4_b7 = "walkthrough.route_w4_b7",
-        w5_b13 = "walkthrough.route_w5_b13",
-        w5_b13_icarus_entry = "walkthrough.route_w5_b13_icarus_entry",
-        w5_b13_caleb = "walkthrough.route_w5_b13_caleb",
-        w5_b23 = "walkthrough.route_w5_b23",
-        w5_b24 = "walkthrough.route_w5_b24",
-        w5_b25_gate = "walkthrough.route_w5_b25_gate",
-        w5_b25_cave_entry = "walkthrough.route_w5_b25_cave_entry",
-        w5_b25 = "walkthrough.route_w5_b25",
-        w5_b29 = "walkthrough.route_w5_b29",
-        w5_b14_entry = "walkthrough.route_w5_b14_entry",
-        w6_b17 = "walkthrough.route_w6_b17",
-        w6_b18 = "walkthrough.route_w6_b18",
-        w6_b19 = "walkthrough.route_w6_b19",
-        w6_b20 = "walkthrough.route_w6_b20",
-        w5 = "walkthrough.route_w5",
-        w6 = "walkthrough.route_w6",
-        w7 = "walkthrough.route_w7",
-        w8 = "walkthrough.route_w8",
-    }
-    local module = modules[segment]
-    if module == nil then error("no Lua route for segment " .. segment) end
-    return require(module)
+    -- Every segment and beat lives in walkthrough/route_<segment>.lua.
+    if type(segment) ~= "string" or not segment:match("^[%w_]+$") then
+        error("invalid walkthrough segment " .. tostring(segment))
+    end
+    local ok, route = pcall(require, "walkthrough.route_" .. segment)
+    if not ok then
+        error("no Lua route for segment " .. segment .. ": " .. tostring(route))
+    end
+    return route
 end
 
 local function run(host, segment, reach_mode)

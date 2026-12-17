@@ -122,6 +122,20 @@ do
     check(has_cancel[1] == T.POP and
           has_cancel[2] == E.MenuInputAction.MENU_CANCEL,
           "ALWAYS_CANCEL follows B when an A/B/C node declares cancelNext")
+
+    -- The native dialogue bridge encodes the cancel edge as 0/1.
+    local native_no_cancel = Route.external_input_disposition(
+        S.DIALOGUE_BUTTON_CHOICES, P.B,
+        E.MenuBPolicyCode.ALWAYS_CANCEL, 2, 1, 0)
+    check(native_no_cancel[1] == T.NONE and
+          native_no_cancel[2] == E.MenuInputAction.IGNORE,
+          "ALWAYS_CANCEL leaves native B as the ROM option-B pick")
+    local native_cancel = Route.external_input_disposition(
+        S.DIALOGUE_BUTTON_CHOICES, P.B,
+        E.MenuBPolicyCode.ALWAYS_CANCEL, 2, 1, 1)
+    check(native_cancel[1] == T.POP and
+          native_cancel[2] == E.MenuInputAction.MENU_CANCEL,
+          "ALWAYS_CANCEL follows native B on a declared cancel edge")
 end
 
 -- Exercise the policy guard against every authored A/B/C conversation node.

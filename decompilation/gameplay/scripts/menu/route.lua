@@ -113,10 +113,10 @@ function Route.external_input_disposition(screen, events, policy_code,
     require("menu.field_init")
     local policy = policy_code == E.MenuBPolicyCode.ALWAYS_CANCEL
         and BPolicy.ALWAYS_CANCEL or BPolicy.ROM
-    if policy == BPolicy.ALWAYS_CANCEL and
-       screen == S.DIALOGUE_BUTTON_CHOICES and has_cancel_next == false and
-       (events & E.Pad.B) ~= 0 then
-        return { T.NONE, E.MenuInputAction.IGNORE }
+    -- ROM B picks option B [C: 0x1F540] unless a cancel edge (bool/0-1) is set.
+    local no_cancel_edge = has_cancel_next == false or has_cancel_next == 0
+    if screen == S.DIALOGUE_BUTTON_CHOICES and no_cancel_edge then
+        policy = BPolicy.ROM
     end
     local ctx = { game = { menu_b_policy = policy } }
     local has_choices = choices_present ~= false and choices_present ~= 0

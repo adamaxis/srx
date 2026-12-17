@@ -6879,6 +6879,27 @@ struct GameScriptRuntime::Impl {
         return lua_yieldk(lua, 0, 0, native_operation_continuation);
     }
 
+    // Queues a game.ui menu. Optional argument 6 declares the cancel edge that
+    // the ALWAYS_CANCEL B policy may take on an A/B/C page.
+    static int yield_menu(lua_State* lua, Impl* self, const char* api,
+                          ScriptMenuDefinition menu) {
+        if (lua_gettop(lua) >= 6) {
+            if (lua_type(lua, 6) != LUA_TBOOLEAN) {
+                self->bridge_failure = std::string(api) +
+                    " optional cancel-edge flag must be boolean";
+                lua_pushnil(lua);
+                return 1;
+            }
+            menu.has_cancel_next = lua_toboolean(lua, 6) != 0;
+        }
+        ScriptNativeOperation operation{};
+        operation.type = ScriptNativeOperation::Type::ui_menu;
+        operation.menu = std::move(menu);
+        self->pending_task_operation = std::move(operation);
+        self->task_waiting = true;
+        return lua_yieldk(lua, 0, 1, native_operation_continuation);
+    }
+
     static int ui_menu(lua_State* lua) {
         auto* self = from_upvalue(lua);
         if (self == nullptr || self->task_state != lua ||
@@ -6921,15 +6942,6 @@ struct GameScriptRuntime::Impl {
             }
             menu.allow_no_selection = lua_toboolean(lua, 5) != 0;
         }
-        if (lua_gettop(lua) >= 6) {
-            if (lua_type(lua, 6) != LUA_TBOOLEAN) {
-                self->bridge_failure =
-                    "game.ui.menu optional cancel-edge flag must be boolean";
-                lua_pushnil(lua);
-                return 1;
-            }
-            menu.has_cancel_next = lua_toboolean(lua, 6) != 0;
-        }
         if (!read_string(lua, 1, menu_id) ||
             !valid_identifier(menu_id) ||
             !valid_identifier(text_profile) ||
@@ -6941,12 +6953,7 @@ struct GameScriptRuntime::Impl {
             lua_pushnil(lua);
             return 1;
         }
-        ScriptNativeOperation operation{};
-        operation.type = ScriptNativeOperation::Type::ui_menu;
-        operation.menu = std::move(menu);
-        self->pending_task_operation = std::move(operation);
-        self->task_waiting = true;
-        return lua_yieldk(lua, 0, 1, native_operation_continuation);
+        return yield_menu(lua, self, "game.ui.menu", std::move(menu));
     }
 
     static int ui_prompt_text(lua_State* lua) {
@@ -6992,12 +6999,7 @@ struct GameScriptRuntime::Impl {
 
         menu.inline_text.assign(text, text_length);
         menu.inline_prompt = true;
-        ScriptNativeOperation operation{};
-        operation.type = ScriptNativeOperation::Type::ui_menu;
-        operation.menu = std::move(menu);
-        self->pending_task_operation = std::move(operation);
-        self->task_waiting = true;
-        return lua_yieldk(lua, 0, 1, native_operation_continuation);
+        return yield_menu(lua, self, "game.ui.prompt_text", std::move(menu));
     }
 
     static int ui_prompt_text_key(lua_State* lua) {
@@ -7034,15 +7036,6 @@ struct GameScriptRuntime::Impl {
             lua_pushnil(lua);
             return 1;
         }
-        if (lua_gettop(lua) >= 6) {
-            if (lua_type(lua, 6) != LUA_TBOOLEAN) {
-                self->bridge_failure =
-                    "game.ui.prompt_text_key optional cancel-edge flag must be boolean";
-                lua_pushnil(lua);
-                return 1;
-            }
-            menu.has_cancel_next = lua_toboolean(lua, 6) != 0;
-        }
         if (!read_string(lua, 1, menu_id) ||
             !valid_identifier(menu_id) ||
             !read_string(lua, 2, text_key) ||
@@ -7067,12 +7060,7 @@ struct GameScriptRuntime::Impl {
 
         menu.inline_text = text->second;
         menu.inline_prompt = true;
-        ScriptNativeOperation operation{};
-        operation.type = ScriptNativeOperation::Type::ui_menu;
-        operation.menu = std::move(menu);
-        self->pending_task_operation = std::move(operation);
-        self->task_waiting = true;
-        return lua_yieldk(lua, 0, 1, native_operation_continuation);
+        return yield_menu(lua, self, "game.ui.prompt_text_key", std::move(menu));
     }
 
     static int ui_cursor_menu(lua_State* lua) {

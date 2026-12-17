@@ -792,296 +792,56 @@ set_tests_properties(shadowrun_walkthrough_w3
     PROPERTIES LABELS "walkthrough" TIMEOUT 300
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
 
-add_test(NAME shadowrun_beat_w3_scene11_exit
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w3_scene11_exit
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w3-scene11-exit"
-        --initial-scene 3)
-set_tests_properties(shadowrun_beat_w3_scene11_exit
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
+# Walkthrough beat: route_<beat>.lua run headless, optionally from a scene.
+function(add_shadowrun_walkthrough_beat beat)
+    string(REPLACE "_" "-" beat_dir "${beat}")
+    set(scene_args)
+    if(ARGC GREATER 1)
+        set(scene_args --initial-scene ${ARGV1})
+    endif()
+    add_test(NAME shadowrun_${beat}
+        COMMAND shadowrun_ghidra_conversion_qt_qa
+            --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+            --walkthrough ${beat}
+            "${CMAKE_CURRENT_BINARY_DIR}/${beat_dir}" ${scene_args})
+    set_tests_properties(shadowrun_${beat}
+        PROPERTIES LABELS "walkthrough" TIMEOUT 180
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
+endfunction()
 
-add_test(NAME shadowrun_beat_w1_stoker_bill
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w1_stoker_bill
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w1-stoker-bill")
-set_tests_properties(shadowrun_beat_w1_stoker_bill
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
+add_shadowrun_walkthrough_beat(beat_w3_scene11_exit 3)
+add_shadowrun_walkthrough_beat(beat_w1_stoker_bill)
 # Stoker's debt prompt without 250 nuyen (0x213FA -> 0x213E2 referral) and
 # the port-only B-always-cancel option both return to the field; the runner
 # then enters the Jump House with real input.
-add_test(NAME shadowrun_beat_w1_stoker_debt_insufficient
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w1_stoker_debt_insufficient
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w1-stoker-debt-insufficient")
-set_tests_properties(shadowrun_beat_w1_stoker_debt_insufficient
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w1_stoker_arrival
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w1_stoker_arrival
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w1-stoker-arrival")
-set_tests_properties(shadowrun_beat_w1_stoker_arrival
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w1_puyallup_to_redmond_taxi
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w1_puyallup_to_redmond_taxi
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w1-puyallup-to-redmond-taxi"
-        --initial-scene 1)
-set_tests_properties(shadowrun_beat_w1_puyallup_to_redmond_taxi
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w1_redmond_to_puyallup_taxi
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w1_redmond_to_puyallup_taxi
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w1-redmond-to-puyallup-taxi"
-        --initial-scene 1)
-set_tests_properties(shadowrun_beat_w1_redmond_to_puyallup_taxi
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w1_tarislar_ask_shale
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w1_tarislar_ask_shale
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w1-tarislar-ask-shale"
-        --initial-scene 1)
-set_tests_properties(shadowrun_beat_w1_tarislar_ask_shale
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w1_boris_reveal_alias
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w1_boris_reveal_alias
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w1-boris-reveal-alias"
-        --initial-scene 1)
-set_tests_properties(shadowrun_beat_w1_boris_reveal_alias
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w3_salish_to_penumbra_taxi
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w3_salish_to_penumbra_taxi
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w3-salish-to-penumbra-taxi"
-        --initial-scene 6)
-set_tests_properties(shadowrun_beat_w3_salish_to_penumbra_taxi
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w3_redmond_to_salish_taxi
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w3_redmond_to_salish_taxi
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w3-redmond-to-salish-taxi"
-        --initial-scene 1)
-set_tests_properties(shadowrun_beat_w3_redmond_to_salish_taxi
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w3_owlfeather_first_contact
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w3_owlfeather_first_contact
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w3-owlfeather-first-contact"
-        --initial-scene 6)
-set_tests_properties(shadowrun_beat_w3_owlfeather_first_contact
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w3_owlfeather_asks_about_michael
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w3_owlfeather_asks_about_michael
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w3-owlfeather-asks-about-michael"
-        --initial-scene 6)
-set_tests_properties(shadowrun_beat_w3_owlfeather_asks_about_michael
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w3_owlfeather_aragorn_task_briefing
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w3_owlfeather_aragorn_task_briefing
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w3-owlfeather-aragorn-task-briefing"
-        --initial-scene 6)
-set_tests_properties(shadowrun_beat_w3_owlfeather_aragorn_task_briefing
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w3_owlfeather_return_service
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w3_owlfeather_return_service
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w3-owlfeather-return-service"
-        --initial-scene 6)
-set_tests_properties(shadowrun_beat_w3_owlfeather_return_service
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w3_aragorn_mitsuhama_contact
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w3_aragorn_mitsuhama_contact
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w3-aragorn-mitsuhama-contact"
-        --initial-scene 3)
-set_tests_properties(shadowrun_beat_w3_aragorn_mitsuhama_contact
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w3_big_rhino_entry
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w3_big_rhino_entry
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w3-big-rhino-entry"
-        --initial-scene 3)
-set_tests_properties(shadowrun_beat_w3_big_rhino_entry
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w3_mortimer_aragorn_question
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w3_mortimer_aragorn_question
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w3-mortimer-aragorn-question"
-        --initial-scene 11)
-set_tests_properties(shadowrun_beat_w3_mortimer_aragorn_question
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w3_penumbra_to_salish_taxi
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w3_penumbra_to_salish_taxi
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w3-penumbra-to-salish-taxi"
-        --initial-scene 3)
-set_tests_properties(shadowrun_beat_w3_penumbra_to_salish_taxi
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w3_mitsuhama_entry
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w3_mitsuhama_entry
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w3-mitsuhama-entry"
-        --initial-scene 3)
-set_tests_properties(shadowrun_beat_w3_mitsuhama_entry
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w3_mitsuhama_elevator
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w3_mitsuhama_elevator
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w3-mitsuhama-elevator"
-        --initial-scene 30)
-set_tests_properties(shadowrun_beat_w3_mitsuhama_elevator
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w3_mitsuhama_elevator_return
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w3_mitsuhama_elevator_return
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w3-mitsuhama-elevator-return"
-        --initial-scene 34)
-set_tests_properties(shadowrun_beat_w3_mitsuhama_elevator_return
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w3_mitsuhama_return_to_field
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w3_mitsuhama_return_to_field
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w3-mitsuhama-return-to-field"
-        --initial-scene 3)
-set_tests_properties(shadowrun_beat_w3_mitsuhama_return_to_field
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w4_salish_to_council_taxi
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w4_salish_to_council_taxi
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w4-salish-to-council-taxi"
-        --initial-scene 6)
-set_tests_properties(shadowrun_beat_w4_salish_to_council_taxi
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w4_spirit_eyes_first_contact
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w4_spirit_eyes_first_contact
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w4-spirit-eyes-first-contact"
-        --initial-scene 4)
-set_tests_properties(shadowrun_beat_w4_spirit_eyes_first_contact
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w4_spirit_eyes_horn_turn_in
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w4_spirit_eyes_horn_turn_in
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w4-spirit-eyes-horn-turn-in"
-        --initial-scene 4)
-set_tests_properties(shadowrun_beat_w4_spirit_eyes_horn_turn_in
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w4_spirit_eyes_pelt_turn_in
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w4_spirit_eyes_pelt_turn_in
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w4-spirit-eyes-pelt-turn-in"
-        --initial-scene 4)
-set_tests_properties(shadowrun_beat_w4_spirit_eyes_pelt_turn_in
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w4_serpent_scale
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w4_serpent_scale
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w4-serpent-scale"
-        --initial-scene 47)
-set_tests_properties(shadowrun_beat_w4_serpent_scale
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w6_red_buffalo_gift
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w6_red_buffalo_gift
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w6-red-buffalo-gift"
-        --initial-scene 6)
-set_tests_properties(shadowrun_beat_w6_red_buffalo_gift
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w5_scene7_exit
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w5_scene7_exit
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w5-scene7-exit"
-        --initial-scene 7)
-set_tests_properties(shadowrun_beat_w5_scene7_exit
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
+add_shadowrun_walkthrough_beat(beat_w1_stoker_debt_insufficient)
+add_shadowrun_walkthrough_beat(beat_w1_stoker_arrival)
+add_shadowrun_walkthrough_beat(beat_w1_phantom_hire_always_cancel 5)
+add_shadowrun_walkthrough_beat(beat_w1_puyallup_to_redmond_taxi 1)
+add_shadowrun_walkthrough_beat(beat_w1_redmond_to_puyallup_taxi 1)
+add_shadowrun_walkthrough_beat(beat_w1_tarislar_ask_shale 1)
+add_shadowrun_walkthrough_beat(beat_w1_boris_reveal_alias 1)
+add_shadowrun_walkthrough_beat(beat_w3_salish_to_penumbra_taxi 6)
+add_shadowrun_walkthrough_beat(beat_w3_redmond_to_salish_taxi 1)
+add_shadowrun_walkthrough_beat(beat_w3_owlfeather_first_contact 6)
+add_shadowrun_walkthrough_beat(beat_w3_owlfeather_asks_about_michael 6)
+add_shadowrun_walkthrough_beat(beat_w3_owlfeather_aragorn_task_briefing 6)
+add_shadowrun_walkthrough_beat(beat_w3_owlfeather_return_service 6)
+add_shadowrun_walkthrough_beat(beat_w3_aragorn_mitsuhama_contact 3)
+add_shadowrun_walkthrough_beat(beat_w3_big_rhino_entry 3)
+add_shadowrun_walkthrough_beat(beat_w3_mortimer_aragorn_question 11)
+add_shadowrun_walkthrough_beat(beat_w3_penumbra_to_salish_taxi 3)
+add_shadowrun_walkthrough_beat(beat_w3_mitsuhama_entry 3)
+add_shadowrun_walkthrough_beat(beat_w3_mitsuhama_elevator 30)
+add_shadowrun_walkthrough_beat(beat_w3_mitsuhama_elevator_return 34)
+add_shadowrun_walkthrough_beat(beat_w3_mitsuhama_return_to_field 3)
+add_shadowrun_walkthrough_beat(beat_w4_salish_to_council_taxi 6)
+add_shadowrun_walkthrough_beat(beat_w4_spirit_eyes_first_contact 4)
+add_shadowrun_walkthrough_beat(beat_w4_spirit_eyes_horn_turn_in 4)
+add_shadowrun_walkthrough_beat(beat_w4_spirit_eyes_pelt_turn_in 4)
+add_shadowrun_walkthrough_beat(beat_w4_serpent_scale 47)
+add_shadowrun_walkthrough_beat(beat_w6_red_buffalo_gift 6)
+add_shadowrun_walkthrough_beat(beat_w5_scene7_exit 7)
 # The production Salish b2 checkpoint is independently gated while the full
 # W3 route continues to cover b3/b4 without narrowing its existing test.
 set(_shadowrun_seg2_b2_end_fixture
@@ -1236,24 +996,8 @@ add_test(NAME shadowrun_beat_w5_icarus_entry
 set_tests_properties(shadowrun_beat_w5_icarus_entry
     PROPERTIES LABELS "walkthrough" TIMEOUT 180
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w5_caleb_b13
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w5_caleb_b13
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w5-caleb-b13"
-        --initial-scene 12)
-set_tests_properties(shadowrun_beat_w5_caleb_b13
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w5_fuchi_entry
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w5_fuchi_entry
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w5-fuchi-entry"
-        --initial-scene 3)
-set_tests_properties(shadowrun_beat_w5_fuchi_entry
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
+add_shadowrun_walkthrough_beat(beat_w5_caleb_b13 12)
+add_shadowrun_walkthrough_beat(beat_w5_fuchi_entry 3)
 add_test(NAME shadowrun_beat_w5_fuchi_safe_reward
     COMMAND shadowrun_ghidra_conversion_qt_qa
         --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
@@ -1263,34 +1007,9 @@ add_test(NAME shadowrun_beat_w5_fuchi_safe_reward
 set_tests_properties(shadowrun_beat_w5_fuchi_safe_reward
     PROPERTIES LABELS "walkthrough" TIMEOUT 300
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w5_b23_holopix
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w5_b23_holopix
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w5-b23-holopix"
-        --initial-scene 0)
-set_tests_properties(shadowrun_beat_w5_b23_holopix
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w5_b24_salish_taxi
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w5_b24_salish_taxi
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w5-b24-salish-taxi"
-        --initial-scene 0)
-set_tests_properties(shadowrun_beat_w5_b24_salish_taxi
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-
-add_test(NAME shadowrun_beat_w5_salish_to_downtown_taxi
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w5_salish_to_downtown_taxi
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w5-salish-to-downtown-taxi"
-        --initial-scene 6)
-set_tests_properties(shadowrun_beat_w5_salish_to_downtown_taxi
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
+add_shadowrun_walkthrough_beat(beat_w5_b23_holopix 0)
+add_shadowrun_walkthrough_beat(beat_w5_b24_salish_taxi 0)
+add_shadowrun_walkthrough_beat(beat_w5_salish_to_downtown_taxi 6)
 add_test(NAME shadowrun_walkthrough_w5_b13_icarus_entry_fixture_determinism
     COMMAND shadowrun_ghidra_conversion_qt_qa
         --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
@@ -1440,141 +1159,21 @@ add_test(NAME shadowrun_beat_w5_b25_cave_entry
 set_tests_properties(shadowrun_beat_w5_b25_cave_entry
     PROPERTIES LABELS "walkthrough" TIMEOUT 180
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w5_cave_continuation
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w5_cave_continuation
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w5-cave-continuation"
-        --initial-scene 45)
-set_tests_properties(shadowrun_beat_w5_cave_continuation
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w5_cave_room7_to_scene7
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w5_cave_room7_to_scene7
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w5-cave-room7-to-scene7"
-        --initial-scene 45)
-set_tests_properties(shadowrun_beat_w5_cave_room7_to_scene7
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w5_b29_cyberheart_turn_in
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w5_b29_cyberheart_turn_in
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w5-b29-cyberheart-turn-in"
-        --initial-scene 0)
-set_tests_properties(shadowrun_beat_w5_b29_cyberheart_turn_in
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w6_sinsearach_first_audience
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w6_sinsearach_first_audience
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w6-sinsearach-first-audience"
-        --initial-scene 9)
-set_tests_properties(shadowrun_beat_w6_sinsearach_first_audience
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w6_ilene_contact
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w6_ilene_contact
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w6-ilene-contact"
-        --initial-scene 20)
-set_tests_properties(shadowrun_beat_w6_ilene_contact
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w6_gillian_gift_return
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w6_gillian_gift_return
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w6-gillian-gift-return"
-        --initial-scene 9)
-set_tests_properties(shadowrun_beat_w6_gillian_gift_return
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w6_gillian_initiation
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w6_gillian_initiation
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w6-gillian-initiation"
-        --initial-scene 9)
-set_tests_properties(shadowrun_beat_w6_gillian_initiation
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w6_gillian_frosty_referral
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w6_gillian_frosty_referral
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w6-gillian-frosty-referral"
-        --initial-scene 9)
-set_tests_properties(shadowrun_beat_w6_gillian_frosty_referral
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w7_tarislar_apartments_first_entry
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w7_tarislar_apartments_first_entry
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w7-tarislar-apartments-first-entry"
-        --initial-scene 1)
-set_tests_properties(shadowrun_beat_w7_tarislar_apartments_first_entry
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w7_renraku_map_overlay
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w7_renraku_map_overlay
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w7-renraku-map-overlay"
-        --initial-scene 40)
-set_tests_properties(shadowrun_beat_w7_renraku_map_overlay
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w7_tarislar_tomb_departure
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w7_tarislar_tomb_departure
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w7-tarislar-tomb-departure"
-        --initial-scene 1)
-set_tests_properties(shadowrun_beat_w7_tarislar_tomb_departure
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w7_tarislar_paired_map_briefing
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w7_tarislar_paired_map_briefing
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w7-tarislar-paired-map-briefing"
-        --initial-scene 1)
-set_tests_properties(shadowrun_beat_w7_tarislar_paired_map_briefing
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w7_tarislar_post_ito_briefing
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w7_tarislar_post_ito_briefing
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w7-tarislar-post-ito-briefing"
-        --initial-scene 1)
-set_tests_properties(shadowrun_beat_w7_tarislar_post_ito_briefing
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w7_tarislar_renraku_map_briefing
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w7_tarislar_renraku_map_briefing
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w7-tarislar-renraku-map-briefing"
-        --initial-scene 1)
-set_tests_properties(shadowrun_beat_w7_tarislar_renraku_map_briefing
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w7_b16_ito_producer
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w7_b16_ito_producer
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w7-b16-ito-producer"
-        --initial-scene 0)
-set_tests_properties(shadowrun_beat_w7_b16_ito_producer
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
+add_shadowrun_walkthrough_beat(beat_w5_cave_continuation 45)
+add_shadowrun_walkthrough_beat(beat_w5_cave_room7_to_scene7 45)
+add_shadowrun_walkthrough_beat(beat_w5_b29_cyberheart_turn_in 0)
+add_shadowrun_walkthrough_beat(beat_w6_sinsearach_first_audience 9)
+add_shadowrun_walkthrough_beat(beat_w6_ilene_contact 20)
+add_shadowrun_walkthrough_beat(beat_w6_gillian_gift_return 9)
+add_shadowrun_walkthrough_beat(beat_w6_gillian_initiation 9)
+add_shadowrun_walkthrough_beat(beat_w6_gillian_frosty_referral 9)
+add_shadowrun_walkthrough_beat(beat_w7_tarislar_apartments_first_entry 1)
+add_shadowrun_walkthrough_beat(beat_w7_renraku_map_overlay 40)
+add_shadowrun_walkthrough_beat(beat_w7_tarislar_tomb_departure 1)
+add_shadowrun_walkthrough_beat(beat_w7_tarislar_paired_map_briefing 1)
+add_shadowrun_walkthrough_beat(beat_w7_tarislar_post_ito_briefing 1)
+add_shadowrun_walkthrough_beat(beat_w7_tarislar_renraku_map_briefing 1)
+add_shadowrun_walkthrough_beat(beat_w7_b16_ito_producer 0)
 add_test(NAME shadowrun_beat_w7_b16_ito_live_fight
     COMMAND shadowrun_ghidra_conversion_qt_qa
         --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
@@ -1584,15 +1183,7 @@ add_test(NAME shadowrun_beat_w7_b16_ito_live_fight
 set_tests_properties(shadowrun_beat_w7_b16_ito_live_fight
     PROPERTIES LABELS "walkthrough" TIMEOUT 360
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
-add_test(NAME shadowrun_beat_w8_tomb_antechamber_entry
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w8_tomb_antechamber_entry
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w8-tomb-antechamber-entry"
-        --initial-scene 54)
-set_tests_properties(shadowrun_beat_w8_tomb_antechamber_entry
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
+add_shadowrun_walkthrough_beat(beat_w8_tomb_antechamber_entry 54)
 add_test(NAME shadowrun_beat_w8_tomb_live_outro_expected_fail_WALK_015
     COMMAND ${CMAKE_COMMAND}
         "-DTEST_EXECUTABLE=$<TARGET_FILE:shadowrun_ghidra_conversion_qt_qa>"
@@ -1624,15 +1215,7 @@ foreach(_srx_playthrough_mode playthrough playthrough_bridge)
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null;SRX_DISABLE_RANDOM_EVENTS=1")
 endforeach()
 
-add_test(NAME shadowrun_beat_w5_b25_stark_admission
-    COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        --walkthrough beat_w5_b25_stark_admission
-        "${CMAKE_CURRENT_BINARY_DIR}/beat-w5-b25-stark-admission"
-        --initial-scene 0)
-set_tests_properties(shadowrun_beat_w5_b25_stark_admission
-    PROPERTIES LABELS "walkthrough" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
+add_shadowrun_walkthrough_beat(beat_w5_b25_stark_admission 0)
 add_test(NAME shadowrun_walkthrough_w5_b25_cave_entry_fixture_determinism
     COMMAND shadowrun_ghidra_conversion_qt_qa
         --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
