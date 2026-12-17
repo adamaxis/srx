@@ -54661,11 +54661,11 @@ int main(int argc, char** argv) {
                             ->analyze_effect_phase != 3 ||
                     route.top_matrix_traversal_view
                             ->analyze_runner_phase != 0 ||
-                    route.top_matrix_traversal_view->action_mode != 0) {
+                    route.top_matrix_traversal_view->action_mode != -1) { // ROM 0x199D6: newly pressed A -> FFF0B7 = $FF (attack)
                     std::cerr << "Matrix Analyze QA: initial profile calls "
                                  "did not retain the bent-arm pose and "
                                  "source-selected ring phase, or A did not "
-                                 "select balanced mode\n";
+                                 "select attack mode\n";
                     return 3;
                 }
                 advance_program_frames(16);
@@ -54856,7 +54856,7 @@ int main(int argc, char** argv) {
                      route.top_matrix_traversal_view
                              ->active_program_status_label ==
                          " Failure!!   ") &&
-                    route.top_matrix_traversal_view->action_mode == 0;
+                    route.top_matrix_traversal_view->action_mode == -1; // ROM 0x199D6: newly pressed A -> attack
                 if (!medic_result_published ||
                     !complete_frame(medic_result_image)) {
                     std::cerr << "Matrix Medic QA: source program dispatch "
@@ -54902,7 +54902,7 @@ int main(int argc, char** argv) {
                     (degrade_result_status == " Failure!!   " ||
                      degrade_result_status == " Evaded!     " ||
                      degrade_result_status == "   HIT!!!    ") &&
-                    route.top_matrix_traversal_view->action_mode == 0;
+                    route.top_matrix_traversal_view->action_mode == -1; // ROM 0x199D6: newly pressed A -> attack
                 const auto expected_security =
                     degrade_result_status == "   HIT!!!    " ? "2" : "3";
                 if (!degrade_result_published ||

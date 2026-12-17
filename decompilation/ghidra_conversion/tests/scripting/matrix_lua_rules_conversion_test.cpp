@@ -100,16 +100,16 @@ local function matrix_run(status, node, action, file_class, file_id,
     }
 end
 
-eq(Session.program_mode_from_buttons(E.Pad.C), E.MatrixModeResult.ATTACK,
-   "ROM C button selects attack pool mode")
-eq(Session.program_mode_from_buttons(E.Pad.A), E.MatrixModeResult.BALANCED,
-   "ROM A button selects balanced pool mode")
-eq(Session.program_mode_from_buttons(E.Pad.B), E.MatrixModeResult.DEFENSE,
-   "ROM B button selects defense pool mode")
-eq(Session.program_mode_from_buttons(E.Pad.C | E.Pad.A),
-   E.MatrixModeResult.ATTACK, "ROM C takes priority over simultaneous A")
+eq(Session.program_mode_from_buttons(E.Pad.A), E.MatrixModeResult.ATTACK,
+   "ROM A button selects attack pool mode")
+eq(Session.program_mode_from_buttons(E.Pad.B), E.MatrixModeResult.BALANCED,
+   "ROM B button selects balanced pool mode")
+eq(Session.program_mode_from_buttons(E.Pad.C), E.MatrixModeResult.DEFENSE,
+   "ROM C button selects defense pool mode")
 eq(Session.program_mode_from_buttons(E.Pad.A | E.Pad.B),
-   E.MatrixModeResult.BALANCED, "ROM A takes priority over simultaneous B")
+   E.MatrixModeResult.ATTACK, "ROM A takes priority over simultaneous B")
+eq(Session.program_mode_from_buttons(E.Pad.B | E.Pad.C),
+   E.MatrixModeResult.BALANCED, "ROM B takes priority over simultaneous C")
 
 -- Keep these Matrix rule fixtures scoped so later cases can declare locals.
 do
