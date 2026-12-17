@@ -140,6 +140,9 @@ constexpr std::uint16_t kHollywoodLone12EntityKind = 5U;
 constexpr std::uint8_t kHollywoodLone12ActionCode = 7U;
 constexpr std::uint8_t kHollywoodLone12ActionSlot = 0U;
 constexpr std::uint16_t kHollywoodLone12Ammunition = 28U;
+// ROM 0x11190 transfers a 3x2-tile menu glyph.
+constexpr int kSpellGlyphWidth = 24;
+constexpr int kSpellGlyphHeight = 16;
 constexpr std::uint16_t kHollywoodLone12ActionCount = 0U;
 
 struct RunnerFieldContactRoute {
@@ -8292,12 +8295,17 @@ bool FieldSceneRuntime::load_command_overview_assets(
     }
     for (std::size_t index = 0;
          index < command_overview_magic_spell_icons_.size(); ++index) {
+        auto& glyph = command_overview_magic_spell_icons_[index];
         if (!load_image(catalog,
                         "menu.field.magic.spell.icon." +
                             std::to_string(index),
-                        command_overview_magic_spell_icons_[index])) {
+                        glyph)) {
             return false;
         }
+        // ROM 0x11190 writes every spell glyph as 3x2 tiles (24x16). The
+        // extracted image has 24 rows, and its last 8 belong to the next
+        // spell, so keep only the source rows for every screen [C].
+        glyph = glyph.copy(0, 0, kSpellGlyphWidth, kSpellGlyphHeight);
     }
     for (std::size_t phase = 0;
          phase < command_overview_magic_cursor_frames_.size(); ++phase) {
@@ -18748,24 +18756,16 @@ void FieldSceneRuntime::paint_command_overview_magic(
     const auto spell_code = static_cast<std::size_t>(spell->spell_code);
     if (spell_code < field_menu_text_.magic_spell_names.size()) {
         // ROM 0x10276 selects the glyph pointer at D4EA0 + 0x1A; 0x11190
-        // transfers six tile words as a 3x2, 24x16 glyph into C194. Clip the
-        // shared 24x24 extracted image to those source-written rows. The Lua
+        // transfers six tile words as a 3x2, 24x16 glyph into C194 (the
+        // loader keeps only those rows). The Lua
         // layout uses the e6 title origin: its first visible glyph is at
         // x=128 in frames 9060/9265/9400, while the old paint origin put it at
         // x=112 [C].
         if (spell_code < command_overview_magic_spell_icons_.size()) {
-            const auto title_icon_x =
-                lua_view != nullptr ? lua_view->title_icon_x : 80;
-            const auto title_icon_y =
-                lua_view != nullptr ? lua_view->title_icon_y : 24;
-            painter.save();
-            painter.setClipRect(
-                QRect(title_icon_x, title_icon_y, 24, 16),
-                Qt::IntersectClip);
             painter.drawImage(
-                title_icon_x, title_icon_y,
+                lua_view != nullptr ? lua_view->title_icon_x : 80,
+                lua_view != nullptr ? lua_view->title_icon_y : 24,
                 command_overview_magic_spell_icons_[spell_code]);
-            painter.restore();
         }
         draw_field_menu_font_text(
             painter,
