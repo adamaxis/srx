@@ -370,7 +370,7 @@ int main(const int argc, char** argv) {
         !expect(ricky_profile->name == "Ricky") ||
         !expect(ricky_profile->text_profile == "runner.ricky") ||
         !expect(ricky_profile->portrait_alias ==
-                "field.hud.party.face.3.palette.0") ||
+                "dialogue.portraits.runner.ricky") ||
         !expect(ricky_hire_success.has_value()) ||
         !expect(ricky_hire_success->title_key ==
                 "runner.ricky.hire.success") ||
@@ -415,14 +415,14 @@ int main(const int argc, char** argv) {
         std::string_view portrait_alias;
     };
     constexpr std::array<RunnerPortraitCase, 8> kRunnerPortraitCases{{
-        {"winston_marrs", "field.hud.party.face.4.palette.1"},
-        {"trent", "field.hud.party.face.5.palette.1"},
-        {"petr_uvehr", "field.hud.party.face.6.palette.2"},
-        {"walking_bear", "field.hud.party.face.7.palette.2"},
-        {"phantom", "field.hud.party.face.8.palette.0"},
-        {"two_fists", "field.hud.party.face.9.palette.0"},
-        {"freya", "field.hud.party.face.10.palette.1"},
-        {"rianna", "field.hud.party.face.11.palette.0"},
+        {"winston_marrs", "dialogue.portraits.runner.winston.marrs"},
+        {"trent", "dialogue.portraits.runner.trent"},
+        {"petr_uvehr", "dialogue.portraits.runner.petr.uvehr"},
+        {"walking_bear", "dialogue.portraits.runner.walking.bear"},
+        {"phantom", "dialogue.portraits.runner.phantom"},
+        {"two_fists", "dialogue.portraits.runner.two.fists"},
+        {"freya", "dialogue.portraits.runner.freya"},
+        {"rianna", "dialogue.portraits.runner.rianna"},
     }};
     for (const auto& runner : kRunnerPortraitCases) {
         const auto profile = scripts.speaker_profile(runner.id);

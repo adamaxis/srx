@@ -195,4 +195,55 @@ graphics::RgbaImage decode_mode_profile_sprite(
         pattern_vram, palette, rom, sprite_stream_offset);
 }
 
+graphics::RgbaImage decode_runner_contact_portrait(
+    const std::vector<std::uint8_t>& rom, const std::size_t runner_index) {
+    constexpr std::size_t kRunnerRecords = 0x72C1AU;
+    constexpr std::size_t kTileBank = 0x6ACFAU;
+    constexpr std::size_t kPaletteTable = 0x18ACB6U;
+    constexpr std::size_t kColumns = 8U;
+    constexpr std::size_t kTiles = 80U;
+    const auto record = kRunnerRecords + runner_index * 0x100U;
+    const auto tile_list = static_cast<std::size_t>(
+        read_long(rom, record + 0x50U, "runner tile list is truncated"));
+    const auto palette_select =
+        read_word(rom, record + 0x2CU, "runner palette word is truncated");
+    if (palette_select < 0x2000U) {
+        throw std::out_of_range("runner palette selector is out of range");
+    }
+    const auto palette_offset = static_cast<std::size_t>(read_long(
+        rom, kPaletteTable + (palette_select / 0x2000U - 1U) * 4U,
+        "runner palette table is truncated"));
+    std::array<native::Rgba8, 16> palette{};
+    for (std::size_t index = 0U; index < palette.size(); ++index) {
+        palette[index] = graphics::decode_genesis_cram_word(
+            read_word(rom, palette_offset + index * 2U,
+                      "runner palette is truncated"),
+            index == 0U);
+    }
+    graphics::RgbaImage image;
+    image.width = kColumns * 8U;
+    image.height = kTiles / kColumns * 8U;
+    image.pixels.resize(image.width * image.height);
+    for (std::size_t tile = 0U; tile < kTiles; ++tile) {
+        const auto source = kTileBank + static_cast<std::size_t>(read_word(
+            rom, tile_list + tile * 2U, "runner tile list is truncated")) * 32U;
+        if (source > rom.size() || rom.size() - source < 32U) {
+            throw std::out_of_range("runner portrait tile is truncated");
+        }
+        const auto tile_x = tile % kColumns * 8U;
+        const auto tile_y = tile / kColumns * 8U;
+        for (std::size_t y = 0U; y < 8U; ++y) {
+            for (std::size_t x = 0U; x < 8U; ++x) {
+                const auto packed = rom[source + y * 4U + x / 2U];
+                const auto color_index =
+                    (x & 1U) == 0U ? packed >> 4U : packed & 0x0FU;
+                auto color = palette[color_index];
+                color.alpha = color_index == 0U ? 0U : 255U;
+                image.pixels[(tile_y + y) * image.width + tile_x + x] = color;
+            }
+        }
+    }
+    return image;
+}
+
 } // namespace shadowrun::ghidra_conversion::rom_research

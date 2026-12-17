@@ -15,9 +15,20 @@
 #include <cstddef>
 #include <cstdint>
 #include <cmath>
+#include <filesystem>
 #include <string_view>
 
 namespace shadowrun::ghidra_conversion::qt_runtime {
+
+namespace {
+
+QImage load_gpgx_image(const std::filesystem::path& path) {
+    return convert_legacy_expanded_genesis_image_to_gpgx_rgb565(
+        QImage(QString::fromStdWString(path.wstring()))
+            .convertToFormat(QImage::Format_ARGB32_Premultiplied));
+}
+
+} // namespace
 
 bool DialoguePanelPresenter::load_assets(
     const ConversionAssetCatalog& assets) {
@@ -46,13 +57,7 @@ bool DialoguePanelPresenter::load_assets(
             failure_ = "shared dialogue frame asset is unavailable";
             return false;
         }
-        panel_frames_[index] = QImage(QString::fromStdWString(
-            record->absolute_path.wstring()))
-                                   .convertToFormat(
-                                       QImage::Format_ARGB32_Premultiplied);
-        panel_frames_[index] =
-            convert_legacy_expanded_genesis_image_to_gpgx_rgb565(
-                panel_frames_[index]);
+        panel_frames_[index] = load_gpgx_image(record->absolute_path);
         if (panel_frames_[index].isNull() ||
             panel_frames_[index].size() != QSize(320, 224)) {
             failure_ = "shared dialogue frame asset is unreadable";
@@ -66,13 +71,7 @@ bool DialoguePanelPresenter::load_assets(
             failure_ = "dialogue option marker asset is unavailable";
             return false;
         }
-        option_markers_[index] = QImage(QString::fromStdWString(
-            record->absolute_path.wstring()))
-                                     .convertToFormat(
-                                         QImage::Format_ARGB32_Premultiplied);
-        option_markers_[index] =
-            convert_legacy_expanded_genesis_image_to_gpgx_rgb565(
-                option_markers_[index]);
+        option_markers_[index] = load_gpgx_image(record->absolute_path);
         if (option_markers_[index].isNull() ||
             option_markers_[index].size() != QSize(16, 16)) {
             failure_ = "dialogue option marker asset is unreadable";
@@ -85,12 +84,7 @@ bool DialoguePanelPresenter::load_assets(
         failure_ = "source menu cursor asset is unavailable";
         return false;
     }
-    cursor_marker_ = QImage(QString::fromStdWString(
-        cursor_record->absolute_path.wstring()))
-                            .convertToFormat(
-                                QImage::Format_ARGB32_Premultiplied);
-    cursor_marker_ = convert_legacy_expanded_genesis_image_to_gpgx_rgb565(
-        cursor_marker_);
+    cursor_marker_ = load_gpgx_image(cursor_record->absolute_path);
     if (cursor_marker_.isNull() || cursor_marker_.size() != QSize(7, 8)) {
         failure_ = "source menu cursor asset is unreadable";
         return false;
@@ -398,7 +392,10 @@ void DialoguePanelPresenter::paint(QPainter& painter,
         const auto portrait = portraits_.find(
             std::string(panel.portrait_alias));
         if (portrait != portraits_.end()) {
-            painter.drawImage(16, 32, portrait->second);
+            // 0x1F2D6 places 56x72 profiles at (16,32); runner contacts draw
+            // their 64x80 tile block at Plane address 0xE202 = (8,32).
+            const int x = portrait->second.width() > 56 ? 8 : 16;
+            painter.drawImage(x, 32, portrait->second);
         }
     }
 

@@ -1781,7 +1781,7 @@
         }
       },
       "name": "Winston Marrs",
-      "portrait_alias": "field.hud.party.face.4.palette.1",
+      "portrait_alias": "dialogue.portraits.runner.winston.marrs",
       "text_profile": "runner.winston_marrs"
     },
     "trent": {
@@ -1824,7 +1824,7 @@
         }
       },
       "name": "Trent",
-      "portrait_alias": "field.hud.party.face.5.palette.1",
+      "portrait_alias": "dialogue.portraits.runner.trent",
       "text_profile": "runner.trent"
     },
     "ricky": {
@@ -1875,7 +1875,7 @@
         }
       },
       "name": "Ricky",
-      "portrait_alias": "field.hud.party.face.3.palette.0",
+      "portrait_alias": "dialogue.portraits.runner.ricky",
       "text_profile": "runner.ricky"
     },
     "taxi_cabbie": {
@@ -2136,7 +2136,7 @@
         }
       },
       "name": "Petr Uvehr",
-      "portrait_alias": "field.hud.party.face.6.palette.2",
+      "portrait_alias": "dialogue.portraits.runner.petr.uvehr",
       "text_profile": "runner.petr_uvehr"
     },
     "walking_bear": {
@@ -2179,7 +2179,7 @@
         }
       },
       "name": "Walking Bear",
-      "portrait_alias": "field.hud.party.face.7.palette.2",
+      "portrait_alias": "dialogue.portraits.runner.walking.bear",
       "text_profile": "runner.walking_bear"
     },
     "phantom": {
@@ -2230,7 +2230,7 @@
         }
       },
       "name": "Phantom",
-      "portrait_alias": "field.hud.party.face.8.palette.0",
+      "portrait_alias": "dialogue.portraits.runner.phantom",
       "text_profile": "runner.phantom"
     },
     "two_fists": {
@@ -2273,7 +2273,7 @@
         }
       },
       "name": "Two Fists",
-      "portrait_alias": "field.hud.party.face.9.palette.0",
+      "portrait_alias": "dialogue.portraits.runner.two.fists",
       "text_profile": "runner.two_fists"
     },
     "freya": {
@@ -2312,7 +2312,7 @@
         }
       },
       "name": "Freya",
-      "portrait_alias": "field.hud.party.face.10.palette.1",
+      "portrait_alias": "dialogue.portraits.runner.freya",
       "text_profile": "runner.freya"
     },
     "rianna": {
@@ -2359,7 +2359,7 @@
         }
       },
       "name": "Rianna",
-      "portrait_alias": "field.hud.party.face.11.palette.0",
+      "portrait_alias": "dialogue.portraits.runner.rianna",
       "text_profile": "runner.rianna"
     },
     "salish_medicine_lodge_shaman": {

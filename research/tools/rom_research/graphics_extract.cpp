@@ -8153,6 +8153,21 @@ void extract_all_assets(const std::vector<std::uint8_t>& rom,
         }
     }
 
+    // 0x21174 marks runner contacts (FFF0AF) so 0x1F2CA skips the profile
+    // sprite and 0x1F38A/0x3648 draw a 64x80 raw-tile portrait instead.
+    constexpr std::array<const char*, 10> kRunnerPortraits{
+        "ricky", "winston-marrs", "trent", "petr-uvehr", "walking-bear",
+        "phantom", "two-fists", "freya", "rianna", "stark"};
+    for (std::size_t index = 0U; index < kRunnerPortraits.size(); ++index) {
+        write_catalog_asset(
+            root,
+            std::string("dialogue/portraits/runner-") +
+                kRunnerPortraits[index] + ".bmp",
+            shadowrun::ghidra_conversion::rom_research::
+                decode_runner_contact_portrait(rom, index),
+            "sprite", "0x21174/0x1F38A/0x6ACFA", false, manifest, written,
+            missing, blank);
+    }
     // 0x1F65A selects profile 0 for Stoker's Coffin Motel. The portrait is
     // written by the shared 7x9 resource stream at 0x122420 after its
     // profile-specific pattern upload at 0x1287C6. Keep this as one direct

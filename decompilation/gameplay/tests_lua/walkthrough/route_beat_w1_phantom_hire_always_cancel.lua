@@ -46,6 +46,13 @@ return {
                 assert(host.wait_for_dialogue(120))
                 expect_panel(host, "A wired elf gives you the once-over.",
                     "talking to Phantom")
+                -- 0x1F38A draws his 64x80 contact portrait at (8,32); compare
+                -- it with an independent GPGX capture of this page.
+                local reference = host.asset_root ..
+                    "/../gameplay/tests_lua/fixtures/phantom_talk_gpgx.png"
+                local mismatches = host.frame_mismatches(reference, 8, 32, 64, 80)
+                assert(mismatches == 0, "Phantom portrait differs from GPGX in " ..
+                    mismatches .. " pixels")
                 tap(host, "B")
                 expect_panel(host, "I charge $570 for a single run.",
                     "B on the sign-on row")

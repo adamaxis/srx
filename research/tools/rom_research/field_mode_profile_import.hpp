@@ -23,4 +23,10 @@ graphics::RgbaImage decode_1728_sprite_stream(
     const std::array<native::Rgba8, 16>& palette,
     const std::vector<std::uint8_t>& rom, std::size_t sprite_stream_offset);
 
+// Decode the 64x80 runner contact portrait drawn by 0x1F38A/0x3648: 80 raw
+// tiles from bank 0x6ACFA picked by the runner record list at +0x50, with the
+// palette chosen by record word +0x2C through table 0x18ACB6 (0x1F34A).
+graphics::RgbaImage decode_runner_contact_portrait(
+    const std::vector<std::uint8_t>& rom, std::size_t runner_index);
+
 } // namespace shadowrun::ghidra_conversion::rom_research

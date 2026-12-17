@@ -260,7 +260,7 @@ assert(GenericFieldContacts.present() == "presented" and
            "scene_14_group_3_default"].opening_text and
        petr_speaker ~= nil and
        Dialogue.speaker_profile("petr_uvehr").portrait_alias ==
-           "field.hud.party.face.6.palette.2",
+           "dialogue.portraits.runner.petr.uvehr",
        "Petr field contact did not use its profiled common conversation")
 
 local function run_ricky_flow(choices, subject, hire_result)
@@ -392,22 +392,22 @@ text_file:close()
 local hireable_runner_routes = {
     { id = "winston_marrs", scene = 11,
       response = "scene_11_group_1_default",
-      portrait = "field.hud.party.face.4.palette.1" },
+      portrait = "dialogue.portraits.runner.winston.marrs" },
     { id = "trent", scene = 10,
       response = "scene_10_group_2_default",
-      portrait = "field.hud.party.face.5.palette.1" },
+      portrait = "dialogue.portraits.runner.trent" },
     { id = "petr_uvehr", scene = 14, response = "scene_14_group_3_default",
-      portrait = "field.hud.party.face.6.palette.2" },
+      portrait = "dialogue.portraits.runner.petr.uvehr" },
     { id = "walking_bear", scene = 10, response = "scene_10_default_neutral",
-      portrait = "field.hud.party.face.7.palette.2" },
+      portrait = "dialogue.portraits.runner.walking.bear" },
     { id = "phantom", scene = 16, response = "scene_16_group_5_default",
-      portrait = "field.hud.party.face.8.palette.0" },
+      portrait = "dialogue.portraits.runner.phantom" },
     { id = "two_fists", scene = 13, response = "scene_13_group_6_default",
-      portrait = "field.hud.party.face.9.palette.0" },
+      portrait = "dialogue.portraits.runner.two.fists" },
     { id = "freya", scene = 17, response = "scene_17_group_7_default",
-      portrait = "field.hud.party.face.10.palette.1" },
+      portrait = "dialogue.portraits.runner.freya" },
     { id = "rianna", scene = 18, response = "scene_18_group_8_default",
-      portrait = "field.hud.party.face.11.palette.0" },
+      portrait = "dialogue.portraits.runner.rianna" },
 }
 for _, route in ipairs(hireable_runner_routes) do
     local speaker = Dialogue.speaker_profile(route.id)
@@ -535,7 +535,7 @@ end
 
 local all_runner_subject_routes = {
     { id = "ricky", scene = 19, response = "scene_19_group_0_default",
-      portrait = "field.hud.party.face.3.palette.0" },
+      portrait = "dialogue.portraits.runner.ricky" },
 }
 for _, route in ipairs(hireable_runner_routes) do
     all_runner_subject_routes[#all_runner_subject_routes + 1] = route

@@ -146,6 +146,12 @@ inline HostContext* context(lua_State* state) {
         lua_touserdata(state, lua_upvalueindex(1)));
 }
 
+inline int setup_failure(lua_State* state, const char* message) {
+    lua_pushboolean(state, 0);
+    lua_pushstring(state, message);
+    return 2;
+}
+
 inline bool integer_argument(lua_State* state, const int index,
                              lua_Integer& value) {
     int is_number = 0;
@@ -169,18 +175,16 @@ inline int grant_nuyen(lua_State* state) {
     lua_Integer amount = 0;
     if (!integer_argument(state, 1, amount) || amount < 0 ||
         amount > std::numeric_limits<std::uint32_t>::max()) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "nuyen grant must be an unsigned 32-bit amount");
-        return 2;
+        return setup_failure(
+            state, "nuyen grant must be an unsigned 32-bit amount");
     }
     const auto funds = host->runtime->field_funds_for_dump();
     if (!funds.has_value() ||
         static_cast<std::uint64_t>(*funds) +
                 static_cast<std::uint64_t>(amount) >
             std::numeric_limits<std::uint32_t>::max()) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "nuyen grant cannot be applied to this runtime");
-        return 2;
+        return setup_failure(
+            state, "nuyen grant cannot be applied to this runtime");
     }
     host->runtime->set_field_funds_for_dump(
         *funds + static_cast<std::uint32_t>(amount));
@@ -191,15 +195,13 @@ inline int grant_nuyen(lua_State* state) {
 inline int grant_karma(lua_State* state) {
     auto* host = context(state);
     if (!lua_istable(state, 1)) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "Karma grant must provide three runner amounts");
-        return 2;
+        return setup_failure(
+            state, "Karma grant must provide three runner amounts");
     }
     const auto current = host->runtime->party_karma_for_dump();
     if (!current.has_value()) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "party Karma is unavailable for this runtime");
-        return 2;
+        return setup_failure(
+            state, "party Karma is unavailable for this runtime");
     }
     auto granted = *current;
     for (std::size_t index = 0U; index < granted.size(); ++index) {
@@ -209,10 +211,8 @@ inline int grant_karma(lua_State* state) {
                            amount >= 0 && amount <= 255;
         lua_pop(state, 1);
         if (!valid) {
-            lua_pushboolean(state, 0);
-            lua_pushliteral(state,
-                "each Karma grant must be an unsigned byte amount");
-            return 2;
+            return setup_failure(
+                state, "each Karma grant must be an unsigned byte amount");
         }
         granted[index] = static_cast<std::uint8_t>(
             (static_cast<unsigned int>(granted[index]) +
@@ -232,9 +232,8 @@ inline int grant_group_item(lua_State* state) {
                                 kWalkthroughGroupItemIds.end(), name);
     const auto flags = host->runtime->group_item_flags_for_dump();
     if (item == kWalkthroughGroupItemIds.end() || !flags.has_value()) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "unknown group item or unresolved group-item state");
-        return 2;
+        return setup_failure(
+            state, "unknown group item or unresolved group-item state");
     }
     const auto bit = static_cast<unsigned int>(
         std::distance(kWalkthroughGroupItemIds.begin(), item));
@@ -265,9 +264,8 @@ inline int prepare_ito_combat_for_setup(lua_State* state) {
     const auto goggles_slot = ensure_item(kSmartGogglesItemCode);
     if (weapon_slot == runner.inventory_item_codes.end() ||
         goggles_slot == runner.inventory_item_codes.end()) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "no runner inventory slot for Ito combat items");
-        return 2;
+        return setup_failure(
+            state, "no runner inventory slot for Ito combat items");
     }
     runner.equipped_inventory_slot = static_cast<std::int8_t>(weapon_slot - runner.inventory_item_codes.begin());
     runner.equipped_item_code = kCombatWeaponItemCode;
@@ -287,9 +285,8 @@ inline int set_heat_level_for_setup(lua_State* state) {
     if (!integer_argument(state, 1, level) || level < 0 || level > 8 ||
         !host->runtime->seed_field_heat_level_for_qa(
             static_cast<std::uint8_t>(level))) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "heat setup must be a level from zero through eight");
-        return 2;
+        return setup_failure(
+            state, "heat setup must be a level from zero through eight");
     }
     lua_pushboolean(state, 1);
     return 1;
@@ -305,9 +302,8 @@ inline int set_menu_b_policy_for_setup(lua_State* state) {
     const auto* text = luaL_checklstring(state, 1, &length);
     const std::string_view policy(text, length);
     if (policy != "rom" && policy != "always_cancel") {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "menu B policy must be rom or always_cancel");
-        return 2;
+        return setup_failure(
+            state, "menu B policy must be rom or always_cancel");
     }
     host->runtime->set_menu_b_policy_changed_callback({});
     host->runtime->set_menu_b_policy(std::string(policy));
@@ -316,30 +312,48 @@ inline int set_menu_b_policy_for_setup(lua_State* state) {
 }
 
 // Paints the current field frame exactly as the window does and counts the
-// lit pixels inside the dialogue text well. DialoguePanelPresenter clears
-// that well, QRect(88, 16, 216, 120) (the Plane-A wells 0x1F5A8 fills with
-// the blank tile), to black before drawing the page glyphs, so a panel whose
-// text actually rendered has ink there and a blank broken window has none.
-inline int dialogue_text_ink(lua_State* state) {
-    auto* host = context(state);
-    constexpr int kFrameWidth = 320;
-    constexpr int kFrameHeight = 224;
-    const QRect text_well(88, 16, 216, 120);
-    QImage frame(kFrameWidth, kFrameHeight, QImage::Format_RGB32);
+// pixels in area that differ from reference (black when it is null).
+inline lua_Integer count_differing_pixels(HostContext* host, const QRect area,
+                                          const QImage& reference) {
+    QImage frame(320, 224, QImage::Format_RGB32);
     frame.fill(Qt::black);
     {
         QPainter painter(&frame);
         host->runtime->paint(painter);
     }
-    lua_Integer ink = 0;
-    for (int y = text_well.top(); y <= text_well.bottom(); ++y) {
-        for (int x = text_well.left(); x <= text_well.right(); ++x) {
-            if ((frame.pixel(x, y) & 0x00FFFFFFU) != 0U) {
-                ++ink;
-            }
+    lua_Integer count = 0;
+    for (int y = area.top(); y <= area.bottom(); ++y) {
+        for (int x = area.left(); x <= area.right(); ++x) {
+            const auto expected =
+                reference.isNull() ? 0U : reference.pixel(x, y);
+            count += ((frame.pixel(x, y) ^ expected) & 0x00FFFFFFU) != 0U;
         }
     }
-    lua_pushinteger(state, ink);
+    return count;
+}
+
+// DialoguePanelPresenter clears the text well, QRect(88, 16, 216, 120) (the
+// Plane-A wells 0x1F5A8 fills with the blank tile), before drawing glyphs, so
+// a panel whose text rendered has lit pixels there and a blank one has none.
+inline int dialogue_text_ink(lua_State* state) {
+    lua_pushinteger(state, count_differing_pixels(
+        context(state), QRect(88, 16, 216, 120), QImage()));
+    return 1;
+}
+
+// frame_mismatches(png, x, y, w, h) compares a rectangle with an independent
+// 320x224 emulator capture of the same screen.
+inline int frame_mismatches(lua_State* state) {
+    const QImage reference(QString::fromUtf8(luaL_checkstring(state, 1)));
+    if (reference.size() != QSize(320, 224)) {
+        return luaL_error(state, "reference frame must be a 320x224 image");
+    }
+    const QRect area(static_cast<int>(luaL_checkinteger(state, 2)),
+                     static_cast<int>(luaL_checkinteger(state, 3)),
+                     static_cast<int>(luaL_checkinteger(state, 4)),
+                     static_cast<int>(luaL_checkinteger(state, 5)));
+    lua_pushinteger(state,
+                    count_differing_pixels(context(state), area, reference));
     return 1;
 }
 
@@ -347,9 +361,7 @@ inline int set_story_fact_for_setup(lua_State* state) {
     auto* host = context(state);
     lua_Integer bit = 0;
     if (!integer_argument(state, 1, bit) || bit < 0 || bit >= 32) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "story flag bit must be in [0, 31]");
-        return 2;
+        return setup_failure(state, "story flag bit must be in [0, 31]");
     }
     const bool value = lua_toboolean(state, 2) != 0;
     lua_pushboolean(state, host->runtime->set_story_flag_for_dump(
@@ -362,9 +374,7 @@ inline int set_runner_reputation_for_setup(lua_State* state) {
     lua_Integer reputation = 0;
     if (!integer_argument(state, 1, reputation) || reputation < 0 ||
         reputation > 12) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "runner Reputation must be in [0, 12]");
-        return 2;
+        return setup_failure(state, "runner Reputation must be in [0, 12]");
     }
     lua_pushboolean(state, host->runtime->set_active_runner_reputation_for_dump(
         static_cast<std::uint8_t>(reputation)));
@@ -375,15 +385,12 @@ inline int set_field_dialogue_flag_for_setup(lua_State* state) {
     auto* host = context(state);
     lua_Integer bit = 0;
     if (!integer_argument(state, 1, bit) || bit < 0 || bit > 3) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "field dialogue flag bit must be in [0, 3]");
-        return 2;
+        return setup_failure(
+            state, "field dialogue flag bit must be in [0, 3]");
     }
     const auto flags = host->runtime->field_dialogue_flags_for_dump();
     if (!flags.has_value()) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "field dialogue flag word is unresolved");
-        return 2;
+        return setup_failure(state, "field dialogue flag word is unresolved");
     }
     const auto mask = static_cast<std::uint8_t>(
         std::uint8_t{1U} << static_cast<unsigned int>(bit));
@@ -400,9 +407,7 @@ inline int reenter_scene_for_setup(lua_State* state) {
     auto* host = context(state);
     lua_Integer scene = 0;
     if (!integer_argument(state, 1, scene) || scene < 0 || scene > 55) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "scene setup value must be in [0, 55]");
-        return 2;
+        return setup_failure(state, "scene setup value must be in [0, 55]");
     }
     const bool entered = host->runtime->reenter_field_scene_for_dump(
         static_cast<std::uint16_t>(scene));
@@ -419,9 +424,7 @@ inline int set_field_mode_flag_for_setup(lua_State* state) {
     auto* host = context(state);
     lua_Integer bit = 0;
     if (!integer_argument(state, 1, bit) || bit < 0 || bit >= 32) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "field mode flag bit must be in [0, 31]");
-        return 2;
+        return setup_failure(state, "field mode flag bit must be in [0, 31]");
     }
     const auto mask = std::uint32_t{1U} << static_cast<unsigned int>(bit);
     auto flags = host->runtime->field_mode_flags_for_dump();
@@ -435,10 +438,8 @@ inline int set_field_mode_effect_flag_for_setup(lua_State* state) {
     auto* host = context(state);
     lua_Integer bit = 0;
     if (!integer_argument(state, 1, bit) || bit < 0 || bit >= 32) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state,
-                        "field mode effect flag bit must be in [0, 31]");
-        return 2;
+        return setup_failure(
+            state, "field mode effect flag bit must be in [0, 31]");
     }
     const auto mask = std::uint32_t{1U} << static_cast<unsigned int>(bit);
     auto flags = host->runtime->field_mode_effect_flags_for_dump();
@@ -452,9 +453,8 @@ inline int set_field_interaction_mode_for_setup(lua_State* state) {
     auto* host = context(state);
     lua_Integer mode = 0;
     if (!integer_argument(state, 1, mode) || mode < 0 || mode > 65535) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "field interaction mode must be in [0, 65535]");
-        return 2;
+        return setup_failure(
+            state, "field interaction mode must be in [0, 65535]");
     }
     host->runtime->set_field_interaction_mode_for_dump(
         static_cast<std::uint16_t>(mode));
@@ -467,9 +467,8 @@ inline int set_field_scene_runtime_state_for_setup(lua_State* state) {
     lua_Integer runtime_state = 0;
     if (!integer_argument(state, 1, runtime_state) || runtime_state < 0 ||
         runtime_state > 3) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "field scene-runtime state must be in [0, 3]");
-        return 2;
+        return setup_failure(
+            state, "field scene-runtime state must be in [0, 3]");
     }
     host->runtime->set_field_scene_runtime_state_for_dump(
         static_cast<std::uint8_t>(runtime_state));
@@ -482,9 +481,8 @@ inline int set_field_transition_context_for_setup(lua_State* state) {
     lua_Integer transition_context = 0;
     if (!integer_argument(state, 1, transition_context) ||
         transition_context < 0 || transition_context > 65535) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "field transition context must be in [0, 65535]");
-        return 2;
+        return setup_failure(
+            state, "field transition context must be in [0, 65535]");
     }
     host->runtime->set_field_transition_context_for_dump(
         static_cast<std::uint16_t>(transition_context));
@@ -496,9 +494,7 @@ inline int set_field_resource_mode_for_setup(lua_State* state) {
     auto* host = context(state);
     lua_Integer mode = 0;
     if (!integer_argument(state, 1, mode) || mode < 0 || mode > 255) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "field resource mode must be in [0, 255]");
-        return 2;
+        return setup_failure(state, "field resource mode must be in [0, 255]");
     }
     host->runtime->set_field_resource_mode_for_dump(
         static_cast<std::uint8_t>(mode));
@@ -524,9 +520,7 @@ inline int set_world_effect_active_for_setup(lua_State* state) {
     lua_Integer effect_index = 0;
     if (!integer_argument(state, 2, effect_index) || effect_index < 0 ||
         effect_index > 65535) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "world effect index must be in [0, 65535]");
-        return 2;
+        return setup_failure(state, "world effect index must be in [0, 65535]");
     }
     auto& runtime = *host->runtime;
     runtime.seed_conditional_actor_effect_facts_for_dump(
@@ -543,10 +537,8 @@ inline int set_effect_terrain_marker_context_for_setup(lua_State* state) {
     if (!lua_isboolean(state, 1) || !lua_isboolean(state, 2) ||
         !integer_argument(state, 3, marker_ordinal) || marker_ordinal < 0 ||
         marker_ordinal > 255) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state,
+        return setup_failure(state,
             "terrain marker setup needs two booleans and an ordinal byte");
-        return 2;
     }
     host->runtime->seed_effect_terrain_marker_context_for_dump(
         lua_toboolean(state, 1) != 0,
@@ -560,9 +552,8 @@ inline int set_field_auxiliary_flag_for_setup(lua_State* state) {
     auto* host = context(state);
     lua_Integer bit = 0;
     if (!integer_argument(state, 1, bit) || bit < 0 || bit >= 32) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "field auxiliary flag bit must be in [0, 31]");
-        return 2;
+        return setup_failure(
+            state, "field auxiliary flag bit must be in [0, 31]");
     }
     const auto mask = std::uint32_t{1U} << static_cast<unsigned int>(bit);
     auto flags = host->runtime->field_auxiliary_flags_for_dump();
@@ -662,9 +653,7 @@ inline int press(lua_State* state) {
         (lua_gettop(state) >= 3 &&
          (!integer_argument(state, 3, settle_frames) || settle_frames < 0 ||
           settle_frames > 240))) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "invalid controller input arguments");
-        return 2;
+        return setup_failure(state, "invalid controller input arguments");
     }
     host->runtime->set_controller_port_byte(0U);
     bool waited_for_dialogue_lockout = false;
@@ -679,9 +668,7 @@ inline int press(lua_State* state) {
         }
     }
     if (host->runtime->dialogue_input_locked()) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "dialogue input lockout did not elapse");
-        return 2;
+        return setup_failure(state, "dialogue input lockout did not elapse");
     }
     if (waited_for_dialogue_lockout && !advance_one(*host, 0U)) {
         lua_pushboolean(state, 0);
@@ -719,18 +706,14 @@ inline int hold_until_modal(lua_State* state) {
     if (!lua_isnoneornil(state, 3)) {
         lua_Integer scene = 0;
         if (!integer_argument(state, 3, scene) || scene < 0 || scene > 65535) {
-            lua_pushboolean(state, 0);
-            lua_pushliteral(state, "invalid movement target scene");
-            return 2;
+            return setup_failure(state, "invalid movement target scene");
         }
         stop_scene = static_cast<std::uint16_t>(scene);
     }
     if (!button.has_value() || *button == 0U ||
         !integer_argument(state, 2, limit) || limit < 1 ||
         limit > static_cast<lua_Integer>(kFrameBudget)) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "invalid movement-to-modal arguments");
-        return 2;
+        return setup_failure(state, "invalid movement-to-modal arguments");
     }
     auto& runtime = *host->runtime;
     for (lua_Integer frame = 0; frame < limit &&
@@ -770,9 +753,7 @@ inline int hold_until_mode_text(lua_State* state) {
     if (!button.has_value() || *button == 0U ||
         !integer_argument(state, 2, limit) || limit < 1 ||
         limit > static_cast<lua_Integer>(kFrameBudget)) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "invalid movement-to-mode-text arguments");
-        return 2;
+        return setup_failure(state, "invalid movement-to-mode-text arguments");
     }
     auto& runtime = *host->runtime;
     for (lua_Integer frame = 0;
@@ -793,9 +774,7 @@ inline int advance_frames(lua_State* state) {
     lua_Integer frames = 0;
     if (!integer_argument(state, 1, frames) || frames < 0 ||
         frames > static_cast<lua_Integer>(kFrameBudget)) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "invalid neutral frame count");
-        return 2;
+        return setup_failure(state, "invalid neutral frame count");
     }
     for (lua_Integer frame = 0; frame < frames; ++frame) {
         if (!advance_one(*host, 0U)) {
@@ -817,9 +796,7 @@ inline int hold_pad(lua_State* state) {
     const auto input = pad_byte(std::string_view(button_text, button_length));
     if (!input.has_value() || !integer_argument(state, 2, frames) ||
         frames < 1 || frames > static_cast<lua_Integer>(kFrameBudget)) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "invalid held-pad input arguments");
-        return 2;
+        return setup_failure(state, "invalid held-pad input arguments");
     }
     for (lua_Integer frame = 0; frame < frames; ++frame) {
         if (!advance_one(*host, *input)) {
@@ -854,9 +831,7 @@ inline int wait_for_dialogue(lua_State* state) {
     lua_Integer limit = 0;
     if (!integer_argument(state, 1, limit) || limit < 0 ||
         limit > static_cast<lua_Integer>(kFrameBudget)) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "invalid dialogue wait frame count");
-        return 2;
+        return setup_failure(state, "invalid dialogue wait frame count");
     }
     for (lua_Integer frame = 0;
          frame <= limit && !host->runtime->dialogue_open(); ++frame) {
@@ -875,9 +850,7 @@ inline int wait_for_page(lua_State* state) {
     lua_Integer limit = 0;
     if (!integer_argument(state, 2, limit) || limit < 0 ||
         limit > static_cast<lua_Integer>(kFrameBudget)) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "invalid page wait frame count");
-        return 2;
+        return setup_failure(state, "invalid page wait frame count");
     }
     const auto expected = std::string_view(key, key_length);
     for (lua_Integer frame = 0;
@@ -896,9 +869,7 @@ inline int wait_for_taxi_selector(lua_State* state) {
     lua_Integer limit = 0;
     if (!integer_argument(state, 1, limit) || limit < 0 ||
         limit > static_cast<lua_Integer>(kFrameBudget)) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "invalid taxi selector wait frame count");
-        return 2;
+        return setup_failure(state, "invalid taxi selector wait frame count");
     }
     for (lua_Integer frame = 0;
          frame <= limit && !host->runtime->taxi_selector_open_for_dump();
@@ -918,9 +889,7 @@ inline int wait_for_scene(lua_State* state) {
     if (!integer_argument(state, 1, scene) || scene < 0 || scene > 65535 ||
         !integer_argument(state, 2, limit) || limit < 0 ||
         limit > static_cast<lua_Integer>(kFrameBudget)) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "invalid scene wait arguments");
-        return 2;
+        return setup_failure(state, "invalid scene wait arguments");
     }
     for (lua_Integer frame = 0;
          frame <= limit &&
@@ -945,16 +914,12 @@ inline int place_within_scene(lua_State* state) {
     if (!integer_argument(state, 1, scene) || scene < 0 || scene > 65535 ||
         !integer_argument(state, 2, x) || x < 0 || x > 65535 ||
         !integer_argument(state, 3, y) || y < 0 || y > 65535) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state, "invalid within-scene placement arguments");
-        return 2;
+        return setup_failure(state, "invalid within-scene placement arguments");
     }
     const auto actual_scene = host->runtime->field_scene_reference_for_dump();
     if (actual_scene != static_cast<std::uint16_t>(scene)) {
-        lua_pushboolean(state, 0);
-        lua_pushliteral(state,
-                        "within-scene placement refused a different scene");
-        return 2;
+        return setup_failure(
+            state, "within-scene placement refused a different scene");
     }
     host->runtime->set_field_entity_world_position_for_dump(
         static_cast<std::uint16_t>(x), static_cast<std::uint16_t>(y));
@@ -1920,6 +1885,7 @@ inline int run_walkthrough_qa(
     add_host_function(state, host, "set_menu_b_policy_for_setup",
                       set_menu_b_policy_for_setup);
     add_host_function(state, host, "dialogue_text_ink", dialogue_text_ink);
+    add_host_function(state, host, "frame_mismatches", frame_mismatches);
     add_host_function(state, host, "set_story_fact_for_setup",
                       set_story_fact_for_setup);
     add_host_function(state, host, "set_runner_reputation_for_setup",

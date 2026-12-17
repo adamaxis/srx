@@ -511,6 +511,16 @@ dialogue/portraits/mortimer-reed.bmp	sprite	0	0	56	72	0x12CC70/0x121FF4/0x20990	
 dialogue/portraits/caleb-brightmore.bmp	sprite	0	0	56	72	0x12CC90/0x121E98/0x20990	extracted
 dialogue/portraits/ivanna-haversheen.bmp	sprite	0	0	56	72	0x219C8/0x121E68/0x1F292	extracted
 dialogue/portraits/jackals-lantern-old-man.bmp	sprite	0	0	56	72	0x20990/0x20C78/0x121E5C/0xF3FAC	extracted
+dialogue/portraits/runner-ricky.bmp	sprite	0	0	64	80	0x21174/0x1F38A/0x6ACFA	extracted
+dialogue/portraits/runner-winston-marrs.bmp	sprite	0	0	64	80	0x21174/0x1F38A/0x6ACFA	extracted
+dialogue/portraits/runner-trent.bmp	sprite	0	0	64	80	0x21174/0x1F38A/0x6ACFA	extracted
+dialogue/portraits/runner-petr-uvehr.bmp	sprite	0	0	64	80	0x21174/0x1F38A/0x6ACFA	extracted
+dialogue/portraits/runner-walking-bear.bmp	sprite	0	0	64	80	0x21174/0x1F38A/0x6ACFA	extracted
+dialogue/portraits/runner-phantom.bmp	sprite	0	0	64	80	0x21174/0x1F38A/0x6ACFA	extracted
+dialogue/portraits/runner-two-fists.bmp	sprite	0	0	64	80	0x21174/0x1F38A/0x6ACFA	extracted
+dialogue/portraits/runner-freya.bmp	sprite	0	0	64	80	0x21174/0x1F38A/0x6ACFA	extracted
+dialogue/portraits/runner-rianna.bmp	sprite	0	0	64	80	0x21174/0x1F38A/0x6ACFA	extracted
+dialogue/portraits/runner-stark.bmp	sprite	0	0	64	80	0x21174/0x1F38A/0x6ACFA	extracted
 dialogue/portraits/jump-house-entry.bmp	sprite	0	0	56	72	0x20484/0x121EBC/0x110D1E	extracted
 dialogue/portraits/david-owlfeather.bmp	sprite	0	0	56	72	0x53B78/0x53BCC/0x53CEA/0x121E14	extracted
 dialogue/portraits/mitsuhama-after-hours-entry.bmp	sprite	0	0	56	72	0x53BCC/0x12209C/0xF4BB4	extracted
