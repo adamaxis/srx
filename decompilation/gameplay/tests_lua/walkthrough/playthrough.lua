@@ -155,7 +155,7 @@ local function travel(host, region, proxy)
             check(host.press("A", 1, 60), nil, "accepting the ride")
             check(host.wait_for_scene(REGION_SCENE[region], 180), nil,
                 "cab arrival in " .. region)
-            check(host.advance(90), nil, "arrival settle")
+            check(host.advance(90) and host.hold_pad("UP", 8), nil, "arrival settle, then walk off facing north") -- runners turn gradually, so a later placement keeps this heading
             return
         end
         check(host.advance(1), nil, "cabbie wait")
