@@ -1,5 +1,5 @@
 local E = require("enums")
-local Facts = require("data.matrix_program_animations"); local Art = require("data.matrix_persona_frames"); local AttackModeTracks = require("data.matrix_attack_mode_tracks")
+local Facts = require("data.matrix_program_animations"); local Art = require("data.matrix_persona_frames"); local DefenseTrack = {}; do local f = 17; for x, y in Facts.defense_shuriken:gmatch("(%d+),(%d+)") do DefenseTrack[f] = { asset = f == 17 and 9 or f <= 20 and 10 or f <= 33 and 11 or 12, x = tonumber(x), y = tonumber(y) }; f = f + 1 end end
 local M = {}
 function M.profile(program) return Facts[program] end
 function M.begin(state, program)
@@ -8,7 +8,7 @@ end
 function M.view(state, base_pose, entry_frame, dive_frame)
     local A, animation = E.MatrixPersonaAsset, state.program_animation
     local frame = animation and (state.realtime_frame or 0) - animation.started_at or -1
-    local profile = animation and Facts[animation.program]; local mode_track = profile and animation.program == E.MatrixProgramId.ATTACK and AttackModeTracks[state.mode]; local mode_effect = mode_track and mode_track[frame]
+    local profile = animation and Facts[animation.program]; local mode_track = profile and animation.program == E.MatrixProgramId.ATTACK and (state.mode == E.MatrixModeResult.DEFENSE and DefenseTrack or nil); local mode_effect = mode_track and mode_track[frame]
     local asset = base_pose == E.MatrixPersonaPose.FLY and ((entry_frame or 0) >= 104 and A.FLY_WIDE or A.FLY) or
         base_pose == E.MatrixPersonaPose.DIVE and (Art.dive[math.max(0, math.min(dive_frame or 0, #Art.dive - 1)) + 1] or A.DIVE_1) or A.COMBAT_BACK
     local view = { frame = frame, pose = base_pose, asset = asset, beam = -1, effect = -1 }

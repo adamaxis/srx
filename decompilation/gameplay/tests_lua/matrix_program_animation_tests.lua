@@ -4,7 +4,7 @@ local Session = require("menu.matrix_session")
 local Screen = require("menu.screens.matrix_node_action")
 local Rules = require("menu.rules.matrix")
 local Hud, HudData = require("menu.rules.matrix_hud"), require("data.matrix_hud")
-local FailedProgram, FailureData = require("menu.rules.matrix_combat"), require("data.matrix_failed_program"); local AttackModeTracks = require("data.matrix_attack_mode_tracks")
+local FailedProgram, FailureData = require("menu.rules.matrix_combat"), require("data.matrix_failed_program"); local Facts2 = require("data.matrix_program_animations"); local AttackModeTracks = { [E.MatrixModeResult.DEFENSE] = {} }; do local f = 17; for x, y in Facts2.defense_shuriken:gmatch("(%d+),(%d+)") do AttackModeTracks[E.MatrixModeResult.DEFENSE][f] = { asset = f == 17 and 9 or f <= 20 and 10 or f <= 33 and 11 or 12, x = tonumber(x), y = tonumber(y) }; f = f + 1 end end
 local Deck = require("menu.rules.deck")
 local A, P, S = E.MatrixPersonaAsset, E.MatrixProgramId, E.MatrixProgramStatus; for _, choice in ipairs({{ E.Pad.A, E.MatrixModeResult.ATTACK }, { E.Pad.B, E.MatrixModeResult.BALANCED }, { E.Pad.C, E.MatrixModeResult.DEFENSE }, { E.Pad.A | E.Pad.B, E.MatrixModeResult.ATTACK }, { E.Pad.B | E.Pad.C, E.MatrixModeResult.BALANCED }}) do assert(Session.program_mode_from_buttons(choice[1]) == choice[2], "ROM attack mode for controller input " .. choice[1]) end
 local function fixture(program, alert, rolls)
