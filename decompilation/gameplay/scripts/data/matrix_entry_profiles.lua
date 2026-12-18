@@ -2,7 +2,6 @@
 -- the independent 30fps longplay; the runtime consumes named facts only.
 -- A 61-VBlank setup (0x177FC) precedes the entry stream (0x2679E): nonzero
 -- nodes take 239 VBlanks / 56 states, zero nodes 179 / 56. Compact projection
--- rows come from captured approach frames.
 -- Jack-in is black for the first 54 setup VBlanks (GPGX rom_r0 frames 2..55).
 -- Hop presentation is captured independently in GPGX t_hop1: map f1..36,
 -- black f37..73, world f74; the raw 18-VBlank service remains a separate clock.
