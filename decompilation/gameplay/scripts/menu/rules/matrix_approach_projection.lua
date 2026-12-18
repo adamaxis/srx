@@ -4,7 +4,7 @@ local M = {}
 local round = function(value) return math.floor(value + 0.5) end
 
 local function sample_for(profile, elapsed, captured)
-    if captured and type(profile.projection_track) == "table" then
+    if (captured or profile == Profiles.primary) and type(profile.projection_track) == "table" then
         local track, index = profile.projection_track, math.min(elapsed + 1, #profile.projection_track.x)
         return { x = track.x[index], y = track.y[index], width = track.width[index], height = track.height[index] }
     end
@@ -23,7 +23,7 @@ function M.for_entry(node, profile, entry)
     profile = profile or Profiles[node.function_id == 0 and "primary" or "compact"]
     if not entry or not profile.projection_track and (node.function_id ~= profile.model_id or node.colour ~= profile.palette_theme) then return profile.default_canvas end
     local calibrated = not entry.is_hop and node.function_id == profile.model_id and node.colour == profile.palette_theme
-    local sample = sample_for(profile, entry.sequence_vblanks or 0, not calibrated)
+    local sample = sample_for(profile, entry.sequence_vblanks or 0, not calibrated or profile == Profiles.primary)
     if not sample then if calibrated then return nil end; return profile.default_canvas end
     if not calibrated then return sample end
     if sample.width <= 0 or sample.height <= 0 then return nil end

@@ -3,6 +3,9 @@ local E = require("enums")
 local Session = require("menu.matrix_session")
 local Screen = require("menu.screens.matrix_node_action")
 local Capture = dofile("decompilation/gameplay/tests_lua/fixtures/matrix_approach_capture.lua")
+local PrimaryCapture = dofile("decompilation/gameplay/tests_lua/fixtures/matrix_primary_approach_capture.lua")
+local Projection = require("menu.rules.matrix_approach_projection")
+local EntryProfiles = require("data.matrix_entry_profiles")
 local record, slots = { active = {}, ratings = {}, persona_condition = 10 }, {}
 local party = { [0] = { attributes = { intelligence = 6 }, skills = { computer = 6 } } }
 local game = setmetatable({ deck_record = function() return record end, deck_slots = function() return slots end,
@@ -63,4 +66,14 @@ for frame = 1, 568 do
     Screen.input(screen, 0, ctx)
 end
 Session.finish(state)
-print("matrix_approach_projection_tests: pad SAN->CPU frames 1..450 match independent ROM timeline/track")
+local primary_node, source, canvas = { function_id = EntryProfiles.primary.model_id, colour = EntryProfiles.primary.palette_theme }, EntryProfiles.primary.source_green_bounds, EntryProfiles.primary.source_canvas
+assert(not Projection.for_entry(primary_node, EntryProfiles.primary, { is_hop = false, sequence_vblanks = 0 }), "primary node mask remains absent until the ROM stream publishes its first sample")
+for sequence_vblank = 1, #PrimaryCapture.node_x do
+    local sample = { x = PrimaryCapture.node_x[sequence_vblank], y = PrimaryCapture.node_y[sequence_vblank], width = PrimaryCapture.width[sequence_vblank], height = PrimaryCapture.height[sequence_vblank] }
+    local projected = Projection.for_entry(primary_node, EntryProfiles.primary, { is_hop = false, sequence_vblanks = sequence_vblank })
+    assert(projected, "primary ROM node appears during entry stream vblank " .. sequence_vblank)
+    local scale_x, scale_y = sample.width / source.width, sample.height / source.height
+    assert(projected.x == sample.x - math.floor(source.x * scale_x + 0.5) and projected.y == sample.y - math.floor(source.y * scale_y + 0.5) and
+           projected.width == math.floor(canvas.width * scale_x + 0.5) and projected.height == math.floor(canvas.height * scale_y + 0.5),
+           "primary node frame-indexed ROM projection vblank " .. sequence_vblank)
+end; print("matrix_approach_projection_tests: SAN->CPU and primary frames match independent ROM tracks")
