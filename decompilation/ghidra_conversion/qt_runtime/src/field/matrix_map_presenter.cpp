@@ -293,7 +293,7 @@ bool paint_matrix_traversal_view(
     const QImage& empty_program_icon,
     const std::array<QImage, 7>& slot_status_images,
     const scripting::ScriptMenuRouteSnapshot& state, const QImage& deck_portrait,
-    const std::vector<QImage>& persona_frames, const std::vector<QImage>& program_effects) {
+    const std::vector<QImage>& persona_frames, const std::vector<QImage>& program_effects, const std::vector<QImage>& approach_render_frames) {
     if (state.top_screen != static_cast<std::uint16_t>(
                                 srx::MenuScreen::MATRIX_NODE_ACTION) ||
         !state.top_matrix_node_status.has_value() ||
@@ -310,6 +310,7 @@ bool paint_matrix_traversal_view(
     const auto palette_id = static_cast<std::size_t>(view.palette_theme);
     if (model_id >= world_models.size() || view.palette_theme < 0 ||
         palette_id >= world_models[model_id].size() ||
+        (view.model_approach_sprite_frame >= 0 && static_cast<std::size_t>(view.model_approach_sprite_frame) >= approach_render_frames.size()) ||
         backgrounds[0].size() != QSize(kScreenWidth, kScreenHeight) ||
         (model_id == 0U &&
          world_models[model_id][palette_id].size() != QSize(112, 64)) ||
@@ -335,7 +336,7 @@ bool paint_matrix_traversal_view(
                 analyze_runner_phase_0, analyze_runner_phase_1,
                 analyze_runner_idle, analyze_rings, font, program_icons,
                 empty_program_icon, slot_status_images, unfaded_state,
-                deck_portrait, persona_frames, program_effects)) {
+                deck_portrait, persona_frames, program_effects, approach_render_frames)) {
             return false;
         }
         layer_painter.end();
@@ -366,19 +367,14 @@ bool paint_matrix_traversal_view(
     if (view.condition_meter_edge_height > 0) painter.drawImage(QPoint(view.condition_meter_edge_x, view.condition_meter_edge_y), backgrounds[0].copy(QRect(view.condition_meter_edge_x, view.condition_meter_edge_y, view.condition_meter_edge_width, view.condition_meter_edge_height)).mirrored(true, false)); if (const int empty_rows = view.condition_meter_height - view.condition_meter_filled_rows; empty_rows > 0) painter.fillRect(QRect(view.condition_meter_x, view.condition_meter_y, view.condition_meter_width, empty_rows), genesis_cram_word_to_color(static_cast<std::uint16_t>(view.condition_meter_empty_color)));
     if (view.world_entry_phase != 0 && view.model_canvas_width > 0 &&
         view.model_canvas_height > 0) {
-        auto model = (view.model_palette_animation_active || palette_id == static_cast<std::size_t>(scripting::ScriptMatrixSecurityColor::unvisited))
-            ? matrix_node_palette_image(world_models[model_id][palette_id], view.model_palette_ramp, view.model_pulse_window)
-            : world_models[model_id][palette_id];
-        if (view.model_flash > 0) {
-            model = model.convertToFormat(QImage::Format_ARGB32_Premultiplied);
-            QPainter flash(&model);
-            flash.setCompositionMode(QPainter::CompositionMode_SourceAtop);
-            flash.fillRect(model.rect(), QColor(255, 255, 255, view.model_flash));
+        if (view.model_approach_sprite_frame >= 0) painter.drawImage(
+            QPoint(view.model_canvas_x, view.model_canvas_y),
+            approach_render_frames[static_cast<std::size_t>(view.model_approach_sprite_frame)]);
+        else {
+            auto model = (view.model_palette_animation_active || palette_id == static_cast<std::size_t>(scripting::ScriptMatrixSecurityColor::unvisited)) ? matrix_node_palette_image(world_models[model_id][palette_id], view.model_palette_ramp, view.model_pulse_window) : world_models[model_id][palette_id];
+            if (view.model_flash > 0) { model = model.convertToFormat(QImage::Format_ARGB32_Premultiplied); QPainter flash(&model); flash.setCompositionMode(QPainter::CompositionMode_SourceAtop); flash.fillRect(model.rect(), QColor(255, 255, 255, view.model_flash)); }
+            painter.drawImage(QRect(view.model_canvas_x, view.model_canvas_y, view.model_canvas_width, view.model_canvas_height), model);
         }
-        painter.drawImage(
-            QRect(view.model_canvas_x, view.model_canvas_y,
-                  view.model_canvas_width, view.model_canvas_height),
-            model);
     }
 
     const QImage* world_effect = nullptr;

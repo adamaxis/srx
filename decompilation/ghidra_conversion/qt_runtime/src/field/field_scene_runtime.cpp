@@ -8136,7 +8136,7 @@ bool FieldSceneRuntime::load_command_overview_assets(
         return false;
     }
     if (!load_matrix_frames("cyberspace.matrix.persona.phase.", matrix_persona_frames_, {}) ||
-        !load_matrix_frames("cyberspace.matrix.program.effect.phase.", matrix_program_effect_frames_, {})) return false;
+        !load_matrix_frames("cyberspace.matrix.program.effect.phase.", matrix_program_effect_frames_, {}) || !load_matrix_frames("cyberspace.matrix.traversal.approach.frame.", matrix_approach_render_frames_, kMatrixApproachRenderFrameSize)) return false; for (auto& frame : matrix_approach_render_frames_) { frame = frame.convertToFormat(QImage::Format_ARGB32); frame.setAlphaChannel(frame.createMaskFromColor(Qt::black, Qt::MaskOutColor)); frame = frame.copy(QRegion(QBitmap::fromImage(frame.createAlphaMask())).boundingRect()); }
     for (std::size_t phase = 0U;
          phase < matrix_cyberdeck_backgrounds_.size(); ++phase) {
         const auto suffix = phase == 0U
@@ -19321,7 +19321,7 @@ void FieldSceneRuntime::paint_command_overview(QPainter& painter) const {
                 matrix_map_font_,
                 matrix_cyberdeck_program_icons_,
                 matrix_cyberdeck_empty_program_icon_,
-                matrix_cyberdeck_footer_slot_status_, routed_menu, field_hud_faces_[0], matrix_persona_frames_, matrix_program_effect_frames_)) {
+                matrix_cyberdeck_footer_slot_status_, routed_menu, field_hud_faces_[0], matrix_persona_frames_, matrix_program_effect_frames_, matrix_approach_render_frames_)) {
             return;
         }
         if (routed_screen == srx::MenuScreen::MATRIX_NODE_ACTION &&

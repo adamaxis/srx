@@ -34,6 +34,8 @@ extern "C" {
 namespace shadowrun::ghidra_conversion::scripting {
 namespace {
 
+constexpr int kMatrixApproachRenderFrameCount = 76;
+
 // E.ActorStatus.DOWN (0x10): actor record +0x10 bit 4, set at 0xB356 [C].
 constexpr std::uint8_t kActorStatusDown = 0x10U;
 
@@ -4903,6 +4905,9 @@ struct GameScriptRuntime::Impl {
                         read_optional(view_index, "model_canvas_width");
                     const auto model_canvas_height =
                         read_optional(view_index, "model_canvas_height");
+                    const auto model_approach_sprite_frame =
+                        read_optional(view_index,
+                                      "model_approach_sprite_frame");
                     const auto analysis_level =
                         read_optional(view_index, "analysis_level");
                     const auto action_difficulty =
@@ -5086,6 +5091,10 @@ struct GameScriptRuntime::Impl {
                         model_canvas_height.has_value() &&
                         *model_canvas_height >= 0 &&
                         *model_canvas_height <= 224 &&
+                        (!model_approach_sprite_frame.has_value() ||
+                         (*model_approach_sprite_frame >= -1 &&
+                          *model_approach_sprite_frame <
+                              kMatrixApproachRenderFrameCount)) &&
                         ((*model_canvas_width == 0 &&
                           *model_canvas_height == 0) ||
                          (*model_canvas_width > 0 &&
@@ -5179,6 +5188,8 @@ struct GameScriptRuntime::Impl {
                         view.model_canvas_y = *model_canvas_y;
                         view.model_canvas_width = *model_canvas_width;
                         view.model_canvas_height = *model_canvas_height;
+                        view.model_approach_sprite_frame =
+                            model_approach_sprite_frame.value_or(-1);
                         view.analysis_level = *analysis_level;
                         view.action_difficulty = *action_difficulty;
                         view.ice_rating_column = *ice_rating_column;

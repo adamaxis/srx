@@ -11,6 +11,7 @@ extern "C" {
 #include <QColor>
 #include <QImage>
 #include <QPainter>
+#include <QRegion>
 #endif
 
 #include <algorithm>
@@ -2279,34 +2280,33 @@ int main(const int argc, char** argv) {
         auto& approach_view = approach.top_matrix_traversal_view.emplace();
         approach_view.world_model_id = shadowrun::ghidra_conversion::scripting::ScriptMatrixWorldModelId::central_processing_unit;
         approach_view.world_entry_phase = 1; approach_view.hud_visible = false; approach_view.ic_visible = false;
-        const auto nonblack_bounds = [](const QImage& image) {
-            QRect bounds;
-            for (int y = 0; y < image.height(); ++y) for (int x = 0; x < image.width(); ++x) {
-                if ((image.pixel(x, y) & 0xFFFFFFU) != 0U) bounds = bounds.united(QRect(x, y, 1, 1));
-            }
-            return bounds;
-        };
-        struct ApproachCapture { const char* image; QPoint origin; QRect canvas; };
-        for (const auto& capture : std::array<ApproachCapture, 3>{{
-                 {"04", {157, 99}, {158, 99, 4, 5}}, {"33", {138, 70}, {138, 70, 43, 43}},
-                 {"75", {110, 28}, {110, 28, 96, 80}}}}) {
+        const auto nonblack_bounds = [](const QImage& image) { QRect bounds; for (int y = 0; y < image.height(); ++y) for (int x = 0; x < image.width(); ++x) if ((image.pixel(x, y) & 0xFFFFFFU) != 0U) bounds |= QRect(x, y, 1, 1); return bounds; };
+        std::vector<QImage> approach_render_frames(76);
+        const auto approach_fixture = std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() /
+            "tests_lua/fixtures/matrix_approach";
+        struct ApproachCapture { int frame; const char* image; QPoint origin; QRect canvas; };
+        for (const auto& capture : std::array<ApproachCapture, 3>{{{4, "04", {157, 99}, {158, 99, 4, 5}}, {33, "33", {138, 70}, {138, 70, 43, 43}}, {75, "75", {110, 28}, {110, 28, 96, 80}}}}) {
             approach_view.model_canvas_x = capture.canvas.x(); approach_view.model_canvas_y = capture.canvas.y();
             approach_view.model_canvas_width = capture.canvas.width(); approach_view.model_canvas_height = capture.canvas.height();
+            approach_view.model_approach_sprite_frame = capture.frame;
+            const auto reference = approach_fixture / (std::string("approach_render_") + capture.image + ".png");
+            const QImage independent(QString::fromStdString(reference.string()));
+            auto& sprite = approach_render_frames[static_cast<std::size_t>(capture.frame)];
+            sprite = independent.convertToFormat(QImage::Format_ARGB32);
+            sprite.setAlphaChannel(sprite.createMaskFromColor(Qt::black, Qt::MaskOutColor));
+            sprite = sprite.copy(QRegion(QBitmap::fromImage(sprite.createAlphaMask())).boundingRect());
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black);
             QPainter painter(&actual);
             const auto painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {}, {},
-                isolated_hud, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach);
+                isolated_hud, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach,
+                {}, {}, {}, approach_render_frames);
             painter.end();
-            const auto reference = std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() /
-                "tests_lua/fixtures/matrix_approach" / (std::string("approach_render_") + capture.image + ".png");
-            const QImage independent(QString::fromStdString(reference.string()));
-            const auto expected = nonblack_bounds(independent).translated(capture.origin);
-            const auto actual_bounds = nonblack_bounds(actual.copy(0, 0, 320, 176));
+            QImage expected(320, 224, QImage::Format_ARGB32); expected.fill(Qt::black);
+            QPainter reference_painter(&expected); reference_painter.drawImage(capture.origin, independent); reference_painter.end();
             (void)actual.save(QString::fromStdString((std::filesystem::path(SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR) / ("approach-" + std::string(capture.image) + ".png")).string()), "PNG");
-            check(painted && independent.size() == QSize(96, 80) && !expected.isNull() &&
-                      std::abs(actual_bounds.x() - expected.x()) <= 1 && std::abs(actual_bounds.y() - expected.y()) <= 1 &&
-                      std::abs(actual_bounds.width() - expected.width()) <= 2 && std::abs(actual_bounds.height() - expected.height()) <= 2,
-                  "Matrix approach CPU render bounds match independent ROM frames 150/250/377", failures);
+            check(painted && independent.size() == QSize(96, 80) &&
+                      actual == expected,
+                  "Matrix approach CPU pixels match independent ROM frames 150/250/377", failures); if (painted && independent.size() == QSize(96, 80) && actual == expected) std::cout << "PASS Matrix approach GPGX frame " << capture.frame << " exact pixels\n";
         }
         // Independent GPGX IC pixels; Trace crops exclude separately timed effect SAT entries.
         struct IcCapture { const char* file; int mode, phase, x, y, crop_y; };

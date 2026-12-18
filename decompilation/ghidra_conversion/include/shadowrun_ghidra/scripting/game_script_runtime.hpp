@@ -772,7 +772,7 @@ struct ScriptMatrixTraversalView {
     int model_canvas_x = 0;
     int model_canvas_y = 0;
     int model_canvas_width = 0;
-    int model_canvas_height = 0;
+    int model_canvas_height = 0, model_approach_sprite_frame = -1;
     int analysis_level = 0;
     std::string function_label;
     std::string file_class_label;

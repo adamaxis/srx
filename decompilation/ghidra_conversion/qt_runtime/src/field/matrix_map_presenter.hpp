@@ -4,6 +4,7 @@
 #include "shadowrun_ghidra/scripting/game_script_runtime.hpp"
 
 #include <QImage>
+#include <QBitmap>
 #include <QPainter>
 #include <QRect>
 #include <QRgb>
@@ -13,6 +14,7 @@
 #include <vector>
 
 namespace shadowrun::ghidra_conversion::qt_runtime {
+inline const QSize kMatrixApproachRenderFrameSize(96, 80);
 
 struct MatrixWorldEffectSatPiece {
     std::uint16_t x_word = 0U;
@@ -95,7 +97,7 @@ bool paint_matrix_traversal_view(
     const QImage& empty_program_icon,
     const std::array<QImage, 7>& slot_status_images,
     const scripting::ScriptMenuRouteSnapshot& state, const QImage& deck_portrait = {},
-    const std::vector<QImage>& persona_frames = {}, const std::vector<QImage>& program_effects = {});
+    const std::vector<QImage>& persona_frames = {}, const std::vector<QImage>& program_effects = {}, const std::vector<QImage>& approach_render_frames = {});
 
 bool paint_matrix_logout_transition_art(
     QPainter& painter,
