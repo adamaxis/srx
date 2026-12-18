@@ -4993,9 +4993,8 @@ int main(const int argc, char** argv) {
         const auto fixture_root = std::filesystem::path(
             SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() /
             "tests_lua/fixtures/matrix_ic_attack_feedback";
-        const auto matches_capture = [&](const QImage& actual, std::size_t asset,
-                                         int x, int y, bool flip,
-                                         const char* file) {
+        enum class CaptureBrightness { full, dimmed_14_of_15 }; const auto matches_capture = [&](const QImage& actual, std::size_t asset,
+                                         int x, int y, bool flip, CaptureBrightness brightness, const char* file) {
             const auto sprite = flip ? program_effects[asset].mirrored(true, false)
                                      : program_effects[asset];
             const QImage rom(QString::fromStdString((fixture_root / file).string()));
@@ -5008,20 +5007,19 @@ int main(const int argc, char** argv) {
                     ++pixels;
                     const auto drawn = actual.pixelColor(x + sx, y + sy);
                     const auto captured = rom.pixelColor(x + sx, y + sy);
-                    matches &= drawn == expected &&
-                        std::abs(drawn.red() * 14 / 15 - captured.red()) <= 3 &&
-                        std::abs(drawn.green() * 14 / 15 - captured.green()) <= 3 &&
-                        std::abs(drawn.blue() * 14 / 15 - captured.blue()) <= 3;
+                    const bool matches_rom = brightness == CaptureBrightness::full ? drawn == captured :
+                        (std::abs(drawn.red() * 14 / 15 - captured.red()) <= 3 && std::abs(drawn.green() * 14 / 15 - captured.green()) <= 3 && std::abs(drawn.blue() * 14 / 15 - captured.blue()) <= 3);
+                    matches &= drawn == expected && matches_rom;
                 }
             return std::pair{matches, pixels};
         };
-        struct IcCapture { ScriptMatrixIcActionPhase phase; ScriptMatrixIcAttackEffectFrame effect; int asset, x, y, persona; bool flip; MatrixPersonaPose pose; const char* frame; const char* name; };
+        struct IcCapture { ScriptMatrixIcActionPhase phase; ScriptMatrixIcAttackEffectFrame effect; int asset, x, y, persona; bool flip; MatrixPersonaPose pose; CaptureBrightness brightness; const char* frame; const char* name; };
         const std::array<IcCapture, 5> captures{{
-            {ScriptMatrixIcActionPhase::ic_flash, ScriptMatrixIcAttackEffectFrame::small, 7, 156, 74, -1, false, MatrixPersonaPose::combat, "charge_f0698.png", "IC charge pixels match independent GPGX f698"},
-            {ScriptMatrixIcActionPhase::projectile, ScriptMatrixIcAttackEffectFrame::small, 7, 166, 72, -1, false, MatrixPersonaPose::combat, "projectile_small_f0727.png", "IC projectile small sprite matches independent GPGX f727"},
-            {ScriptMatrixIcActionPhase::projectile, ScriptMatrixIcAttackEffectFrame::large, 8, 156, 66, -1, true, MatrixPersonaPose::combat, "projectile_large_f0728.png", "IC projectile large flipped sprite matches GPGX f728"},
-            {ScriptMatrixIcActionPhase::damage, ScriptMatrixIcAttackEffectFrame::large, 8, 145, 116, -1, true, MatrixPersonaPose::combat, "impact_f0757.png", "IC impact sprite matches the damage frame in GPGX f757"},
-            {ScriptMatrixIcActionPhase::hit_pose, ScriptMatrixIcAttackEffectFrame::none, 20, 129, 116, 20, false, MatrixPersonaPose::hit_recoil, "hit_recoil_f0765.png", "hit recoil persona pixels match independent GPGX frame 765"}}};
+            {ScriptMatrixIcActionPhase::ic_flash, ScriptMatrixIcAttackEffectFrame::small, 7, 156, 74, -1, false, MatrixPersonaPose::combat, CaptureBrightness::dimmed_14_of_15, "charge_f0698.png", "IC charge pixels match independent GPGX f698"},
+            {ScriptMatrixIcActionPhase::projectile, ScriptMatrixIcAttackEffectFrame::small, 7, 166, 72, -1, false, MatrixPersonaPose::combat, CaptureBrightness::full, "projectile_small_f0727.png", "IC projectile small sprite matches independent GPGX f727"},
+            {ScriptMatrixIcActionPhase::projectile, ScriptMatrixIcAttackEffectFrame::large, 8, 156, 66, -1, true, MatrixPersonaPose::combat, CaptureBrightness::dimmed_14_of_15, "projectile_large_f0728.png", "IC projectile large flipped sprite matches GPGX f728"},
+            {ScriptMatrixIcActionPhase::damage, ScriptMatrixIcAttackEffectFrame::large, 8, 145, 116, -1, true, MatrixPersonaPose::combat, CaptureBrightness::dimmed_14_of_15, "impact_f0757.png", "IC impact sprite matches the damage frame in GPGX f757"},
+            {ScriptMatrixIcActionPhase::hit_pose, ScriptMatrixIcAttackEffectFrame::none, 20, 129, 116, 20, false, MatrixPersonaPose::hit_recoil, CaptureBrightness::dimmed_14_of_15, "hit_recoil_f0765.png", "hit recoil persona pixels match independent GPGX frame 765"}}};
         for (const auto& sample : captures) {
             traversal_view.ic_attack_effect_frame = sample.effect;
             traversal_view.ic_attack_effect_x = sample.x;
@@ -5033,7 +5031,7 @@ int main(const int argc, char** argv) {
             const auto rendered = render_ic_phase(sample.phase, name);
             const auto [matches, pixels] = matches_capture(
                 rendered, static_cast<std::size_t>(sample.asset), sample.x,
-                sample.y, sample.flip, sample.frame);
+                sample.y, sample.flip, sample.brightness, sample.frame);
             check(matches && (sample.persona < 0 ? pixels > 0U : pixels == 2270U),
                   sample.name, failures);
             if (sample.phase == ScriptMatrixIcActionPhase::projectile &&
