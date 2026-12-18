@@ -7399,22 +7399,86 @@ void copy_matrix_approach_render_captures(
         const auto filename = "approach_render_" + index + ".png";
         const auto source = fixture_root / filename;
         const auto bytes = read_file(source.string());
-        if (bytes.size() < 24U ||
+        if (bytes.size() < 33U ||
             !std::equal(kPngSignature.begin(), kPngSignature.end(),
                         bytes.begin()) ||
             read_big_endian_long(bytes, 16U) != kImageWidth ||
-            read_big_endian_long(bytes, 20U) != kImageHeight) {
+            read_big_endian_long(bytes, 20U) != kImageHeight ||
+            bytes[24U] != 8U || bytes[25U] != 3U || bytes[28U] != 0U) {
             throw std::runtime_error(
-                "Matrix approach capture is missing or not 96x80: " +
+                "Matrix approach capture is missing or not 8-bit indexed 96x80: " +
                 source.string());
+        }
+        std::vector<std::uint8_t> palette;
+        std::vector<std::uint8_t> compressed;
+        std::size_t offset = kPngSignature.size();
+        while (offset + 12U <= bytes.size()) {
+            const auto chunk_size = read_big_endian_long(bytes, offset);
+            const auto data_offset = offset + 8U;
+            if (chunk_size > bytes.size() - data_offset - 4U) {
+                throw std::runtime_error(
+                    "Matrix approach PNG chunk exceeds input: " +
+                    source.string());
+            }
+            const std::string_view chunk_type(
+                reinterpret_cast<const char*>(bytes.data() + offset + 4U), 4U);
+            if (chunk_type == "PLTE") {
+                palette.assign(bytes.begin() + data_offset,
+                               bytes.begin() + data_offset + chunk_size);
+            } else if (chunk_type == "IDAT") {
+                compressed.insert(compressed.end(),
+                                  bytes.begin() + data_offset,
+                                  bytes.begin() + data_offset + chunk_size);
+            }
+            offset = data_offset + chunk_size + 4U;
+            if (chunk_type == "IEND") break;
+        }
+        if (palette.size() < 6U || palette.size() % 3U != 0U ||
+            palette[0] != 0U || palette[1] != 0U || palette[2] != 0U ||
+            palette[3] != 0U || palette[4] != 0U || palette[5] != 0U) {
+            throw std::runtime_error(
+                "Matrix approach PNG must distinguish transparent and black palette entries: " +
+                source.string());
+        }
+        const auto row_size = static_cast<std::size_t>(kImageWidth) + 1U;
+        std::vector<std::uint8_t> scanlines(row_size * kImageHeight);
+        uLongf decoded_size = static_cast<uLongf>(scanlines.size());
+        if (uncompress(scanlines.data(), &decoded_size, compressed.data(),
+                       static_cast<uLong>(compressed.size())) != Z_OK ||
+            decoded_size != scanlines.size()) {
+            throw std::runtime_error(
+                "cannot decode Matrix approach PNG rows: " + source.string());
+        }
+        shadowrun::graphics::RgbaImage rgba{
+            static_cast<std::uint16_t>(kImageWidth),
+            static_cast<std::uint16_t>(kImageHeight), {}};
+        rgba.pixels.reserve(kImageWidth * kImageHeight);
+        for (std::size_t y = 0U; y < kImageHeight; ++y) {
+            const auto row_offset = y * row_size;
+            if (scanlines[row_offset] != 0U) {
+                throw std::runtime_error(
+                    "Matrix approach PNG uses an unsupported row filter: " +
+                    source.string());
+            }
+            for (std::size_t x = 0U; x < kImageWidth; ++x) {
+                const auto palette_index = scanlines[row_offset + x + 1U];
+                const auto color_offset =
+                    static_cast<std::size_t>(palette_index) * 3U;
+                if (color_offset + 2U >= palette.size()) {
+                    throw std::runtime_error(
+                        "Matrix approach PNG palette index is out of range: " +
+                        source.string());
+                }
+                rgba.pixels.push_back({
+                    palette[color_offset], palette[color_offset + 1U],
+                    palette[color_offset + 2U],
+                    static_cast<std::uint8_t>(palette_index == 0U ? 0U : 255U)});
+            }
         }
         const auto relative = "cyberspace/matrix/approach-frame-" +
                               std::to_string(frame) + ".png";
         const auto destination = asset_root / relative;
-        std::filesystem::create_directories(destination.parent_path());
-        std::filesystem::copy_file(
-            source, destination,
-            std::filesystem::copy_options::overwrite_existing);
+        write_png32(destination.string(), rgba);
         if (manifest != nullptr) {
             *manifest << relative << "\tsprite\t0\t0\t" << kImageWidth
                       << '\t' << kImageHeight
