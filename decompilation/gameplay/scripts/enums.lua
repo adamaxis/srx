@@ -941,7 +941,7 @@ E.MatrixIcComboId = {
     COMBO_18 = 0x18, COMBO_19 = 0x19, COMBO_1A = 0x1A,
 } -- [C] raw selector indices, ROM 0xE31A7..0xE31DC
 E.MatrixWorldEffectMode = { MODE_00 = 0x00, MODE_01 = 0x01, MODE_02 = 0x02, MODE_03 = 0x03, MODE_04 = 0x04, MODE_05 = 0x05, MODE_06 = 0x06, MODE_07 = 0x07, MODE_08 = 0x08, CRASH = 9, NO_MODE = 0xFF } -- [C] selector values at ROM 0xE31A7; records at 0x1A9CE
-E.MatrixWorldModelId = { MODEL_00 = 0x00, MODEL_01 = 0x01, MODEL_02 = 0x02, MODEL_03 = 0x03, MODEL_04 = 0x04, MODEL_05 = 0x05 } -- [C] node function IDs index world-model records at ROM 0xE2EDA
+E.MatrixWorldModelId = { MODEL_00 = 0x00, MODEL_01 = 0x01, MODEL_02 = 0x02, MODEL_03 = 0x03, MODEL_04 = 0x04, MODEL_05 = 0x05 }; E.MatrixNodePaletteTheme = { BLUE = 1, GREEN_4 = 2 } -- [C] model IDs index world-model records at ROM 0xE2EDA; Green-4 palette from the System 1/node 0 ROM capture.
 -- Signed view used by ROM branches after FFF0B7 is loaded into a signed word.
 E.MatrixModeResult = { ATTACK = -1, BALANCED = 0, DEFENSE = 1 }; E.MatrixNodeKnowledge = { UNKNOWN = 0, FULL = 4 }; E.MatrixProgramEffectAsset = { DEFENSE_SHURIKEN_LARGE = 9, DEFENSE_SHURIKEN_MEDIUM = 10, DEFENSE_SHURIKEN_SLIM = 11, DEFENSE_SHURIKEN_SMALL = 12, BALANCED_PROJECTILE_LARGE = 13, BALANCED_PROJECTILE_MEDIUM = 14, BALANCED_PROJECTILE_ANGLED = 15, BALANCED_PROJECTILE_SMALL = 16, BALANCED_PROJECTILE_TINY = 17, BALANCED_PROJECTILE_TIP = 18, BALANCED_PROJECTILE_TURN = 19, BALANCED_PROJECTILE_FORM_TWO = 20, BALANCED_PROJECTILE_FORM_THREE = 21 }
 E.MatrixPersonaCondition = { DEFEATED = 0 }

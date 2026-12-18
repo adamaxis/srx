@@ -66,14 +66,14 @@ for frame = 1, 568 do
     Screen.input(screen, 0, ctx)
 end
 Session.finish(state)
-local primary_node, source, canvas = { function_id = EntryProfiles.primary.model_id, colour = EntryProfiles.primary.palette_theme }, EntryProfiles.primary.source_green_bounds, EntryProfiles.primary.source_canvas
+local primary_node, green4_node, source, canvas = { function_id = EntryProfiles.primary.model_id, colour = E.MatrixNodePaletteTheme.BLUE }, { function_id = EntryProfiles.primary.model_id, colour = E.MatrixNodePaletteTheme.GREEN_4 }, EntryProfiles.primary.source_green_bounds, EntryProfiles.primary.source_canvas
 assert(not Projection.for_entry(primary_node, EntryProfiles.primary, { is_hop = false, sequence_vblanks = 0 }), "primary node mask remains absent until the ROM stream publishes its first sample")
 for sequence_vblank = 1, #PrimaryCapture.node_x do
-    local sample = { x = PrimaryCapture.node_x[sequence_vblank], y = PrimaryCapture.node_y[sequence_vblank], width = PrimaryCapture.width[sequence_vblank], height = PrimaryCapture.height[sequence_vblank] }
-    local projected = Projection.for_entry(primary_node, EntryProfiles.primary, { is_hop = false, sequence_vblanks = sequence_vblank })
-    assert(projected, "primary ROM node appears during entry stream vblank " .. sequence_vblank)
-    local scale_x, scale_y = sample.width / source.width, sample.height / source.height
+    local sample = { x = PrimaryCapture.node_x[sequence_vblank], y = PrimaryCapture.node_y[sequence_vblank], width = PrimaryCapture.width[sequence_vblank], height = PrimaryCapture.height[sequence_vblank] }; local scale_x, scale_y = sample.width / source.width, sample.height / source.height
+    local projected = Projection.for_entry(primary_node, EntryProfiles.primary, { is_hop = false, sequence_vblanks = sequence_vblank }); assert(projected, "primary ROM node appears during entry stream vblank " .. sequence_vblank)
+    local green4_projected = Projection.for_entry(green4_node, EntryProfiles.primary, { is_hop = false, sequence_vblanks = sequence_vblank })
     assert(projected.x == sample.x - math.floor(source.x * scale_x + 0.5) and projected.y == sample.y - math.floor(source.y * scale_y + 0.5) and
            projected.width == math.floor(canvas.width * scale_x + 0.5) and projected.height == math.floor(canvas.height * scale_y + 0.5),
            "primary node frame-indexed ROM projection vblank " .. sequence_vblank)
+    assert(sequence_vblank == #PrimaryCapture.node_x and green4_projected.x == 106 and green4_projected.y == 48 and green4_projected.width == 110 and green4_projected.height == 62 or sequence_vblank < #PrimaryCapture.node_x and green4_projected.x == projected.x and green4_projected.y == projected.y and green4_projected.width == projected.width and green4_projected.height == projected.height, "Green-4 primary model follows captured canvas through settle vblank " .. sequence_vblank)
 end; print("matrix_approach_projection_tests: SAN->CPU and primary frames match independent ROM tracks")

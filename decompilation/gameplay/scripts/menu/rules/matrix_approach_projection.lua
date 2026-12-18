@@ -22,10 +22,10 @@ function M.for_entry(node, profile, entry)
     if type(node) ~= "table" then return nil end
     profile = profile or Profiles[node.function_id == 0 and "primary" or "compact"]
     if not entry or not profile.projection_track and (node.function_id ~= profile.model_id or node.colour ~= profile.palette_theme) then return profile.default_canvas end
-    local calibrated = not entry.is_hop and node.function_id == profile.model_id and node.colour == profile.palette_theme
-    local sample = sample_for(profile, entry.sequence_vblanks or 0, not calibrated or profile == Profiles.primary)
+    if not entry.is_hop and entry.sequence_vblanks >= profile.duration_vblanks and profile.settled_palette_canvases and profile.settled_palette_canvases[node.colour] then return profile.settled_palette_canvases[node.colour] end
+    local calibrated = not entry.is_hop and node.function_id == profile.model_id and node.colour == profile.palette_theme; local sample = sample_for(profile, entry.sequence_vblanks or 0, not calibrated or profile == Profiles.primary)
     if not sample then if calibrated then return nil end; return profile.default_canvas end
-    if not calibrated then return sample end
+    if not calibrated and not (profile == Profiles.primary and not entry.is_hop) then return sample end
     if sample.width <= 0 or sample.height <= 0 then return nil end
     local source = profile.source_green_bounds
     if not source then return profile.default_canvas end

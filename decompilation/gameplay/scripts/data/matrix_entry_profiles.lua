@@ -6,17 +6,17 @@
 -- Jack-in is black for the first 54 setup VBlanks (GPGX rom_r0 frames 2..55).
 -- Hop presentation is captured independently in GPGX t_hop1: map f1..36,
 -- black f37..73, world f74; the raw 18-VBlank service remains a separate clock.
-return {
+local PaletteTheme = require("enums").MatrixNodePaletteTheme; return {
     hop_service_vblanks = 18,
     hop_timeline = { map_last_frame = 36, black_last_frame = 73, hud_first_frame = 120, node_first_frame = 138, arrival_frame = 384, flash_frames = 7, dive_frames = 154, wipe_frames = 30 },
     setup_vblanks = 61,
     setup_black_vblanks = 54,
     primary = {
-        duration_vblanks = 179,
+        duration_vblanks = 179, settled_palette_canvases = { [PaletteTheme.GREEN_4] = { x = 106, y = 48, width = 110, height = 62, source = "ROM fixture matrix_entry_longplay/frame_004440.png", confidence = "captured" } },
         default_canvas = { x = 104, y = 48, width = 112, height = 64 },
         -- Palette-0 node mask per VBlank, GPGX pad route to node 0; ROM stream 0x2679E.
         model_id = 0,
-        palette_theme = 1,
+        palette_theme = PaletteTheme.BLUE,
         source_canvas = { width = 112, height = 64 }, source_green_bounds = { x = 1, y = 1, width = 109, height = 61 },
         projection_track = {
             x = {0, 148, 148, 148, 147, 147, 147, 147, 146, 146, 146, 146, 146, 146, 146, 145, 145, 145, 145, 144, 144, 144, 144, 143, 143, 143, 143, 143, 143, 143, 142, 142, 142, 142, 141, 141, 141, 141, 140, 140, 140, 140, 140, 140, 140, 139, 139, 139, 139, 138, 138, 138, 138, 137, 137, 137, 137, 136, 136, 136, 136, 135, 135, 135, 135, 134, 134, 134, 134, 133, 133, 133, 133, 132, 132, 132, 132, 131, 131, 131, 131, 130, 130, 130, 130, 129, 129, 129, 129, 128, 128, 128, 128, 127, 127, 127, 127, 126, 126, 126, 126, 125, 125, 125, 125, 124, 124, 124, 124, 124, 122, 122, 122, 122, 122, 121, 121, 121, 121, 121, 119, 119, 119, 119, 119, 117, 117, 117, 117, 117, 116, 116, 116, 116, 116, 114, 114, 114, 114, 114, 112, 112, 112, 112, 112, 111, 111, 111, 111, 111, 109, 109, 109, 109, 109, 109, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 105, 105, 105, 105, 105, 105, 105, 105, 105, 105, 105, 105},
