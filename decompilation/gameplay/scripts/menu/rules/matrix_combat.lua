@@ -67,8 +67,8 @@ local function ic_defeated(st, party)                 -- shared FFF0CE rollover
         for i = 0, 2 do local r = party[i]; if r then r.karma = (r.karma + 1) & 0xFF end end   -- FF018D/028D/038D
     end
 end
--- Attack program table entry 0x1B734 (table 0xE2E0A). Its result path uses
--- 0x19E32 and the shared 0x56434 helper to reduce selected node +0x0F.
+-- Attack program table entry 0x1B734 (table 0xE2E0A) uses the shared
+-- 0x56434 condition-decrement tail, also called by menu service 0x19E32.
 function M.attack(node, st, net, party)
     st.passive = 0
     node.ic_condition = s8(node.ic_condition - net)
