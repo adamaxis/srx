@@ -208,6 +208,8 @@ add_executable(shadowrun_graphics_extract
     "${SRX_RESEARCH_ROOT}/tools/rom_research/field_mode_profile_import.cpp")
 target_include_directories(shadowrun_graphics_extract PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/qt_runtime/src/srx_refactor")
+target_compile_definitions(shadowrun_graphics_extract PRIVATE
+    SHADOWRUN_MATRIX_APPROACH_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../gameplay/tests_lua/fixtures/matrix_approach")
 target_link_libraries(shadowrun_graphics_extract PRIVATE
     shadowrun_ghidra_asset_import shadowrun_ghidra_asset_import_support
     ZLIB::ZLIB)
@@ -217,6 +219,11 @@ add_test(NAME shadowrun_graphics_extract_aircraft_tail_rotor
                  "$<TARGET_FILE:shadowrun_graphics_extract>"
                  "${CMAKE_CURRENT_SOURCE_DIR}/../input/shadowrun_genesis_us.bin"
                  "${CMAKE_CURRENT_SOURCE_DIR}/../assets")
+add_test(NAME shadowrun_graphics_extract_matrix_approach
+         COMMAND "${Python3_EXECUTABLE}"
+                 "${SRX_RESEARCH_ROOT}/tools/rom_research/tests/graphics_extract_matrix_approach_test.py"
+                 "$<TARGET_FILE:shadowrun_graphics_extract>"
+                 "${CMAKE_CURRENT_SOURCE_DIR}/../gameplay/tests_lua/fixtures/matrix_approach")
 
 add_executable(shadowrun_genesis_1728_sprite_test
     "${SRX_RESEARCH_ROOT}/tools/rom_research/tests/field_mode_profile_import_test.cpp"

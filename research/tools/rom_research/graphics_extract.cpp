@@ -7382,6 +7382,48 @@ void write_runtime_resource_manifest(const std::filesystem::path& root) {
     emit_preserved_rows(preserved_runtime_rows);
 }
 
+void copy_matrix_approach_render_captures(
+    const std::filesystem::path& fixture_root,
+    const std::filesystem::path& asset_root,
+    std::ofstream* manifest = nullptr,
+    std::size_t* written = nullptr) {
+    constexpr std::size_t kFrameCount = 76U;
+    constexpr std::uint32_t kImageWidth = 96U;
+    constexpr std::uint32_t kImageHeight = 80U;
+    constexpr std::array<std::uint8_t, 8> kPngSignature{{
+        0x89U, 'P', 'N', 'G', 0x0DU, 0x0AU, 0x1AU, 0x0AU,
+    }};
+    for (std::size_t frame = 0U; frame < kFrameCount; ++frame) {
+        const auto index = frame < 10U ? "0" + std::to_string(frame)
+                                       : std::to_string(frame);
+        const auto filename = "approach_render_" + index + ".png";
+        const auto source = fixture_root / filename;
+        const auto bytes = read_file(source.string());
+        if (bytes.size() < 24U ||
+            !std::equal(kPngSignature.begin(), kPngSignature.end(),
+                        bytes.begin()) ||
+            read_big_endian_long(bytes, 16U) != kImageWidth ||
+            read_big_endian_long(bytes, 20U) != kImageHeight) {
+            throw std::runtime_error(
+                "Matrix approach capture is missing or not 96x80: " +
+                source.string());
+        }
+        const auto relative = "cyberspace/matrix/approach-frame-" +
+                              std::to_string(frame) + ".png";
+        const auto destination = asset_root / relative;
+        std::filesystem::create_directories(destination.parent_path());
+        std::filesystem::copy_file(
+            source, destination,
+            std::filesystem::copy_options::overwrite_existing);
+        if (manifest != nullptr) {
+            *manifest << relative << "\tsprite\t0\t0\t" << kImageWidth
+                      << '\t' << kImageHeight
+                      << "\tGPGX t_hop1 " << filename << "\textracted\n";
+        }
+        if (written != nullptr) ++*written;
+    }
+}
+
 void extract_all_assets(const std::vector<std::uint8_t>& rom,
                         const std::filesystem::path& root) {
     std::filesystem::create_directories(root);
@@ -7401,6 +7443,9 @@ void extract_all_assets(const std::vector<std::uint8_t>& rom,
     std::size_t written = 0;
     std::size_t missing = 0;
     std::size_t blank = 0;
+    copy_matrix_approach_render_captures(
+        std::filesystem::path(SHADOWRUN_MATRIX_APPROACH_FIXTURE_ROOT), root,
+        &manifest, &written);
     const auto assets = shadowrun::graphics::decode_genesis_native_assets(rom);
     auto field_text = write_field_service_routes(rom, root, assets);
     struct NotebookRecordTables {
@@ -13025,6 +13070,18 @@ int main(int argc, char** argv) {
         }
     }
     if (argc == 4 &&
+        std::string(argv[3]) == "--matrix-approach-render-assets") {
+        try {
+            copy_matrix_approach_render_captures(argv[1], argv[2]);
+            std::cout << "76 GPGX Matrix approach frames copied to "
+                      << argv[2] << '\n';
+            return 0;
+        } catch (const std::exception& error) {
+            std::cerr << "error: " << error.what() << "\n";
+            return 1;
+        }
+    }
+    if (argc == 4 &&
         std::string(argv[3]) == "--matrix-attack-beam-assets") {
         try {
             const auto rom = read_file(argv[1]);
@@ -14915,6 +14972,8 @@ int main(int argc, char** argv) {
                      "--matrix-world-models\n";
         std::cerr << "       shadowrun_graphics_extract <rom.bin> <asset-dir> "
                      "--matrix-attack-beam-assets\n";
+        std::cerr << "       shadowrun_graphics_extract <capture-dir> <out-dir> "
+                     "--matrix-approach-render-assets\n";
         std::cerr << "       shadowrun_graphics_extract <rom.bin> <out-dir> "
                      "--scene-5bd2c-sprite-lists\n";
         std::cerr << "       shadowrun_graphics_extract <rom.bin> <out-dir> "
