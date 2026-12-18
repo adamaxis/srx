@@ -40,7 +40,9 @@ for frame = 1, 450 do
     if frame >= 138 and frame <= 377 then
         local index = frame - Capture.first_frame + 1
         local render = Capture.render_index[index] + 1
-        assert(ApproachArt.render_index_by_vblank[index] == Capture.render_index[index], "ROM approach art track VBlank " .. index); local expected_art = frame < 377 and ApproachArt.render_index_by_vblank[index] or -1; assert(view.model_approach_sprite_frame == expected_art, "ROM approach art frame " .. frame .. " expected " .. expected_art .. " got " .. tostring(view.model_approach_sprite_frame))
+        assert(ApproachArt.render_index_by_vblank[index] == Capture.render_index[index], "ROM approach art track VBlank " .. index)
+        local expected_art = view.world_model_id == ApproachArt.world_model_id and frame < 377 and ApproachArt.render_index_by_vblank[index] or -1
+        assert(view.model_approach_sprite_frame == expected_art, "ROM approach art frame " .. frame .. " expected " .. expected_art .. " got " .. tostring(view.model_approach_sprite_frame))
         assert(math.abs(view.model_canvas_x - Capture.node_x[index]) <= 1 and
                math.abs(view.model_canvas_y - Capture.node_y[index]) <= 1,
                "ROM per-frame node origin f" .. frame)
