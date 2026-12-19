@@ -75,6 +75,11 @@ void advance_menu_frames(GameScriptRuntime& runtime, const int count) {
     }
 }
 
+auto advance_and_snapshot(GameScriptRuntime& runtime, const std::uint16_t buttons) {
+    runtime.advance_menu_route(buttons);
+    return runtime.menu_route_snapshot();
+}
+
 ScriptMatrixRunState matrix_run(
     const ScriptMatrixRunStatus status, const ScriptMatrixRunNode node,
     const ScriptMatrixRunAction action, std::string file_class,
@@ -757,13 +762,11 @@ int main(const int argc, char** argv) {
     runtime.advance_menu_route(0x0800U);
     runtime.advance_menu_route(0x0800U);
     check(posture == 4, "posture clamps at full offense", failures);
-    runtime.advance_menu_route(0x0200U | 0x0004U | 0x0400U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x0200U | 0x0004U | 0x0400U);
     check(posture == 3 && route.top_screen == kPosture,
           "Down with held Left adjusts posture without closing", failures);
     const auto sounds_before_deselect = sounds.size();
-    runtime.advance_menu_route(0x0200U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x0200U);
     check(route.top_screen == kCommand,
           "Down returns from posture focus to command", failures);
     check(sounds.size() == sounds_before_deselect,
@@ -774,8 +777,7 @@ int main(const int argc, char** argv) {
           "held Right blocks posture focus", failures);
     runtime.advance_menu_route(0x0100U);
     const auto sounds_before_start = sounds.size();
-    runtime.advance_menu_route(0x8000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x8000U);
     check(!route.open && closed_count == 1,
           "Start in posture exits the complete menu route", failures);
     check(sounds.size() == sounds_before_start,
@@ -1005,16 +1007,14 @@ int main(const int argc, char** argv) {
                   positive.top_grid_effect_frames == held_frames + 1 &&
                   random_bounds.size() == held_draws + 3U,
               "each positive Current Run route holds on zero input", failures);
-        runtime.advance_menu_route(static_cast<std::uint16_t>(mask << 8U));
-        route = runtime.menu_route_snapshot();
+        route = advance_and_snapshot(runtime, static_cast<std::uint16_t>(mask << 8U));
         check(route.top_screen == kNotebook && route.top_row == 0 &&
                   !route.top_notebook_current_run.has_value(),
               "every nonzero controller mask dismisses and redraws Current Run",
               failures);
     }
     runtime.advance_menu_route(0x0200U); // Tips & Clues.
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.top_screen == kNotebookTips && route.top_page == 0 &&
               route.top_visible_entry_ids == std::vector<int>{0, 2, 32},
           "Tips & Clues presents the ordered content IDs supplied by its host",
@@ -1038,8 +1038,7 @@ int main(const int argc, char** argv) {
         std::vector<int>{0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
     runtime.advance_menu_route(0x0200U); // Tips & Clues.
     runtime.advance_menu_route(0x0200U); // Contacts.
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.top_screen == kNotebookContacts &&
               route.top_visible_entry_ids ==
                   std::vector<int>{0, 1, 2, 3, 4, 5, 6, 13},
@@ -1048,8 +1047,7 @@ int main(const int argc, char** argv) {
     for (int index = 0; index < 7; ++index) {
         runtime.advance_menu_route(0x0200U);
     }
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.top_screen == kNotebookContacts && route.top_page == 1 &&
               route.top_visible_entry_ids == std::vector<int>{7, 8, 9, 14},
           "Contacts continuation page presents its entries and return choice",
@@ -1073,8 +1071,7 @@ int main(const int argc, char** argv) {
           "Contacts reports an unavailable host entry list",
           failures);
     runtime.advance_menu_route(0x0200U); // Mr. Johnsons.
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.top_screen == kMrJohnsons && route.top_row == 0 &&
               route.top_visible_entry_ids == std::vector<int>{0, 2, 4},
           "Mr. Johnsons presents the available referral content IDs",
@@ -1152,8 +1149,7 @@ int main(const int argc, char** argv) {
               CommandSection::attributes_and_skills,
           "command page navigation reaches Attributes/Skills", failures);
     const auto legacy_count_before_attributes = legacy_screens.size();
-    runtime.advance_menu_route(0x1000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x1000U);
     check(route.top_screen == kAttributes && !windows.empty() &&
               windows.back() == kHiddenWindow &&
               route.top_column == 0 && route.top_row == 0,
@@ -1275,8 +1271,7 @@ int main(const int argc, char** argv) {
     check(runtime.menu_route_snapshot().top_action_id == "distribute",
           "Clips selector reaches Distribute", failures);
     const auto commits_before_distribution = ammo_commits.size();
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.top_screen == kMessage && route.top_message == 5 &&
               party[0].clips == 3U && party[1].clips == 4U &&
               party[2].clips == 3U &&
@@ -1330,8 +1325,7 @@ int main(const int argc, char** argv) {
     runtime.advance_menu_route(0x4000U); // open Clips.
     runtime.advance_menu_route(0x0800U); // Trade.
     runtime.advance_menu_route(0x0800U); // Distribute.
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.top_screen == kMessage && route.top_message == 5 &&
               party[0].clips == 100U && party[1].clips == 100U &&
               party[2].clips == 56U &&
@@ -1345,8 +1339,7 @@ int main(const int argc, char** argv) {
     party[1].status = 0U;
     runtime.advance_menu_route(0x4000U); // open Clips.
     runtime.advance_menu_route(0x0800U); // Trade.
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.top_screen == kMessage && route.top_message == 3,
           "Trade with no eligible teammate displays the source no-party result",
           failures);
@@ -1364,8 +1357,7 @@ int main(const int argc, char** argv) {
     runtime.advance_menu_route(0x0400U); // wrap from Reload to Cancel.
     check(runtime.menu_route_snapshot().top_action_id == "cancel",
           "Left wraps the Clips selector from Reload to Cancel", failures);
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.top_screen == kMessage && route.top_message == 21,
           "Cancel displays the ROM Function Aborted message", failures);
     runtime.advance_menu_route(0x4000U);
@@ -1595,8 +1587,7 @@ int main(const int argc, char** argv) {
     advance_menu_frames(runtime, 20);
     check(runtime.menu_route_snapshot().top_screen == kMatrixEntry,
           "Matrix entry keeps the source 21-VBlank transition (0xC24 d5=0x14)", failures);
-    runtime.advance_menu_route(0U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0U);
     check(route.top_screen == kCyberdeck &&
               route.top_option_labels.size() == 16U &&
               route.top_matrix_state_present &&
@@ -2288,9 +2279,20 @@ int main(const int argc, char** argv) {
         const std::array<ApproachCapture, 3> approach_captures{{{4, "04", 157, 99}, {33, "33", 138, 70}, {75, "75", 110, 28}}};
         approach_view.model_canvas_width = 96;
         approach_view.model_canvas_height = 80;
+        const auto normalize_genesis_rgb = [](const QRgb pixel) {
+            if (qAlpha(pixel) == 0) {
+                return qRgb(0, 0, 0);
+            }
+            const auto level = [](const int c) {
+                return ((c * 7 + 127) / 255) * 36;
+            };
+            return qRgb(level(qRed(pixel)), level(qGreen(pixel)), level(qBlue(pixel)));
+        };
         for (const auto& capture : approach_captures) {
-            approach_render_frames[static_cast<std::size_t>(capture.frame)] = QImage(QString::fromStdString((node_assets / "cyberspace/matrix" / ("approach-frame-" + std::to_string(capture.frame) + ".png")).string()));
-            QImage independent(QString::fromStdString((approach_fixture / (std::string("approach_render_") + capture.image + ".png")).string()));
+            approach_render_frames[static_cast<std::size_t>(capture.frame)] = QImage(QString::fromStdString(
+                (node_assets / "cyberspace/matrix" / ("approach-frame-" + std::to_string(capture.frame) + ".png")).string()));
+            const QImage independent(QString::fromStdString(
+                (approach_fixture / (std::string("approach_render_") + capture.image + ".png")).string()));
             approach_view.model_canvas_x = capture.x;
             approach_view.model_canvas_y = capture.y;
             approach_view.model_approach_sprite_frame = capture.frame;
@@ -2300,12 +2302,23 @@ int main(const int argc, char** argv) {
             const auto painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {}, {},
                 isolated_hud, isolated_layer, {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach, {}, {}, {}, approach_render_frames);
             painter.end();
-            const auto actual_mask = actual.createMaskFromColor(Qt::black, Qt::MaskOutColor);
-            const auto expected_mask = independent.createMaskFromColor(Qt::black, Qt::MaskOutColor);
-            check(painted && independent.size() == QSize(96, 80) &&
-                      actual_mask.copy(capture.x, capture.y, 96, 80) == expected_mask,
+            bool pixels_match = painted && independent.size() == QSize(96, 80);
+            for (int y = 0; pixels_match && y < actual.height(); ++y) {
+                for (int x = 0; x < actual.width(); ++x) {
+                    const bool in_box = x >= capture.x && x < capture.x + 96 && y >= capture.y && y < capture.y + 80;
+                    const QRgb exp_px = in_box ? independent.pixel(x - capture.x, y - capture.y) : qRgb(0, 0, 0);
+                    if (normalize_genesis_rgb(actual.pixel(x, y)) != normalize_genesis_rgb(exp_px)) {
+                        pixels_match = false;
+                        break;
+                    }
+                }
+            }
+            check(pixels_match,
                   "Matrix approach CPU pixels match independent ROM frames 150/250/377",
                   failures);
+            if (pixels_match) {
+                std::cout << "PASS Matrix approach GPGX frame " << capture.frame << " exact pixels\n";
+            }
         }
         approach_backgrounds[0].fill(Qt::black);
         approach_view.model_approach_sprite_frame = -1;
@@ -2548,8 +2561,7 @@ int main(const int argc, char** argv) {
           "open an independent no-IC CPU route for action coverage", failures);
     forced_roll_successes = 0;
     runtime.advance_menu_route(0x0200U); // Cancel Alert.
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.top_screen == kMatrixNodeAction &&
               route.top_title == "Matrix Message" &&
               route.top_text.find("You fail to") != std::string::npos &&
@@ -2638,8 +2650,7 @@ int main(const int argc, char** argv) {
                   std::vector<std::string>{"Leave Node", "Lockout"},
           "Go To Node reaches ROM I/O Port node and its Lockout action", failures);
     runtime.advance_menu_route(0x0200U); // Select Lockout.
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.top_screen == kMatrixNodeAction &&
               route.top_title == "Matrix Message" &&
               route.top_text.find("NODE ACCESS LOCKED") != std::string::npos &&
@@ -2714,8 +2725,7 @@ int main(const int argc, char** argv) {
               std::vector<std::string>{"Leave Node", "Turn Off Node"},
           "ROM node class 0x29 selects the Turn Off Node action row", failures);
     runtime.advance_menu_route(0x0200U); // Turn Off Node.
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.top_title == "Matrix Message" &&
               route.top_text == "NODE IS OFFLINE" &&
               route.top_option_labels.empty() &&
@@ -2777,8 +2787,7 @@ int main(const int argc, char** argv) {
     check(runtime.menu_route_snapshot().top_text ==
               "   Browsing the|datastore you find|",
           "the first search dot waits a full 21 VBlanks", failures);
-    runtime.advance_menu_route(0U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0U);
     check(route.top_text == "   Browsing the|datastore you find|.",
           "the first source dot appears on frame 21", failures);
 #ifdef SHADOWRUN_MATRIX_MAP_QT_TEST
@@ -2940,8 +2949,7 @@ int main(const int argc, char** argv) {
         true, 0);
     runtime.advance_menu_route(0x0200U);
     const auto objective_rng_count = random_bounds.size();
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.top_title == "Download File?" &&
               route.top_text ==
                   "Personnel Dossiers|     . . . . . . Mp 30" &&
@@ -2951,8 +2959,7 @@ int main(const int argc, char** argv) {
 #ifdef SHADOWRUN_MATRIX_MAP_QT_TEST
     save_transfer_frame("transfer-objective-preview.bmp", route);
 #endif
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.top_text ==
               "  Shadowrun|Accomplished!||File Download|  Complete." &&
               matrix_deck_commits == 2 && matrix_deck.files[1].id == 12 &&
@@ -2975,8 +2982,7 @@ int main(const int argc, char** argv) {
         30, true);
     const auto upload_rng_count = random_bounds.size();
     runtime.advance_menu_route(0x0200U); // Select Transfer Data after the redraw reset.
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.top_title == "Matrix Message" &&
               route.top_text ==
                   "You upload the file| to the datastore.|| Run accomplished!" &&
@@ -2997,8 +3003,7 @@ int main(const int argc, char** argv) {
     runtime.advance_menu_route(0x0200U); // Transfer Data.
     runtime.advance_menu_route(0x0200U); // Erase.
     const auto erase_gate_count = action_rolls.size();
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.top_title == "Matrix Message" &&
               route.top_text ==
                   "  The recog-code| rapidly finds the|data and zaps it to| electron heaven!!|| Run accomplished!" &&
@@ -3043,8 +3048,7 @@ int main(const int argc, char** argv) {
     runtime.advance_menu_route(0x0200U); // Transfer Data.
     runtime.advance_menu_route(0x0200U); // Erase.
     const auto ordinary_erase_gate_count = action_rolls.size();
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.top_title == "Matrix Message" &&
               route.top_text ==
                   "You find a file that| appears important| and obliterate it|  from memory!!!|| Score one for the|downtrodden hacker!" &&
@@ -3072,8 +3076,7 @@ int main(const int argc, char** argv) {
           "the erase route can return through the ROM CPU node", failures);
     runtime.advance_menu_route(0x4000U); // CPU Go To Node.
     runtime.advance_menu_route(0x0800U); // Select Slave Module.
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.top_matrix_node == 1 &&
               route.top_matrix_previous_node == 4,
           "erase route restores the prior-node relationship used by Retreat",
@@ -3144,8 +3147,7 @@ int main(const int argc, char** argv) {
             expected_exit = true;
         }
         const auto leaves_before = deck_leave_count;
-        runtime.advance_menu_route(events);
-        route = runtime.menu_route_snapshot();
+        route = advance_and_snapshot(runtime, events);
         bool input_state_matches = route.top_screen == expected_screen;
         if (expected_screen == kCyberdeck) {
             input_state_matches = input_state_matches &&
@@ -3165,16 +3167,14 @@ int main(const int argc, char** argv) {
                   (!expected_exit || deck_leave_count == leaves_before + 1),
               mask_label.c_str(), failures);
         if (expected_screen == kDeckCyberInfo) {
-            runtime.advance_menu_route(0x8000U);
-            route = runtime.menu_route_snapshot();
+            route = advance_and_snapshot(runtime, 0x8000U);
             check(route.top_screen == kCyberdeck && route.top_column == 0 &&
                       route.top_row == 3,
                   (std::string("CyberInfo Start returns to selected parent after mask ") +
                    std::to_string(mask)).c_str(),
                   failures);
         } else if (expected_exit) {
-            runtime.advance_menu_route(0x8000U);
-            route = runtime.menu_route_snapshot();
+            route = advance_and_snapshot(runtime, 0x8000U);
             check(route.top_screen == kCyberdeck,
                   (std::string("Start re-enters deck after mask ") +
                    std::to_string(mask)).c_str(),
@@ -3379,8 +3379,7 @@ int main(const int argc, char** argv) {
               sounds.size() == sounds_before_pull_plug,
           "Pull Plug waits through four two-VBlank palette fade steps",
           failures);
-    runtime.advance_menu_route(0U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0U);
     check(route.top_matrix_transition_fade_step == 5 &&
               route.top_matrix_logout_visual.has_value() &&
               route.top_matrix_logout_visual->phase ==
@@ -3398,8 +3397,7 @@ int main(const int argc, char** argv) {
                   ScriptMatrixLogoutVisualPhase::BLACK,
           "Pull Plug reaches the final black phase at VBlank 63",
           failures);
-    runtime.advance_menu_route(0U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0U);
     check(route.open && route.top_screen == kCommand &&
               route.command_section == CommandSection::pocket_secretary &&
               deck_leave_count == matrix_route_deck_leave_baseline + 3 &&
@@ -3483,8 +3481,7 @@ int main(const int argc, char** argv) {
     matrix_world_state.field.alarm = true;
     runtime.advance_menu_route(0x0200U);
     runtime.advance_menu_route(0x0200U); // Crash System row.
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.open && route.top_screen == kMatrixNodeAction &&
               route.top_title == "Matrix Message" &&
               route.top_text ==
@@ -3599,8 +3596,7 @@ int main(const int argc, char** argv) {
         check(runtime.menu_route_snapshot().top_matrix_transition_fade_step ==
                   fade_step - 1,
               "Crash System fade advances only after two VBlanks", failures);
-        runtime.advance_menu_route(0U);
-        route = runtime.menu_route_snapshot();
+        route = advance_and_snapshot(runtime, 0U);
         check(route.top_matrix_transition_fade_step == fade_step &&
                   route.top_matrix_countdown == 0,
               "Crash System completes each two-VBlank fade step", failures);
@@ -3652,8 +3648,7 @@ int main(const int argc, char** argv) {
     check(runtime.menu_route_snapshot().open &&
               runtime.menu_route_snapshot().top_matrix_transition_fade_step == 5,
           "Crash System keeps the logout handoff for 54 total frames", failures);
-    runtime.advance_menu_route(0U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0U);
     check(!route.open && closed_count == 6,
           "Crash System exits after the 10-frame fade and 54-frame handoff",
           failures);
@@ -3776,8 +3771,7 @@ int main(const int argc, char** argv) {
                   std::string::npos,
           "Matrix display transition lasts 54 VBlanks after the fade",
           failures);
-    runtime.advance_menu_route(0U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0U);
     check(!route.top_matrix_transition_fade_step.has_value() &&
               route.top_title == "Matrix Message" &&
               route.top_text == "SYSTEM OVERLOAD!!||   LOGGING OUT|    ALL USERS",
@@ -3823,8 +3817,7 @@ int main(const int argc, char** argv) {
     advance_menu_frames(runtime, 241);
     check(runtime.menu_route_snapshot().top_screen == kMatrixSearch,
           "System Search does not skip the 11-round permutation wait", failures);
-    runtime.advance_menu_route(0U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0U);
     check(route.top_screen == kMatrixEntry,
           "System Search selects a system and enters the shared jack-in phase",
           failures);
@@ -3833,8 +3826,7 @@ int main(const int argc, char** argv) {
     advance_menu_frames(runtime, 20);
     check(runtime.menu_route_snapshot().top_screen == kMatrixEntry,
           "field Matrix entry waits 21 VBlanks before building a session", failures);
-    runtime.advance_menu_route(0U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0U);
     check(route.open && route.top_screen == kCyberdeck &&
               route.top_matrix_state_present && route.top_matrix_system_id == 0,
           "the field route enters the source Cyberdeck after jack-in", failures);
@@ -3867,8 +3859,7 @@ int main(const int argc, char** argv) {
     check(matrix_deck_slots[0].status == 5U,
           "ROM-timed Lua loader holds the final stage until service call 366",
           failures);
-    runtime.advance_menu_route(0U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0U);
     check(matrix_deck_slots[0].status == 6U,
           "ROM-timed Lua loader completes the first footer slot", failures);
     check(matrix_deck_slots[0].phase == 1U,
@@ -4015,8 +4006,7 @@ int main(const int argc, char** argv) {
 #endif
     runtime.advance_menu_route(0x4000U); // Reopen CyberInfo.
     runtime.advance_menu_route(0x0200U); // Run Info.
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(!route.top_matrix_deck_stats.has_value(),
           "switching to Run Info clears the prior Deck Stats view", failures);
     check(route.top_screen == kCyberdeck &&
@@ -4082,8 +4072,7 @@ int main(const int argc, char** argv) {
         matrix_world_state.run->objective.file_class = "Retail Control";
         runtime.advance_menu_route(0x4000U); // Reopen CyberInfo.
         runtime.advance_menu_route(0x0200U); // Run Info.
-        runtime.advance_menu_route(0x4000U);
-        route = runtime.menu_route_snapshot();
+        route = advance_and_snapshot(runtime, 0x4000U);
         check(route.top_matrix_run_info.has_value() &&
                   route.top_matrix_run_info->kind ==
                       ScriptMatrixRunInfoKind::active &&
@@ -4143,8 +4132,7 @@ int main(const int argc, char** argv) {
     matrix_world_state.run->status = ScriptMatrixRunStatus::inactive;
     runtime.advance_menu_route(0x4000U); // Reopen CyberInfo.
     runtime.advance_menu_route(0x0200U);
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.top_matrix_run_info.has_value() &&
               route.top_matrix_run_info->kind ==
                   shadowrun::ghidra_conversion::scripting::
@@ -4189,8 +4177,7 @@ int main(const int argc, char** argv) {
     matrix_world_state.run->status = ScriptMatrixRunStatus::completed;
     runtime.advance_menu_route(0x4000U); // Reopen CyberInfo.
     runtime.advance_menu_route(0x0200U);
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.top_matrix_run_info.has_value() &&
               route.top_matrix_run_info->kind ==
                   shadowrun::ghidra_conversion::scripting::
@@ -4249,8 +4236,7 @@ int main(const int argc, char** argv) {
           "the field Matrix exposes the source Pull Plug confirmation", failures);
     runtime.advance_menu_route(0x0100U); // Yes.
     const auto sounds_before_field_pull_plug = sounds.size();
-    runtime.advance_menu_route(0x4000U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x4000U);
     check(route.open && route.top_screen == 30U &&
               route.top_matrix_transition_fade_step == 0 &&
               route.top_matrix_logout_visual.has_value() &&
@@ -4301,15 +4287,13 @@ int main(const int argc, char** argv) {
               route.top_caption_visible == std::optional<bool>{false},
           "taxi outline advances through five two-VBlank sizes before text",
           failures);
-    runtime.advance_menu_route(0U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0U);
     check(route.top_caption_visible == std::optional<bool>{true},
           "taxi destination caption appears after the full ten-frame outline",
           failures);
     // ROM 0x195C puts new edges in FFDD22's high byte and held bits in its
     // low byte. The selector's BTST.B instructions read the high-byte edge.
-    runtime.advance_menu_route(0x0008U);
-    route = runtime.menu_route_snapshot();
+    route = advance_and_snapshot(runtime, 0x0008U);
     check(route.row == 2 &&
               route.top_selection_id == "redmond_barrens",
           "taxi selector ignores held Right without a fresh edge",
@@ -4473,8 +4457,7 @@ int main(const int argc, char** argv) {
         check(runtime.open_menu_route(kTaxiSelector, taxi_arguments),
               "taxi selector opens for the controller-mask sweep", failures);
         settle_taxi_outline();
-        runtime.advance_menu_route(button_mask);
-        route = runtime.menu_route_snapshot();
+        route = advance_and_snapshot(runtime, button_mask);
         check(route.open && route.row == 2U &&
                   route.top_selection_id == "redmond_barrens" &&
                   taxi_destination == taxi_destination_before_mask &&
@@ -4496,8 +4479,7 @@ int main(const int argc, char** argv) {
         const bool expect_reselect = has_c && !has_ab;
         const auto fresh_press = static_cast<std::uint16_t>(
             (button_mask << 8U) | button_mask);
-        runtime.advance_menu_route(fresh_press);
-        route = runtime.menu_route_snapshot();
+        route = advance_and_snapshot(runtime, fresh_press);
         check(reselect_count == reselect_before_mask +
                                      (expect_reselect ? 1 : 0),
               "taxi C edge follows A/B priority in every input mask",
