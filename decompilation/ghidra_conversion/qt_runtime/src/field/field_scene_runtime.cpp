@@ -8760,10 +8760,13 @@ void FieldSceneRuntime::configure_callbacks() {
                  ++index) {
                 records[index] = positions[index];
             }
-            field_entity_.world_position.x = positions[0].x;
-            field_entity_.world_position.y = positions[0].y;
-            field_movement_state_.position_x = positions[0].x;
-            field_movement_state_.position_y = positions[0].y;
+            const auto lead = field_party_roster_.active_slot() < positions.size()
+                                  ? field_party_roster_.active_slot()
+                                  : 0U;
+            field_entity_.world_position = positions[lead];
+            field_movement_state_.position_x = positions[lead].x;
+            field_movement_state_.position_y = positions[lead].y;
+            sync_party_companions_from_scene_records();
         };
     callbacks_.apply_scene_profile_selection = [this, publish_runner_positions] {
         if (field_pending_scene_profile_.has_value()) {
@@ -10125,6 +10128,7 @@ void FieldSceneRuntime::configure_runtime_coordinator_callbacks() {
         // after the player action, then service actor slots before projectile
         // movement, matching slots 3..8 followed by 9..14.
         advance_field_movement();
+        advance_party_companions();
         advance_field_weapon_projectiles(true);
         advance_default_field_actors(true);
         advance_field_weapon_projectiles();
@@ -17408,78 +17412,33 @@ void FieldSceneRuntime::paint_field_scene_entities(
     }
 
     if (field_entity_.active && field_entity_.visible) {
-        const auto direction = static_cast<std::size_t>(
-            field_entity_.direction %
-            field_entity_idle_images_.size());
-        const auto walking = field_entity_animation_id_ == "walk";
-        const auto attack_pose = field_entity_animation_id_ == "attack";
-        const auto strike_pose = field_entity_animation_id_ == "strike";
-        const auto cast_pose = field_entity_animation_id_ == "cast";
-        const auto down_pose = field_entity_animation_id_ == "runner_down";
-        const auto hurt_pose = field_entity_animation_id_ == "runner_hurt";
-        const auto strike_frame = static_cast<std::size_t>(
-            field_entity_animation_.frame & 1U);
-        const auto down_frame = static_cast<std::size_t>(
-            field_entity_animation_.frame == 0U ? 0U : 1U);
-        const auto hurt_frame = static_cast<std::size_t>(
-            field_entity_animation_.frame == 0U ? 0U : 1U);
-        const auto movement_frames =
-            field_entity_walk_images_[direction].size();
-        const auto frame = movement_frames == 0U
-            ? 0U
-            : static_cast<std::size_t>(field_entity_animation_.frame) %
-                  movement_frames;
-        const auto& image = down_pose
-            ? field_entity_down_images_[direction][down_frame]
-            : hurt_pose
-            ? field_entity_hurt_images_[direction][hurt_frame]
-            : strike_pose
-            ? field_entity_strike_images_[direction][strike_frame]
-            : cast_pose ? field_entity_cast_images_[direction]
-            : attack_pose
-            ? field_entity_attack_images_[direction]
-            : walking ? field_entity_walk_images_[direction][frame]
-                      : field_entity_idle_images_[direction];
-        const auto origin_x = down_pose
-            ? field_entity_down_origin_x_[direction][down_frame]
-            : hurt_pose
-            ? field_entity_hurt_origin_x_[direction][hurt_frame]
-            : strike_pose
-            ? field_entity_strike_origin_x_[direction][strike_frame]
-            : cast_pose ? field_entity_cast_origin_x_[direction]
-            : attack_pose
-            ? field_entity_attack_origin_x_[direction]
-            : walking ? field_entity_walk_origin_x_[direction][frame]
-                      : field_entity_idle_origin_x_[direction];
-        const auto origin_y = down_pose
-            ? field_entity_down_origin_y_[direction][down_frame]
-            : hurt_pose
-            ? field_entity_hurt_origin_y_[direction][hurt_frame]
-            : strike_pose
-            ? field_entity_strike_origin_y_[direction][strike_frame]
-            : cast_pose ? field_entity_cast_origin_y_[direction]
-            : attack_pose
-            ? field_entity_attack_origin_y_[direction]
-            : walking ? field_entity_walk_origin_y_[direction][frame]
-                      : field_entity_idle_origin_y_[direction];
+        const QImage* player_image = nullptr;
+        int origin_x = 0;
+        int origin_y = 0;
+        bool flip_x = false;
         EntityProjectionState projection{};
         projection.world_x = field_entity_.world_position.x;
         projection.world_y = field_entity_.world_position.y;
         projection.sprite_offset_y = field_entity_.projection.sprite_offset_y;
-        if (project_entity_screen_position_standard(
+        if (resolve_party_runner_sprite(
+                field_party_roster_.active_slot(), field_entity_.direction,
+                field_entity_animation_id_,
+                static_cast<std::uint8_t>(field_entity_animation_.frame),
+                player_image, origin_x, origin_y, flip_x) &&
+            project_entity_screen_position_standard(
                 projection, camera_x, camera_y).visible) {
             const auto depth = (field_entity_behavior_flags_ & 0x50U) != 0U
                                    ? std::int16_t{0}
-                                   : static_cast<std::int16_t>(
-                                         field_entity_.world_position.y);
-            sprites.push_back(SceneSprite{
-                depth,
-                0U,
-                static_cast<int>(projection.screen_x) -
-                    kGenesisSpriteOrigin + origin_x,
-                static_cast<int>(projection.screen_y) -
-                    kGenesisSpriteOrigin + origin_y,
-                &image});
+                                   : static_cast<std::int16_t>(field_entity_.world_position.y);
+            SceneSprite player_sprite{
+                depth, 0U,
+                static_cast<int>(projection.screen_x) - kGenesisSpriteOrigin + origin_x,
+                static_cast<int>(projection.screen_y) - kGenesisSpriteOrigin + origin_y,
+                player_image};
+            if (flip_x) {
+                player_sprite.mirrored_image = flipped_image(*player_image, Qt::Horizontal);
+            }
+            sprites.push_back(std::move(player_sprite));
             if (field_entity_.spell_effect_visible &&
                 field_entity_.spell_effect_phase <
                     kFieldSpellEffectPhaseCapacity &&
@@ -17512,6 +17471,32 @@ void FieldSceneRuntime::paint_field_scene_entities(
         }
     }
 
+    for (std::size_t slot = 0U; slot < FieldPartyRosterRuntime::kSlotCount; ++slot) {
+        const auto& comp = field_party_companions_[slot];
+        if (slot == field_party_roster_.active_slot() ||
+            !field_party_roster_.slot_active(slot) || !comp.initialized) {
+            continue;
+        }
+        const QImage* comp_image = nullptr;
+        int ox = 0;
+        int oy = 0;
+        bool fx = false;
+        EntityProjectionState proj{};
+        proj.world_x = comp.world_position.x;
+        proj.world_y = comp.world_position.y;
+        proj.sprite_offset_y = field_party_roster_.records()[slot].projection_word_08;
+        if (!resolve_party_runner_sprite(slot, comp.direction, comp.animation_id, comp.animation_frame, comp_image, ox, oy, fx) ||
+            !project_entity_screen_position_standard(proj, camera_x, camera_y).visible) {
+            continue;
+        }
+        const auto st = static_cast<std::uint8_t>(field_party_roster_.records()[slot].flags >> 8U);
+        const auto depth = (st & 0x50U) != 0U ? std::int16_t{0} : static_cast<std::int16_t>(comp.world_position.y);
+        SceneSprite sp{depth, 0U, static_cast<int>(proj.screen_x) - kGenesisSpriteOrigin + ox, static_cast<int>(proj.screen_y) - kGenesisSpriteOrigin + oy, comp_image};
+        if (fx) {
+            sp.mirrored_image = flipped_image(*comp_image, Qt::Horizontal);
+        }
+        sprites.push_back(std::move(sp));
+    }
     for (const auto& actor : field_default_actors_) {
         if (actor.scene_reference != current_scene) {
             continue;

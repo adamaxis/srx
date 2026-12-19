@@ -1334,8 +1334,8 @@ std::optional<std::string> FieldSceneRuntime::recruited_runner_service_call(
     if ((contact->source_record_flags & 0x01U) == 0U) {
         contact->active = false;
     }
-    state_.field_scene_buffers.source_metadata.initial_field_records[slot] =
-        contact_position;
+    initialize_party_companion_slot(
+        slot, contact_position, field_movement_state_.heading);
     field_compact_runner_records_ = std::move(state->compact_records);
     field_funds_ = state->funds;
     const auto refresh_index = slot - 1U;

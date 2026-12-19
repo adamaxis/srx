@@ -1623,11 +1623,10 @@ void FieldSceneRuntime::place_party_at_field_door_return_point() {
     // 0x2F32 copies FFDF44..4E into all three runner records.
     auto& return_records =
         state_.field_scene_buffers.source_metadata.initial_field_records;
-    for (std::size_t index = 0U;
-         index < point.party.size() && index < return_records.size();
-         ++index) {
+    for (std::size_t index = 0U; index < point.party.size() && index < return_records.size(); ++index) {
         return_records[index] = returned_party_positions[index];
     }
+    sync_party_companions_from_scene_records();
     field_movement_state_.heading = resolved_heading;
     field_movement_state_.animation_heading = resolved_heading;
     field_target_heading_ = resolved_heading;

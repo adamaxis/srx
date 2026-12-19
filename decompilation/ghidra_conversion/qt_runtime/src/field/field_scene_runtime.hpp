@@ -62,6 +62,7 @@
 #include "attributes_skills_menu_runtime.hpp"
 #include "field_command_overview_bridge.hpp"
 #include "field_clips_menu_runtime.hpp"
+#include "field_companion_state.hpp"
 #include "field_party_roster_runtime.hpp"
 #include "field_dialogue_runtime.hpp"
 #include "hotel_menu_runtime.hpp"
@@ -101,35 +102,29 @@ namespace shadowrun::ghidra_conversion::qt_runtime {
 enum class FieldSceneProfileWord : std::uint8_t {
     random_event_probability_threshold = 41,
 };
-
 constexpr std::size_t field_scene_profile_word_index(
     const FieldSceneProfileWord word) noexcept {
     return static_cast<std::size_t>(word);
 }
-
 struct FieldFramePresentationState {
     std::uint8_t frame = 0U;
     bool redraw_requested = false;
 };
-
 struct FieldWeaponProjectileSnapshotForDump {
     std::string shooter_id;
     SceneRunnerPosition position{};
     std::uint16_t heading = 0U;
     std::int16_t attack_successes = 0;
 };
-
 struct FieldEffectMarkerContext {
     bool force_index_five_marker_zero = false; // FFE184
     bool force_index_two_marker_three = false; // FFE187
 };
-
 enum class FieldWorldFactFlag : std::uint8_t {
     errascoe_question_available = 1,
     redmond_vigore_search_complete = 22,
     redmond_vigore_lead_available = 26,
 };
-
 enum class FieldTitleServiceFlag : std::uint8_t {
     redmond_search_cleanup_09 = 9,
     redmond_vigore_search_consumed = 10,
@@ -139,30 +134,25 @@ enum class FieldTitleServiceFlag : std::uint8_t {
     mode_command_e7_clear_15 = 15,
     mode_command_e7_clear_21 = 21,
 };
-
 enum class FieldDialogueRegisterFlag : std::uint8_t {
     wanderer_vigore_jarl_intro_seen = 6,
 };
-
 enum class FieldRenderEffectFlag : std::uint8_t {
     redmond_search_cleanup_09 = 9,
     redmond_search_cleanup_14 = 14,
     redmond_search_cleanup_19 = 19,
     redmond_search_cleanup_29 = 29,
 };
-
 enum class GroupItemFlag : std::uint8_t {
     hell_hound_pelt = 3,
     gargoyle_horn = 4,
     landmark_map = 7,
     run_objective_active = 9, // FFFC22 bit 9, ROM 0x1EF2C/0x1F000 [C]
 };
-
 enum class FactionDisturbanceRouteFlag : std::uint8_t {
     mafia_route_enabled = 1,
     halloweener_route_enabled = 2,
 };
-
 struct FieldTargetMarkerDebugState {
     bool visible = false;
     bool animating = false;
@@ -172,7 +162,6 @@ struct FieldTargetMarkerDebugState {
     std::uint16_t projected_x = 0;
     std::uint16_t projected_y = 0;
 };
-
 struct FieldCreatureAttackEffectDebugState {
     bool visible = false;
     std::uint8_t direction = 0;
@@ -180,7 +169,6 @@ struct FieldCreatureAttackEffectDebugState {
     std::optional<std::uint8_t> effect_slot;
     std::int16_t action_delay = 0;
 };
-
 struct FieldActorAnimationSnapshotForDump {
     std::size_t active_actor_index = 0U;
     std::uint16_t source_order = 0U;
@@ -197,7 +185,6 @@ struct FieldActorAnimationSnapshotForDump {
     std::uint8_t frame = 0U;
     bool horizontal_flip = false;
 };
-
 struct FieldDoorReturnSnapshotForDump {
     bool valid = false;
     std::uint16_t scene_id = 0U;
@@ -205,7 +192,6 @@ struct FieldDoorReturnSnapshotForDump {
     std::uint16_t camera_x = 0U;
     std::uint16_t camera_y = 0U;
 };
-
 struct FieldModalContextSnapshotForDump {
     bool valid = false;
     std::uint16_t scene_id = 0U;
@@ -1434,6 +1420,8 @@ public:
     }
     std::optional<SceneRunnerPosition>
     field_party_initial_position_for_dump(std::size_t slot) const noexcept;
+    std::optional<SceneRunnerPosition> field_party_companion_position_for_dump(std::size_t slot) const noexcept;
+    std::string field_party_companion_animation_id_for_dump(std::size_t slot) const;
     const EquipmentCombatBarResult& command_overview_combat_bars() const
         noexcept {
         return command_overview_combat_bars_;
@@ -3464,6 +3452,12 @@ private:
     // story.runner_feature_flags. Older saves without it leave the fact unknown.
     std::optional<std::uint8_t> field_runner_feature_flags_{0U}; // FF018F
     std::string field_shop_route_pending_service_id_;
+    bool is_companion_point_blocked(SceneRunnerPosition pos) const noexcept;
+    void initialize_party_companion_slot(std::size_t slot, SceneRunnerPosition position, std::uint16_t heading) noexcept;
+    void sync_party_companions_from_scene_records() noexcept;
+    void advance_party_companions();
+    bool resolve_party_runner_sprite(std::size_t slot, std::uint8_t direction, const std::string& animation_id, std::uint8_t animation_frame, const QImage*& image, int& origin_x, int& origin_y, bool& flip_x) const noexcept;
+    std::array<FieldCompanionPresentation, FieldPartyRosterRuntime::kSlotCount> field_party_companions_{};
     FieldEntityPresentation field_entity_{};
     std::string failure_;
     bool ready_ = false;

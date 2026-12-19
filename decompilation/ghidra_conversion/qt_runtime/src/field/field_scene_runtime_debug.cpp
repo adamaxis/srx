@@ -64,6 +64,32 @@
 #include <utility>
 
 namespace shadowrun::ghidra_conversion::qt_runtime {
+namespace {
+template <typename Actors>
+auto find_active_default_actor(Actors& actors, std::uint16_t scene_ref,
+                               std::uint16_t source_order) noexcept {
+    return std::find_if(
+        actors.begin(), actors.end(),
+        [scene_ref, source_order](const auto& candidate) {
+            return candidate.scene_reference == scene_ref &&
+                   candidate.active &&
+                   candidate.source_order == source_order;
+        });
+}
+template <typename Actors>
+auto find_world_activity_script_actor(Actors& actors, std::uint16_t scene_ref,
+                                      std::uint16_t source_order) noexcept {
+    return std::find_if(
+        actors.begin(), actors.end(),
+        [scene_ref, source_order](const auto& candidate) {
+            return candidate.scene_reference == scene_ref &&
+                   candidate.active &&
+                   candidate.world_activity_script_actor &&
+                   candidate.source_order == source_order;
+        });
+}
+} // namespace
+
 
 using field_scene_detail::kInitialFieldSceneReference;
 using field_scene_detail::kSceneProfileEntityPositionWord;
@@ -509,10 +535,7 @@ FieldSceneRuntime::field_weapon_projectile_selector_for_dump() const noexcept {
     }
     return std::nullopt;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<bool>
 FieldSceneRuntime::field_weapon_projectile_list_finished_for_dump() const noexcept {
     for (const auto& spawn : field_weapon_projectiles_) {
@@ -522,10 +545,7 @@ FieldSceneRuntime::field_weapon_projectile_list_finished_for_dump() const noexce
     }
     return std::nullopt;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::uint16_t>
 FieldSceneRuntime::field_weapon_projectile_frame_for_dump() const noexcept {
     for (const auto& spawn : field_weapon_projectiles_) {
@@ -535,10 +555,7 @@ FieldSceneRuntime::field_weapon_projectile_frame_for_dump() const noexcept {
     }
     return std::nullopt;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::size_t FieldSceneRuntime::field_weapon_primary_count_for_dump() const
     noexcept {
     std::size_t count = 0U;
@@ -547,10 +564,7 @@ std::size_t FieldSceneRuntime::field_weapon_primary_count_for_dump() const
     }
     return count;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::uint16_t>
 FieldSceneRuntime::field_weapon_primary_selector_for_dump() const noexcept {
     for (const auto& spawn : field_weapon_projectiles_) {
@@ -560,10 +574,7 @@ FieldSceneRuntime::field_weapon_primary_selector_for_dump() const noexcept {
     }
     return std::nullopt;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<SceneRunnerPosition>
 FieldSceneRuntime::field_weapon_primary_position_for_dump() const noexcept {
     for (const auto& spawn : field_weapon_projectiles_) {
@@ -574,10 +585,7 @@ FieldSceneRuntime::field_weapon_primary_position_for_dump() const noexcept {
     }
     return std::nullopt;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<SceneRunnerPosition>
 FieldSceneRuntime::field_weapon_primary_spawn_position_for_dump() const
     noexcept {
@@ -588,10 +596,7 @@ FieldSceneRuntime::field_weapon_primary_spawn_position_for_dump() const
     }
     return std::nullopt;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::uint16_t>
 FieldSceneRuntime::field_weapon_primary_heading_for_dump() const noexcept {
     for (auto spawn = field_weapon_projectiles_.rbegin();
@@ -602,10 +607,7 @@ FieldSceneRuntime::field_weapon_primary_heading_for_dump() const noexcept {
     }
     return std::nullopt;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::vector<FieldWeaponProjectileSnapshotForDump>
 FieldSceneRuntime::field_weapon_primary_snapshots_for_dump() const {
     std::vector<FieldWeaponProjectileSnapshotForDump> result;
@@ -625,10 +627,7 @@ FieldSceneRuntime::field_weapon_primary_snapshots_for_dump() const {
     }
     return result;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<EntityHeadingOffsets>
 FieldSceneRuntime::field_weapon_primary_heading_offsets_for_dump() const
     noexcept {
@@ -641,10 +640,7 @@ FieldSceneRuntime::field_weapon_primary_heading_offsets_for_dump() const
     }
     return std::nullopt;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::uint32_t>
 FieldSceneRuntime::field_weapon_primary_remaining_clear_steps_for_dump() const noexcept {
     for (const auto& spawn : field_weapon_projectiles_) {
@@ -654,10 +650,7 @@ FieldSceneRuntime::field_weapon_primary_remaining_clear_steps_for_dump() const n
     }
     return std::nullopt;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::int16_t>
 FieldSceneRuntime::field_weapon_primary_action_result_for_dump() const noexcept {
     for (const auto& spawn : field_weapon_projectiles_) {
@@ -667,10 +660,7 @@ FieldSceneRuntime::field_weapon_primary_action_result_for_dump() const noexcept 
     }
     return std::nullopt;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 bool FieldSceneRuntime::bootstrap_for_scene_dump(
     const integration::StartupIntegrationState& startup_state,
     const std::uint16_t scene_reference) {
@@ -681,10 +671,7 @@ bool FieldSceneRuntime::bootstrap_for_scene_dump(
     field_scene_reference_override_for_dump_ = scene_reference;
     return bootstrap(startup_state);
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 bool FieldSceneRuntime::reenter_field_scene_for_dump(
     const std::uint16_t scene_reference) {
     if (!ready_ || !field_entity_.active) {
@@ -703,10 +690,7 @@ bool FieldSceneRuntime::reenter_field_scene_for_dump(
     return prepare_runtime_field_scene(scene_reference,
                                        field_entity_.world_position);
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 void FieldSceneRuntime::set_field_vdp_mirror_enabled_for_qa(
     const bool enabled) {
     field_vdp_mirror_qa_override_ = true;
@@ -717,10 +701,7 @@ void FieldSceneRuntime::set_field_vdp_mirror_enabled_for_qa(
         rebuild_field_vdp_mirror();
     }
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 void FieldSceneRuntime::begin_projected_field_transition_for_dump() noexcept {
     if (!ready_) {
         return;
@@ -735,10 +716,7 @@ void FieldSceneRuntime::begin_projected_field_transition_for_dump() noexcept {
     state_.display_service_word = 0xFFFFU;
     field_palette_fade_steps_ = 0U;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 bool FieldSceneRuntime::dispatch_field_interaction_through_coordinator_for_dump(
     const FieldInteractionPrompt prompt,
     const std::uint8_t interaction_selection,
@@ -781,10 +759,7 @@ bool FieldSceneRuntime::dispatch_field_interaction_through_coordinator_for_dump(
     advance_frame();
     return field_interaction_.open();
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 void FieldSceneRuntime::seed_field_door_contact_for_dump(
     const std::array<std::uint8_t, 3> collision_samples) {
     record_field_door_contact(collision_samples);
@@ -878,10 +853,7 @@ bool FieldSceneRuntime::initialize_world_activity_for_dump(
              *field_security_floor_index_ <
                  world_activity_routine_state_.resource_random_index_bound));
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 bool FieldSceneRuntime::return_from_world_activity_for_dump() {
     if (!ready_ || !world_activity_return_snapshot_.has_value()) {
         return false;
@@ -895,10 +867,7 @@ bool FieldSceneRuntime::return_from_world_activity_for_dump() {
            state_.field_scene_buffers.initialized &&
            state_.field_scene_buffers.scene_reference == source_scene;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 bool FieldSceneRuntime::dispatch_selected_security_terminal_for_dump() {
     if (!ready_ || !field_security_floor_index_.has_value() ||
         world_activity_routine_state_.mode !=
@@ -916,10 +885,7 @@ bool FieldSceneRuntime::dispatch_selected_security_terminal_for_dump() {
     return field_interaction_.open() &&
            field_interaction_.panel().option_count == 2U;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 bool FieldSceneRuntime::dispatch_world_activity_extraction_result_for_dump(
     const bool active_escort_present) {
     if (!ready_ || field_dialogue_.open() || field_interaction_.open()) {
@@ -980,10 +946,7 @@ bool FieldSceneRuntime::dispatch_world_activity_extraction_result_for_dump(
 bool FieldSceneRuntime::world_activity_active_escort_present_for_dump() const {
     return current_world_activity_has_active_escort();
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 void FieldSceneRuntime::paint_field_scene_for_dump(
     QPainter& painter) const {
     painter.fillRect(0, 0, 320, 224, Qt::black);
@@ -992,10 +955,7 @@ void FieldSceneRuntime::paint_field_scene_for_dump(
     }
     paint_field_scene(painter);
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::size_t FieldSceneRuntime::default_actor_count_for_dump() const noexcept {
     const auto scene_reference = state_.field_scene_buffers.scene_reference;
     return static_cast<std::size_t>(std::count_if(
@@ -1004,10 +964,7 @@ std::size_t FieldSceneRuntime::default_actor_count_for_dump() const noexcept {
             return actor.active && actor.scene_reference == scene_reference;
         }));
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 bool FieldSceneRuntime::seed_world_effect_player_spawn_from_transfer_template_for_dump() {
     if (!field_world_activity_transfer_actor_template_.has_value()) {
         return false;
@@ -1017,10 +974,7 @@ bool FieldSceneRuntime::seed_world_effect_player_spawn_from_transfer_template_fo
     field_world_effect_player_spawn_qa_override_ = false;
     return true;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 bool FieldSceneRuntime::remove_world_activity_script_actor_for_dump(
     const std::uint16_t source_order) {
     const auto scene_reference = state_.field_scene_buffers.scene_reference;
@@ -1043,18 +997,12 @@ bool FieldSceneRuntime::remove_world_activity_script_actor_for_dump(
     refresh_world_entity_service_targets();
     return true;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 WorldEffectPlayerSpawnGuardAction
 FieldSceneRuntime::guard_world_effect_player_spawn_for_dump() {
     return guard_world_effect_player_spawn();
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<SceneRunnerPosition>
 FieldSceneRuntime::field_party_initial_position_for_dump(
     const std::size_t slot) const noexcept {
@@ -1064,10 +1012,7 @@ FieldSceneRuntime::field_party_initial_position_for_dump(
         ? std::optional<SceneRunnerPosition>{positions[slot]}
         : std::nullopt;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::size_t FieldSceneRuntime::world_activity_script_actor_count_for_dump()
     const noexcept {
     const auto scene_reference = state_.field_scene_buffers.scene_reference;
@@ -1078,10 +1023,7 @@ std::size_t FieldSceneRuntime::world_activity_script_actor_count_for_dump()
                    actor.scene_reference == scene_reference;
         }));
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::vector<std::string>
 FieldSceneRuntime::world_activity_script_actor_summaries_for_dump() const {
     const auto scene_reference = state_.field_scene_buffers.scene_reference;
@@ -1107,10 +1049,7 @@ FieldSceneRuntime::world_activity_script_actor_summaries_for_dump() const {
     }
     return summaries;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<SceneRunnerPosition>
 FieldSceneRuntime::world_activity_script_actor_position_for_dump(
     const std::uint16_t source_order) const noexcept {
@@ -1127,10 +1066,7 @@ FieldSceneRuntime::world_activity_script_actor_position_for_dump(
         ? std::nullopt
         : std::optional<SceneRunnerPosition>{actor->world_position};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::string>
 FieldSceneRuntime::world_activity_script_actor_profile_for_dump(
     const std::uint16_t source_order) const {
@@ -1147,10 +1083,7 @@ FieldSceneRuntime::world_activity_script_actor_profile_for_dump(
         ? std::nullopt
         : std::optional<std::string>{actor->script_profile_id};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<FieldWorldActorSlot>
 FieldSceneRuntime::world_activity_script_actor_record_slot_for_dump(
     const std::uint16_t source_order) const noexcept {
@@ -1167,10 +1100,7 @@ FieldSceneRuntime::world_activity_script_actor_record_slot_for_dump(
         ? std::nullopt
         : actor->source_record_slot;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<WorldActivityActorProjectionForDump>
 FieldSceneRuntime::world_activity_script_actor_projection_for_dump(
     const std::uint16_t source_order) const {
@@ -1218,10 +1148,7 @@ FieldSceneRuntime::world_activity_script_actor_projection_for_dump(
         actor->source_spawn_state_flags,
         visible};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::uint8_t>
 FieldSceneRuntime::world_activity_script_actor_behavior_flags_for_dump(
     const std::uint16_t source_order) const noexcept {
@@ -1238,10 +1165,7 @@ FieldSceneRuntime::world_activity_script_actor_behavior_flags_for_dump(
         ? std::nullopt
         : std::optional<std::uint8_t>{actor->source_behavior_flags};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::vector<SceneRunnerPosition>
 FieldSceneRuntime::active_default_actor_positions_for_dump() const {
     const auto scene_reference = state_.field_scene_buffers.scene_reference;
@@ -1253,10 +1177,7 @@ FieldSceneRuntime::active_default_actor_positions_for_dump() const {
     }
     return positions;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 bool FieldSceneRuntime::set_default_actor_frozen_for_dump(
     const std::size_t active_actor_index, const bool frozen) noexcept {
     const auto current_scene = state_.field_scene_buffers.scene_reference;
@@ -1272,10 +1193,7 @@ bool FieldSceneRuntime::set_default_actor_frozen_for_dump(
     }
     return false;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 bool FieldSceneRuntime::player_action_line_clear_to_default_actor_for_dump(
     const std::uint16_t source_order) {
     const auto scene_reference = state_.field_scene_buffers.scene_reference;
@@ -1304,10 +1222,7 @@ bool FieldSceneRuntime::player_action_line_clear_to_default_actor_for_dump(
         parent, field_party_roster_.active_slot(), actor->world_position.x,
         actor->world_position.y);
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::vector<FieldActorAnimationSnapshotForDump>
 FieldSceneRuntime::active_default_actor_animations_for_dump() const {
     const auto scene_reference = state_.field_scene_buffers.scene_reference;
@@ -1337,10 +1252,7 @@ FieldSceneRuntime::active_default_actor_animations_for_dump() const {
     }
     return snapshots;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::string>
 FieldSceneRuntime::selected_default_actor_id_for_dump() const {
     if (!field_entity_target_owner_.selected_target.has_value()) {
@@ -1363,10 +1275,7 @@ FieldSceneRuntime::selected_default_actor_id_for_dump() const {
     }
     return actor->actor_instance_id;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<FieldTargetMarkerDebugState>
 FieldSceneRuntime::selected_default_actor_target_marker_for_dump() const noexcept {
     if (!field_entity_target_owner_.selected_target.has_value()) {
@@ -1403,10 +1312,7 @@ FieldSceneRuntime::selected_default_actor_target_marker_for_dump() const noexcep
         projection.screen_x,
         projection.screen_y};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<FieldCreatureAttackEffectDebugState>
 FieldSceneRuntime::default_actor_creature_attack_effect_for_dump(
     const std::uint16_t source_order) const noexcept {
@@ -1431,10 +1337,7 @@ FieldSceneRuntime::default_actor_creature_attack_effect_for_dump(
         actor->target_motion_effect_slot,
         actor->action_delay};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 bool FieldSceneRuntime::set_default_actor_world_position_for_dump(
     const std::size_t active_actor_index, const std::uint16_t x,
     const std::uint16_t y) noexcept {
@@ -1455,10 +1358,7 @@ bool FieldSceneRuntime::set_default_actor_world_position_for_dump(
     }
     return false;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 bool FieldSceneRuntime::set_field_spell_effect_for_dump(
     const std::string_view spell_id, const std::uint8_t phase,
     const bool visible) {
@@ -1484,10 +1384,7 @@ bool FieldSceneRuntime::set_field_spell_effect_for_dump(
     field_entity_.spell_effect_phase = phase;
     return true;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::int16_t FieldSceneRuntime::probe_field_collision_for_dump(
     const std::uint16_t x, const std::uint16_t y) {
     EntityCollisionRecord collision_record{};
@@ -1496,10 +1393,7 @@ std::int16_t FieldSceneRuntime::probe_field_collision_for_dump(
         x, y, collision_record, sample_state,
         field_entity_behavior_flags_, false);
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 bool FieldSceneRuntime::set_selected_default_actor_world_position_for_dump(
     const std::uint16_t x, const std::uint16_t y) noexcept {
     if (!field_entity_target_owner_.selected_target.has_value()) {
@@ -1522,10 +1416,7 @@ bool FieldSceneRuntime::set_selected_default_actor_world_position_for_dump(
     }
     return false;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::size_t FieldSceneRuntime::resolve_and_spawn_field_encounter_for_dump(
     const std::uint8_t first_roll, const std::uint8_t second_roll,
     const std::uint16_t random_seed) {
@@ -1574,9 +1465,7 @@ std::size_t FieldSceneRuntime::resolve_and_spawn_field_encounter_for_dump(
     const auto count_after = default_actor_count_for_dump();
     return count_after >= count_before ? count_after - count_before : 0U;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-#ifdef SHADOWRUN_QT_QA_DRIVER
 bool FieldSceneRuntime::exercise_unhandled_field_dialogue_event_guard_for_dump() {
     if (!ready_) {
         failure_ = "unhandled field dialogue QA requested before bootstrap";
@@ -1597,10 +1486,7 @@ bool FieldSceneRuntime::exercise_unhandled_field_dialogue_event_guard_for_dump()
     return discarded && field_world_frame_counter_ > counter_before &&
            failure_ == expected_failure;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::size_t
 FieldSceneRuntime::default_actor_transition_started_count_for_dump() const
     noexcept {
@@ -1613,10 +1499,7 @@ FieldSceneRuntime::default_actor_transition_started_count_for_dump() const
                    actor.transition_started;
         }));
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::size_t
 FieldSceneRuntime::default_actor_transition_complete_count_for_dump() const
     noexcept {
@@ -1629,71 +1512,41 @@ FieldSceneRuntime::default_actor_transition_complete_count_for_dump() const
                    actor.transition_complete;
         }));
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::uint8_t>
 FieldSceneRuntime::default_actor_direction_for_dump(
     const std::uint16_t source_order) const noexcept {
-    const auto scene_reference = state_.field_scene_buffers.scene_reference;
-    const auto actor = std::find_if(
-        field_default_actors_.begin(), field_default_actors_.end(),
-        [scene_reference, source_order](
-            const DefaultFieldActorPresentation& candidate) {
-            return candidate.scene_reference == scene_reference &&
-                   candidate.active &&
-                   candidate.source_order == source_order;
-        });
+    const auto actor = find_active_default_actor(
+        field_default_actors_, state_.field_scene_buffers.scene_reference,
+        source_order);
     return actor == field_default_actors_.end()
                ? std::nullopt
                : std::optional<std::uint8_t>{actor->animation_direction};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::uint8_t>
 FieldSceneRuntime::default_actor_animation_frame_for_dump(
     const std::uint16_t source_order) const noexcept {
-    const auto scene_reference = state_.field_scene_buffers.scene_reference;
-    const auto actor = std::find_if(
-        field_default_actors_.begin(), field_default_actors_.end(),
-        [scene_reference, source_order](
-            const DefaultFieldActorPresentation& candidate) {
-            return candidate.scene_reference == scene_reference &&
-                   candidate.active &&
-                   candidate.source_order == source_order;
-        });
+    const auto actor = find_active_default_actor(
+        field_default_actors_, state_.field_scene_buffers.scene_reference,
+        source_order);
     return actor == field_default_actors_.end()
                ? std::nullopt
                : std::optional<std::uint8_t>{
                      actor->animation_frame};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::string>
 FieldSceneRuntime::default_actor_animation_id_for_dump(
     const std::uint16_t source_order) const {
-    const auto scene_reference = state_.field_scene_buffers.scene_reference;
-    const auto actor = std::find_if(
-        field_default_actors_.begin(), field_default_actors_.end(),
-        [scene_reference, source_order](
-            const DefaultFieldActorPresentation& candidate) {
-            return candidate.scene_reference == scene_reference &&
-                   candidate.active &&
-                   candidate.source_order == source_order;
-        });
+    const auto actor = find_active_default_actor(
+        field_default_actors_, state_.field_scene_buffers.scene_reference,
+        source_order);
     return actor == field_default_actors_.end()
                ? std::nullopt
                : std::optional<std::string>{actor->animation_id};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 bool FieldSceneRuntime::set_default_actor_animation_for_dump(
     const std::uint16_t source_order, const std::string_view animation_id,
     const std::uint8_t frame,
@@ -1701,15 +1554,9 @@ bool FieldSceneRuntime::set_default_actor_animation_for_dump(
     if (direction.has_value() && *direction >= 8U) {
         return false;
     }
-    const auto scene_reference = state_.field_scene_buffers.scene_reference;
-    const auto actor = std::find_if(
-        field_default_actors_.begin(), field_default_actors_.end(),
-        [scene_reference, source_order](
-            const DefaultFieldActorPresentation& candidate) {
-            return candidate.scene_reference == scene_reference &&
-                   candidate.active &&
-                   candidate.source_order == source_order;
-        });
+    const auto actor = find_active_default_actor(
+        field_default_actors_, state_.field_scene_buffers.scene_reference,
+        source_order);
     if (actor == field_default_actors_.end()) {
         return false;
     }
@@ -1721,274 +1568,154 @@ bool FieldSceneRuntime::set_default_actor_animation_for_dump(
     actor->animation_variant.clear();
     return true;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 bool FieldSceneRuntime::default_actor_sprite_available_for_dump(
     const std::uint16_t source_order) const {
-    const auto scene_reference = state_.field_scene_buffers.scene_reference;
-    const auto actor = std::find_if(
-        field_default_actors_.begin(), field_default_actors_.end(),
-        [scene_reference, source_order](
-            const DefaultFieldActorPresentation& candidate) {
-            return candidate.scene_reference == scene_reference &&
-                   candidate.active &&
-                   candidate.source_order == source_order;
-        });
+    const auto actor = find_active_default_actor(
+        field_default_actors_, state_.field_scene_buffers.scene_reference,
+        source_order);
     if (actor == field_default_actors_.end()) {
         return false;
     }
     const auto sprite = default_actor_sprite_view(*actor);
     return sprite.image != nullptr && !sprite.image->isNull();
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<FieldWorldActorSlot>
 FieldSceneRuntime::default_actor_record_slot_for_dump(
     const std::uint16_t source_order) const noexcept {
-    const auto scene_reference = state_.field_scene_buffers.scene_reference;
-    const auto actor = std::find_if(
-        field_default_actors_.begin(), field_default_actors_.end(),
-        [scene_reference, source_order](
-            const DefaultFieldActorPresentation& candidate) {
-            return candidate.scene_reference == scene_reference &&
-                   candidate.active &&
-                   candidate.source_order == source_order;
-        });
+    const auto actor = find_active_default_actor(
+        field_default_actors_, state_.field_scene_buffers.scene_reference,
+        source_order);
     return actor == field_default_actors_.end()
                ? std::nullopt
                : actor->source_record_slot;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::string>
 FieldSceneRuntime::default_actor_instance_id_for_dump(
     const std::uint16_t source_order) const {
-    const auto scene_reference = state_.field_scene_buffers.scene_reference;
-    const auto actor = std::find_if(
-        field_default_actors_.begin(), field_default_actors_.end(),
-        [scene_reference, source_order](
-            const DefaultFieldActorPresentation& candidate) {
-            return candidate.scene_reference == scene_reference &&
-                   candidate.active &&
-                   candidate.source_order == source_order;
-        });
+    const auto actor = find_active_default_actor(
+        field_default_actors_, state_.field_scene_buffers.scene_reference,
+        source_order);
     return actor == field_default_actors_.end() ||
                    actor->actor_instance_id.empty()
                ? std::nullopt
                : std::optional<std::string>{actor->actor_instance_id};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::string>
 FieldSceneRuntime::default_actor_source_action_dispatch_for_dump(
     const std::uint16_t source_order) const {
-    const auto scene_reference = state_.field_scene_buffers.scene_reference;
-    const auto actor = std::find_if(
-        field_default_actors_.begin(), field_default_actors_.end(),
-        [scene_reference, source_order](
-            const DefaultFieldActorPresentation& candidate) {
-            return candidate.scene_reference == scene_reference &&
-                   candidate.active &&
-                   candidate.source_order == source_order;
-        });
+    const auto actor = find_active_default_actor(
+        field_default_actors_, state_.field_scene_buffers.scene_reference,
+        source_order);
     return actor == field_default_actors_.end()
                ? std::nullopt
                : actor->last_source_action_dispatch;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::int16_t>
 FieldSceneRuntime::default_actor_action_delay_for_dump(
     const std::uint16_t source_order) const noexcept {
-    const auto scene_reference = state_.field_scene_buffers.scene_reference;
-    const auto actor = std::find_if(
-        field_default_actors_.begin(), field_default_actors_.end(),
-        [scene_reference, source_order](
-            const DefaultFieldActorPresentation& candidate) {
-            return candidate.scene_reference == scene_reference &&
-                   candidate.active &&
-                   candidate.source_order == source_order;
-        });
+    const auto actor = find_active_default_actor(
+        field_default_actors_, state_.field_scene_buffers.scene_reference,
+        source_order);
     return actor == field_default_actors_.end()
                ? std::nullopt
                : std::optional<std::int16_t>{actor->action_delay};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<SceneRunnerPosition>
 FieldSceneRuntime::default_actor_world_position_for_dump(
     const std::uint16_t source_order) const noexcept {
-    const auto scene_reference = state_.field_scene_buffers.scene_reference;
-    const auto actor = std::find_if(
-        field_default_actors_.begin(), field_default_actors_.end(),
-        [scene_reference, source_order](
-            const DefaultFieldActorPresentation& candidate) {
-            return candidate.scene_reference == scene_reference &&
-                   candidate.active &&
-                   candidate.source_order == source_order;
-        });
+    const auto actor = find_active_default_actor(
+        field_default_actors_, state_.field_scene_buffers.scene_reference,
+        source_order);
     return actor == field_default_actors_.end()
                ? std::nullopt
                : std::optional<SceneRunnerPosition>{actor->world_position};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::string>
 FieldSceneRuntime::default_actor_script_profile_for_dump(
     const std::uint16_t source_order) const {
-    const auto scene_reference = state_.field_scene_buffers.scene_reference;
-    const auto actor = std::find_if(
-        field_default_actors_.begin(), field_default_actors_.end(),
-        [scene_reference, source_order](
-            const DefaultFieldActorPresentation& candidate) {
-            return candidate.scene_reference == scene_reference &&
-                   candidate.active &&
-                   candidate.source_order == source_order;
-        });
+    const auto actor = find_active_default_actor(
+        field_default_actors_, state_.field_scene_buffers.scene_reference,
+        source_order);
     return actor == field_default_actors_.end() ||
                    actor->script_profile_id.empty()
                ? std::nullopt
                : std::optional<std::string>{actor->script_profile_id};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::string>
 FieldSceneRuntime::default_actor_ai_package_for_dump(
     const std::uint16_t source_order) const {
-    const auto scene_reference = state_.field_scene_buffers.scene_reference;
-    const auto actor = std::find_if(
-        field_default_actors_.begin(), field_default_actors_.end(),
-        [scene_reference, source_order](
-            const DefaultFieldActorPresentation& candidate) {
-            return candidate.scene_reference == scene_reference &&
-                   candidate.active &&
-                   candidate.source_order == source_order;
-        });
+    const auto actor = find_active_default_actor(
+        field_default_actors_, state_.field_scene_buffers.scene_reference,
+        source_order);
     return actor == field_default_actors_.end() ||
                    actor->ai_package_id.empty()
                ? std::nullopt
                : std::optional<std::string>{actor->ai_package_id};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::string>
 FieldSceneRuntime::default_actor_ai_target_id_for_dump(
     const std::uint16_t source_order) const {
-    const auto scene_reference = state_.field_scene_buffers.scene_reference;
-    const auto actor = std::find_if(
-        field_default_actors_.begin(), field_default_actors_.end(),
-        [scene_reference, source_order](
-            const DefaultFieldActorPresentation& candidate) {
-            return candidate.scene_reference == scene_reference &&
-                   candidate.active &&
-                   candidate.source_order == source_order;
-        });
+    const auto actor = find_active_default_actor(
+        field_default_actors_, state_.field_scene_buffers.scene_reference,
+        source_order);
     return actor == field_default_actors_.end() || actor->ai_target_id.empty()
                ? std::nullopt
                : std::optional<std::string>{actor->ai_target_id};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<bool>
 FieldSceneRuntime::default_actor_transition_complete_for_dump(
     const std::uint16_t source_order) const noexcept {
-    const auto scene_reference = state_.field_scene_buffers.scene_reference;
-    const auto actor = std::find_if(
-        field_default_actors_.begin(), field_default_actors_.end(),
-        [scene_reference, source_order](
-            const DefaultFieldActorPresentation& candidate) {
-            return candidate.scene_reference == scene_reference &&
-                   candidate.active &&
-                   candidate.source_order == source_order;
-        });
+    const auto actor = find_active_default_actor(
+        field_default_actors_, state_.field_scene_buffers.scene_reference,
+        source_order);
     return actor == field_default_actors_.end()
                ? std::nullopt
                : std::optional<bool>{actor->transition_complete};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<bool>
 FieldSceneRuntime::default_actor_has_ai_target_pool_for_dump(
     const std::uint16_t source_order) const noexcept {
-    const auto scene_reference = state_.field_scene_buffers.scene_reference;
-    const auto actor = std::find_if(
-        field_default_actors_.begin(), field_default_actors_.end(),
-        [scene_reference, source_order](
-            const DefaultFieldActorPresentation& candidate) {
-            return candidate.scene_reference == scene_reference &&
-                   candidate.active &&
-                   candidate.source_order == source_order;
-        });
+    const auto actor = find_active_default_actor(
+        field_default_actors_, state_.field_scene_buffers.scene_reference,
+        source_order);
     return actor == field_default_actors_.end()
                ? std::nullopt
                : std::optional<bool>{actor->ai_target_valid};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::uint16_t>
 FieldSceneRuntime::default_actor_ai_target_distance_for_dump(
     const std::uint16_t source_order) const noexcept {
-    const auto scene_reference = state_.field_scene_buffers.scene_reference;
-    const auto actor = std::find_if(
-        field_default_actors_.begin(), field_default_actors_.end(),
-        [scene_reference, source_order](
-            const DefaultFieldActorPresentation& candidate) {
-            return candidate.scene_reference == scene_reference &&
-                   candidate.active &&
-                   candidate.source_order == source_order;
-        });
+    const auto actor = find_active_default_actor(
+        field_default_actors_, state_.field_scene_buffers.scene_reference,
+        source_order);
     return actor == field_default_actors_.end() || actor->ai_target_id.empty()
                ? std::nullopt
                : std::optional<std::uint16_t>{actor->ai_target_distance};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::uint8_t>
 FieldSceneRuntime::default_actor_weapon_item_for_dump(
     const std::uint16_t source_order) const noexcept {
-    const auto scene_reference = state_.field_scene_buffers.scene_reference;
-    const auto actor = std::find_if(
-        field_default_actors_.begin(), field_default_actors_.end(),
-        [scene_reference, source_order](
-            const DefaultFieldActorPresentation& candidate) {
-            return candidate.scene_reference == scene_reference &&
-                   candidate.active &&
-                   candidate.source_order == source_order;
-        });
+    const auto actor = find_active_default_actor(
+        field_default_actors_, state_.field_scene_buffers.scene_reference,
+        source_order);
     return actor == field_default_actors_.end()
                ? std::nullopt
                : actor->ai_weapon_item_id;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::uint16_t>
 FieldSceneRuntime::default_actor_ammunition_remaining_for_dump(
     const std::uint16_t source_order) const noexcept {
@@ -2004,10 +1731,7 @@ FieldSceneRuntime::default_actor_ammunition_remaining_for_dump(
                ? std::nullopt
                : std::optional<std::uint16_t>{actor->ammunition_remaining};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::uint8_t>
 FieldSceneRuntime::default_actor_equipped_action_slot_for_dump(
     const std::uint16_t source_order) const noexcept {
@@ -2023,10 +1747,7 @@ FieldSceneRuntime::default_actor_equipped_action_slot_for_dump(
                ? std::nullopt
                : std::optional<std::uint8_t>{actor->equipped_action_slot};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::uint16_t>
 FieldSceneRuntime::default_actor_action_count_for_dump(
     const std::uint16_t source_order) const noexcept {
@@ -2042,10 +1763,7 @@ FieldSceneRuntime::default_actor_action_count_for_dump(
                ? std::nullopt
                : std::optional<std::uint16_t>{actor->action_count};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 bool FieldSceneRuntime::schedule_default_actor_world_activity_for_dump(
     const std::uint16_t source_order) {
     const auto scene_reference = state_.field_scene_buffers.scene_reference;
@@ -2068,42 +1786,24 @@ bool FieldSceneRuntime::schedule_default_actor_world_activity_for_dump(
         field_world_activity_timeout_state_.timeout_frames);
     return true;
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<std::uint8_t>
 FieldSceneRuntime::default_actor_physical_meter_for_dump(
     const std::uint16_t source_order) const noexcept {
-    const auto scene_reference = state_.field_scene_buffers.scene_reference;
-    const auto actor = std::find_if(
-        field_default_actors_.begin(), field_default_actors_.end(),
-        [scene_reference, source_order](
-            const DefaultFieldActorPresentation& candidate) {
-            return candidate.scene_reference == scene_reference &&
-                   candidate.active &&
-                   candidate.source_order == source_order;
-        });
+    const auto actor = find_active_default_actor(
+        field_default_actors_, state_.field_scene_buffers.scene_reference,
+        source_order);
     return actor == field_default_actors_.end()
                ? std::nullopt
                : std::optional<std::uint8_t>{actor->physical_meter};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<scripting::ScriptActorLifecycleFacts>
 FieldSceneRuntime::default_actor_lifecycle_for_dump(
     const std::uint16_t source_order) const noexcept {
-    const auto scene_reference = state_.field_scene_buffers.scene_reference;
-    const auto actor = std::find_if(
-        field_default_actors_.begin(), field_default_actors_.end(),
-        [scene_reference, source_order](
-            const DefaultFieldActorPresentation& candidate) {
-            return candidate.scene_reference == scene_reference &&
-                   candidate.active &&
-                   candidate.source_order == source_order;
-        });
+    const auto actor = find_active_default_actor(
+        field_default_actors_, state_.field_scene_buffers.scene_reference,
+        source_order);
     if (actor == field_default_actors_.end()) {
         return std::nullopt;
     }
@@ -2119,10 +1819,7 @@ FieldSceneRuntime::default_actor_lifecycle_for_dump(
         (flags & 0x20U) != 0U,
         (flags & 0x40U) != 0U};
 }
-#endif // SHADOWRUN_QT_QA_DRIVER
 
-
-#ifdef SHADOWRUN_QT_QA_DRIVER
 std::size_t FieldSceneRuntime::visible_default_actor_count_for_dump() const {
     const auto scene_reference = state_.field_scene_buffers.scene_reference;
     const auto camera_x = static_cast<std::uint16_t>(

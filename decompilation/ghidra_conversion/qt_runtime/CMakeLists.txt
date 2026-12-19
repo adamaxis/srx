@@ -50,6 +50,7 @@ set(SHADOWRUN_GHIDRA_QT_GAME_SOURCES
     src/field/field_scene_runtime_player_actions.cpp
     src/field/field_scene_runtime_debug.cpp
     src/field/field_scene_runtime_travel.cpp
+    src/field/field_scene_runtime_companions.cpp
     src/field/field_scene_runtime_shop_paint.cpp
     src/field/shop_balance_display_renderer.cpp
     src/field/field_scene_runtime_world_effects.cpp

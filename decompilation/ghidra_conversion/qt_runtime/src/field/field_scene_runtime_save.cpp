@@ -1186,8 +1186,8 @@ bool FieldSceneRuntime::restore_game_save_snapshot(
         restored.player.x;
     state_.field_scene_buffers.profile[kSceneProfileEntityPositionWord + 1U] =
         restored.player.y;
-    state_.field_scene_buffers.source_metadata.initial_field_records[0] =
-        restored.player;
+    state_.field_scene_buffers.source_metadata.initial_field_records[0] = restored.player;
+    sync_party_companions_from_scene_records();
     state_.field_scene_entry.camera_x = restored.camera_x;
     state_.field_scene_entry.camera_y = restored.camera_y;
     field_camera_follow_.camera_x = restored.camera_x;
