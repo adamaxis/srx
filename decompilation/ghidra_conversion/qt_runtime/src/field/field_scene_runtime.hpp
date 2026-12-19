@@ -3458,7 +3458,7 @@ private:
     void swap_active_party_runner_entity(std::size_t previous_slot, std::size_t next_slot) noexcept;
     void advance_party_companions();
     static scripting::ScriptCombatantFacts runner_combatant_facts(const RunnerRecordFields& record);
-    void fire_companion_attack(std::size_t slot, SceneRunnerPosition target_pos, const std::string& target_id);
+    std::optional<std::size_t> choose_party_swap_slot_lua(std::size_t active_slot);
     bool resolve_party_runner_sprite(std::size_t slot, std::uint8_t direction, const std::string& animation_id, std::uint8_t animation_frame, const QImage*& image, int& origin_x, int& origin_y, bool& flip_x) const noexcept;
     std::array<FieldCompanionPresentation, FieldPartyRosterRuntime::kSlotCount> field_party_companions_{};
     FieldEntityPresentation field_entity_{};

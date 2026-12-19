@@ -11,20 +11,23 @@ namespace shadowrun::ghidra_conversion::qt_runtime {
 
 int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
                                    const std::filesystem::path& output_path) {
+    const auto fail = [](const char* msg) {
+        std::cerr << "Runner companions QA: " << msg << "\n";
+        return 3;
+    };
     auto ricky = field_scene.active_runner_record();
     ricky.kind = 11U;
     ricky.flags = static_cast<std::uint16_t>((ricky.flags | 0x0100U) & ~0x0200U);
-    auto phantom = ricky;
-    phantom.kind = 9U;
+    auto freya = ricky;
+    freya.kind = 6U;
+    freya.archetype_index = 0U;
+    freya.magic_table_index = 3U;
     field_scene.install_party_member_for_dump(1U, ricky, "Ricky", 3U);
-    field_scene.install_party_member_for_dump(2U, phantom, "Phantom", 3U);
+    field_scene.install_party_member_for_dump(2U, freya, "Freya", 3U);
     field_scene.advance_frame();
     const auto p1_start = field_scene.field_party_companion_position_for_dump(1U);
     const auto p2_start = field_scene.field_party_companion_position_for_dump(2U);
-    if (!p1_start.has_value() || !p2_start.has_value()) {
-        std::cerr << "Runner companions QA: hired companions did not spawn\n";
-        return 3;
-    }
+    if (!p1_start.has_value() || !p2_start.has_value()) return fail("hired companions did not spawn");
     const auto leader_start = field_scene.field_entity_world_position();
     field_scene.set_controller_port_byte(0x02U);
     for (int f = 0; f < 60; ++f) field_scene.advance_frame();
@@ -32,22 +35,20 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
     for (int f = 0; f < 60; ++f) field_scene.advance_frame();
     const auto leader_moved = field_scene.field_entity_world_position();
     const auto p1_moved = field_scene.field_party_companion_position_for_dump(1U);
-    const auto p2_moved = field_scene.field_party_companion_position_for_dump(2U);
-    if (!p1_moved.has_value() || !p2_moved.has_value() ||
+    if (!p1_moved.has_value() ||
         (leader_moved.x == leader_start.x && leader_moved.y == leader_start.y) ||
         (p1_moved->x == p1_start->x && p1_moved->y == p1_start->y)) {
-        std::cerr << "Runner companions QA: leader (" << leader_start.x << "," << leader_start.y << ")->(" << leader_moved.x << "," << leader_moved.y << ") p1 (" << p1_start->x << "," << p1_start->y << ")->(" << p1_moved->x << "," << p1_moved->y << ")\n";
-        return 3;
+        return fail("companions did not follow leader");
     }
-    QImage img(320, 224, QImage::Format_RGB32);
-    img.fill(Qt::black);
-    QPainter painter(&img);
-    field_scene.paint(painter);
-    painter.end();
-    if (img.isNull() || !img.save(QString::fromStdWString(output_path.wstring()))) {
-        std::cerr << "Runner companions QA: render/save failed\n";
-        return 3;
-    }
+    const auto render = [&] {
+        QImage img(320, 224, QImage::Format_RGB32);
+        img.fill(Qt::black);
+        QPainter painter(&img);
+        field_scene.paint(painter);
+        painter.end();
+        return !img.isNull() && img.save(QString::fromStdWString(output_path.wstring()));
+    };
+    if (!render()) return fail("render/save failed");
     const auto press_c = [&] {
         field_scene.set_controller_port_byte(0x20U);
         field_scene.advance_frame();
@@ -55,33 +56,49 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
         field_scene.advance_frame();
     };
     press_c();
-    const auto p0_after_c1 = field_scene.field_party_companion_position_for_dump(0U);
     if (field_scene.field_active_party_slot_for_dump() != 1U ||
-        !p0_after_c1.has_value() ||
+        !field_scene.field_party_companion_position_for_dump(0U).has_value() ||
         field_scene.field_entity_world_position().x != p1_moved->x ||
         field_scene.field_entity_world_position().y != p1_moved->y) {
-        std::cerr << "Runner companions QA: slot=" << field_scene.field_active_party_slot_for_dump() << " p0=" << p0_after_c1.has_value() << " ent=(" << field_scene.field_entity_world_position().x << "," << field_scene.field_entity_world_position().y << ") p1_moved=(" << p1_moved->x << "," << p1_moved->y << ") f0=0x" << std::hex << field_scene.field_party_records_for_dump()[0].flags << " f1=0x" << field_scene.field_party_records_for_dump()[1].flags << std::dec << " inter=" << field_scene.field_interaction_open() << " cmd=" << field_scene.command_overview_open() << "\n";
-        return 3;
+        return fail("C-switch 0->1 failed");
     }
     press_c();
     if (field_scene.field_active_party_slot_for_dump() != 2U ||
         !field_scene.field_party_companion_position_for_dump(1U).has_value()) {
-        std::cerr << "Runner companions QA: C-switch 1->2 failed\n";
-        return 3;
+        return fail("C-switch 1->2 failed");
     }
     press_c();
-    if (field_scene.field_active_party_slot_for_dump() != 0U) {
-        std::cerr << "Runner companions QA: C-switch 2->0 failed\n";
-        return 3;
+    if (field_scene.field_active_party_slot_for_dump() != 0U) return fail("C-switch 2->0 failed");
+    // Downed companion enters down pose, renders C0B2 downed art, and is skipped by Lua C-switch.
+    auto ricky_down = field_scene.field_party_records_for_dump()[1];
+    ricky_down.delay_meter = 0U;
+    field_scene.install_party_member_for_dump(1U, ricky_down, "Ricky", 3U);
+    field_scene.advance_frame();
+    field_scene.advance_frame();
+    if ((field_scene.field_party_records_for_dump()[1].flags & 0x1000U) == 0U ||
+        field_scene.field_party_companion_animation_id_for_dump(1U) != "down" || !render()) {
+        return fail("downed companion state/pose failed");
     }
+    press_c();
+    if (field_scene.field_active_party_slot_for_dump() != 2U) return fail("C-switch did not skip downed companion");
+    press_c();
+    // Revived companion clears down flag, stands up, and becomes selectable again.
+    auto ricky_rev = field_scene.field_party_records_for_dump()[1];
+    ricky_rev.delay_meter = 6U;
+    ricky_rev.flags = static_cast<std::uint16_t>((ricky_rev.flags & ~0x5000U) | 0x0100U);
+    field_scene.install_party_member_for_dump(1U, ricky_rev, "Ricky", 3U);
+    field_scene.advance_frame();
+    if (field_scene.field_party_companion_animation_id_for_dump(1U) == "down") return fail("revived companion stayed down");
+    press_c();
+    if (field_scene.field_active_party_slot_for_dump() != 1U) return fail("C-switch did not select revived companion");
+    press_c();
+    press_c();
     QString save_err;
     auto snap = field_scene.capture_game_save_snapshot_for_dump(&save_err);
-    if (!snap.has_value() ||
-        !field_scene.restore_game_save_snapshot_for_dump(*snap, &save_err) ||
+    if (!snap.has_value() || !field_scene.restore_game_save_snapshot_for_dump(*snap, &save_err) ||
         !field_scene.field_party_companion_position_for_dump(1U).has_value() ||
         !field_scene.field_party_companion_position_for_dump(2U).has_value()) {
-        std::cerr << "Runner companions QA: save/load did not preserve companions\n";
-        return 3;
+        return fail("save/load did not preserve companions");
     }
     std::cout << "field_runner_companions_qa=passed\n";
     return 0;

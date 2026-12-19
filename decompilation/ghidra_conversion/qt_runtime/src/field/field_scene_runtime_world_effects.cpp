@@ -147,58 +147,31 @@ void FieldSceneRuntime::swap_active_party_runner_entity(
 
 void FieldSceneRuntime::handle_field_mode_action_event() {
     const auto previous_slot = field_party_roster_.active_slot();
-    field_entity_selection_state_.active_index = previous_slot;
-    const auto& runner_records = field_party_roster_.records();
-    for (std::size_t slot = 0;
-         slot < field_entity_selection_state_.records.size() &&
-         slot < runner_records.size();
-         ++slot) {
-        auto selection_flags = static_cast<std::uint8_t>(
-            runner_records[slot].flags >> 8U);
-        if (!field_party_roster_.slot_active(slot)) {
-            selection_flags = static_cast<std::uint8_t>(
-                selection_flags & ~0x01U);
-        }
-        field_entity_selection_state_.records[slot].flags = selection_flags;
-    }
-    const auto decision = advance_runner_switch(field_entity_selection_state_);
-    const auto selected_slot = field_entity_selection_state_.active_index;
-    if (selected_slot < runner_records.size() && field_party_roster_.slot_active(selected_slot)) {
+    const auto next_slot = choose_party_swap_slot_lua(previous_slot);
+    const bool switched = next_slot.has_value() && *next_slot != previous_slot;
+    const auto selected_slot = switched ? *next_slot : previous_slot;
+    auto& runner_records = field_party_roster_.records();
+    if (switched && selected_slot < runner_records.size() && field_party_roster_.slot_active(selected_slot)) {
         field_party_roster_.set_active_slot(selected_slot);
         swap_active_party_runner_entity(previous_slot, selected_slot);
     }
-    auto& mutable_runner_records = field_party_roster_.records();
-    for (std::size_t slot = 0;
-         slot < field_entity_selection_state_.records.size() &&
-         slot < mutable_runner_records.size();
-         ++slot) {
-        if (!field_party_roster_.slot_active(slot)) {
-            continue;
-        }
-        auto& runner = mutable_runner_records[slot];
-        runner.flags = static_cast<std::uint16_t>(
-            (runner.flags & 0x00FFU) |
-            (static_cast<std::uint16_t>(field_entity_selection_state_
-                                            .records[slot]
-                                            .flags)
-             << 8U));
+    field_entity_selection_state_.active_index = selected_slot;
+    for (std::size_t slot = 0; slot < field_entity_selection_state_.records.size() && slot < runner_records.size(); ++slot) {
+        if (!field_party_roster_.slot_active(slot)) continue;
+        auto flags_hi = static_cast<std::uint8_t>(runner_records[slot].flags >> 8U);
+        flags_hi = slot == selected_slot ? static_cast<std::uint8_t>(flags_hi | 0x02U)
+                                         : static_cast<std::uint8_t>(flags_hi & ~0x02U);
+        field_entity_selection_state_.records[slot].flags = flags_hi;
+        runner_records[slot].flags = static_cast<std::uint16_t>((runner_records[slot].flags & 0x00FFU) | (static_cast<std::uint16_t>(flags_hi) << 8U));
     }
-    if (field_entity_selection_state_.active_index <
-        field_entity_selection_state_.records.size()) {
-        field_entity_behavior_flags_ = static_cast<std::uint8_t>(
-            field_entity_selection_state_
-                .records[field_entity_selection_state_.active_index]
-                .flags);
+    if (selected_slot < field_entity_selection_state_.records.size()) {
+        field_entity_behavior_flags_ = field_entity_selection_state_.records[selected_slot].flags;
     }
-    field_movement_behavior_record_.behavior_flags =
-        field_entity_behavior_flags_;
-    field_entity_.projection.sprite_offset_y =
-        active_runner_record().projection_word_08;
+    field_movement_behavior_record_.behavior_flags = field_entity_behavior_flags_;
+    field_entity_.projection.sprite_offset_y = active_runner_record().projection_word_08;
     refresh_field_hud_runner_slot();
     source_boundary("field.entities.handle_mode_action_event");
-    if (decision.result == RunnerSwitchResult::switched) {
-        source_boundary("field.entities.active_runner_changed");
-    }
+    if (switched) source_boundary("field.entities.active_runner_changed");
 }
 
 void FieldSceneRuntime::run_field_mode_exit_transition() {
