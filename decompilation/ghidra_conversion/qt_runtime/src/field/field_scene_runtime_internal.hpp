@@ -1,5 +1,8 @@
 #pragma once
 
+#include "field_scene_runtime_includes.hpp"
+
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -10,7 +13,6 @@
 #include <QPainter>
 
 #include "genesis_image_compositor.hpp"
-#include "shadowrun_ghidra/field/field_action_progression_purchase_conversion.hpp"
 #include "numeric_visual_renderer.hpp"
 
 #include "field_scene_runtime.hpp"

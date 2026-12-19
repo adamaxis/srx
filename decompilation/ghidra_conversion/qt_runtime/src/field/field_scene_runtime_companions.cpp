@@ -75,9 +75,7 @@ bool FieldSceneRuntime::is_companion_point_blocked(
 void FieldSceneRuntime::initialize_party_companion_slot(
     const std::size_t slot, const SceneRunnerPosition position,
     const std::uint16_t heading) noexcept {
-    if (slot >= field_party_companions_.size()) {
-        return;
-    }
+    if (slot >= field_party_companions_.size()) return;
     auto& comp = field_party_companions_[slot];
     comp = FieldCompanionPresentation{};
     comp.initialized = true;
@@ -103,32 +101,124 @@ void FieldSceneRuntime::sync_party_companions_from_scene_records() noexcept {
         auto pos = slot < records.size() ? records[slot] : SceneRunnerPosition{};
         if ((pos.x == 0U && pos.y == 0U) ||
             (pos.x == field_entity_.world_position.x && pos.y == field_entity_.world_position.y)) {
-            const auto primary = compute_formation_point(field_entity_.world_position, slot, active_slot, heading, false);
-            const auto opposite = compute_formation_point(field_entity_.world_position, slot, active_slot, heading, true);
-            pos = !is_companion_point_blocked(primary) ? primary
-                : !is_companion_point_blocked(opposite) ? opposite
-                : field_entity_.world_position;
+            const auto p1 = compute_formation_point(field_entity_.world_position, slot, active_slot, heading, false);
+            const auto p2 = compute_formation_point(field_entity_.world_position, slot, active_slot, heading, true);
+            pos = !is_companion_point_blocked(p1) ? p1 : !is_companion_point_blocked(p2) ? p2 : field_entity_.world_position;
         }
         initialize_party_companion_slot(slot, pos, heading);
     }
 }
 
-void FieldSceneRuntime::advance_party_companions() {
-    if (!field_entity_.active || !field_party_roster_.available()) {
-        return;
+void FieldSceneRuntime::fire_companion_attack(
+    const std::size_t slot, const SceneRunnerPosition target_pos,
+    const std::string& target_id) {
+    if (slot >= FieldPartyRosterRuntime::kSlotCount) return;
+    auto& runner = field_party_roster_.records()[slot];
+    const auto& comp = field_party_companions_[slot];
+    const auto kind = classify_field_combat_action(runner.equipped_inventory_slot, runner.equipped_item_code);
+    if (kind == FieldCombatActionKind::weapon_ammo && runner.equipped_inventory_slot >= 0 &&
+        static_cast<std::size_t>(runner.equipped_inventory_slot) < runner.inventory_phase_bytes.size()) {
+        if (runner.ammo_rounds == 0U && runner.ammo_clips > 0U) {
+            --runner.ammo_clips;
+            runner.ammo_rounds = weapon_magazine_capacity_for_item(runner.equipped_item_code).value_or(10U);
+        }
+        if (runner.ammo_rounds > 0U) {
+            EntitySpawnCycleState st{};
+            st.parent.position_x = comp.world_position.x;
+            st.parent.position_y = comp.world_position.y;
+            st.parent.heading = comp.heading;
+            st.parent.flags = static_cast<std::uint8_t>(runner.flags >> 8U);
+            st.parent.field_0x56 = static_cast<std::uint8_t>(runner.equipped_inventory_slot);
+            st.parent.field_0x57 = runner.equipped_item_code;
+            st.equipment = EntityEquipmentState{runner.ammo_rounds, static_cast<std::int16_t>(runner.record_type)};
+            st.action_animation_available = true;
+            st.global_mode = static_cast<std::uint8_t>(field_runtime_state_.field_scene_gate);
+            st.scene_runtime_state = field_runtime_state_.scene_runtime_state;
+            st.entity_flags = st.parent.flags;
+            st.source_status_flags = runner.inventory_phase_bytes[static_cast<std::size_t>(runner.equipped_inventory_slot)];
+            st.linked_target = SpawnEntityLinkedState{target_pos.x, target_pos.y, 0x01U, false};
+            std::vector<std::uint16_t> alloc;
+            const auto cycle = process_entity_spawn_cycle(
+                st, [] { return true; },
+                [this, &alloc]() -> std::optional<std::uint16_t> {
+                    for (std::size_t i = 0; i < field_weapon_slots_occupied_.size(); ++i) {
+                        if (!field_weapon_slots_occupied_[i]) {
+                            field_weapon_slots_occupied_[i] = true;
+                            alloc.push_back(static_cast<std::uint16_t>(9U + i));
+                            return static_cast<std::uint16_t>(9U + i);
+                        }
+                    }
+                    return std::nullopt;
+                },
+                [] {}, [] {},
+                [this](const std::uint16_t ev) { if (source_audio_event_callback_) source_audio_event_callback_(ev); },
+                [&runner](const std::uint16_t rem) { runner.ammo_rounds = rem; });
+            for (const auto s : alloc) {
+                const bool used = (cycle.primary && cycle.primary_slot == s) || (cycle.secondary && cycle.secondary_slot == s);
+                if (!used && s >= 9U && s <= 14U) field_weapon_slots_occupied_[s - 9U] = false;
+            }
+            if (cycle.primary || cycle.secondary) {
+                FieldWeaponProjectilePresentation proj{};
+                proj.shooter_facts = runner_combatant_facts(runner);
+                proj.shooter_party_slot = slot;
+                if (cycle.primary) {
+                    proj.primary_record = *cycle.primary;
+                    proj.primary_spawn_position = {proj.primary_record.position_x, proj.primary_record.position_y};
+                    proj.primary_active = (proj.primary_record.flags & 0x01U) != 0U;
+                    proj.primary_slot = cycle.primary_slot;
+                    proj.primary_fixed_position = EntityFixedPointPosition{
+                        static_cast<std::int32_t>(static_cast<std::int16_t>(proj.primary_record.position_x)) * 0x10000,
+                        static_cast<std::int32_t>(static_cast<std::int16_t>(proj.primary_record.position_y)) * 0x10000,
+                        proj.primary_record.heading_offset_x, proj.primary_record.heading_offset_y};
+                }
+                if (cycle.secondary) {
+                    proj.source_record = *cycle.secondary;
+                    proj.secondary_active = true;
+                    proj.secondary_slot = cycle.secondary_slot;
+                }
+                field_weapon_projectiles_.push_back(std::move(proj));
+                source_boundary("field.combat.companion_weapon_fired");
+                return;
+            }
+        }
     }
+    const auto scene = state_.field_scene_buffers.scene_reference;
+    for (auto& actor : field_default_actors_) {
+        if (actor.active && actor.scene_reference == scene &&
+            actor.actor_instance_id == target_id && actor.physical_meter > 0U) {
+            const auto dmg = static_cast<std::uint8_t>(std::max<int>(1, runner.attributes[2U] / 2));
+            actor.physical_meter = actor.physical_meter > dmg ? static_cast<std::uint8_t>(actor.physical_meter - dmg) : 0U;
+            actor.combatant.physical_meter = actor.physical_meter;
+            source_boundary("field.combat.companion_melee_strike");
+            return;
+        }
+    }
+}
+
+void FieldSceneRuntime::advance_party_companions() {
+    if (!field_entity_.active || !field_party_roster_.available()) return;
     const auto leader_slot = field_party_roster_.active_slot();
     bool any_companion = false;
     for (std::size_t slot = 0U; slot < FieldPartyRosterRuntime::kSlotCount; ++slot) {
         if (slot != leader_slot && field_party_roster_.slot_active(slot)) {
             any_companion = true;
-            if (!field_party_companions_[slot].initialized) {
-                sync_party_companions_from_scene_records();
-            }
+            if (!field_party_companions_[slot].initialized) sync_party_companions_from_scene_records();
         }
     }
-    if (!any_companion) {
-        return;
+    if (!any_companion) return;
+
+    const auto scene = state_.field_scene_buffers.scene_reference;
+    ScriptVal::Array enemies;
+    for (const auto& actor : field_default_actors_) {
+        if (!actor.active || actor.scene_reference != scene ||
+            (actor.source_record_flags & 0x50U) != 0U || actor.physical_meter == 0U ||
+            (actor.source_spawn_state_flags & 0x38U) != 0U) continue;
+        if ((actor.source_spawn_state_flags & 0x40U) == 0U && !actor.temporary_world_encounter) continue;
+        enemies.push_back(sv_obj({
+            {"id", sv_str(actor.actor_instance_id)},
+            {"x", sv_int(actor.world_position.x)},
+            {"y", sv_int(actor.world_position.y)},
+        }));
     }
 
     const auto& records = field_party_roster_.records();
@@ -138,25 +228,23 @@ void FieldSceneRuntime::advance_party_companions() {
         const bool is_comp = slot != leader_slot && field_party_roster_.slot_active(slot);
         const auto& comp = field_party_companions_[slot];
         const auto status = static_cast<std::uint8_t>(records[slot].flags >> 8U);
-        const auto primary = compute_formation_point(field_entity_.world_position, slot, leader_slot, field_movement_state_.heading, false);
-        const auto opposite = compute_formation_point(field_entity_.world_position, slot, leader_slot, field_movement_state_.heading, true);
+        const auto p1 = compute_formation_point(field_entity_.world_position, slot, leader_slot, field_movement_state_.heading, false);
+        const auto p2 = compute_formation_point(field_entity_.world_position, slot, leader_slot, field_movement_state_.heading, true);
+        const bool has_ranged = classify_field_combat_action(
+            records[slot].equipped_inventory_slot, records[slot].equipped_item_code) == FieldCombatActionKind::weapon_ammo;
         comp_inputs.push_back(sv_obj({
-            {"slot", sv_int(static_cast<int>(slot))},
-            {"active", sv_bool(is_comp)},
-            {"down", sv_bool((status & 0x10U) != 0U)},
-            {"dead", sv_bool((status & 0x40U) != 0U)},
-            {"posture", sv_int(records[slot].posture)},
-            {"x", sv_int(comp.world_position.x)},
-            {"y", sv_int(comp.world_position.y)},
-            {"heading", sv_int(comp.heading)},
-            {"think_timer", sv_int(comp.think_timer)},
-            {"target_x", sv_int(comp.target_position.x)},
-            {"target_y", sv_int(comp.target_position.y)},
-            {"anim_id", sv_str(comp.animation_id)},
-            {"anim_frame", sv_int(comp.animation_frame)},
+            {"slot", sv_int(static_cast<int>(slot))}, {"active", sv_bool(is_comp)},
+            {"down", sv_bool((status & 0x10U) != 0U)}, {"dead", sv_bool((status & 0x40U) != 0U)},
+            {"posture", sv_int(records[slot].posture)}, {"quickness", sv_int(records[slot].attributes[1U])},
+            {"has_ranged", sv_bool(has_ranged)}, {"x", sv_int(comp.world_position.x)},
+            {"y", sv_int(comp.world_position.y)}, {"heading", sv_int(comp.heading)},
+            {"think_timer", sv_int(comp.think_timer)}, {"action_cooldown", sv_int(comp.action_cooldown)},
+            {"combat_target_id", sv_str(comp.combat_target_id)},
+            {"target_x", sv_int(comp.target_position.x)}, {"target_y", sv_int(comp.target_position.y)},
+            {"anim_id", sv_str(comp.animation_id)}, {"anim_frame", sv_int(comp.animation_frame)},
             {"anim_tick", sv_int(comp.animation_tick)},
-            {"primary_blocked", sv_bool(is_comp && is_companion_point_blocked(primary))},
-            {"opposite_blocked", sv_bool(is_comp && is_companion_point_blocked(opposite))},
+            {"primary_blocked", sv_bool(is_comp && is_companion_point_blocked(p1))},
+            {"opposite_blocked", sv_bool(is_comp && is_companion_point_blocked(p2))},
         }));
     }
 
@@ -169,18 +257,15 @@ void FieldSceneRuntime::advance_party_companions() {
                 {"y", sv_int(field_entity_.world_position.y)},
                 {"heading", sv_int(field_movement_state_.heading)},
             })},
+            {"enemies", sv_arr(std::move(enemies))},
             {"companions", sv_arr(std::move(comp_inputs))},
         })});
     const auto* out_val = result.has_value() ? sv_get(*result, "companions") : nullptr;
     const auto* out_array = out_val ? std::get_if<ScriptVal::Array>(&out_val->value) : nullptr;
-    if (out_array == nullptr || out_array->size() != FieldPartyRosterRuntime::kSlotCount) {
-        return;
-    }
+    if (out_array == nullptr || out_array->size() != FieldPartyRosterRuntime::kSlotCount) return;
 
     for (std::size_t slot = 0U; slot < FieldPartyRosterRuntime::kSlotCount; ++slot) {
-        if (slot == leader_slot || !field_party_roster_.slot_active(slot)) {
-            continue;
-        }
+        if (slot == leader_slot || !field_party_roster_.slot_active(slot)) continue;
         const auto& item = out_array->at(slot);
         auto& comp = field_party_companions_[slot];
         const auto get_int = [&](const char* k) -> std::optional<std::int64_t> {
@@ -190,13 +275,9 @@ void FieldSceneRuntime::advance_party_companions() {
         };
         if (const auto nx = get_int("x"), ny = get_int("y"); nx && ny) {
             const SceneRunnerPosition want{static_cast<std::uint16_t>(*nx), static_cast<std::uint16_t>(*ny)};
-            if (!is_companion_point_blocked(want)) {
-                comp.world_position = want;
-            } else if (!is_companion_point_blocked({want.x, comp.world_position.y})) {
-                comp.world_position.x = want.x;
-            } else if (!is_companion_point_blocked({comp.world_position.x, want.y})) {
-                comp.world_position.y = want.y;
-            }
+            if (!is_companion_point_blocked(want)) comp.world_position = want;
+            else if (!is_companion_point_blocked({want.x, comp.world_position.y})) comp.world_position.x = want.x;
+            else if (!is_companion_point_blocked({comp.world_position.x, want.y})) comp.world_position.y = want.y;
         }
         if (const auto h = get_int("heading")) comp.heading = static_cast<std::uint16_t>(*h);
         if (const auto d = get_int("direction")) comp.direction = static_cast<std::uint8_t>(*d & 7);
@@ -204,16 +285,27 @@ void FieldSceneRuntime::advance_party_companions() {
             if (const auto* fv = std::get_if<bool>(&fp->value)) comp.flip_x = *fv;
         }
         if (const auto tm = get_int("think_timer")) comp.think_timer = static_cast<std::int16_t>(*tm);
+        if (const auto cd = get_int("action_cooldown")) comp.action_cooldown = static_cast<std::int16_t>(*cd);
         if (const auto tx = get_int("target_x"), ty = get_int("target_y"); tx && ty) {
             comp.target_position = {static_cast<std::uint16_t>(*tx), static_cast<std::uint16_t>(*ty)};
         }
         if (const auto* ap = sv_get(item, "anim_id")) {
             if (const auto* av = std::get_if<std::string>(&ap->value)) comp.animation_id = *av;
         }
+        if (const auto* tp = sv_get(item, "combat_target_id")) {
+            if (const auto* tv = std::get_if<std::string>(&tp->value)) comp.combat_target_id = *tv;
+        }
         if (const auto fr = get_int("anim_frame")) comp.animation_frame = static_cast<std::uint8_t>(*fr);
         if (const auto tk = get_int("anim_tick")) comp.animation_tick = static_cast<std::uint8_t>(*tk);
         if (slot < state_.field_scene_buffers.source_metadata.initial_field_records.size()) {
             state_.field_scene_buffers.source_metadata.initial_field_records[slot] = comp.world_position;
+        }
+        if (const auto* atk = sv_get(item, "attack_requested")) {
+            if (const auto* av = std::get_if<bool>(&atk->value); av && *av) {
+                const auto ax = get_int("attack_target_x").value_or(comp.target_position.x);
+                const auto ay = get_int("attack_target_y").value_or(comp.target_position.y);
+                fire_companion_attack(slot, {static_cast<std::uint16_t>(ax), static_cast<std::uint16_t>(ay)}, comp.combat_target_id);
+            }
         }
     }
 }
@@ -258,9 +350,7 @@ bool FieldSceneRuntime::resolve_party_runner_sprite(
 
     const auto found = field_dynamic_actor_artwork_.find(
         runner_sprite_stem_for_kind(field_party_roster_.records()[slot].kind));
-    if (found == field_dynamic_actor_artwork_.end()) {
-        return false;
-    }
+    if (found == field_dynamic_actor_artwork_.end()) return false;
     const auto& art = found->second;
     flip_x = dir >= 5U;
     if (animation_id == "walk" && !art.walk_images[dir].empty()) {
@@ -281,21 +371,13 @@ bool FieldSceneRuntime::resolve_party_runner_sprite(
 
 #ifdef SHADOWRUN_QT_QA_DRIVER
 std::optional<SceneRunnerPosition>
-FieldSceneRuntime::field_party_companion_position_for_dump(
-    const std::size_t slot) const noexcept {
-    if (slot >= field_party_companions_.size() ||
-        !field_party_companions_[slot].initialized) {
-        return std::nullopt;
-    }
+FieldSceneRuntime::field_party_companion_position_for_dump(const std::size_t slot) const noexcept {
+    if (slot >= field_party_companions_.size() || !field_party_companions_[slot].initialized) return std::nullopt;
     return field_party_companions_[slot].world_position;
 }
 
-std::string FieldSceneRuntime::field_party_companion_animation_id_for_dump(
-    const std::size_t slot) const {
-    if (slot >= field_party_companions_.size() ||
-        !field_party_companions_[slot].initialized) {
-        return {};
-    }
+std::string FieldSceneRuntime::field_party_companion_animation_id_for_dump(const std::size_t slot) const {
+    if (slot >= field_party_companions_.size() || !field_party_companions_[slot].initialized) return {};
     return field_party_companions_[slot].animation_id;
 }
 #endif

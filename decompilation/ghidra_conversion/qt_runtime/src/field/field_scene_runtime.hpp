@@ -3456,6 +3456,8 @@ private:
     void initialize_party_companion_slot(std::size_t slot, SceneRunnerPosition position, std::uint16_t heading) noexcept;
     void sync_party_companions_from_scene_records() noexcept;
     void advance_party_companions();
+    static scripting::ScriptCombatantFacts runner_combatant_facts(const RunnerRecordFields& record);
+    void fire_companion_attack(std::size_t slot, SceneRunnerPosition target_pos, const std::string& target_id);
     bool resolve_party_runner_sprite(std::size_t slot, std::uint8_t direction, const std::string& animation_id, std::uint8_t animation_frame, const QImage*& image, int& origin_x, int& origin_y, bool& flip_x) const noexcept;
     std::array<FieldCompanionPresentation, FieldPartyRosterRuntime::kSlotCount> field_party_companions_{};
     FieldEntityPresentation field_entity_{};

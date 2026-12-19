@@ -21944,4 +21944,8 @@ void FieldSceneRuntime::paint_field_scene(QPainter& painter) const {
         scripting::ScriptFieldSpritePriority::high);
 }
 
+scripting::ScriptCombatantFacts FieldSceneRuntime::runner_combatant_facts(const RunnerRecordFields& record) {
+    return script_combatant_facts(record);
+}
+
 } // namespace shadowrun::ghidra_conversion::qt_runtime
