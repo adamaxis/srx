@@ -7383,6 +7383,7 @@ void write_runtime_resource_manifest(const std::filesystem::path& root) {
 }
 
 void copy_matrix_approach_render_captures(
+    const std::vector<std::uint8_t>& rom,
     const std::filesystem::path& fixture_root,
     const std::filesystem::path& asset_root,
     std::ofstream* manifest = nullptr,
@@ -7409,7 +7410,7 @@ void copy_matrix_approach_render_captures(
                 "Matrix approach capture is missing or not 8-bit indexed 96x80: " +
                 source.string());
         }
-        std::vector<std::uint8_t> palette;
+        std::vector<std::uint8_t> indexed_palette;
         std::vector<std::uint8_t> compressed;
         std::size_t offset = kPngSignature.size();
         while (offset + 12U <= bytes.size()) {
@@ -7423,8 +7424,8 @@ void copy_matrix_approach_render_captures(
             const std::string_view chunk_type(
                 reinterpret_cast<const char*>(bytes.data() + offset + 4U), 4U);
             if (chunk_type == "PLTE") {
-                palette.assign(bytes.begin() + data_offset,
-                               bytes.begin() + data_offset + chunk_size);
+                indexed_palette.assign(bytes.begin() + data_offset,
+                                       bytes.begin() + data_offset + chunk_size);
             } else if (chunk_type == "IDAT") {
                 compressed.insert(compressed.end(),
                                   bytes.begin() + data_offset,
@@ -7433,13 +7434,18 @@ void copy_matrix_approach_render_captures(
             offset = data_offset + chunk_size + 4U;
             if (chunk_type == "IEND") break;
         }
-        if (palette.size() < 6U || palette.size() % 3U != 0U ||
-            palette[0] != 0U || palette[1] != 0U || palette[2] != 0U ||
-            palette[3] != 0U || palette[4] != 0U || palette[5] != 0U) {
+        if (indexed_palette.size() < 6U || indexed_palette.size() % 3U != 0U ||
+            indexed_palette[0] != 0U || indexed_palette[1] != 0U ||
+            indexed_palette[2] != 0U || indexed_palette[3] != 0U ||
+            indexed_palette[4] != 0U || indexed_palette[5] != 0U) {
             throw std::runtime_error(
                 "Matrix approach PNG must distinguish transparent and black palette entries: " +
                 source.string());
         }
+        // World model 1's palette is stored at ROM 0xE2E3A.
+        constexpr std::size_t kWorldModelPaletteSource = 0x0E2E3AU;
+        const auto rom_palette = shadowrun::graphics::read_genesis_palette(
+            rom, kWorldModelPaletteSource);
         const auto row_size = static_cast<std::size_t>(kImageWidth) + 1U;
         std::vector<std::uint8_t> scanlines(row_size * kImageHeight);
         uLongf decoded_size = static_cast<uLongf>(scanlines.size());
@@ -7464,14 +7470,15 @@ void copy_matrix_approach_render_captures(
                 const auto palette_index = scanlines[row_offset + x + 1U];
                 const auto color_offset =
                     static_cast<std::size_t>(palette_index) * 3U;
-                if (color_offset + 2U >= palette.size()) {
+                if (color_offset + 2U >= indexed_palette.size() ||
+                    palette_index >= rom_palette.size()) {
                     throw std::runtime_error(
                         "Matrix approach PNG palette index is out of range: " +
                         source.string());
                 }
+                const auto& color = rom_palette[palette_index];
                 rgba.pixels.push_back({
-                    palette[color_offset], palette[color_offset + 1U],
-                    palette[color_offset + 2U],
+                    color.red, color.green, color.blue,
                     static_cast<std::uint8_t>(palette_index == 0U ? 0U : 255U)});
             }
         }
@@ -7508,6 +7515,7 @@ void extract_all_assets(const std::vector<std::uint8_t>& rom,
     std::size_t missing = 0;
     std::size_t blank = 0;
     copy_matrix_approach_render_captures(
+        rom,
         std::filesystem::path(SHADOWRUN_MATRIX_APPROACH_FIXTURE_ROOT), root,
         &manifest, &written);
     const auto assets = shadowrun::graphics::decode_genesis_native_assets(rom);
@@ -13133,12 +13141,14 @@ int main(int argc, char** argv) {
             return 1;
         }
     }
-    if (argc == 4 &&
-        std::string(argv[3]) == "--matrix-approach-render-assets") {
+    if (argc == 5 &&
+        std::string(argv[4]) == "--matrix-approach-render-assets") {
         try {
-            copy_matrix_approach_render_captures(argv[1], argv[2]);
-            std::cout << "76 GPGX Matrix approach frames copied to "
-                      << argv[2] << '\n';
+            const auto rom = read_file(argv[1]);
+            copy_matrix_approach_render_captures(
+                rom, argv[2], argv[3]);
+            std::cout << "76 Matrix approach frames palette-matched to ROM in "
+                      << argv[3] << '\n';
             return 0;
         } catch (const std::exception& error) {
             std::cerr << "error: " << error.what() << "\n";

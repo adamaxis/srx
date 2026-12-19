@@ -2916,8 +2916,9 @@ if(NOT srx_extract_assets_enabled AND EXISTS "${SHADOWRUN_US_ROM}")
     add_dependencies(shadowrun_ghidra_conversion_qt_qa shadowrun_matrix_capture_assets)
 endif()
 
-# Approach frames are copied from the committed GPGX captures; resources.tsv lists them, so the
-# build must create them even when broad asset extraction is disabled.
+# Approach geometry comes from committed GPGX captures; the ROM palette colors
+# those frames. resources.tsv lists them, so this target creates them when broad
+# asset extraction is disabled.
 set(matrix_approach_fixture_dir "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/matrix_approach")
 set(matrix_approach_outputs "")
 set(matrix_approach_inputs "")
@@ -2931,8 +2932,8 @@ foreach(i RANGE 0 75)
     list(APPEND matrix_approach_inputs "${matrix_approach_fixture_dir}/approach_render_${idx}.png")
 endforeach()
 add_custom_command(OUTPUT ${matrix_approach_outputs}
-    COMMAND "$<TARGET_FILE:shadowrun_graphics_extract>" "${matrix_approach_fixture_dir}" "${SHADOWRUN_ASSET_DIR}" --matrix-approach-render-assets
-    DEPENDS shadowrun_graphics_extract ${matrix_approach_inputs} VERBATIM)
+    COMMAND "$<TARGET_FILE:shadowrun_graphics_extract>" "${SHADOWRUN_US_ROM}" "${matrix_approach_fixture_dir}" "${SHADOWRUN_ASSET_DIR}" --matrix-approach-render-assets
+    DEPENDS shadowrun_graphics_extract "${SHADOWRUN_US_ROM}" ${matrix_approach_inputs} VERBATIM)
 add_custom_target(shadowrun_matrix_approach_assets DEPENDS ${matrix_approach_outputs})
 add_dependencies(shadowrun_ghidra_conversion_qt_qa shadowrun_matrix_approach_assets)
 

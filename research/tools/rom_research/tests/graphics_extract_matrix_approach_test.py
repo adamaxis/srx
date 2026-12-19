@@ -24,15 +24,52 @@ def png_chunks(image: bytes) -> dict[bytes, list[bytes]]:
     return chunks
 
 
+def rgba_png_rows(image: bytes) -> tuple[int, int, list[bytes]]:
+    chunks = png_chunks(image)
+    header = chunks[b"IHDR"][0]
+    width, height = struct.unpack(">II", header[:8])
+    assert header[8:10] == bytes((8, 6))
+    assert header[12] == 0
+    decoded = zlib.decompress(b"".join(chunks[b"IDAT"]))
+    stride = width * 4 + 1
+    assert len(decoded) == stride * height
+    rows = [decoded[y * stride:(y + 1) * stride] for y in range(height)]
+    assert all(row[0] == 0 for row in rows)
+    return width, height, rows
+
+
 def main() -> int:
-    extractor, fixtures = Path(sys.argv[1]), Path(sys.argv[2])
+    extractor, rom, fixtures = map(Path, sys.argv[1:4])
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory)
         subprocess.run(
-            [str(extractor), str(fixtures), str(output),
+            [str(extractor), str(rom), str(fixtures), str(output),
              "--matrix-approach-render-assets"],
             check=True,
         )
+        model_output = output / "rom-models"
+        subprocess.run(
+            [str(extractor), str(rom), str(model_output),
+             "--matrix-world-models"],
+            check=True,
+        )
+        rom_model = model_output / "matrix-world-model-1.png"
+        model_width, model_height, model_rows = rgba_png_rows(
+            rom_model.read_bytes())
+        assert (model_width, model_height) == (96, 80)
+        final_capture = png_chunks(
+            (fixtures / "approach_render_75.png").read_bytes())
+        final_indices = zlib.decompress(b"".join(final_capture[b"IDAT"]))
+        expected_rom_palette: dict[int, bytes] = {}
+        for y in range(model_height):
+            source_row = final_indices[y * 97:(y + 1) * 97]
+            model_row = model_rows[y]
+            assert source_row[0] == 0, y
+            for x, palette_index in enumerate(source_row[1:]):
+                rom_pixel = model_row[1 + x * 4:5 + x * 4]
+                prior = expected_rom_palette.setdefault(palette_index, rom_pixel)
+                assert prior == rom_pixel, (palette_index, x, y)
+        assert set(expected_rom_palette) == set(range(9))
         for frame in range(76):
             source = fixtures / f"approach_render_{frame:02}.png"
             asset = output / "cyberspace/matrix" / f"approach-frame-{frame}.png"
@@ -55,12 +92,17 @@ def main() -> int:
                 asset_row = asset_rows[y * asset_stride:(y + 1) * asset_stride]
                 assert source_row[0] == 0 and asset_row[0] == 0, (frame, y)
                 for x, palette_index in enumerate(source_row[1:]):
-                    color = palette[palette_index * 3:palette_index * 3 + 3]
+                    source_color = palette[palette_index * 3:palette_index * 3 + 3]
                     alpha = 0 if palette_index == 0 else 255
                     actual = asset_row[1 + x * 4:5 + x * 4]
-                    assert actual == color + bytes((alpha,)), (frame, x, y)
+                    assert len(source_color) == 3 and actual[3] == alpha, (frame, x, y)
+                    assert actual[:3] == expected_rom_palette[palette_index][:3], (frame, x, y)
                     if frame == 1 and (x, y) == (0, 1):
-                        assert palette_index == 1 and actual == bytes((0, 0, 0, 255))
+                        assert palette_index == 1
+                        assert actual == bytes((0, 0, 0, 255))
+        capture_final = output / "cyberspace/matrix/approach-frame-75.png"
+        _, _, capture_rows = rgba_png_rows(capture_final.read_bytes())
+        assert capture_rows == model_rows
     print("graphics_extract_matrix_approach_test: 76 RGBA frames generated")
     return 0
 

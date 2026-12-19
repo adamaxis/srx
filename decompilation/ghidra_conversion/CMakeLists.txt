@@ -223,6 +223,7 @@ add_test(NAME shadowrun_graphics_extract_matrix_approach
          COMMAND "${Python3_EXECUTABLE}"
                  "${SRX_RESEARCH_ROOT}/tools/rom_research/tests/graphics_extract_matrix_approach_test.py"
                  "$<TARGET_FILE:shadowrun_graphics_extract>"
+                 "${CMAKE_CURRENT_SOURCE_DIR}/../input/shadowrun_genesis_us.bin"
                  "${CMAKE_CURRENT_SOURCE_DIR}/../gameplay/tests_lua/fixtures/matrix_approach")
 
 add_executable(shadowrun_genesis_1728_sprite_test
