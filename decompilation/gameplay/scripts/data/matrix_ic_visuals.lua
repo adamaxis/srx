@@ -1,7 +1,7 @@
 local Mode = require("enums").MatrixWorldEffectMode
 return {
     source = "ROM 0x1A9CE/0x1AA10; GPGX t_hop1, t_ic0..6, t_kill sprite/pattern traces",
-    confidence = "confirmed", reveal_delay_frames = 1,
+    confidence = "confirmed", reveal_delay_frames = 1, win_derez = { first_scanline = 81, last_scanline = 175, band_rows = 32, black_frames = 18, source = "ROM win/derez scanline routine", confidence = "confirmed" },
     deck_portrait = { x = 16, y = 184, source = "ROM 0x5629A..0x562B0; GPGX t_ic4 f697", confidence = "confirmed" }, crash_frames = 46, crash_first_frame = 10, crash_frame_ticks = 6,
     -- Sprite positions include the six-position Unknown bob; do not translate twice.
     unknown = { name = "unknown", asset_mode = -1, asset_frames = { 1, 2, 3, 4, 5, 0 }, frame_ticks = 11 },

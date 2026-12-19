@@ -166,11 +166,17 @@ assert(not hop_screen.pending_combat_program and hop_state.nodes[4].ic_condition
 for _ = 1, 4 do if hop_state.nodes[4].ic_condition <= 0 then break end; idle_frames(hop_screen, hop_context, 140); assert(hop_state.program_refresh.ready, "Test Deck refresh is ready for the next Attack"); MatrixNodeAction.input(hop_screen, E.Pad.A, hop_context); idle_frames(hop_screen, hop_context, E.MatrixProgramTiming.RESULT_FRAMES) end
 assert(hop_state.nodes[4].ic_condition == 0, "repeated production Attack crashes the live CPU IC")
 for _ = 1, MatrixIcVisualFacts.crash_frames + 1 do MatrixNodeAction.input(hop_screen, 0, hop_context) end
-local derez_view = MatrixSession.traversal_view(hop_state)
-assert(derez_view.ic_exit_phase == E.MatrixIcExitPhase.DIVE and
-       derez_view.persona_pose == E.MatrixPersonaPose.DIVE and
-       derez_view.persona_asset_frame == E.MatrixPersonaAsset.DIVE_1,
-       "ROM IC-win fly-in replaces the damaged-idle pose on its first frame")
+for scanline = MatrixIcVisualFacts.win_derez.first_scanline, MatrixIcVisualFacts.win_derez.last_scanline do
+    local derez_view = MatrixSession.traversal_view(hop_state)
+    assert(derez_view.ic_exit_phase == E.MatrixIcExitPhase.DIVE and derez_view.persona_pose == E.MatrixPersonaPose.DIVE and derez_view.persona_derez_clip_top == scanline + MatrixIcVisualFacts.win_derez.band_rows, "ROM IC-win dissolve scanline " .. scanline)
+    MatrixNodeAction.input(hop_screen, 0, hop_context)
+end
+for frame = 1, MatrixIcVisualFacts.win_derez.black_frames do
+    local derez_view = MatrixSession.traversal_view(hop_state)
+    assert(derez_view.ic_exit_phase == E.MatrixIcExitPhase.WIPE and derez_view.persona_derez_clip_top == -1,
+           "ROM win/derez holds black after the scanline sweep for frame " .. frame)
+    MatrixNodeAction.input(hop_screen, 0, hop_context)
+end
 for _ = 1, 300 do if not hop_state.ic_exit then break end; MatrixNodeAction.input(hop_screen, 0, hop_context) end
 assert(not hop_state.ic_exit, "CPU crash completes its explosion, dive, and menu transition")
 MatrixNodeAction.input(hop_screen, E.Pad.A, hop_context); assert(hop_state.phase == "goto", "CPU Go To Node leaves the crashed node through pad input")

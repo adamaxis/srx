@@ -2431,7 +2431,10 @@ int main(const int argc, char** argv) {
         approach_view.ic_visible = false; approach_view.deck_portrait_visible = false;
         for (const auto& sample : poses) {
             poses_assets[sample.asset] = QImage(QString::fromStdString((node_assets / ("cyberspace/matrix/matrix-persona-" + std::to_string(sample.asset) + ".png")).string()));
-            approach_view.persona_asset_frame = sample.asset; approach_view.persona_x = sample.x; approach_view.persona_y = sample.y;
+            approach_view.persona_asset_frame = sample.asset;
+            approach_view.persona_x = sample.x;
+            approach_view.persona_y = sample.y;
+            approach_view.persona_derez_clip_top = sample.asset == 0 ? sample.y + 1 : -1;
             QImage actual(320, 224, QImage::Format_ARGB32); actual.fill(Qt::black); QPainter painter(&actual);
             const bool painted = paint_matrix_traversal_view(painter, approach_backgrounds, approach_models, {}, {}, {}, isolated_hud, isolated_layer,
                 {}, {}, {}, {}, node_font, {}, empty_icon, {}, approach, {}, poses_assets); painter.end();
@@ -2439,7 +2442,9 @@ int main(const int argc, char** argv) {
             bool matches = expected.size() == QSize(320, 224) && !poses_assets[sample.asset].isNull(); int pixels = 0;
             for (int y = 0; matches && y < poses_assets[sample.asset].height(); ++y) for (int x = 0; x < poses_assets[sample.asset].width(); ++x) {
                 const auto source = poses_assets[sample.asset].pixelColor(x, y), a = actual.pixelColor(x + sample.x, y + sample.y), b = expected.pixelColor(x + sample.x, y + sample.y);
-                if (source.alpha() == 0) { matches = matches && (a.rgb() & 0xFFFFFFU) == 0U; continue; } ++pixels;
+                if (source.alpha() == 0) { matches = matches && (a.rgb() & 0xFFFFFFU) == 0U; continue; }
+                ++pixels;
+                if (y + sample.y < approach_view.persona_derez_clip_top) { matches = matches && (a.rgb() & 0xFFFFFFU) == 0U; continue; }
                 matches = matches && a == source && std::abs(a.red() * 14 / 15 - b.red()) <= 3 && std::abs(a.green() * 14 / 15 - b.green()) <= 3 && std::abs(a.blue() * 14 / 15 - b.blue()) <= 3;
             }
             check(painted && matches && pixels == sample.pixels, std::string("Matrix persona pixels match GPGX ") + sample.file, failures);

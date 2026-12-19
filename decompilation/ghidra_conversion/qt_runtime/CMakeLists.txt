@@ -2923,6 +2923,7 @@ if(NOT srx_extract_assets_enabled AND EXISTS "${SHADOWRUN_US_ROM}")
         DEPENDS shadowrun_graphics_extract "${SHADOWRUN_US_ROM}" "${matrix_persona_layouts}" VERBATIM)
     add_custom_target(shadowrun_matrix_capture_assets DEPENDS ${matrix_attack_assets})
     add_dependencies(shadowrun_ghidra_conversion_qt_qa shadowrun_matrix_capture_assets)
+    add_dependencies(shadowrun_gameplay_script_menu_route_test shadowrun_matrix_capture_assets)
 endif()
 
 # Approach geometry comes from committed GPGX captures; the ROM palette colors

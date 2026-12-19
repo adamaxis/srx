@@ -429,9 +429,11 @@ bool paint_matrix_traversal_view(
     const std::array<const QImage*, 3> analyze_poses{&analyze_runner_phase_0, &analyze_runner_phase_1, &analyze_runner_idle};
     if (view.analyze_runner_phase >= 0 && static_cast<std::size_t>(view.analyze_runner_phase) < analyze_poses.size())
         runner_layer = analyze_poses[static_cast<std::size_t>(view.analyze_runner_phase)];
-    if (view.persona_asset_frame >= 0 && static_cast<std::size_t>(view.persona_asset_frame) < persona_frames.size())
-        painter.drawImage(QPoint(view.persona_x, view.persona_y), persona_frames[static_cast<std::size_t>(view.persona_asset_frame)]);
-    else painter.drawImage(QPoint(0, 0), *runner_layer);
+    if (view.persona_asset_frame >= 0 && static_cast<std::size_t>(view.persona_asset_frame) < persona_frames.size()) {
+        const auto& persona = persona_frames[static_cast<std::size_t>(view.persona_asset_frame)];
+        const auto source_top = std::clamp(view.persona_derez_clip_top < 0 ? 0 : view.persona_derez_clip_top - view.persona_y, 0, persona.height());
+        painter.drawImage(QPoint(view.persona_x, view.persona_y + source_top), persona, QRect(0, source_top, persona.width(), persona.height() - source_top));
+    } else painter.drawImage(QPoint(0, 0), *runner_layer);
     if (view.program_effect_frame >= 0 && static_cast<std::size_t>(view.program_effect_frame) < program_effects.size())
         painter.drawImage(QPoint(view.program_effect_x, view.program_effect_y), program_effects[static_cast<std::size_t>(view.program_effect_frame)]);
 

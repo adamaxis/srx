@@ -775,7 +775,7 @@ function M.traversal_view(state, active_program_label,
         effect_mode_frames.frames[effect_animation.phase + 1] or nil
     local attack_frame = program_attack_frame or
                          E.MatrixProgramTiming.INACTIVE_FRAME
-    local dive_frame = state.ic_exit and exit_view.frame - 1 or
+    local dive_frame = state.ic_exit and exit_view.frame or
         entry and entry.is_hop and entry_visual.frame - WORLD_ENTRY.hop_timeline.arrival_frame or 0
     local program_view = ProgramAnimation.view(state, entry_visual.persona_pose, entry_visual.frame, dive_frame)
     if attack_feedback.persona_asset_frame ~= nil then
@@ -823,7 +823,7 @@ function M.traversal_view(state, active_program_label,
         palette_theme = node_pulse.palette_theme, model_palette_ramp = node_pulse.palette_ramp, model_pulse_window = model_pulse.pulse_window, model_palette_animation_active = model_palette_animation_active,
         world_effect_mode = effect_animation.mode,
         hud_visible = entry_visual.hud_visible and MatrixIcAttackFeedback.hud_visible(persona_dump_phase, persona_dump_frame),
-        ic_visible = ic_visible, ic_exit_phase = exit_view.phase, ic_exit_frame = exit_view.frame,
+        ic_visible = ic_visible, ic_exit_phase = exit_view.phase, ic_exit_frame = exit_view.frame, persona_derez_clip_top = exit_view.clip_top or -1,
         deck_portrait_visible = ic_view and ic_view.deck_portrait_visible or false, deck_portrait_x = ic_view and ic_view.deck_portrait_x or 0, deck_portrait_y = ic_view and ic_view.deck_portrait_y or 0,
         ic_asset_mode = ic_view and ic_view.asset_mode or -1, ic_asset_frame = ic_view and ic_view.asset_frame or -1,
         ic_offset_x = ic_view and ic_view.x_offset or 0, ic_offset_y = ic_view and ic_view.y_offset or 0,
