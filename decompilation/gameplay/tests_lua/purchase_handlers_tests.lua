@@ -1,5 +1,4 @@
-package.path = "decompilation/gameplay/scripts/?.lua;" ..
-    "decompilation/gameplay/scripts/?/init.lua;" .. package.path
+dofile("decompilation/gameplay/tests_lua/dialogue_test_env.lua")
 
 local E = require("enums")
 local DialogueActions = require("dialogue_actions")

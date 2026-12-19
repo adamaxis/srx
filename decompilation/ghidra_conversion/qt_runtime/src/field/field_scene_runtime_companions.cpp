@@ -99,7 +99,7 @@ void FieldSceneRuntime::sync_party_companions_from_scene_records() noexcept {
             continue;
         }
         auto pos = slot < records.size() ? records[slot] : SceneRunnerPosition{};
-        if ((pos.x == 0U && pos.y == 0U) ||
+        if ((pos.x == 0U && pos.y == 0U) || is_companion_point_blocked(pos) ||
             (pos.x == field_entity_.world_position.x && pos.y == field_entity_.world_position.y)) {
             const auto p1 = compute_formation_point(field_entity_.world_position, slot, active_slot, heading, false);
             const auto p2 = compute_formation_point(field_entity_.world_position, slot, active_slot, heading, true);
@@ -275,7 +275,7 @@ void FieldSceneRuntime::advance_party_companions() {
         };
         if (const auto nx = get_int("x"), ny = get_int("y"); nx && ny) {
             const SceneRunnerPosition want{static_cast<std::uint16_t>(*nx), static_cast<std::uint16_t>(*ny)};
-            if (!is_companion_point_blocked(want)) comp.world_position = want;
+            if (!is_companion_point_blocked(want) || is_companion_point_blocked(comp.world_position)) comp.world_position = want;
             else if (!is_companion_point_blocked({want.x, comp.world_position.y})) comp.world_position.x = want.x;
             else if (!is_companion_point_blocked({comp.world_position.x, want.y})) comp.world_position.y = want.y;
         }

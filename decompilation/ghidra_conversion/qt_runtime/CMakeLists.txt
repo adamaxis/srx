@@ -174,6 +174,7 @@ add_executable(shadowrun_ghidra_conversion_qt
 # contains the interactive Qt application and its runtime systems.
 add_executable(shadowrun_ghidra_conversion_qt_qa
     tests/qa/ghidra_conversion_qt_qa_main.cpp
+    tests/qa/field_runner_companions_qa.cpp
     ${SHADOWRUN_GHIDRA_QT_GAME_SOURCES}
     ${SHADOWRUN_GHIDRA_QT_QA_DIAGNOSTIC_SOURCES}
 )
@@ -521,6 +522,13 @@ if(SHADOWRUN_LUA_EXECUTABLE)
     set_tests_properties(shadowrun_gameplay_spell_death_pose_qa PROPERTIES
         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/../.."
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy")
+    add_test(NAME shadowrun_gameplay_party_companions_qa
+        COMMAND "${SHADOWRUN_LUA_EXECUTABLE}"
+            "${CMAKE_SOURCE_DIR}/../gameplay/tests_lua/run_lua_ctest.lua"
+            "${CMAKE_SOURCE_DIR}/../.."
+            "${CMAKE_SOURCE_DIR}/../gameplay/tests_lua/party_companions_tests.lua")
+    set_tests_properties(shadowrun_gameplay_party_companions_qa PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/../..")
     add_test(NAME shadowrun_gameplay_party_down_rules_qa
         COMMAND "${SHADOWRUN_LUA_EXECUTABLE}"
             "${CMAKE_SOURCE_DIR}/../gameplay/tests_lua/run_lua_ctest.lua"
@@ -2973,6 +2981,11 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_runner_summary_gat
                  "${CMAKE_CURRENT_BINARY_DIR}/field-runner-summary-gator-qa.bmp"
                  --field-command-page 2
                  --field-archetype gator)
+
+add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_runner_companions_qa
+                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --field-runner-companions-qa
+                 "${CMAKE_CURRENT_BINARY_DIR}/field-runner-companions-qa.bmp")
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_ricky_contact_state_qa
                  --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"

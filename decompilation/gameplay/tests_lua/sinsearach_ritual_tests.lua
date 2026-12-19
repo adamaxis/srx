@@ -1,5 +1,4 @@
-package.path = "decompilation/gameplay/scripts/?.lua;" ..
-    "decompilation/gameplay/scripts/?/init.lua;" .. package.path
+dofile("decompilation/gameplay/tests_lua/dialogue_test_env.lua")
 
 local Json = require("json")
 local function load_json(path)
@@ -22,10 +21,7 @@ local content = {
             "dialogue/conversations/salish_sinsearach_gate"),
     },
 }
-local text_file = assert(io.open(
-    "decompilation/assets/dialogue/script-text.json", "rb"))
-local script_text = Json.decode(text_file:read("*a")).texts
-text_file:close()
+local script_text = dofile("decompilation/gameplay/tests_lua/dialogue_test_env.lua").load_script_text()
 
 local failures, checks = 0, 0
 local function check(ok, label)

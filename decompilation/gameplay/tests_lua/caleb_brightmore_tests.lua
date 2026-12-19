@@ -1,23 +1,13 @@
-package.path = "decompilation/gameplay/scripts/?.lua;" ..
-    "decompilation/gameplay/scripts/?/init.lua;" .. package.path
-
+local Env = dofile("decompilation/gameplay/tests_lua/dialogue_test_env.lua")
 local Json = require("json")
-local function load_json(path)
-    local file = assert(io.open("decompilation/gameplay/" .. path .. ".json", "rb"))
-    local document = Json.decode(file:read("*a"))
-    file:close()
-    return document
-end
+local load_json = Env.load_json
 
 local content = {
     speakers = load_json("dialogue/speakers"),
     menus = load_json("dialogue/menus"),
     contacts = load_json("dialogue/contacts"),
 }
-local text_file = assert(io.open(
-    "decompilation/assets/dialogue/script-text.json", "rb"))
-local script_text = Json.decode(text_file:read("*a")).texts
-text_file:close()
+local script_text = dofile("decompilation/gameplay/tests_lua/dialogue_test_env.lua").load_script_text()
 
 game = {
     content = content,

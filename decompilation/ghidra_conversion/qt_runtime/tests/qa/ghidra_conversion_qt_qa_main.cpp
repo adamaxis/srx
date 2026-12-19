@@ -50066,6 +50066,9 @@ int run_field_edge_exit_qa(
 
 } // namespace
 
+namespace shadowrun::ghidra_conversion::qt_runtime {
+int run_field_runner_companions_qa(FieldSceneRuntime&, const std::filesystem::path&);
+}
 int main(int argc, char** argv) {
     try {
         bool field_smoke = false;
@@ -50353,8 +50356,8 @@ int main(int argc, char** argv) {
         std::optional<std::filesystem::path>
             field_hotel_profile_permutation_qa_path;
         std::optional<std::filesystem::path> field_command_dump_path;
-        std::optional<std::filesystem::path>
-            field_ricky_contact_state_qa_path;
+        std::optional<std::filesystem::path> field_ricky_contact_state_qa_path;
+        std::optional<std::filesystem::path> field_runner_companions_qa_path;
         std::optional<std::filesystem::path> field_taxi_dump_path;
         std::optional<std::filesystem::path>
             field_vid_phone_passage_qa_path;
@@ -50600,12 +50603,13 @@ int main(int argc, char** argv) {
                 field_scene10_generic_contact_input_qa_path =
                     std::filesystem::path(argv[++index]);
             }
-            if (std::string(argv[index]) ==
-                    "--field-ricky-contact-state-qa" &&
-                index + 1 < argc) {
+            if (std::string(argv[index]) == "--field-runner-companions-qa" && index + 1 < argc) {
                 field_smoke = true;
-                field_ricky_contact_state_qa_path =
-                    std::filesystem::path(argv[++index]);
+                field_runner_companions_qa_path = std::filesystem::path(argv[++index]);
+            }
+            if (std::string(argv[index]) == "--field-ricky-contact-state-qa" && index + 1 < argc) {
+                field_smoke = true;
+                field_ricky_contact_state_qa_path = std::filesystem::path(argv[++index]);
             }
             if (std::string(argv[index]) ==
                     "--field-bulk-generic-contacts-qa" &&
@@ -53246,18 +53250,17 @@ int main(int argc, char** argv) {
                 std::cerr << "field smoke: " << field_scene.failure() << '\n';
                 return 3;
             }
+            if (field_runner_companions_qa_path.has_value()) {
+                return shadowrun::ghidra_conversion::qt_runtime::run_field_runner_companions_qa(
+                    field_scene, *field_runner_companions_qa_path);
+            }
             if (field_ricky_contact_state_qa_path.has_value()) {
-                const auto counters =
-                    field_scene.ricky_progress_counters_for_dump();
-                const auto information_flags =
-                    field_scene.ricky_information_flags_for_dump();
+                const auto counters = field_scene.ricky_progress_counters_for_dump();
+                const auto information_flags = field_scene.ricky_information_flags_for_dump();
                 if (counters.size() != 10U ||
                     !std::all_of(counters.begin(), counters.end(),
-                                 [](const std::uint8_t counter) {
-                                     return counter == 0U;
-                                 }) ||
-                    !information_flags.has_value() ||
-                    *information_flags != 0U) {
+                                 [](const std::uint8_t c) { return c == 0U; }) ||
+                    !information_flags.has_value() || *information_flags != 0U) {
                     std::cerr << "Ricky state QA: New Game counters were lost "
                                  "during field initialization\n";
                     return 3;

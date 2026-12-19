@@ -1,5 +1,4 @@
-package.path = "decompilation/gameplay/scripts/?.lua;" ..
-    "decompilation/gameplay/scripts/?/init.lua;" .. package.path
+dofile("decompilation/gameplay/tests_lua/dialogue_test_env.lua")
 
 local Json = require("json")
 local DialogueGraph = require("dialogue_graph")

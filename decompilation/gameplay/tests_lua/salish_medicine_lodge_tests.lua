@@ -1,5 +1,4 @@
-package.path = "decompilation/gameplay/scripts/?.lua;" ..
-    "decompilation/gameplay/scripts/?/init.lua;" .. package.path
+dofile("decompilation/gameplay/tests_lua/dialogue_test_env.lua")
 
 -- ROM finalizer 0x1FDBE, Scene 7/event 0: three roots, all returning to the
 -- field (D6 = -1 at 0x1FE80).
