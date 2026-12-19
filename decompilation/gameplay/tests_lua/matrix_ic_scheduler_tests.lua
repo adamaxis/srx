@@ -4,6 +4,7 @@ local MatrixRules = require("menu.rules.matrix"); local IcScheduler = require("m
 local MatrixSession = require("menu.matrix_session"); local MatrixNodeAction = require("menu.screens.matrix_node_action")
 local MatrixCombat = require("menu.rules.matrix_combat"); local DeckRules = require("menu.rules.deck")
 local NodePulse = require("menu.rules.matrix_node_pulse"); local MatrixHud = require("menu.rules.matrix_hud"); for condition, expected in pairs({ [10] = { 28, 8 }, [2] = { 6, 24 }, [0] = { 0, 24 } }) do local meter = MatrixHud.condition_meter(condition); assert(meter.x == 51 and meter.y == 186 and meter.width == 2 and meter.height == 28 and meter.filled_rows == expected[1] and meter.empty_color == 0x0222 and meter.edge_x == 48 and meter.edge_y == 184 and meter.edge_width == 8 and meter.edge_height == expected[2], "ROM persona condition meter geometry/fill for condition " .. condition) end
+local MatrixIcVisualFacts = require("data.matrix_ic_visuals")
 local ic_presence_probe = { current_node = 0,
     nodes = { [0] = { ic_condition = 1, ic_code = E.MatrixIcComboId.COMBO_0E } } }
 assert(MatrixSession.current_node_has_live_ic(ic_presence_probe), "a valid positive-condition IC keeps the combat view live")
@@ -164,6 +165,12 @@ MatrixNodeAction.input(hop_screen, 0, hop_context)
 assert(not hop_screen.pending_combat_program and hop_state.nodes[4].ic_condition < 10, "production hop Attack resolves on frame 63 and damages the IC")
 for _ = 1, 4 do if hop_state.nodes[4].ic_condition <= 0 then break end; idle_frames(hop_screen, hop_context, 140); assert(hop_state.program_refresh.ready, "Test Deck refresh is ready for the next Attack"); MatrixNodeAction.input(hop_screen, E.Pad.A, hop_context); idle_frames(hop_screen, hop_context, E.MatrixProgramTiming.RESULT_FRAMES) end
 assert(hop_state.nodes[4].ic_condition == 0, "repeated production Attack crashes the live CPU IC")
+for _ = 1, MatrixIcVisualFacts.crash_frames + 1 do MatrixNodeAction.input(hop_screen, 0, hop_context) end
+local derez_view = MatrixSession.traversal_view(hop_state)
+assert(derez_view.ic_exit_phase == E.MatrixIcExitPhase.DIVE and
+       derez_view.persona_pose == E.MatrixPersonaPose.DIVE and
+       derez_view.persona_asset_frame == E.MatrixPersonaAsset.DIVE_1,
+       "ROM IC-win fly-in replaces the damaged-idle pose on its first frame")
 for _ = 1, 300 do if not hop_state.ic_exit then break end; MatrixNodeAction.input(hop_screen, 0, hop_context) end
 assert(not hop_state.ic_exit, "CPU crash completes its explosion, dive, and menu transition")
 MatrixNodeAction.input(hop_screen, E.Pad.A, hop_context); assert(hop_state.phase == "goto", "CPU Go To Node leaves the crashed node through pad input")
