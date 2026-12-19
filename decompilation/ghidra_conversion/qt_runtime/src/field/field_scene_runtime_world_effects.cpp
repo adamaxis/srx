@@ -111,9 +111,43 @@ void FieldSceneRuntime::refresh_field_runner_state_and_assets() {
     }
 }
 
+void FieldSceneRuntime::swap_active_party_runner_entity(
+    const std::size_t previous_slot, const std::size_t next_slot) noexcept {
+    if (previous_slot == next_slot || !field_entity_.active ||
+        next_slot >= FieldPartyRosterRuntime::kSlotCount) return;
+    const auto old_pos = field_entity_.world_position;
+    const auto old_heading = field_movement_state_.heading;
+    SceneRunnerPosition next_pos = old_pos;
+    std::uint16_t next_heading = old_heading;
+    if (field_party_companions_[next_slot].initialized) {
+        next_pos = field_party_companions_[next_slot].world_position;
+        next_heading = field_party_companions_[next_slot].heading;
+    } else if (next_slot < state_.field_scene_buffers.source_metadata.initial_field_records.size()) {
+        const auto rec = state_.field_scene_buffers.source_metadata.initial_field_records[next_slot];
+        if (rec.x != 0U || rec.y != 0U) next_pos = rec;
+    }
+    if (previous_slot < FieldPartyRosterRuntime::kSlotCount && field_party_roster_.slot_active(previous_slot)) {
+        initialize_party_companion_slot(previous_slot, old_pos, old_heading);
+    }
+    field_party_companions_[next_slot].initialized = false;
+    field_entity_.world_position = next_pos;
+    field_entity_.projection.world_x = next_pos.x;
+    field_entity_.projection.world_y = next_pos.y;
+    field_movement_state_.position_x = next_pos.x;
+    field_movement_state_.position_y = next_pos.y;
+    field_movement_state_.heading = next_heading;
+    field_movement_state_.animation_heading = next_heading;
+    field_target_heading_ = next_heading;
+    field_movement_behavior_record_.current_heading = next_heading;
+    field_movement_behavior_record_.target_heading = next_heading;
+    field_entity_.direction = static_cast<std::uint8_t>(((next_heading + 0x1000U) >> 13U) & 7U);
+    field_player_actor_script_initialized_.fill(false);
+    update_source_field_camera();
+}
+
 void FieldSceneRuntime::handle_field_mode_action_event() {
-    field_entity_selection_state_.active_index =
-        field_party_roster_.active_slot();
+    const auto previous_slot = field_party_roster_.active_slot();
+    field_entity_selection_state_.active_index = previous_slot;
     const auto& runner_records = field_party_roster_.records();
     for (std::size_t slot = 0;
          slot < field_entity_selection_state_.records.size() &&
@@ -129,9 +163,9 @@ void FieldSceneRuntime::handle_field_mode_action_event() {
     }
     const auto decision = advance_runner_switch(field_entity_selection_state_);
     const auto selected_slot = field_entity_selection_state_.active_index;
-    if (selected_slot < runner_records.size() &&
-        field_party_roster_.slot_active(selected_slot)) {
+    if (selected_slot < runner_records.size() && field_party_roster_.slot_active(selected_slot)) {
         field_party_roster_.set_active_slot(selected_slot);
+        swap_active_party_runner_entity(previous_slot, selected_slot);
     }
     auto& mutable_runner_records = field_party_roster_.records();
     for (std::size_t slot = 0;

@@ -3455,6 +3455,7 @@ private:
     bool is_companion_point_blocked(SceneRunnerPosition pos) const noexcept;
     void initialize_party_companion_slot(std::size_t slot, SceneRunnerPosition position, std::uint16_t heading) noexcept;
     void sync_party_companions_from_scene_records() noexcept;
+    void swap_active_party_runner_entity(std::size_t previous_slot, std::size_t next_slot) noexcept;
     void advance_party_companions();
     static scripting::ScriptCombatantFacts runner_combatant_facts(const RunnerRecordFields& record);
     void fire_companion_attack(std::size_t slot, SceneRunnerPosition target_pos, const std::string& target_id);
