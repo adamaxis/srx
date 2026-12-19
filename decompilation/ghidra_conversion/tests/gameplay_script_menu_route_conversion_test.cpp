@@ -4973,10 +4973,9 @@ int main(const int argc, char** argv) {
         traversal_view.program_refresh_stage = -1;
         traversal_view.active_program_status_label = "Ready...     ";
         using namespace shadowrun::ghidra_conversion::scripting;
-        const auto fixture_root = std::filesystem::path(
-            SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() /
-            "tests_lua/fixtures/matrix_ic_attack_feedback";
-        enum class CaptureBrightness { full, dimmed_14_of_15 }; const auto matches_capture = [&](const QImage& actual, std::size_t asset,
+        const auto fixture_root = std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_ic_attack_feedback";
+        enum class CaptureBrightness { full, dimmed_14_of_15 };
+        const auto matches_capture = [&](const QImage& actual, std::size_t asset,
                                          int x, int y, bool flip, CaptureBrightness brightness, const char* file) {
             const auto sprite = flip ? program_effects[asset].mirrored(true, false)
                                      : program_effects[asset];
