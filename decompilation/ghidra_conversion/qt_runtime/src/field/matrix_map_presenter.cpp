@@ -365,14 +365,17 @@ bool paint_matrix_traversal_view(
     // The floor stays blue independently of the node's knowledge palette.
     painter.drawImage(QPoint(0, 0), backgrounds[0]); if (view.plane_a_spark_frame != scripting::ScriptMatrixPlaneATileEffectFrame::none && plane_a_spark_tiles.size() == QSize(2 * kVdpSpriteTilePixels, kVdpSpriteTilePixels)) { const auto frame = static_cast<int>(view.plane_a_spark_frame); painter.drawImage(QPoint(view.plane_a_spark_x, view.plane_a_spark_y), plane_a_spark_tiles, QRect(frame * kVdpSpriteTilePixels, 0, kVdpSpriteTilePixels, kVdpSpriteTilePixels)); }
     if (view.condition_meter_edge_height > 0) painter.drawImage(QPoint(view.condition_meter_edge_x, view.condition_meter_edge_y), backgrounds[0].copy(QRect(view.condition_meter_edge_x, view.condition_meter_edge_y, view.condition_meter_edge_width, view.condition_meter_edge_height)).mirrored(true, false)); if (const int empty_rows = view.condition_meter_height - view.condition_meter_filled_rows; empty_rows > 0) painter.fillRect(QRect(view.condition_meter_x, view.condition_meter_y, view.condition_meter_width, empty_rows), genesis_cram_word_to_color(static_cast<std::uint16_t>(view.condition_meter_empty_color)));
-    if (view.world_entry_phase != 0 && view.model_canvas_width > 0 &&
-        view.model_canvas_height > 0) {
-        if (view.model_approach_sprite_frame >= 0) painter.drawImage(
-            QPoint(view.model_canvas_x, view.model_canvas_y),
+    if (view.world_entry_phase != 0 && view.model_canvas_width > 0 && view.model_canvas_height > 0) {
+        if (view.model_approach_sprite_frame >= 0) painter.drawImage(QPoint(view.model_canvas_x, view.model_canvas_y),
             approach_render_frames[static_cast<std::size_t>(view.model_approach_sprite_frame)]);
         else {
             auto model = (view.model_palette_animation_active || palette_id == static_cast<std::size_t>(scripting::ScriptMatrixSecurityColor::unvisited)) ? matrix_node_palette_image(world_models[model_id][palette_id], view.model_palette_ramp, view.model_pulse_window) : world_models[model_id][palette_id];
-            if (view.model_flash > 0) { model = model.convertToFormat(QImage::Format_ARGB32_Premultiplied); QPainter flash(&model); flash.setCompositionMode(QPainter::CompositionMode_SourceAtop); flash.fillRect(model.rect(), QColor(255, 255, 255, view.model_flash)); }
+            if (view.model_flash > 0) {
+                model = model.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+                QPainter flash(&model);
+                flash.setCompositionMode(QPainter::CompositionMode_SourceAtop);
+                flash.fillRect(model.rect(), QColor(255, 255, 255, view.model_flash));
+            }
             painter.drawImage(QRect(view.model_canvas_x, view.model_canvas_y, view.model_canvas_width, view.model_canvas_height), model);
         }
     }
@@ -394,8 +397,7 @@ bool paint_matrix_traversal_view(
             world_effect = &world_effect_modes[mode][phase];
         }
     }
-    if (view.ic_visible && world_effect != nullptr &&
-        world_effect->size() == QSize(kScreenWidth, kScreenHeight)) {
+    if (view.ic_visible && world_effect != nullptr && world_effect->size() == QSize(kScreenWidth, kScreenHeight)) {
         if (has_ic_draw) {
             painter.drawImage(QPoint(view.ic_offset_x, view.ic_offset_y), *world_effect);
         } else if (view.world_effect_mode >= 0 &&
