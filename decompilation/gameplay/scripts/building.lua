@@ -6,6 +6,7 @@ local Building = {}
 local E = require("enums")
 local World = require("world_content")
 local WorldLinks = require("world_links")
+local BuildingEntry = require("building_entry")
 local resource_scene_entry_placements =
     require("data.resource_scene_entry_placements")
 local ConditionEvaluator = require("condition_evaluator")
@@ -44,6 +45,16 @@ local destination_range = {
     last_resource_activity = 43,
     last_scripted_activity = 55,
 }
+
+local function is_byte(value)
+    return type(value) == "number" and value % 1 == 0 and
+        value >= 0 and value <= 255
+end
+
+local function clean_opt(value)
+    if value == nil or value == "-" then return "" end
+    return value
+end
 
 local function classify_area_event_destination(scene_id)
     if scene_id <= destination_range.last_field_scene then
@@ -191,20 +202,13 @@ local function entry_dialogue_fields(link, context)
         return nil, unresolved_condition_reason(link, "entry", condition)
     end
 
-    local text_profile = link.entry_text_profile or ""
-    local speaker_id = link.entry_speaker_id or ""
-    local event_id = link.entry_event_id or ""
-    local continue_result = link.entry_continue_result_id or ""
-    local continue_outcome = link.entry_continue_outcome_type or ""
-    local resource_override = link.entry_resource_override or ""
-    local scene_runtime_state = link.entry_scene_runtime_state or ""
-    if text_profile == "-" then text_profile = "" end
-    if speaker_id == "-" then speaker_id = "" end
-    if event_id == "-" then event_id = "" end
-    if continue_result == "-" then continue_result = "" end
-    if continue_outcome == "-" then continue_outcome = "" end
-    if resource_override == "-" then resource_override = "" end
-    if scene_runtime_state == "-" then scene_runtime_state = "" end
+    local text_profile = clean_opt(link.entry_text_profile)
+    local speaker_id = clean_opt(link.entry_speaker_id)
+    local event_id = clean_opt(link.entry_event_id)
+    local continue_result = clean_opt(link.entry_continue_result_id)
+    local continue_outcome = clean_opt(link.entry_continue_outcome_type)
+    local resource_override = clean_opt(link.entry_resource_override)
+    local scene_runtime_state = clean_opt(link.entry_scene_runtime_state)
     assert(continue_result == "" or continue_outcome == "",
         "location entry dialogue cannot use both result forms")
     assert(resource_override == "" or
@@ -265,12 +269,20 @@ local function location_script_task(link, prefix)
 end
 
 local function add_location_script_tasks(route, link)
-    route.route_preparation =
-        location_script_task(link, "route_preparation")
-    route.indexed_title_service =
-        location_script_task(link, "indexed_title_service")
+    route.route_preparation = location_script_task(link, "route_preparation")
+    route.indexed_title_service = location_script_task(link, "indexed_title_service")
     route.field_exit_prompt = location_script_task(link, "field_exit_prompt")
     return route
+end
+
+local function resolve_mode(mode, scene_id)
+    if mode == destination_mode.field or
+       mode == destination_mode.resource_activity or
+       mode == destination_mode.scripted_activity or
+       mode == destination_mode.halted then
+        return mode
+    end
+    return classify_area_event_destination(scene_id)
 end
 
 local function transition_matches_link(link, context)
@@ -285,11 +297,7 @@ local function transition_matches_link(link, context)
     end
 
     local expected_destination = link.expected_destination_scene
-    if type(expected_destination) ~= "number" or
-       expected_destination < 0 or expected_destination > 255 or
-       expected_destination % 1 ~= 0 then
-        return false
-    end
+    if not is_byte(expected_destination) then return false end
     if transition.kind == "enter_scene" then
         return transition.destination_scene_id == expected_destination
     end
@@ -306,10 +314,7 @@ local function selected_scene_destination(context)
         return nil
     end
     local destination = transition.destination_scene_id
-    if type(destination) ~= "number" or destination < 0 or
-       destination > 255 or destination % 1 ~= 0 then
-        return nil
-    end
+    if not is_byte(destination) then return nil end
     return destination
 end
 
@@ -389,15 +394,14 @@ local function attach_building_service_exit_policy(route, link, context)
     route.return_facing = policy.return_facing
     route.return_music_policy = policy.return_music_policy
     route.scene_outcome = scene_outcome
+    BuildingEntry.attach_default(route, context)
     return attach_scene_transition_policy(route, context, scene_outcome)
 end
 
 function Building.resolve_field_location_route(context)
     if type(context) ~= "table" or
        type(context.building_interaction_mode) ~= "boolean" or
-       type(context.scene_id) ~= "number" or
-       context.scene_id % 1 ~= 0 or context.scene_id < 0 or
-       context.scene_id > 255 or
+       not is_byte(context.scene_id) or
        type(context.event_code) ~= "string" or
        type(context.transition) ~= "table" then
         return no_route("event_0")
@@ -515,22 +519,13 @@ function Building.resolve_field_location_route(context)
                     "location.source_route_destination_mismatch:" ..
                     link_identity)
             end
-            if type(link.destination_scene) ~= "number" or
-               link.destination_scene < 0 or
-               link.destination_scene > 255 or
-               link.destination_scene % 1 ~= 0 then
+            if not is_byte(link.destination_scene) then
                 return source_boundary(context.event_code,
                     "location.override_destination_invalid:" ..
                     link_identity)
             end
-            local mode = link.destination_mode
-            if mode ~= destination_mode.field and
-               mode ~= destination_mode.resource_activity and
-               mode ~= destination_mode.scripted_activity and
-               mode ~= destination_mode.halted then
-                mode = classify_area_event_destination(
-                    link.destination_scene)
-            end
+            local mode = resolve_mode(
+                link.destination_mode, link.destination_scene)
             local route, is_boundary = add_entry_dialogue({
                 kind = route_kind.area_event,
                 script = route_script.map_event_table,
@@ -545,19 +540,10 @@ function Building.resolve_field_location_route(context)
         elseif (link.route_kind == route_kind.area_event or
                 link.route_kind == route_kind.area_event_override) and
                link.script == route_script.map_event_table and
-               type(link.destination_scene) == "number" and
-               link.destination_scene >= 0 and
-               link.destination_scene <= 255 and
-               link.destination_scene % 1 == 0 and
+               is_byte(link.destination_scene) and
                transition_matches_link(link, context) then
-            local mode = link.destination_mode
-            if mode ~= destination_mode.field and
-               mode ~= destination_mode.resource_activity and
-               mode ~= destination_mode.scripted_activity and
-               mode ~= destination_mode.halted then
-                mode = classify_area_event_destination(
-                    link.destination_scene)
-            end
+            local mode = resolve_mode(
+                link.destination_mode, link.destination_scene)
             local route, is_boundary = add_entry_dialogue({
                 kind = route_kind.area_event,
                 script = route_script.map_event_table,
@@ -637,7 +623,7 @@ function Building.resolve_field_location_route(context)
     if WorldLinks.scene_mode(target_scene) == "building" then
         return attach_building_service_exit_policy(route, nil, context)
     end
-    return route
+    return BuildingEntry.attach_default(route, context)
 end
 
 -- Location text, speaker properties, and conditional building content are
@@ -680,8 +666,7 @@ function Building.resolve_field_location_entry(context)
     local entry_floor = 0
     local seen = {}
     for floor, scene_id in ipairs(group) do
-        if type(scene_id) ~= "number" or scene_id % 1 ~= 0 or
-           scene_id < 0 or scene_id > 255 or seen[scene_id] then
+        if not is_byte(scene_id) or seen[scene_id] then
             return nil
         end
         seen[scene_id] = true
@@ -708,10 +693,7 @@ function Building.resolve_elevator_destination(context)
     end
 
     local destination = context.floor_scenes[context.floor_index + 1]
-    if type(destination) ~= "number" or destination % 1 ~= 0 or
-       destination < 0 or destination > 255 then
-        return nil
-    end
+    if not is_byte(destination) then return nil end
     return destination
 end
 

@@ -222,6 +222,23 @@ def parse_site_routes() -> dict[tuple[int, int], dict]:
     return info
 
 
+def parse_building_entries() -> dict[tuple[int, int], tuple[str, str]]:
+    p = ROOT / "decompilation/gameplay/scripts/data/building_entries.lua"
+    out: dict[tuple[int, int], tuple[str, str]] = {}
+    if not p.exists():
+        return out
+    cur_sc = None
+    for line in p.read_text().splitlines():
+        m_sc = re.search(r"\[(\d+)\]\s*=\s*\{", line)
+        if m_sc:
+            cur_sc = int(m_sc.group(1))
+            continue
+        m_ev = re.search(r'event_(\d+)\s*=\s*door\("([^"]+)",\s*"([^"]+)"', line)
+        if m_ev and cur_sc is not None:
+            out[(cur_sc, int(m_ev.group(1)))] = (m_ev.group(2), m_ev.group(3))
+    return out
+
+
 def parse_run_catalog() -> dict[tuple[int, int], str]:
     p = ROOT / "decompilation/ghidra_conversion/include/shadowrun_ghidra/scripting/run_location_catalog.hpp"
     out = {}
@@ -292,6 +309,7 @@ def main() -> None:
     site_routes = parse_site_routes()
     run_catalog = parse_run_catalog()
     port_inter = parse_port_interactions()
+    lua_entries = parse_building_entries()
 
     cpp_inn_keys = {(0, 3), (1, 1), (2, 2), (3, 1), (4, 0)}
 
@@ -353,6 +371,10 @@ def main() -> None:
 
         if (sc, ev) in cpp_inn_keys:
             port_handlers.append("C++ select_field_exit_prompt(inn)")
+            default_has_dlg = True
+        if (sc, ev) in lua_entries:
+            bid, bmode = lua_entries[(sc, ev)]
+            port_handlers.append(f"building_entry:{bmode}({bid})")
             default_has_dlg = True
 
         for item in pi:

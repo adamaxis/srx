@@ -649,116 +649,114 @@ game.modules.world_content_data.entities.source_test.links = {
 game.modules.world_content_data.areas[E.Scene.JUMP_HOUSE] = {
     { entity_id = "source_test" },
 }
-local jump_house_exit = Building.resolve_field_location_route({
-    scene_id = E.Scene.JUMP_HOUSE,
-    building_interaction_mode = false,
-    event_code = "event_0",
-    event_index = 0,
-    event_table_available = false,
-    event_table = {},
-    package_run_status = "none",
-})
+local function exit_ctx(scene_id, has_table)
+    return {
+        scene_id = scene_id, building_interaction_mode = false,
+        event_code = "event_0", event_index = 0,
+        event_table_available = has_table,
+        event_table = has_table and { 0 } or {},
+        package_run_status = "none",
+    }
+end
+local jump_house_exit = Building.resolve_field_location_route(exit_ctx(E.Scene.JUMP_HOUSE, false))
 assert(jump_house_exit.kind == "source_activity_return" and
        jump_house_exit.script == "source_activity_return" and
        jump_house_exit.area_event_target == nil)
-local jump_house_exit_with_table = Building.resolve_field_location_route({
-    scene_id = E.Scene.JUMP_HOUSE,
-    building_interaction_mode = false,
-    event_code = "event_0",
-    event_index = 0,
-    event_table_available = true,
-    event_table = { 0 },
-    package_run_status = "none",
-})
+local jump_house_exit_with_table = Building.resolve_field_location_route(exit_ctx(E.Scene.JUMP_HOUSE, true))
 assert(jump_house_exit_with_table.kind == "source_boundary" and
-       jump_house_exit_with_table.boundary_reason:match(
-           "source_activity_return_context_mismatch") ~= nil)
+       jump_house_exit_with_table.boundary_reason:match("source_activity_return_context_mismatch") ~= nil)
 
 -- ROM Scene-18 record 9 at 0x1D5E38 dispatches event 30 through
 -- 0xB88A -> 0x20990 for Julius's in-place dialogue. It must not inherit the
 -- generic building-exit probe, facing, or music policy.
 game.modules.world_content_data.entities.julius_strouther_booth = {
     id = "julius_strouther_booth",
-    links = {
-        {
-            id = "rom_event_30",
-            source_scene = 18,
-            source_event = "event_30",
-            route_kind = "dialogue",
-            script = "lua_dialogue",
-            route_priority = 0,
-            entry_dialogue_module = "johnson",
-            entry_dialogue_function = "interaction",
-            entry_location_type = "building",
-            entry_location_id = "julius_strouther_booth",
-            entry_text_profile = "matchstick.julius_strouther",
-            entry_speaker_id = "julius_strouther",
-        },
-    },
+    links = { {
+        id = "rom_event_30", source_scene = 18, source_event = "event_30",
+        route_kind = "dialogue", script = "lua_dialogue", route_priority = 0,
+        entry_dialogue_module = "johnson", entry_dialogue_function = "interaction",
+        entry_location_type = "building", entry_location_id = "julius_strouther_booth",
+        entry_text_profile = "matchstick.julius_strouther", entry_speaker_id = "julius_strouther",
+    } },
 }
-game.modules.world_content_data.areas[18] = {
-    { entity_id = "julius_strouther_booth" },
-}
-local in_place_dialogue = Building.resolve_field_location_route({
-    scene_id = 18,
-    building_interaction_mode = false,
-    event_code = "event_30",
-    event_index = 30,
-    event_table_available = false,
-    event_table = {},
-    package_run_status = "none",
-    transition = { kind = "none" },
-})
-assert(in_place_dialogue.kind == "dialogue" and
-       in_place_dialogue.entry_dialogue_module == "johnson" and
-       in_place_dialogue.return_anchor == E.FieldLocationReturnAnchor.NONE and
-       in_place_dialogue.return_facing ==
-           E.FieldLocationReturnFacing.PRESERVE_ENTRY and
-       in_place_dialogue.return_music_policy ==
-           E.FieldLocationMusicReturnPolicy.NONE)
+game.modules.world_content_data.areas[18] = { { entity_id = "julius_strouther_booth" } }
+local function in_place_ctx(scene_id)
+    return {
+        scene_id = scene_id, building_interaction_mode = false,
+        event_code = "event_30", event_index = 30, event_table_available = false,
+        event_table = {}, package_run_status = "none", transition = { kind = "none" },
+    }
+end
+local function assert_in_place(route, mod)
+    assert(route.kind == "dialogue" and route.entry_dialogue_module == mod and
+        route.return_anchor == E.FieldLocationReturnAnchor.NONE and
+        route.return_facing == E.FieldLocationReturnFacing.PRESERVE_ENTRY and
+        route.return_music_policy == E.FieldLocationMusicReturnPolicy.NONE)
+end
+assert_in_place(Building.resolve_field_location_route(in_place_ctx(18)), "johnson")
 
--- [C] Scene-19 record 12/event 30 at 0x1D5F50 follows 0xB7B8 ->
--- 0x20990 -> 0x20C78 and returns to the same map after the no-choice prompt.
+-- [C] Scene-19 record 12/event 30 at 0x1D5F50 follows 0xB7B8 -> 0x20990 -> 0x20C78.
 game.modules.world_content_data.entities.jackals_lantern_old_man_contact = {
     id = "jackals_lantern_old_man_contact",
-    links = {
-        {
-            id = "rom_event_30",
-            source_scene = 19,
-            source_event = "event_30",
-            route_kind = "dialogue",
-            script = "lua_dialogue",
-            route_priority = 0,
-            entry_dialogue_module = "field_events",
-            entry_dialogue_function = "present_location_dialogue",
-            entry_location_type = "building",
-            entry_location_id = "jackals_lantern",
-            entry_text_profile = "jackals_lantern.old_man",
-            entry_speaker_id = "jackals_lantern_old_man",
-            entry_event_id = "opening",
-        },
-    },
+    links = { {
+        id = "rom_event_30", source_scene = 19, source_event = "event_30",
+        route_kind = "dialogue", script = "lua_dialogue", route_priority = 0,
+        entry_dialogue_module = "field_events", entry_dialogue_function = "present_location_dialogue",
+        entry_location_type = "building", entry_location_id = "jackals_lantern",
+        entry_text_profile = "jackals_lantern.old_man",
+        entry_speaker_id = "jackals_lantern_old_man", entry_event_id = "opening",
+    } },
 }
-game.modules.world_content_data.areas[19] = {
-    { entity_id = "jackals_lantern_old_man_contact" },
-}
-local jackals_old_man_dialogue = Building.resolve_field_location_route({
-    scene_id = 19,
-    building_interaction_mode = false,
-    event_code = "event_30",
-    event_index = 30,
-    event_table_available = false,
-    event_table = {},
-    package_run_status = "none",
-    transition = { kind = "none" },
-})
-assert(jackals_old_man_dialogue.kind == "dialogue" and
-       jackals_old_man_dialogue.entry_dialogue_module == "field_events" and
-       jackals_old_man_dialogue.return_anchor ==
-           E.FieldLocationReturnAnchor.NONE and
-       jackals_old_man_dialogue.return_facing ==
-           E.FieldLocationReturnFacing.PRESERVE_ENTRY and
-       jackals_old_man_dialogue.return_music_policy ==
-           E.FieldLocationMusicReturnPolicy.NONE)
+game.modules.world_content_data.areas[19] = { { entity_id = "jackals_lantern_old_man_contact" } }
+assert_in_place(Building.resolve_field_location_route(in_place_ctx(19)), "field_events")
+
+-- ROM 0x1FD80..0x20634: table-driven building door entries & package-run prompts.
+local BuildingEntry = require("building_entry")
+local BuildingEntries = require("data.building_entries")
+local json = require("json")
+local sf = assert(io.open("decompilation/gameplay/dialogue/speakers.json", "r"))
+local speakers = json.decode(sf:read("*a")).profiles
+sf:close()
+local entry_count = 0
+for scene_id, scene_entries in pairs(BuildingEntries) do
+    for ev_code, spec in pairs(scene_entries) do
+        entry_count = entry_count + 1
+        assert(speakers[spec.speaker_id] ~= nil and speakers[spec.speaker_id].text_profile == spec.text_profile, "speaker/profile mismatch: " .. spec.speaker_id)
+        local r = Building.resolve_field_location_route({
+            scene_id = scene_id, building_interaction_mode = false,
+            event_code = ev_code, event_index = tonumber(ev_code:match("%d+")),
+            event_table_available = true, event_table = { 26, 26, 26, 26, 26, 26, 26, 26, 26, 26 },
+            package_run_status = "none", transition = { kind = "enter_scene", destination_scene_id = 26 },
+        })
+        assert(r.kind == "area_event" and r.area_event_target == 26)
+        assert(r.field_exit_prompt ~= nil and r.field_exit_prompt.module == "building_entry" and
+            r.field_exit_prompt.location_id == spec.id, "missing exit prompt for " .. spec.id)
+        local spoken = {}
+        game.location = { type = "building", id = spec.id }
+        game.ui = {
+            say_text = function(t, hm, sp)
+                spoken[#spoken + 1] = { t, hm, sp }
+                return true
+            end,
+            prompt_text = function(_, t)
+                spoken[#spoken + 1] = { t, false, spec.speaker_id }
+                return "yes"
+            end,
+        }
+        game.field = { package_run_status = E.PackageRunStatus.NONE }
+        assert(BuildingEntry.present_exit_prompt() == "field_return" and #spoken >= 1)
+        if spec.pickup ~= nil then
+            spoken = {}
+            game.field.package_run_status = E.PackageRunStatus.HANDOFF_DUE
+            assert(BuildingEntry.present_exit_prompt() == "field_return" and spoken[1][1] == spec.pickup)
+        end
+        if spec.dropoff ~= nil then
+            spoken = {}
+            game.field.package_run_status = E.PackageRunStatus.PAYMENT_DUE
+            assert(BuildingEntry.present_exit_prompt() == "field_return" and spoken[1][1] == spec.dropoff)
+        end
+    end
+end
+assert(entry_count == 13, "expected 13 registered stay-on-street building doors, got " .. entry_count)
 
 print("building route tests passed: conditional variants and entry tasks")

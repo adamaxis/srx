@@ -1,0 +1,115 @@
+-- Consolidated ROM-derived building door entry table (ROM 0x1FD80..0x20634).
+-- mode="exit_prompt": stays on street (ROM $FFF0D6=0 -> D6=-1); generic office
+-- scenes 21..43 remain reachable only on active non-package runs (ROM 0x1EEDC).
+local function door(id, mode, speaker, profile, pages, pickup, dropoff, choice)
+    return {
+        id = id, mode = mode, speaker_id = speaker, text_profile = profile,
+        pages = pages, pickup = pickup, dropoff = dropoff, choice = choice,
+    }
+end
+
+return {
+    [0] = { -- Downtown Seattle
+        event_4 = door("downtown_site_06_mitsuhama", "exit_prompt", "aragorn_mitsuhama_narrator", "salish.owlfeather", {
+            "<You enter the Seattle Corporate office of Mistuhama Computer Technologies.||The entryway is quite stunning, with holos displaying many robotic devices Mitsuhama has recently developed.>",
+            '<Entering the lobby, you are accosted by Corporate Security.||Upon discovering you have no business there, you are "escorted" out.>',
+        },
+            "You the runner?||Here, catch!||<The guard throws the package at you and goes back to his job.>",
+            "<The guard takes the package and examines it to make sure it's contents are safe.||Satsified, he transfers nuyen to your credstick account and shows you the way out.>"), -- ROM 0x1FF26
+        event_5 = door("downtown_site_05_fuchi", "exit_prompt", "fuchi_offices_narrator", "penumbra.fuchi", {
+            "<This is the Downtown branch office of Fuchi Industrial Electronics.||A guard sits behind the front desk.>",
+        },
+            "<The guard picks up a package.>||Here, this is what you came for.||Get it outta my sight.",
+            "<The guard sighs.>||Another package?||Get over here and take your pay so I can have some peace.", {
+            "fuchi_dt_guard",
+            "What can you tell me about the Fuchi Corporation?",
+            "I'll talk to you later, chum.",
+            "<The guard gives a bored look and throws a company pamphlet at you.||You read it quickly and learn Fuchi is a leader in cybertechnology.||Fuchi has marketed three versions of cyberdecks and just completed a prototype of a new cybernetic heart.>",
+            "<The guard yawns as you leave.>",
+        }), -- ROM 0x1FF62
+    },
+    [1] = { -- Puyallup Barrens
+        event_2 = door("puyallup_site_06_ares_macrotechnology", "exit_prompt", "field_narrator", "field.world_event", {
+            "<Ares Macrotechnology is a megacorp that specializes in both military and consumer weaponry.>",
+            "<The receptionist tells you to visit their store in the Redmond Barrens and goes back to her work.>",
+        },
+            "<The receptionist hands a package to you.>||Please sign for it and it's all yours.||<You scrawl a fake name and move on.>",
+            "<The receptionist takes the package and looks it over.||Happy, she transfers nuyen to your credstick account and wishes you a good day.>"), -- ROM 0x202DA
+        event_9 = door("puyallup_site_11_orc_gang_hideout", "exit_prompt", "field_narrator", "field.world_event", {
+            "<Entering a deserted store, you see an ork gang member playing with a switchblade.>||You're on dangerous ground, chummer!||This is the ork's home turf!",
+            "Get your pathetic carcass outta here, before I lose my self-control.",
+        },
+            "<An ork gang member eyes you suspiciously, then tosses you the package.>||Take it and get lost!",
+            "<An ork gang member grabs the package and tosses your nuyen at your feet.>||Now beat it!"), -- ROM 0x203C8
+    },
+    [2] = { -- Redmond Barrens
+        event_3 = door("south_industrial_frontage", "exit_prompt", "hollywood_correctional_guard", "field.world_event", {
+            "<The entrance to the Shiawase Atomics Nuclear Plant is heavily guarded.||It supplies much of the energy for Seattle and is the constant target of terrorist attacks.>",
+            "<A guard approaches.>||You have no business here.||Beat it before I open fire.",
+        },
+            "You the runner?||Here, catch!||<The guard throws the package at you and goes back to his job.>",
+            "<A guard grabs the package, waves a geiger counter over it, nods, and drops your payment as he retreats.>"), -- ROM 0x20446
+        event_7 = door("rats_nest_shelter", "exit_prompt", "lone_star_station_narrator", "penumbra.lone_star", {
+            "<Lone Star has this area cordoned off.||Badges swarm the area with serious intensity.||You decide it would be wise to leave until the heat dies down.>",
+        },
+            "<A Lone Star grunt approaches.  He questions your identity, then hands over a package.>",
+            "<A well-dressed elf enters behind you.>||Do you have my package?||<You hand him the package, and he gives you the payment.>||My employer thanks you."), -- ROM 0x20510
+        event_9 = door("redmond_halloweener_shack", "exit_prompt", "field_narrator", "field.world_event", {
+            "<Entering an abandoned shack, you are accosted by a member of the Halloweener gang.>||If you wanna live, you better have a real good reason to be here!",
+            "See ya around.||Heh, heh, heh.",
+        },
+            "<A Halloweener struts up.>||So, you're the mule they sent for us.||Here's the stuff.||Now git, mule!",
+            "<A Halloweener grabs the package and tosses you your payment.>||See ya around."), -- ROM 0x20554
+    },
+    [3] = { -- Penumbra District
+        event_2 = door("penumbra_site_02_fuchi", "exit_prompt", "fuchi_offices_narrator", "penumbra.fuchi", {
+            "<You approach the corporate office entrance of Fuchi Industrial Electronics.||A camera with an ID pad looks down at you.||It appears Fuchi screens its visitors before they enter the office.>",
+            "<A stern voice demands you state your business.||Lacking any real reason to enter, the guard switches off the intercom, and you return to the street.>",
+        },
+            "<The door opens and a guard gives you a package.>||This is extremely valuable.||If you don't deliver it, I'll hunt you down myself, worm!",
+            "<The door opens.||A guard snatches the package and hands you your nuyen.>"), -- ROM 0x2016C
+        event_3 = door("penumbra_site_03_mitsuhama", "exit_prompt", "aragorn_mitsuhama_narrator", "salish.owlfeather", {
+            "<This is the Downtown branch office of Mitsuhama Computer Technologies.||There is a young guard behind the front desk.>",
+        },
+            "<The young guard hands you a package.>||Take good care of this!",
+            "Wow, another package!||I wonder what this one is!||Maybe it's that new technology I was hearing about the other day!||Do you know what it could be?", {
+            "mitsuhama_pen_guard",
+            "What can you tell me about Mitsuhama?",
+            "I'll talk to you later, chum.",
+            "<The guard leans forward and begins talking very excitedly.>||Mitsuhama is one of the largest Megacorporations in the world!||Why, just last week I overheard two executives say that they were responsible for over a hundred million lives!",
+            "<The guard waves goodbye.>",
+        }), -- ROM 0x201AA
+        event_4 = door("penumbra_site_10_eye_fivers", "exit_prompt", "field_narrator", "field.world_event", {
+            "<This old warehouse has the Eye-Fiver logo spray-painted on it.||Next to the door is a young punk in a leather jacket.>||You better cut out of here, Jack, before I cut something outta' you!",
+            "Later, chump.",
+        },
+            "<The punk tosses you a package.>||Here's your stuff, chummer.  Now split!",
+            "<The punk snatches the package and hands over your nuyen.>||Later, chump."), -- ROM 0x201E8
+    },
+    [4] = { -- Council Island
+        event_5 = door("council_ork_embassy", "exit_prompt", "field_narrator", "field.world_event", {
+            "<This is the Ork Embassy Building.||A well-groomed ork (his hair is combed) greets you.>||Welcome, my friend.  I am Ambassador Crumbley.||Would you like for me to show you around?",
+        },
+            "<An ork politely approaches you.||Once told why you're here, he hands over the package.>",
+            "<The door opens.||A guard snatches the package and hands you your nuyen.>", {
+            "ork_embassy_tour",
+            "Yes.",
+            "No.",
+            "<He tours you through the building.  Other orks greet you, smiling pleasantly.||Later, you sample some ork cuisine in the kitchen. Insects are rather good when prepared properly.>",
+            "Goodbye, my friend.  Come and visit anytime.",
+        }), -- ROM 0x200E4
+    },
+    [5] = { -- Renraku Arcology
+        event_6 = door("renraku_offices_frontage", "exit_prompt", "renraku_offices_narrator", "renraku.offices", {
+            "<Renraku Computer Systems.||One of the most powerful Megacorporations in Seattle, and also one of the most feared.||A guard stops you from entering.>||State your business, citizen.",
+            "<Not having a good reason, he points his gun at you and suggests you leave.||Now.>",
+        },
+            "<The guard picks up a package.>||Here, this is what you came for.||Get it outta my sight.",
+            "<You tell him you have a package for him.||He gestures to another guard, who takes it, pays you, and shows you the way out.>"), -- ROM 0x205F4
+    },
+    [6] = { -- Salish-Shidhe
+        event_0 = door("salish_owlfeather_ranger_lodge", "exit_prompt", "david_owlfeather", "salish.owlfeather", {
+            '<As you enter the tribal council building a Ranger approaches you.||His ID tag reads:  "D. Owlfeather".>||How can I help you this fine day?',
+        }), -- ROM 0x1FD80
+    },
+}
