@@ -241,8 +241,7 @@ int main() {
         check(mixer.active_sfx_voices() == kAudioSfxVoices, "music does not take an SFX voice");
     }
 
-    // 0x53126 fade: 6 levels 3 frames apart, then op 0x16 and level 0 at +18;
-    // operations issued during the fade run after it, in order.
+    // 0x53126 fade: six 3-frame steps; a repeated request does not restart it.
     {
         AudioMixer mixer(bank, false);
         GemsCommandLayer gems(mixer);
@@ -250,9 +249,9 @@ int main() {
         gems.play_music(kEnding);
         gems.advance_frame(&sink);           // frame 0 -> 1
         mixer.clear_events();
-        gems.fade_out();                      // frame 1
+        for (int repeat = 0; repeat < 2; ++repeat) gems.fade_out();
         for (int i = 0; i < 25; ++i) {
-            if (i == 4) gems.play_music(kMatrix);   // queued behind the fade
+            if (i == 4) gems.play_music(kMatrix);
             if (i == 5) gems.play_sfx(kSelect);
             gems.advance_frame(&sink);
         }

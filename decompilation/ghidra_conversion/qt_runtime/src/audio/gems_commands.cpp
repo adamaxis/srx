@@ -48,6 +48,9 @@ void GemsCommandLayer::attenuate(const std::uint8_t level) {
 }
 
 void GemsCommandLayer::fade_out() {
+    if (fading()) {
+        return;
+    }
     run([this] {
         fade_frame_ = 0U;
         step_fade();
