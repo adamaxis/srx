@@ -237,7 +237,7 @@ end
 local function advance_combat_program(st, ctx)
     local pending = st.pending_combat_program
     pending.frames = pending.frames + 1
-    if pending.frames >= ProgramAnimation.profile(pending.program).result_frame then
+    if pending.frames >= ProgramAnimation.profile(pending.program, st.matrix_state.mode) then
         resolve_combat_program(st, pending, ctx)
     else
         repaint(st, ctx)

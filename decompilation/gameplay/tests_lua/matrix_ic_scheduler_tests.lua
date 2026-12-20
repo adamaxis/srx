@@ -78,33 +78,30 @@ local function arm_with_attack(screen, ctx)
     MatrixNodeAction.input(screen, E.Pad.A, ctx); idle_frames(screen, ctx, E.MatrixProgramTiming.RESULT_FRAMES)
 end
 local function make_cpu_node(alert, roll, persona_condition, d81c, initial_node_id, traversal_view)
-    local record = { mpcp = 6, hardening = 2, response = 1,
-        persona = { [0] = 4, [1] = 4, [2] = 4, [3] = 4 }, persona_condition = persona_condition or 10,
-        ratings = { [0] = 5 }, active = { [0] = MatrixCombat.PROGRAM.ATTACK } }
+    local record = { mpcp = 6, hardening = 2, response = 1, persona = { [0] = 4, [1] = 4, [2] = 4, [3] = 4 }, persona_condition = persona_condition or 10, ratings = { [0] = 5 }, active = { [0] = MatrixCombat.PROGRAM.ATTACK } }
     local slots = { [0] = { status = DeckRules.READY, phase = 1 } }
-    local runner = { attributes = { quickness = d81c or 6, intelligence = d81c or 6 },
-        skills = { computer = 6 }, physical = 10, karma = 0 }
+    local runner = { attributes = { quickness = d81c or 6, intelligence = d81c or 6 }, skills = { computer = 6 }, physical = 10, karma = 0 }
     local party = { [0] = runner }
     local world = { karma_counter = 0, passive_ic_counter = 0 }
     local game = setmetatable({
-        source_random_bound = fixed(9), matrix_alert_random_bound = fixed(9),
-        deck_record = fixed(record), deck_slots = fixed(slots), deck_commit = function() end,
-        party = fixed(party), active_slot = fixed(0), commit_party = function() end,
-        matrix_world_state = fixed(world),
-        commit_matrix_world_state = function(update)
-            for key, value in pairs(update) do world[key] = value end
-        end,
+        source_random_bound = fixed(9), matrix_alert_random_bound = fixed(9), deck_record = fixed(record),
+        deck_slots = fixed(slots), deck_commit = function() end, party = fixed(party), active_slot = fixed(0),
+        commit_party = function() end, matrix_world_state = fixed(world),
+        commit_matrix_world_state = function(update) for key, value in pairs(update) do world[key] = value end end,
         roll_successes = roll,
     }, { __index = function() return function() return nil end end })
     local initial_analysis = not traversal_view and 4 or nil
     local started, state = MatrixSession.begin(0, nil, initial_node_id or 4, nil, false, initial_analysis)
     assert(started and state, "System 0 CPU fixture starts")
-    assert(state.nodes[4].ic_reaction == 15 and state.nodes[4].ic_code == E.MatrixIcComboId.COMBO_0E, "CPU node 4 is the ROM Barrier+Killer combo with reaction 15")
+    assert(state.nodes[4].ic_reaction == 15 and state.nodes[4].ic_code == E.MatrixIcComboId.COMBO_0E,
+           "CPU node 4 is the ROM Barrier+Killer combo with reaction 15")
     state.alert = alert
-    local active_type, passive_type = MatrixRules.ic_type(state.nodes[4], MatrixRules.ACTIVE, true, true), MatrixRules.ic_type(state.nodes[4], MatrixRules.PASSIVE, true, true)
-    assert(MatrixCombat.ic_kind(active_type, MatrixRules.ACTIVE) == "attack" and MatrixCombat.ic_kind(passive_type, MatrixRules.PASSIVE) == "passive", "combo 14 selects Killer at Active and Barrier at Passive alert")
-    local screen, ctx = MatrixNodeAction.new({ matrix_state = state,
-        traversal_view = traversal_view }), { game = game, redraw = function() end }
+    local active_type = MatrixRules.ic_type(state.nodes[4], MatrixRules.ACTIVE, true, true)
+    local passive_type = MatrixRules.ic_type(state.nodes[4], MatrixRules.PASSIVE, true, true)
+    assert(MatrixCombat.ic_kind(active_type, MatrixRules.ACTIVE) == "attack" and MatrixCombat.ic_kind(passive_type, MatrixRules.PASSIVE) == "passive",
+           "combo 14 selects Killer at Active and Barrier at Passive alert")
+    local screen = MatrixNodeAction.new({ matrix_state = state, traversal_view = traversal_view })
+    local ctx = { game = game, redraw = function() end }
     MatrixNodeAction.enter(screen, ctx)
     assert(state.alert == alert, "Matrix entry preserves the requested fixture alert")
     return screen, state, ctx, record
@@ -115,13 +112,17 @@ local function settle_world_entry(screen, ctx)
         MatrixNodeAction.input(screen, 0, ctx)
     end
 end
-local unknown_screen, unknown_state, unknown_context = make_cpu_node(
-    MatrixRules.ACTIVE, roll_sequence({ 0, 6, 0 }), nil, 6, nil, true)
+local unknown_screen, unknown_state, unknown_context = make_cpu_node(MatrixRules.ACTIVE, roll_sequence({ 0, 6, 0 }), nil, 6, nil, true)
 settle_world_entry(unknown_screen, unknown_context)
-assert(MatrixSession.current_node_analysis_level(unknown_state) == E.MatrixNodeKnowledge.UNKNOWN and MatrixSession.traversal_view(unknown_state).ice_label == " Ice Unknown  " and MatrixSession.traversal_view(unknown_state).file_class_label == "     ???", "live IC combat starts with the ROM's unknown HUD label")
+assert(MatrixSession.current_node_analysis_level(unknown_state) == E.MatrixNodeKnowledge.UNKNOWN and
+       MatrixSession.traversal_view(unknown_state).ice_label == " Ice Unknown  " and
+       MatrixSession.traversal_view(unknown_state).file_class_label == "     ???",
+       "live IC combat starts with the ROM's unknown HUD label")
 arm_with_attack(unknown_screen, unknown_context)
 idle_frames(unknown_screen, unknown_context, 200); MatrixNodeAction.input(unknown_screen, 0, unknown_context)
-assert(unknown_state.ic_scheduler.last_action_kind == "attack" and unknown_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IC_FLASH and MatrixSession.current_node_analysis_level(unknown_state) == E.MatrixNodeKnowledge.UNKNOWN and MatrixSession.traversal_view(unknown_state).ice_label == " Ice Unknown  ", "armed IC attacks while its HUD analysis remains unknown")
+assert(unknown_state.ic_scheduler.last_action_kind == "attack" and unknown_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IC_FLASH and
+       MatrixSession.current_node_analysis_level(unknown_state) == E.MatrixNodeKnowledge.UNKNOWN and MatrixSession.traversal_view(unknown_state).ice_label == " Ice Unknown  ",
+       "armed IC attacks while its HUD analysis remains unknown")
 local attack_roll_calls = 0
 local no_ic_screen, no_ic_state, no_ic_context = make_cpu_node(MatrixRules.ACTIVE, function() return 6 end, nil, 1)
 no_ic_state.nodes[4].ic_condition = 0
@@ -176,7 +177,11 @@ local live_node_action_row = fire_screen.row
 MatrixNodeAction.input(fire_screen, E.Pad.DOWN, fire_context)
 assert(fire_screen.row == live_node_action_row and fire_screen.pending_combat_program == nil, "live IC combat input does not navigate node-menu actions")
 MatrixNodeAction.input(fire_screen, E.Pad.A, fire_context)
-assert(fire_screen.active_program_status_label == "Attacking... " and attack_roll_calls == 0 and fire_state.program_refresh.stage == 0 and fire_state.program_refresh.interval == 18 and fire_screen.matrix_traversal_view.program_attack_frame == 0 and fire_screen.matrix_traversal_view.persona_asset_frame == E.MatrixPersonaAsset.COMBAT_BACK and fire_screen.matrix_traversal_view.program_attack_beam_step == E.MatrixProgramAnimation.NO_BEAM, "Attack fire starts status/result delay and the ROM Response-1 refresh clock")
+assert(fire_screen.active_program_status_label == "Attacking... " and attack_roll_calls == 0 and fire_state.program_refresh.stage == 0 and
+       fire_state.program_refresh.interval == 18 and fire_screen.matrix_traversal_view.program_attack_frame == 0 and
+       fire_screen.matrix_traversal_view.persona_asset_frame == E.MatrixPersonaAsset.COMBAT_BACK and
+       fire_screen.matrix_traversal_view.program_attack_beam_step == E.MatrixProgramAnimation.NO_BEAM,
+       "Attack fire starts status/result delay and the ROM Response-1 refresh clock")
 for frame = 1, 62 do
     MatrixNodeAction.input(fire_screen, 0, fire_context)
     local expected_stage = frame < E.MatrixProgramRefresh.FIRST_STAGE_FRAMES and 0 or 1 + ((frame - E.MatrixProgramRefresh.FIRST_STAGE_FRAMES) // fire_state.program_refresh.interval)
@@ -241,11 +246,9 @@ end
 MatrixNodeAction.input(fire_screen, 0, fire_context)
 assert(attack_roll_calls > rolls_before_gated_press,
        "second Attack resolves on frame 63 after the refresh gate")
-local miss_screen, miss_state, miss_context, miss_record = make_cpu_node(
-    MatrixRules.ACTIVE, roll_sequence({ 0, 1, 2 }), nil, 6, nil, true)
+local miss_screen, miss_state, miss_context, miss_record = make_cpu_node(MatrixRules.ACTIVE, roll_sequence({ 0, 1, 2 }), nil, 6, nil, true)
 idle_frames(miss_screen, miss_context, 400)
-assert(not miss_state.ic_scheduler.combat_started and
-       (miss_state.ic_scheduler.actions_started or 0) == 0,
+assert(not miss_state.ic_scheduler.combat_started and (miss_state.ic_scheduler.actions_started or 0) == 0,
        "production CPU node remains idle before the first program result")
 MatrixNodeAction.input(miss_screen, E.Pad.A, miss_context)
 checked_frames(miss_screen, miss_context, E.MatrixProgramTiming.RESULT_FRAMES - 1,
@@ -343,17 +346,10 @@ assert(dump_state.persona_dump.phase == E.MatrixIcDumpPhase.BLACK and dump_state
 checked_frames(dump_screen, dump_context, 53, function(frame) return dump_state.persona_dump.phase == E.MatrixIcDumpPhase.BLACK and dump_state.persona_dump.frame == frame + 72 end, "black dump frame %d stays in Matrix")
 local dump_exit = MatrixNodeAction.input(dump_screen, 0, dump_context)
 assert(dump_exit and dump_exit.transition == E.MenuTransition.EXIT and dump_exit.result.matrix_crash and dump_exit.result.matrix_dump_complete, "persona dump leaves Matrix after the 54-frame logout transition")
-local passive_rolls = 0
-local passive_screen, passive_state, passive_context = make_cpu_node(
-    MatrixRules.PASSIVE, function()
-        passive_rolls = passive_rolls + 1
-        if passive_rolls == 1 or passive_rolls == 3 then return 5 end
-        return 0
-    end)
+local passive_screen, passive_state, passive_context = make_cpu_node(MatrixRules.PASSIVE, roll_sequence({ 5, 0, 5 }))
 arm_with_attack(passive_screen, passive_context)
 idle_frames(passive_screen, passive_context, 220); MatrixNodeAction.input(passive_screen, 0, passive_context)
-assert(passive_state.ic_scheduler.last_action_kind == "passive" and
-       passive_state.ic_scheduler.action_phase == IcScheduler.IDLE_PHASE and
+assert(passive_state.ic_scheduler.last_action_kind == "passive" and passive_state.ic_scheduler.action_phase == IcScheduler.IDLE_PHASE and
        passive_state.alert == MatrixRules.PASSIVE,
        "production Barrier probe has no animation before resolution")
 idle_frames(passive_screen, passive_context, 221)
