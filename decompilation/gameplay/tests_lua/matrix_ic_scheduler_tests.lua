@@ -96,23 +96,15 @@ local function make_cpu_node(alert, roll, persona_condition, d81c, initial_node_
         end,
         roll_successes = roll,
     }, { __index = function() return function() return nil end end })
-    local initial_analysis = 4; if traversal_view then initial_analysis = nil end
+    local initial_analysis = not traversal_view and 4 or nil
     local started, state = MatrixSession.begin(0, nil, initial_node_id or 4, nil, false, initial_analysis)
     assert(started and state, "System 0 CPU fixture starts")
-    assert(state.nodes[4].ic_reaction == 15 and
-           state.nodes[4].ic_code == E.MatrixIcComboId.COMBO_0E,
-           "CPU node 4 is the ROM Barrier+Killer combo with reaction 15")
+    assert(state.nodes[4].ic_reaction == 15 and state.nodes[4].ic_code == E.MatrixIcComboId.COMBO_0E, "CPU node 4 is the ROM Barrier+Killer combo with reaction 15")
     state.alert = alert
-    local active_type = MatrixRules.ic_type(
-        state.nodes[4], MatrixRules.ACTIVE, true, true)
-    local passive_type = MatrixRules.ic_type(
-        state.nodes[4], MatrixRules.PASSIVE, true, true)
-    assert(MatrixCombat.ic_kind(active_type, MatrixRules.ACTIVE) == "attack" and
-           MatrixCombat.ic_kind(passive_type, MatrixRules.PASSIVE) == "passive",
-           "combo 14 selects Killer at Active and Barrier at Passive alert")
-    local screen = MatrixNodeAction.new({ matrix_state = state,
-        traversal_view = traversal_view })
-    local ctx = { game = game, redraw = function() end }
+    local active_type, passive_type = MatrixRules.ic_type(state.nodes[4], MatrixRules.ACTIVE, true, true), MatrixRules.ic_type(state.nodes[4], MatrixRules.PASSIVE, true, true)
+    assert(MatrixCombat.ic_kind(active_type, MatrixRules.ACTIVE) == "attack" and MatrixCombat.ic_kind(passive_type, MatrixRules.PASSIVE) == "passive", "combo 14 selects Killer at Active and Barrier at Passive alert")
+    local screen, ctx = MatrixNodeAction.new({ matrix_state = state,
+        traversal_view = traversal_view }), { game = game, redraw = function() end }
     MatrixNodeAction.enter(screen, ctx)
     assert(state.alert == alert, "Matrix entry preserves the requested fixture alert")
     return screen, state, ctx, record
@@ -126,20 +118,10 @@ end
 local unknown_screen, unknown_state, unknown_context = make_cpu_node(
     MatrixRules.ACTIVE, roll_sequence({ 0, 6, 0 }), nil, 6, nil, true)
 settle_world_entry(unknown_screen, unknown_context)
-assert(MatrixSession.current_node_analysis_level(unknown_state) ==
-           E.MatrixNodeKnowledge.UNKNOWN and
-       MatrixSession.traversal_view(unknown_state).ice_label == " Ice Unknown  " and
-       MatrixSession.traversal_view(unknown_state).file_class_label == "     ???",
-       "live IC combat starts with the ROM's unknown HUD label")
+assert(MatrixSession.current_node_analysis_level(unknown_state) == E.MatrixNodeKnowledge.UNKNOWN and MatrixSession.traversal_view(unknown_state).ice_label == " Ice Unknown  " and MatrixSession.traversal_view(unknown_state).file_class_label == "     ???", "live IC combat starts with the ROM's unknown HUD label")
 arm_with_attack(unknown_screen, unknown_context)
 idle_frames(unknown_screen, unknown_context, 200); MatrixNodeAction.input(unknown_screen, 0, unknown_context)
-assert(unknown_state.ic_scheduler.last_action_kind == "attack" and
-       unknown_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IC_FLASH and
-       MatrixSession.current_node_analysis_level(unknown_state) ==
-           E.MatrixNodeKnowledge.UNKNOWN and
-       MatrixSession.traversal_view(unknown_state).ice_label ==
-           " Ice Unknown  ",
-       "armed IC attacks while its HUD analysis remains unknown")
+assert(unknown_state.ic_scheduler.last_action_kind == "attack" and unknown_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IC_FLASH and MatrixSession.current_node_analysis_level(unknown_state) == E.MatrixNodeKnowledge.UNKNOWN and MatrixSession.traversal_view(unknown_state).ice_label == " Ice Unknown  ", "armed IC attacks while its HUD analysis remains unknown")
 local attack_roll_calls = 0
 local no_ic_screen, no_ic_state, no_ic_context = make_cpu_node(MatrixRules.ACTIVE, function() return 6 end, nil, 1)
 no_ic_state.nodes[4].ic_condition = 0
@@ -165,20 +147,25 @@ MatrixNodeAction.input(hop_screen, 0, hop_context)
 assert(not hop_screen.pending_combat_program and hop_state.nodes[4].ic_condition < 10, "production hop Attack resolves on frame 63 and damages the IC")
 for _ = 1, 4 do if hop_state.nodes[4].ic_condition <= 0 then break end; idle_frames(hop_screen, hop_context, 140); assert(hop_state.program_refresh.ready, "Test Deck refresh is ready for the next Attack"); MatrixNodeAction.input(hop_screen, E.Pad.A, hop_context); idle_frames(hop_screen, hop_context, E.MatrixProgramTiming.RESULT_FRAMES) end
 assert(hop_state.nodes[4].ic_condition == 0, "repeated production Attack crashes the live CPU IC")
+local derez_random_calls = 0
+hop_context.game.source_random_bound = function(bound)
+    derez_random_calls = derez_random_calls + 1
+    return bound - 1
+end
 for _ = 1, MatrixIcVisualFacts.crash_frames + 1 do MatrixNodeAction.input(hop_screen, 0, hop_context) end
+local first_derez_view = MatrixSession.traversal_view(hop_state)
+assert(first_derez_view.ic_exit_phase == E.MatrixIcExitPhase.DIVE and first_derez_view.persona_pose == E.MatrixPersonaPose.DIVE and first_derez_view.persona_asset_frame == E.MatrixPersonaAsset.DIVE_1, "ROM IC-win dissolve begins from the DIVE_1 pose")
+local expected_derez_masks = { 0, 0x80, 0xC0, 0xE0, 0xF0, 0xF8, 0xFC, 0xFE }
+for row = 0, MatrixIcVisualFacts.win_derez.band_rows - 1 do
+    assert(first_derez_view.persona_derez_row_masks[row + 1] == expected_derez_masks[math.floor(row / 4) + 1], "ROM derez row mask keeps the selected bit count at row " .. row)
+end
 for scanline = MatrixIcVisualFacts.win_derez.first_scanline, MatrixIcVisualFacts.win_derez.last_scanline do
     local derez_view = MatrixSession.traversal_view(hop_state)
-    assert(derez_view.ic_exit_phase == E.MatrixIcExitPhase.DIVE and derez_view.persona_pose == E.MatrixPersonaPose.DIVE and derez_view.persona_derez_clip_top == scanline + MatrixIcVisualFacts.win_derez.band_rows, "ROM IC-win dissolve scanline " .. scanline)
+    assert(derez_view.ic_exit_phase == E.MatrixIcExitPhase.DIVE and derez_view.persona_derez_scanline == scanline and #derez_view.persona_derez_row_masks == MatrixIcVisualFacts.win_derez.band_rows, "ROM IC-win dissolve scanline " .. scanline)
     MatrixNodeAction.input(hop_screen, 0, hop_context)
 end
-for frame = 1, MatrixIcVisualFacts.win_derez.black_frames do
-    local derez_view = MatrixSession.traversal_view(hop_state)
-    assert(derez_view.ic_exit_phase == E.MatrixIcExitPhase.WIPE and derez_view.persona_derez_clip_top == -1,
-           "ROM win/derez holds black after the scanline sweep for frame " .. frame)
-    MatrixNodeAction.input(hop_screen, 0, hop_context)
-end
-for _ = 1, 300 do if not hop_state.ic_exit then break end; MatrixNodeAction.input(hop_screen, 0, hop_context) end
-assert(not hop_state.ic_exit, "CPU crash completes its explosion, dive, and menu transition")
+assert(derez_random_calls == (MatrixIcVisualFacts.win_derez.last_scanline - MatrixIcVisualFacts.win_derez.first_scanline + 1) * MatrixIcVisualFacts.win_derez.band_rows, "ROM derez samples one mask for each row in every sweep frame")
+assert(not hop_state.ic_exit, "ROM win/derez ends immediately after the last dissolve scanline")
 MatrixNodeAction.input(hop_screen, E.Pad.A, hop_context); assert(hop_state.phase == "goto", "CPU Go To Node leaves the crashed node through pad input")
 MatrixNodeAction.input(hop_screen, E.Pad.C, hop_context); settle_world_entry(hop_screen, hop_context); assert(hop_state.current_node == 0, "Go To Node reaches SAN through the ROM map links")
 MatrixNodeAction.input(hop_screen, E.Pad.A, hop_context); MatrixNodeAction.input(hop_screen, E.Pad.C, hop_context); settle_world_entry(hop_screen, hop_context)
@@ -189,10 +176,7 @@ local live_node_action_row = fire_screen.row
 MatrixNodeAction.input(fire_screen, E.Pad.DOWN, fire_context)
 assert(fire_screen.row == live_node_action_row and fire_screen.pending_combat_program == nil, "live IC combat input does not navigate node-menu actions")
 MatrixNodeAction.input(fire_screen, E.Pad.A, fire_context)
-assert(fire_screen.active_program_status_label == "Attacking... " and attack_roll_calls == 0 and fire_state.program_refresh.stage == 0 and
-       fire_state.program_refresh.interval == 18 and fire_screen.matrix_traversal_view.program_attack_frame == 0 and
-       fire_screen.matrix_traversal_view.persona_asset_frame == E.MatrixPersonaAsset.COMBAT_BACK and fire_screen.matrix_traversal_view.program_attack_beam_step == E.MatrixProgramAnimation.NO_BEAM,
-       "Attack fire starts status/result delay and the ROM Response-1 refresh clock")
+assert(fire_screen.active_program_status_label == "Attacking... " and attack_roll_calls == 0 and fire_state.program_refresh.stage == 0 and fire_state.program_refresh.interval == 18 and fire_screen.matrix_traversal_view.program_attack_frame == 0 and fire_screen.matrix_traversal_view.persona_asset_frame == E.MatrixPersonaAsset.COMBAT_BACK and fire_screen.matrix_traversal_view.program_attack_beam_step == E.MatrixProgramAnimation.NO_BEAM, "Attack fire starts status/result delay and the ROM Response-1 refresh clock")
 for frame = 1, 62 do
     MatrixNodeAction.input(fire_screen, 0, fire_context)
     local expected_stage = frame < E.MatrixProgramRefresh.FIRST_STAGE_FRAMES and 0 or 1 + ((frame - E.MatrixProgramRefresh.FIRST_STAGE_FRAMES) // fire_state.program_refresh.interval)

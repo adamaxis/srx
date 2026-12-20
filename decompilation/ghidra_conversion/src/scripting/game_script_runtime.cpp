@@ -5163,7 +5163,7 @@ struct GameScriptRuntime::Impl {
                         view.deck_portrait_y = read_optional(view_index, "deck_portrait_y").value_or(0);
                         view.persona_asset_frame = read_optional(view_index, "persona_asset_frame").value_or(-1);
                         view.persona_x = read_optional(view_index, "persona_x").value_or(0); view.persona_y = read_optional(view_index, "persona_y").value_or(0);
-                        view.persona_derez_clip_top = read_optional(view_index, "persona_derez_clip_top").value_or(-1);
+                        view.persona_derez_band = {read_optional(view_index, "persona_derez_scanline").value_or(-1), read_integer_array(view_index, "persona_derez_row_masks", 32U, 0, 0xFF)};
                         view.program_effect_frame = read_optional(view_index, "program_effect_frame").value_or(-1);
                         view.program_effect_x = read_optional(view_index, "program_effect_x").value_or(0); view.program_effect_y = read_optional(view_index, "program_effect_y").value_or(0);
                         view.program_animation_frame = read_optional(view_index, "program_animation_frame").value_or(-1);

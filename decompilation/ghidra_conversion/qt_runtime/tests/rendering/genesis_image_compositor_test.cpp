@@ -158,5 +158,15 @@ int main() {
                 "FASA fade must preserve alpha")) {
         return 1;
     }
+    QImage persona(8, 3, QImage::Format_ARGB32);
+    persona.fill(QColor(238, 238, 238));
+    const auto dissolved = apply_scanline_mask_band(persona, 10, 11, {0x80}, 8);
+    if (!expect(dissolved.pixelColor(0, 0).alpha() == 0 &&
+                    dissolved.pixelColor(0, 1) == QColor(238, 238, 238) &&
+                    dissolved.pixelColor(1, 1).alpha() == 0 &&
+                    dissolved.pixelColor(0, 2) == QColor(238, 238, 238),
+                "scanline mask clears above the band, keeps selected bits, and preserves below")) {
+        return 1;
+    }
     return 0;
 }

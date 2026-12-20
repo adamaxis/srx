@@ -232,4 +232,32 @@ void make_field_hud_layer_transparent_outside_chrome(QImage& image) {
     }
 }
 
+QImage apply_scanline_mask_band(const QImage& source, const int image_top,
+                                const int first_scanline,
+                                const std::vector<int>& row_masks,
+                                const int mask_width) {
+    if (first_scanline < 0 || row_masks.empty() || mask_width <= 0) {
+        return source;
+    }
+    auto image = source.convertToFormat(QImage::Format_ARGB32);
+    for (int y = 0; y < image.height(); ++y) {
+        const auto screen_y = image_top + y;
+        if (screen_y >= first_scanline + static_cast<int>(row_masks.size())) {
+            continue;
+        }
+        auto* pixels = reinterpret_cast<QRgb*>(image.scanLine(y));
+        if (screen_y < first_scanline) {
+            std::fill_n(pixels, image.width(), qRgba(0, 0, 0, 0));
+            continue;
+        }
+        const auto mask = static_cast<unsigned>(
+            row_masks[static_cast<std::size_t>(screen_y - first_scanline)]);
+        for (int x = 0; x < image.width(); ++x) {
+            const auto bit = static_cast<unsigned>(mask_width - 1 - x % mask_width);
+            if ((mask & (1U << bit)) == 0U) pixels[x] = qRgba(0, 0, 0, 0);
+        }
+    }
+    return image;
+}
+
 } // namespace shadowrun::ghidra_conversion::qt_runtime

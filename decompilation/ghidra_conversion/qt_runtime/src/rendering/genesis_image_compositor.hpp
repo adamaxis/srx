@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <string_view>
+#include <vector>
 
 namespace shadowrun::ghidra_conversion::qt_runtime {
 
@@ -48,5 +49,10 @@ QImage transition_genesis_cram_image_from_level(const QImage& image,
 // restores the chrome column's black panel (the Genesis VDP backdrop) while
 // leaving the 272px playfield as Plane-A color-zero holes.
 void make_field_hud_layer_transparent_outside_chrome(QImage& image);
+
+QImage apply_scanline_mask_band(const QImage& image, int image_top,
+                                int first_scanline,
+                                const std::vector<int>& row_masks,
+                                int mask_width);
 
 } // namespace shadowrun::ghidra_conversion::qt_runtime

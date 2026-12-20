@@ -945,7 +945,7 @@ E.MatrixWorldModelId = { MODEL_00 = 0x00, MODEL_01 = 0x01, MODEL_02 = 0x02, MODE
 -- Signed view used by ROM branches after FFF0B7 is loaded into a signed word.
 E.MatrixModeResult = { ATTACK = -1, BALANCED = 0, DEFENSE = 1 }; E.MatrixNodeKnowledge = { UNKNOWN = 0, FULL = 4 }; E.MatrixProgramEffectAsset = { DEFENSE_SHURIKEN_LARGE = 9, DEFENSE_SHURIKEN_MEDIUM = 10, DEFENSE_SHURIKEN_SLIM = 11, DEFENSE_SHURIKEN_SMALL = 12, BALANCED_PROJECTILE_LARGE = 13, BALANCED_PROJECTILE_MEDIUM = 14, BALANCED_PROJECTILE_ANGLED = 15, BALANCED_PROJECTILE_SMALL = 16, BALANCED_PROJECTILE_TINY = 17, BALANCED_PROJECTILE_TIP = 18, BALANCED_PROJECTILE_TURN = 19, BALANCED_PROJECTILE_FORM_TWO = 20, BALANCED_PROJECTILE_FORM_THREE = 21 }
 E.MatrixPersonaCondition = { DEFEATED = 0 }
-E.MatrixPersonaPose = { FLY = 0, COMBAT_BACK = 1, DIVE = 2, ATTACK_STEP_1 = 3, ATTACK_STEP_2 = 4, ATTACK_STEP_3 = 5, SLOW_THROW = 6, BOTH_ARMS = 7, HIT_RECOIL = 8, DAMAGED_IDLE = 9 }; E.MatrixNodeFlash = { NONE = 0, WHITE = 255 }; E.MatrixIcExitPhase = { NONE = 0, EXPLOSION = 1, DIVE = 2, WIPE = 3, MENU = 4 }; E.MatrixIcAttackSprite = { SMALL = 7, LARGE = 8 }
+E.MatrixPersonaPose = { FLY = 0, COMBAT_BACK = 1, DIVE = 2, ATTACK_STEP_1 = 3, ATTACK_STEP_2 = 4, ATTACK_STEP_3 = 5, SLOW_THROW = 6, BOTH_ARMS = 7, HIT_RECOIL = 8, DAMAGED_IDLE = 9 }; E.MatrixNodeFlash = { NONE = 0, WHITE = 255 }; E.MatrixIcExitPhase = { NONE = 0, EXPLOSION = 1, DIVE = 2, MENU = 3 }; E.MatrixIcAttackSprite = { SMALL = 7, LARGE = 8 }
 -- Native Matrix run lifecycle translated from the source run word and its
 -- completion gate into explicit gameplay state.
 E.MatrixRunStatus = {

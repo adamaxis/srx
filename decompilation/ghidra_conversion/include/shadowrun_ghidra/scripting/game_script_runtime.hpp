@@ -731,10 +731,10 @@ struct ScriptMatrixTraversalView {
     int ic_asset_mode = -1, ic_asset_frame = -1;
     int ic_offset_x = 0, ic_offset_y = 0;
     int deck_portrait_x = 0, deck_portrait_y = 0;
-    int persona_asset_frame = -1, persona_x = 0, persona_y = 0, persona_derez_clip_top = -1;
+    int persona_asset_frame = -1, persona_x = 0, persona_y = 0;
+    std::pair<int, std::vector<int>> persona_derez_band;
     int program_effect_frame = -1, program_effect_x = 0, program_effect_y = 0, program_animation_frame = -1;
-    int world_effect_mode = 0x45;
-    int world_effect_phase = 0;
+    int world_effect_mode = 0x45, world_effect_phase = 0;
     std::uint32_t world_effect_sprite_frame_address = 0;
     std::uint32_t world_effect_sprite_list_address = 0;
     int world_effect_sprite_record_count = 0;

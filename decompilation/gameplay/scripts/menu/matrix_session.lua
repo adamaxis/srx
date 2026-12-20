@@ -543,7 +543,7 @@ function M.begin_ic_exit(state, bypass)
 end
 function M.advance_ic_exit(state, game)
     if not state.ic_exit then return false end
-    if MatrixIcExit.view(state.ic_exit, state.realtime_frame).phase == E.MatrixIcExitPhase.MENU then
+    if MatrixIcExit.advance(state.ic_exit, state.realtime_frame or 0, game and (game.source_random_bound or game.matrix_alert_random_bound)) then
         state.ic_exit = nil
         M.reveal_node_without_ic(state, game)
     end
@@ -764,8 +764,6 @@ function M.traversal_view(state, active_program_label,
     if state.ic_exit then
         ic_visible = ic_view and ic_view.visible or false
         entry_visual.persona_pose = exit_view.phase == E.MatrixIcExitPhase.EXPLOSION and E.MatrixPersonaPose.COMBAT_BACK or E.MatrixPersonaPose.DIVE
-        entry_visual.display_black = exit_view.phase == E.MatrixIcExitPhase.WIPE
-        entry_visual.node_visible = not entry_visual.display_black
     end
     local model_canvas = MatrixApproachProjection.for_entry(
         M.current_node(state), entry_profile, entry)
@@ -823,7 +821,9 @@ function M.traversal_view(state, active_program_label,
         palette_theme = node_pulse.palette_theme, model_palette_ramp = node_pulse.palette_ramp, model_pulse_window = model_pulse.pulse_window, model_palette_animation_active = model_palette_animation_active,
         world_effect_mode = effect_animation.mode,
         hud_visible = entry_visual.hud_visible and MatrixIcAttackFeedback.hud_visible(persona_dump_phase, persona_dump_frame),
-        ic_visible = ic_visible, ic_exit_phase = exit_view.phase, ic_exit_frame = exit_view.frame, persona_derez_clip_top = exit_view.clip_top or -1,
+        ic_visible = ic_visible, ic_exit_phase = exit_view.phase, ic_exit_frame = exit_view.frame,
+        persona_derez_scanline = exit_view.scanline or -1,
+        persona_derez_row_masks = exit_view.row_masks or {},
         deck_portrait_visible = ic_view and ic_view.deck_portrait_visible or false, deck_portrait_x = ic_view and ic_view.deck_portrait_x or 0, deck_portrait_y = ic_view and ic_view.deck_portrait_y or 0,
         ic_asset_mode = ic_view and ic_view.asset_mode or -1, ic_asset_frame = ic_view and ic_view.asset_frame or -1,
         ic_offset_x = ic_view and ic_view.x_offset or 0, ic_offset_y = ic_view and ic_view.y_offset or 0,

@@ -365,7 +365,8 @@ bool paint_matrix_traversal_view(
     // The floor stays blue independently of the node's knowledge palette.
     painter.drawImage(QPoint(0, 0), backgrounds[0]); if (view.plane_a_spark_frame != scripting::ScriptMatrixPlaneATileEffectFrame::none && plane_a_spark_tiles.size() == QSize(2 * kVdpSpriteTilePixels, kVdpSpriteTilePixels)) { const auto frame = static_cast<int>(view.plane_a_spark_frame); painter.drawImage(QPoint(view.plane_a_spark_x, view.plane_a_spark_y), plane_a_spark_tiles, QRect(frame * kVdpSpriteTilePixels, 0, kVdpSpriteTilePixels, kVdpSpriteTilePixels)); }
     if (view.condition_meter_edge_height > 0) painter.drawImage(QPoint(view.condition_meter_edge_x, view.condition_meter_edge_y), backgrounds[0].copy(QRect(view.condition_meter_edge_x, view.condition_meter_edge_y, view.condition_meter_edge_width, view.condition_meter_edge_height)).mirrored(true, false)); if (const int empty_rows = view.condition_meter_height - view.condition_meter_filled_rows; empty_rows > 0) painter.fillRect(QRect(view.condition_meter_x, view.condition_meter_y, view.condition_meter_width, empty_rows), genesis_cram_word_to_color(static_cast<std::uint16_t>(view.condition_meter_empty_color)));
-    if (view.world_entry_phase != 0 && view.model_canvas_width > 0 && view.model_canvas_height > 0) {
+    if (view.world_entry_phase != 0 &&
+        view.model_canvas_width > 0 && view.model_canvas_height > 0) {
         if (view.model_approach_sprite_frame >= 0) painter.drawImage(QPoint(view.model_canvas_x, view.model_canvas_y),
             approach_render_frames[static_cast<std::size_t>(view.model_approach_sprite_frame)]);
         else {
@@ -397,7 +398,8 @@ bool paint_matrix_traversal_view(
             world_effect = &world_effect_modes[mode][phase];
         }
     }
-    if (view.ic_visible && world_effect != nullptr && world_effect->size() == QSize(kScreenWidth, kScreenHeight)) {
+    if (view.ic_visible &&
+        world_effect != nullptr && world_effect->size() == QSize(kScreenWidth, kScreenHeight)) {
         if (has_ic_draw) {
             painter.drawImage(QPoint(view.ic_offset_x, view.ic_offset_y), *world_effect);
         } else if (view.world_effect_mode >= 0 &&
@@ -413,8 +415,7 @@ bool paint_matrix_traversal_view(
         }
     }
 
-    const auto ic_attack_effect_frame =
-        static_cast<int>(view.ic_attack_effect_frame);
+    const auto ic_attack_effect_frame = static_cast<int>(view.ic_attack_effect_frame);
     if (ic_attack_effect_frame >= 0 &&
         static_cast<std::size_t>(ic_attack_effect_frame) <
             program_effects.size()) {
@@ -433,8 +434,7 @@ bool paint_matrix_traversal_view(
         runner_layer = analyze_poses[static_cast<std::size_t>(view.analyze_runner_phase)];
     if (view.persona_asset_frame >= 0 && static_cast<std::size_t>(view.persona_asset_frame) < persona_frames.size()) {
         const auto& persona = persona_frames[static_cast<std::size_t>(view.persona_asset_frame)];
-        const auto source_top = std::clamp(view.persona_derez_clip_top < 0 ? 0 : view.persona_derez_clip_top - view.persona_y, 0, persona.height());
-        painter.drawImage(QPoint(view.persona_x, view.persona_y + source_top), persona, QRect(0, source_top, persona.width(), persona.height() - source_top));
+        painter.drawImage(QPoint(view.persona_x, view.persona_y), apply_scanline_mask_band(persona, view.persona_y, view.persona_derez_band.first, view.persona_derez_band.second, kVdpSpriteTilePixels));
     } else painter.drawImage(QPoint(0, 0), *runner_layer);
     if (view.program_effect_frame >= 0 && static_cast<std::size_t>(view.program_effect_frame) < program_effects.size())
         painter.drawImage(QPoint(view.program_effect_x, view.program_effect_y), program_effects[static_cast<std::size_t>(view.program_effect_frame)]);
