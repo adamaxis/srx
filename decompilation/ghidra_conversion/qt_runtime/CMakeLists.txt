@@ -2918,6 +2918,9 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_matrix_gpgx_test_d
 if(NOT srx_extract_assets_enabled AND EXISTS "${SHADOWRUN_US_ROM}")
     set(matrix_persona_layouts "${CMAKE_CURRENT_SOURCE_DIR}/../../../research/tools/rom_research/matrix_persona_layouts.tsv")
     set(matrix_attack_assets "${SHADOWRUN_ASSET_DIR}/cyberspace/matrix/matrix-effect-7.png" "${SHADOWRUN_ASSET_DIR}/cyberspace/matrix/matrix-effect-8.png")
+    foreach(capture RANGE 1000 1012)
+        list(APPEND matrix_attack_assets "${SHADOWRUN_ASSET_DIR}/cyberspace/matrix/matrix-persona-${capture}.png")
+    endforeach()
     add_custom_command(OUTPUT ${matrix_attack_assets}
         COMMAND "$<TARGET_FILE:shadowrun_graphics_extract>" "${SHADOWRUN_US_ROM}" "${SHADOWRUN_ASSET_DIR}/cyberspace/matrix" --matrix-persona-captures "${matrix_persona_layouts}"
         DEPENDS shadowrun_graphics_extract "${SHADOWRUN_US_ROM}" "${matrix_persona_layouts}" VERBATIM)
