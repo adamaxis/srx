@@ -7,8 +7,10 @@
 #include <QPainter>
 #include <QString>
 
+#include <array>
 #include <filesystem>
 #include <iostream>
+#include <string>
 #include <utility>
 
 namespace shadowrun::ghidra_conversion::qt_runtime {
@@ -113,32 +115,53 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
                                 .parent_path()
                                 .parent_path() /
                             "decompilation/assets/field/entities/actors";
-    QImage ricky_sprite(QString::fromStdWString(
-        (asset_root / "actor-kind-11-palette-1-idle.bmp").wstring()));
-    if (ricky_sprite.isNull()) return fail("ROM Ricky sprite sheet is unavailable");
-    ricky_sprite = convert_legacy_expanded_genesis_image_to_gpgx_rgb565(
-        ricky_sprite);
-    EntityProjectionState ricky_projection{};
-    ricky_projection.world_x = p1_start->x;
-    ricky_projection.world_y = p1_start->y;
-    ricky_projection.sprite_offset_y = ricky.projection_word_08;
-    const auto& camera = field_scene.field_camera_follow_for_dump();
-    if (!project_entity_screen_position_standard(
-            ricky_projection, camera.camera_x, camera.camera_y).visible) {
-        return fail("Ricky follower position is outside the field viewport");
+    constexpr std::array<int, 8U> kRickySpriteOriginX{
+        -14, -10, -9, -11, -13, -13, -15, -14};
+    constexpr std::array<int, 8U> kRickySpriteOriginY{
+        -24, -26, -25, -24, -23, -24, -25, -26};
+    std::array<QImage, 8U> ricky_idle_sprites;
+    for (std::size_t direction = 0U;
+         direction < ricky_idle_sprites.size(); ++direction) {
+        const auto suffix = direction == 0U
+            ? std::string{}
+            : "-dir-" + std::to_string(direction);
+        const auto path = asset_root /
+            ("actor-kind-11-palette-1-idle" + suffix + ".bmp");
+        QImage sprite(QString::fromStdWString(path.wstring()));
+        if (sprite.isNull()) return fail("ROM Ricky directional art is unavailable");
+        ricky_idle_sprites[direction] =
+            convert_legacy_expanded_genesis_image_to_gpgx_rgb565(sprite);
     }
-    const auto after_hire = render(true);
-    constexpr int kRickySpriteOriginX = -14;
-    constexpr int kRickySpriteOriginY = -24;
-    const auto [matched_sprite_pixels, expected_sprite_pixels] =
-        matching_field_sprite_pixels(
-            after_hire, ricky_sprite,
-            static_cast<int>(ricky_projection.screen_x) - 128 +
-                kRickySpriteOriginX,
-            static_cast<int>(ricky_projection.screen_y) - 128 +
-                kRickySpriteOriginY);
-    if (expected_sprite_pixels == 0 ||
-        matched_sprite_pixels != expected_sprite_pixels) {
+    const auto ricky_sprite_is_visible = [&] {
+        const auto position = field_scene.field_party_companion_position_for_dump(1U);
+        if (!position.has_value()) return false;
+        EntityProjectionState projection{};
+        projection.world_x = position->x;
+        projection.world_y = position->y;
+        projection.sprite_offset_y = ricky.projection_word_08;
+        const auto& camera = field_scene.field_camera_follow_for_dump();
+        if (!project_entity_screen_position_standard(
+                projection, camera.camera_x, camera.camera_y).visible) {
+            return false;
+        }
+        const auto frame = render(false);
+        for (std::size_t direction = 0U;
+             direction < ricky_idle_sprites.size(); ++direction) {
+            const auto sprite = direction >= 5U
+                ? ricky_idle_sprites[direction].flipped(Qt::Horizontal)
+                : ricky_idle_sprites[direction];
+            const auto [matched, expected] = matching_field_sprite_pixels(
+                frame, sprite,
+                static_cast<int>(projection.screen_x) - 128 +
+                    kRickySpriteOriginX[direction],
+                static_cast<int>(projection.screen_y) - 128 +
+                    kRickySpriteOriginY[direction]);
+            if (expected > 0 && matched == expected) return true;
+        }
+        (void)render(true);
+        return false;
+    };
+    if (!ricky_sprite_is_visible() || render(true).isNull()) {
         return fail("Ricky ROM sprite is missing at its follow position");
     }
     auto freya = ricky;
@@ -168,6 +191,13 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
     if (field_scene.field_active_party_slot_for_dump() != 2U || !field_scene.field_party_companion_position_for_dump(1U).has_value()) return fail("C-switch 1->2 failed");
     tap_button(kPadC);
     if (field_scene.field_active_party_slot_for_dump() != 0U) return fail("C-switch 2->0 failed");
+    if (!field_scene.enter_field_destination_for_dump(0U, "taxi")) {
+        return fail("Ricky scene change did not load Downtown");
+    }
+    for (int frame = 0; frame < 60; ++frame) field_scene.advance_frame();
+    if (!ricky_sprite_is_visible()) {
+        return fail("Ricky ROM sprite is missing after scene change");
+    }
     // Downed companion enters down pose, renders C0B2 downed art, and is skipped by Lua C-switch.
     auto ricky_down = field_scene.field_party_records_for_dump()[1];
     ricky_down.delay_meter = 0U;
