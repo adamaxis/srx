@@ -37,8 +37,7 @@ function M.decker_test(deck, decker, node, st, p, roll)
     local pool = M.pool(deck, decker, st.mode, false)
     local dice = math.min(pool, r) + r; if dice == 0 then dice = 1 end
     dice = dice - (node.colour - 1)
-    local s = 0
-    if dice > 0 then s = roll(dice, M.tn_decker(node.security, st)) end
+    local s = dice > 0 and roll(dice, M.tn_decker(node.security, st)) or 0
     return s > 0 and s or -1
 end
 -- 0x56078 opposed: IC rating dice vs Evasion (min 2, no Mirrors/Smoke); net = s - ic_s floored 0.
@@ -47,11 +46,12 @@ function M.opposed(deck, node, st, s, roll)
     local n = s - ic; return n < 0 and 0 or n
 end
 -- 0x19E1A / 0x19E84 / 0x19F00 + 0x19E32..: outcome -1 fail, 0 blocked, > 0 net. Program run state FFF0E8 = 7/8/9.
-function M.run_program(deck, decker, node, st, p, roll)
+function M.run_program(deck, decker, node, st, p, roll, miss_selector, animation)
     local s = M.decker_test(deck, decker, node, st, p, roll)
     local net = s < 0 and -1 or M.opposed(deck, node, st, s, roll)
-    return net, net < 0 and M.RESULT.FAIL or
-                net == 0 and M.RESULT.BLOCKED or M.RESULT.SUCCESS
+    local result = net < 0 and M.RESULT.FAIL or net == 0 and M.RESULT.BLOCKED or M.RESULT.SUCCESS
+    if animation then animation.planned_net, animation.result_state, animation.miss_variant = net, result, net <= 0 and miss_selector and miss_selector(E.MatrixProgramAnimation.MISS_TRACK_COUNT) or nil end
+    return net, result
 end
 function M.failed_program_path(node, program_id, result_state)
     local code = node and node.ic_code

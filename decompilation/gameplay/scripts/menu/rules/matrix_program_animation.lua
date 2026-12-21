@@ -8,7 +8,8 @@ end
 function M.view(state, base_pose, entry_frame, dive_frame)
     local A, animation = E.MatrixPersonaAsset, state.program_animation
     local frame = animation and (state.realtime_frame or 0) - animation.started_at or -1
-    local profile = animation and Facts[animation.program]; local mode_track = profile and animation.program == E.MatrixProgramId.ATTACK and (state.mode == E.MatrixModeResult.DEFENSE and DefenseTrack or state.mode == E.MatrixModeResult.BALANCED and Facts.balanced_projectile); local mode_effect = mode_track and mode_track[frame]
+    local profile = animation and Facts[animation.program]; local mode_track = profile and animation.program == E.MatrixProgramId.ATTACK and (state.mode == E.MatrixModeResult.DEFENSE and DefenseTrack or state.mode == E.MatrixModeResult.BALANCED and Facts.balanced_projectile)
+    local mode_effect = animation and animation.result_state and animation.result_state ~= E.MatrixProgramStatus.HIT and state.mode == E.MatrixModeResult.BALANCED and Facts.balanced_projectile_miss[animation.miss_variant][frame] and { asset = frame == 77 and E.MatrixProgramEffectAsset.BALANCED_PROJECTILE_TINY or Facts.balanced_projectile[math.min(frame, 76)].asset, x = Facts.balanced_projectile_miss[animation.miss_variant][frame].x, y = Facts.balanced_projectile_miss[animation.miss_variant][frame].y } or mode_track and mode_track[frame]
     local asset = base_pose == E.MatrixPersonaPose.FLY and ((entry_frame or 0) >= 104 and A.FLY_WIDE or A.FLY) or
         base_pose == E.MatrixPersonaPose.DIVE and (Art.dive[math.max(0, math.min(dive_frame or 0, #Art.dive - 1)) + 1] or A.DIVE_1) or A.COMBAT_BACK
     local view = { frame = frame, pose = base_pose, asset = asset, beam = -1, effect = -1 }

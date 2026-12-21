@@ -189,7 +189,8 @@ for frame = 1, 62 do
     local A = E.MatrixPersonaAsset
     local expected_pose = frame < 5 and A.ATTACK_STEP_1 or frame < 10 and A.ATTACK_STEP_2 or frame < 15 and A.ATTACK_STEP_3 or frame < 17 and A.ATTACK_STEP_2 or A.ATTACK_STEP_3
     local expected_beam = frame < 17 and E.MatrixProgramAnimation.NO_BEAM or ({0, 1, 2, 3, 2, 1})[((frame - 17) // 4) % 6 + 1]
-    assert(attack_roll_calls == 0 and
+    local expected_roll_calls = frame >= E.MatrixProgramAnimation.PROJECTILE_START_FRAME and 2 or 0
+    assert(attack_roll_calls == expected_roll_calls and
            fire_screen.active_program_status_label == "Attacking... " and
            fire_state.program_refresh.stage == expected_stage and
            fire_screen.matrix_traversal_view.program_attack_frame == frame and
@@ -203,7 +204,7 @@ for frame = 1, 62 do
     end
 end
 MatrixNodeAction.input(fire_screen, 0, fire_context)
-assert(attack_roll_calls > 0 and
+assert(attack_roll_calls == 2 and
        fire_screen.matrix_traversal_view.program_attack_frame ==
            E.MatrixProgramTiming.INACTIVE_FRAME and
        fire_screen.matrix_traversal_view.program_attack_beam_step ==
@@ -238,13 +239,13 @@ assert(fire_screen.pending_combat_program ~= nil and
        fire_screen.active_program_status_label == "Attacking... " and
        fire_state.program_refresh.stage == 0,
        "Attack becomes available when the refresh clock reaches stage 12")
-for _ = 1, E.MatrixProgramTiming.RESULT_FRAMES - 1 do
+for frame = 1, E.MatrixProgramTiming.RESULT_FRAMES - 1 do
     MatrixNodeAction.input(fire_screen, 0, fire_context)
-    assert(attack_roll_calls == rolls_before_gated_press,
-           "second Attack remains unresolved through frame 62")
+    local expected_roll_calls = rolls_before_gated_press + (frame >= E.MatrixProgramAnimation.PROJECTILE_START_FRAME and 2 or 0)
+    assert(attack_roll_calls == expected_roll_calls and fire_screen.active_program_status_label == "Attacking... ", "second Attack result is not applied through frame 62")
 end
 MatrixNodeAction.input(fire_screen, 0, fire_context)
-assert(attack_roll_calls > rolls_before_gated_press,
+assert(attack_roll_calls == rolls_before_gated_press + 2,
        "second Attack resolves on frame 63 after the refresh gate")
 local miss_screen, miss_state, miss_context, miss_record = make_cpu_node(MatrixRules.ACTIVE, roll_sequence({ 0, 1, 2 }), nil, 6, nil, true)
 idle_frames(miss_screen, miss_context, 400)

@@ -188,17 +188,14 @@ local function apply_failed_program_path(state, node, record, program_id, result
     end
 end
 local function resolve_combat_program(st, pending, ctx)
-    local game = pending.game
-    local world = pending.world
-    local party = pending.party
-    local combat_state = pending.combat_state
-    local net, result_state = 0, E.MatrixProgramStatus.LOADING
+    local game, world, party, combat_state, animation = pending.game, pending.world, pending.party, pending.combat_state, st.matrix_state.program_animation
+    local net, result_state = animation.planned_net or 0, animation.result_state or E.MatrixProgramStatus.LOADING
     if pending.program == E.MatrixProgramId.MEDIC then
         local medic = MatrixPrograms.medic(pending.deck, roller(game))
         pending.record.persona_condition = pending.deck.persona
         if medic.fail then result_state = E.MatrixProgramStatus.FAILURE
         else DeckRules.load(pending.record, pending.slots, pending.slot, pending.program, true) end
-    else net, result_state = MatrixCombat.run_program(pending.deck, pending.decker, pending.node, combat_state, pending.program, roller(game)) end
+    elseif animation.planned_net == nil then net, result_state = MatrixCombat.run_program(pending.deck, pending.decker, pending.node, combat_state, pending.program, roller(game)) end
     apply_failed_program_path(st.matrix_state, pending.node, pending.record,
                               pending.program, result_state)
     if net > 0 then
@@ -228,7 +225,7 @@ local function resolve_combat_program(st, pending, ctx)
         MatrixSession.commit_world_state(game, world)
     end
     arm_encounter(st.matrix_state)
-    pending.visual.phase = result_state
+    pending.slots[pending.slot].phase = result_state
     MatrixSession.begin_ic_exit(st.matrix_state, false)
     st.pending_combat_program = nil
     commit_deck(st, ctx, pending.record, pending.slots)
@@ -237,6 +234,9 @@ end
 local function advance_combat_program(st, ctx)
     local pending = st.pending_combat_program
     pending.frames = pending.frames + 1
+    if pending.program == E.MatrixProgramId.ATTACK and pending.frames == E.MatrixProgramAnimation.PROJECTILE_START_FRAME then
+        MatrixCombat.run_program(pending.deck, pending.decker, pending.node, pending.combat_state, pending.program, roller(pending.game), pending.game.source_random_bound, st.matrix_state.program_animation)
+    end
     if pending.frames >= ProgramAnimation.profile(pending.program, st.matrix_state.mode) then
         resolve_combat_program(st, pending, ctx)
     else
@@ -296,13 +296,12 @@ local function start_combat_program(st, events, ctx)
     local node = MatrixSession.current_node(state)
     if not runner or not node then return false end
 
-    local mode = MatrixSession.program_mode_from_buttons(events)
-    state.mode = mode
+    state.mode = MatrixSession.program_mode_from_buttons(events)
     local decker, deck = decker_of(runner), opposed_deck(record)
     deck.persona = record.persona_condition or 0
     local combat_state = {
         alert = state.alert,
-        mode = mode,
+        mode = state.mode,
         smoke = state.smoke or 0,
         mirrors = state.mirrors or 0,
         karma_counter = world and world.karma_counter or 0,
@@ -313,7 +312,6 @@ local function start_combat_program(st, events, ctx)
         game = game,
         record = record,
         slots = slots,
-        visual = visual,
         program = program,
         deck = deck,
         decker = decker,

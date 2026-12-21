@@ -906,7 +906,14 @@ E.MatrixProgramTiming = {
     INACTIVE_FRAME = -1,
     RESULT_FRAMES = 63,
 } -- 0x19976 result update after 0x0BD2 waits [C]
-E.MatrixProgramAnimation = { NO_BEAM = -1, ATTACK_BEAM_RETURN = 1 }
+E.MatrixProgramAnimation = {
+    NO_BEAM = -1,
+    ATTACK_BEAM_RETURN = 1,
+    PROJECTILE_START_FRAME = 17,
+    MISS_TRACK_FIRST = 0,
+    MISS_TRACK_SECOND = 1,
+    MISS_TRACK_COUNT = 2,
+}
 E.MatrixProgramRefresh = {
     NONE = -1, FIRST_STAGE_FRAMES = 3, READY_STAGE = 12, READY_DELAY_FRAMES = 2,
 } -- FFF0E4 refresh counter: first update at 0x17EEE; stop at 12 [C]

@@ -1,9 +1,9 @@
 package.path = "decompilation/gameplay/scripts/?.lua;decompilation/gameplay/scripts/?/init.lua;" .. package.path; local E = require("enums")
 local Session = require("menu.matrix_session"); local Screen = require("menu.screens.matrix_node_action")
 local Rules = require("menu.rules.matrix"); local Hud, HudData = require("menu.rules.matrix_hud"), require("data.matrix_hud")
-local FailedProgram, FailureData = require("menu.rules.matrix_combat"), require("data.matrix_failed_program"); local Facts2 = require("data.matrix_program_animations"); local AttackModeTracks = { [E.MatrixModeResult.DEFENSE] = {} }; do local f = 17; for x, y in Facts2.defense_shuriken:gmatch("(%d+),(%d+)") do AttackModeTracks[E.MatrixModeResult.DEFENSE][f] = { asset = f == 17 and E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_LARGE or f <= 20 and E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_MEDIUM or f <= 33 and E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_SLIM or E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_SMALL, x = tonumber(x), y = tonumber(y) }; f = f + 1 end end
+local FailedProgram, FailureData = require("menu.rules.matrix_combat"), require("data.matrix_failed_program")
 local Deck = require("menu.rules.deck"); local A, P, S = E.MatrixPersonaAsset, E.MatrixProgramId, E.MatrixProgramStatus; for _, choice in ipairs({{ E.Pad.A, E.MatrixModeResult.ATTACK }, { E.Pad.B, E.MatrixModeResult.BALANCED }, { E.Pad.C, E.MatrixModeResult.DEFENSE }, { E.Pad.A | E.Pad.B, E.MatrixModeResult.ATTACK }, { E.Pad.B | E.Pad.C, E.MatrixModeResult.BALANCED }}) do assert(Session.program_mode_from_buttons(choice[1]) == choice[2], "ROM attack mode for controller input " .. choice[1]) end
-local function fixture(program, alert, rolls)
+local function fixture(program, alert, rolls, path_selector)
     local record = { mpcp = 6, hardening = 2, response = 1, load_io = 8, persona_condition = 5,
         persona = { [0] = 4, [1] = 4, [2] = 4, [3] = 4 }, ratings = { [program] = 4 }, active = { [0] = program } }
     local slots = { [0] = { status = Deck.READY, phase = 1 } }
@@ -13,7 +13,7 @@ local function fixture(program, alert, rolls)
     local game = setmetatable({ deck_record = fixed(record), deck_slots = fixed(slots), party = fixed(party), active_slot = fixed(0),
         deck_commit = function() end, commit_party = function() end, matrix_world_state = fixed(world),
         commit_matrix_world_state = function(update) for k, v in pairs(update) do world[k] = v end end,
-        source_random_bound = fixed(9), matrix_alert_random_bound = fixed(9),
+        source_random_bound = function() return path_selector or 0 end, matrix_alert_random_bound = fixed(9),
         roll_successes = function() calls = calls + 1; return rolls[calls] or 0 end,
     }, { __index = function() return function() end end })
     local ok, state = Session.begin(0, nil, 4, nil, false, 0); assert(ok)
@@ -23,19 +23,24 @@ local function fixture(program, alert, rolls)
     return screen, state, ctx, record, slots, function() return calls end
 end
 
-local BalancedPatternByTile = { [540] = { E.MatrixProgramEffectAsset.BALANCED_PROJECTILE_LARGE, 4, 3 }, [552] = { E.MatrixProgramEffectAsset.BALANCED_PROJECTILE_FORM_TWO, 4, 3 }, [528] = { E.MatrixProgramEffectAsset.BALANCED_PROJECTILE_FORM_THREE, 4, 3 }, [570] = { E.MatrixProgramEffectAsset.BALANCED_PROJECTILE_MEDIUM, 3, 2 }, [576] = { E.MatrixProgramEffectAsset.BALANCED_PROJECTILE_ANGLED, 3, 2 }, [564] = { E.MatrixProgramEffectAsset.BALANCED_PROJECTILE_SMALL, 3, 2 }, [582] = { E.MatrixProgramEffectAsset.BALANCED_PROJECTILE_TINY, 3, 2 }, [588] = { E.MatrixProgramEffectAsset.BALANCED_PROJECTILE_TIP, 2, 1 }, [590] = { E.MatrixProgramEffectAsset.BALANCED_PROJECTILE_TURN, 2, 2 } }
-local BalancedAttackTrace, next_trace_age = {}, 17; for line in io.lines("research/tools/rom_research/fixtures/matrix_b_projectile_gpgx_trace.tsv") do if line:match("^%d") then
-    local age, capture, tile, x, y, width, height, palette = line:match("^(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)$"); age, capture, tile, x, y, width, height, palette = tonumber(age), tonumber(capture), tonumber(tile), tonumber(x), tonumber(y), tonumber(width), tonumber(height), tonumber(palette); local shape = BalancedPatternByTile[tile]
-    assert(age == next_trace_age and capture == age + 1 and shape and width == shape[2] and height == shape[3] and palette == 3, "ROM GPGX B projectile trace at port age " .. tostring(age)); BalancedAttackTrace[age] = { asset = shape[1], x = x, y = y }; next_trace_age = age + 1
-end end; assert(next_trace_age == 77, "ROM GPGX B projectile trace covers every age 17 through 76")
-local DefensePatternByTile = { [668] = { E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_LARGE, 3, 2, 4, 0 }, [674] = { E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_MEDIUM, 2, 3, 3, 0 }, [680] = { E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_SLIM, 1, 2, 0, 0 }, [682] = { E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_SMALL, 2, 2, 6, 5 } }
-local DefenseRomTrace, next_defense_age = {}, 17; for line in io.lines("research/tools/rom_research/fixtures/matrix_c_shuriken_gpgx_trace.tsv") do if line:match("^%d") then
-    local age, capture, tile, x, y, width, height, palette = line:match("^(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)$"); age, capture, tile, x, y, width, height, palette = tonumber(age), tonumber(capture), tonumber(tile), tonumber(x), tonumber(y), tonumber(width), tonumber(height), tonumber(palette); local shape = DefensePatternByTile[tile]
-    assert(age == next_defense_age and capture == age + 1 and shape and width == shape[2] and height == shape[3] and palette == 1, "ROM GPGX C shuriken trace at port age " .. tostring(age)); DefenseRomTrace[age] = { asset = shape[1], x = x + shape[4], y = y + shape[5] }; next_defense_age = age + 1
-end end; assert(next_defense_age == 47, "ROM GPGX C shuriken trace covers every age 17 through 46")
-for age = 17, 46 do local authored, rom = AttackModeTracks[E.MatrixModeResult.DEFENSE][age], DefenseRomTrace[age]; assert(authored and rom and authored.asset == rom.asset and authored.x == rom.x and authored.y == rom.y, "C shuriken authored frame matches independent ROM capture at age " .. age) end; assert(AttackModeTracks[E.MatrixModeResult.DEFENSE][47] == nil, "C shuriken stops after the final ROM capture frame")
-local function press(screen, ctx, button) Screen.input(screen, button or 0, ctx) end; local screen, state, ctx, record, slots, rolls = fixture(P.ATTACK, Rules.ACTIVE, { 2, 0 }); press(screen, ctx, E.Pad.C); assert(state.mode == E.MatrixModeResult.DEFENSE, "C button selects the ROM defense attack"); for frame = 1, 72 do press(screen, ctx); local view, expected = screen.matrix_traversal_view, AttackModeTracks[E.MatrixModeResult.DEFENSE][frame]; if expected then assert(view.program_effect_frame == expected.asset and view.program_effect_x == expected.x and view.program_effect_y == expected.y and rolls() == (frame >= 46 and 2 or 0), "ROM C shuriken frame " .. frame) else assert(view.program_effect_frame == -1 and rolls() == (frame >= 46 and 2 or 0), "C attack has no other effect at frame " .. frame) end end; Session.finish(state); screen, state, ctx, record, slots, rolls = fixture(P.ATTACK, Rules.ACTIVE, { 2, 0 }); press(screen, ctx, E.Pad.B); assert(state.mode == E.MatrixModeResult.BALANCED, "B button selects the ROM balanced attack"); for frame = 1, 77 do press(screen, ctx); local view, expected = screen.matrix_traversal_view, BalancedAttackTrace[frame]; if expected then assert(view.program_effect_frame == expected.asset and view.program_effect_x == expected.x and view.program_effect_y == expected.y and rolls() == (frame >= 76 and 2 or 0), "ROM GPGX B projectile frame " .. frame) else assert(view.program_effect_frame == -1 and rolls() == (frame >= 76 and 2 or 0), "B attack has no other effect at frame " .. frame) end end; Session.finish(state)
-screen, state, ctx, record, slots, rolls = fixture(P.SLOW, Rules.ACTIVE, { 4, 0 })
+local attack_paths = dofile("research/tools/rom_research/fixtures/load_matrix_b_projectile_gpgx_trace.lua")
+local function press(screen, ctx, button) Screen.input(screen, button or 0, ctx) end
+for _, path in ipairs(attack_paths) do
+    local screen, state, ctx, record, slots, rolls = fixture(P.ATTACK, Rules.ACTIVE, { 2, path.miss and 2 or 0 }, path.variant)
+    press(screen, ctx, path.button)
+    assert(state.mode == path.mode, path.mode_message)
+    assert(not path.miss or rolls() == 0 and slots[0].phase == S.ATTACKING,
+           "B miss result is not reported before its ROM result frame")
+    for frame = 1, path.last_frame do
+        press(screen, ctx)
+        local view, expected = screen.matrix_traversal_view, path.trace[frame]
+        assert(expected and view.program_effect_frame == expected.asset and view.program_effect_x == expected.x and view.program_effect_y == expected.y or not expected and view.program_effect_frame == -1, (expected and path.frame_message or path.inactive_message) .. frame)
+        assert(slots[0].phase == (frame < path.result_frame and S.ATTACKING or path.result_state),
+               path.result_message .. frame)
+    end
+    Session.finish(state)
+end
+local screen, state, ctx, record, slots, rolls = fixture(P.SLOW, Rules.ACTIVE, { 4, 0 })
 local initial_reaction = state.nodes[4].ic_reaction
 press(screen, ctx, E.Pad.A)
 for frame = 1, 85 do
