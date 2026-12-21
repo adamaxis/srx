@@ -188,7 +188,11 @@ local function apply_failed_program_path(state, node, record, program_id, result
     end
 end
 local function resolve_combat_program(st, pending, ctx)
-    local game, world, party, combat_state, animation = pending.game, pending.world, pending.party, pending.combat_state, st.matrix_state.program_animation
+    local game = pending.game
+    local world = pending.world
+    local party = pending.party
+    local combat_state = pending.combat_state
+    local animation = st.matrix_state.program_animation
     local net, result_state = animation.planned_net or 0, animation.result_state or E.MatrixProgramStatus.LOADING
     if pending.program == E.MatrixProgramId.MEDIC then
         local medic = MatrixPrograms.medic(pending.deck, roller(game))
@@ -211,16 +215,14 @@ local function resolve_combat_program(st, pending, ctx)
     if world then
         world.karma_counter = combat_state.karma_counter
         if net > 0 then world.passive_ic_counter = combat_state.passive end
-        local party_karma_changed = false
         for member_index = 0, 2 do
             local member = party[member_index]
             if member and pending.party_karma[member_index] ~= member.karma then
-                party_karma_changed = true
+                if type(game.commit_party) == "function" then
+                    game.commit_party(party)
+                end
                 break
             end
-        end
-        if party_karma_changed and type(game.commit_party) == "function" then
-            game.commit_party(party)
         end
         MatrixSession.commit_world_state(game, world)
     end

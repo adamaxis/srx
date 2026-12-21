@@ -9,7 +9,6 @@ local E = require("enums")
 local FAILED_PROGRAM = require("data.matrix_failed_program")
 local M = {}
 M.PROGRAM = E.MatrixProgramId
-M.RESULT = { FAIL = 7, BLOCKED = 8, SUCCESS = 9 }
 local function s8(v) v = v & 0xFF; return v >= 0x80 and v - 0x100 or v end
 local function min2(tn) return tn < 2 and 2 or tn end
 
@@ -19,12 +18,10 @@ local function min2(tn) return tn < 2 and 2 or tn end
 function M.pool(deck, decker, mode, defense)
     local base = decker.d81c + decker.computer + 2 * deck.response
     local third = base // 3
-    local v
-    if mode > 0 then v = defense and base - third or third
-    elseif mode < 0 then v = defense and third or base - third
-    else v = base >> 1; if defense and base & 1 == 1 then v = v + 1 end end
-    if defense and v > deck.mpcp then v = deck.mpcp end
-    return v
+    local offense_pool = mode > 0 and third or mode < 0 and base - third or base >> 1
+    local defense_pool = mode > 0 and base - third or mode < 0 and third or (base + 1) >> 1
+    local value = defense and defense_pool or offense_pool
+    return defense and math.min(value, deck.mpcp) or value
 end
 -- TN modifiers: 0x562DE decker/IC-defence rolls +2*Smoke; 0x562D4 IC attack/trace rolls +Mirrors +2*Smoke.
 function M.tn_decker(tn, st) return min2(tn + 2 * st.smoke) end
@@ -35,9 +32,11 @@ function M.tn_ic(tn, st) return min2(tn + st.mirrors + 2 * st.smoke) end
 function M.decker_test(deck, decker, node, st, p, roll)
     local r = deck.ratings[p]
     local pool = M.pool(deck, decker, st.mode, false)
-    local dice = math.min(pool, r) + r; if dice == 0 then dice = 1 end
-    dice = dice - (node.colour - 1)
-    local s = dice > 0 and roll(dice, M.tn_decker(node.security, st)) or 0
+    local dice = math.max(math.min(pool, r) + r, 1) - (node.colour - 1)
+    local s = 0
+    if dice > 0 then
+        s = roll(dice, M.tn_decker(node.security, st))
+    end
     return s > 0 and s or -1
 end
 -- 0x56078 opposed: IC rating dice vs Evasion (min 2, no Mirrors/Smoke); net = s - ic_s floored 0.
@@ -49,7 +48,7 @@ end
 function M.run_program(deck, decker, node, st, p, roll, miss_selector, animation)
     local s = M.decker_test(deck, decker, node, st, p, roll)
     local net = s < 0 and -1 or M.opposed(deck, node, st, s, roll)
-    local result = net < 0 and M.RESULT.FAIL or net == 0 and M.RESULT.BLOCKED or M.RESULT.SUCCESS
+    local result = net < 0 and E.MatrixProgramStatus.FAILURE or net == 0 and E.MatrixProgramStatus.EVADED or E.MatrixProgramStatus.HIT
     if animation then animation.planned_net, animation.result_state, animation.miss_variant = net, result, net <= 0 and miss_selector and miss_selector(E.MatrixProgramAnimation.MISS_TRACK_COUNT) or nil end
     return net, result
 end
@@ -87,8 +86,7 @@ end
 -- Degrade program table entry 0x1B81A (table 0xE2E0A). Result handler
 -- 0x19F18 passes positive net to the shared 0x564D6 current-node helper.
 function M.degrade(node, net)
-    local d = net >> 1; if d <= 0 then d = 1 end
-    node.security = node.security - d; if node.security < 2 then node.security = 2 end
+    node.security = math.max(node.security - math.max(net >> 1, 1), 2)
 end
 -- Mirrors 0x1B7EC / Smoke 0x1C1C0: value = rating, -1 every 0xF0 frames (0x1C1F6 / 0x1B45C); at 0 the program unloads.
 M.SHROUD_PERIOD = 0xF0
