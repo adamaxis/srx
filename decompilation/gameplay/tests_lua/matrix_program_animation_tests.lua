@@ -23,7 +23,7 @@ local function fixture(program, alert, rolls, path_selector)
     return screen, state, ctx, record, slots, function() return calls end
 end
 
-local attack_paths = dofile("research/tools/rom_research/fixtures/load_matrix_b_projectile_gpgx_trace.lua")
+local attack_paths, attack_results = dofile("research/tools/rom_research/fixtures/load_matrix_b_projectile_gpgx_trace.lua")
 local function press(screen, ctx, button) Screen.input(screen, button or 0, ctx) end
 for _, path in ipairs(attack_paths) do
     local screen, state, ctx, record, slots, rolls = fixture(P.ATTACK, Rules.ACTIVE, { 2, path.miss and 2 or 0 }, path.variant)
@@ -62,7 +62,7 @@ for frame = 1, 72 do
     if frame < 64 or frame > 71 then burst = -1 end
     if frame >= 17 and frame <= 63 then burst = 3 + ({ 0, 1, 2, 3, 2, 1 })[((frame - 17) // 4) % 6 + 1] end
     assert(view.program_effect_frame == burst, "Attack ROM burst frame at +" .. frame); assert(view.persona_pose == (frame < 5 and E.MatrixPersonaPose.ATTACK_STEP_1 or frame < 10 and E.MatrixPersonaPose.ATTACK_STEP_2 or frame < 15 and E.MatrixPersonaPose.ATTACK_STEP_3 or frame < 17 and E.MatrixPersonaPose.ATTACK_STEP_2 or frame < 65 and E.MatrixPersonaPose.ATTACK_STEP_3 or E.MatrixPersonaPose.COMBAT_BACK), "Attack semantic pose at +" .. frame)
-    if frame == 63 then assert(rolls() == 2 and slots[0].phase == S.HIT, "Attack resolves on +63") end
+    if frame == attack_results.A.hit.default.age then assert(rolls() == 2 and slots[0].phase == attack_results.A.hit.default.status, "Attack resolves on ROM result frame") end
     if frame == 65 then assert(view.persona_asset_frame == A.COMBAT_BACK, "Attack restores combat pose at +65") end
 end
 Session.finish(state)

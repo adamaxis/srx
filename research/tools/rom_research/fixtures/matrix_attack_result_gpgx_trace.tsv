@@ -1,0 +1,10 @@
+# GPGX same-state Matrix attacks; slot 0 changes from ATTACKING to HIT/EVADED at capture_frame.
+# Each capture_frame is port_age + 1 because the pad action is applied on capture frame 1.
+mode	outcome	variant	port_age	capture_frame	slot0
+A	hit	default	63	64	9
+A	miss	default	63	64	8
+B	hit	default	76	77	9
+B	miss	first	76	77	8
+B	miss	second	76	77	8
+C	hit	default	46	47	9
+C	miss	default	46	47	8
