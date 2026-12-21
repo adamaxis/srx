@@ -34,15 +34,16 @@ template <typename T> std::optional<T> get_v(const ScriptVal& v, const char* k) 
     return x ? std::optional<T>(*x) : std::nullopt;
 }
 
-const char* runner_sprite_stem_for_kind(const std::uint16_t kind) noexcept {
-    switch (kind) {
-    case 4U: return "lone11_k04_item03";
-    case 6U: return "lone11_k06_item03";
-    case 9U: return "lone11_k09_item03";
-    case 10U: return "lone11_k0a_item03";
-    case 11U: return "lone11_k0b_item03";
-    default: return "lone11_k03_item03";
-    }
+std::string runner_sprite_stem_for_family(
+    const std::uint16_t kind, const std::uint8_t family) {
+    constexpr std::uint8_t kFirstRunnerFamily = 3U;
+    constexpr std::uint8_t kRunnerPaletteByFamily[]{1U, 2U, 1U, 3U, 1U, 2U, 3U, 1U, 2U, 3U};
+    const auto index = static_cast<int>(family) - kFirstRunnerFamily;
+    const auto palette = index >= 0 &&
+        index < static_cast<int>(sizeof(kRunnerPaletteByFamily) / sizeof(kRunnerPaletteByFamily[0]))
+            ? kRunnerPaletteByFamily[index] : static_cast<std::uint8_t>(kind == 4U ? 2U : 1U);
+    return "actor-kind-" + std::to_string(kind) + "-palette-" +
+           std::to_string(palette);
 }
 
 SceneRunnerPosition compute_formation_point(
@@ -369,7 +370,10 @@ bool FieldSceneRuntime::resolve_party_runner_sprite(
             return pick(field_entity_walk_images_[dir][animation_frame % 4U], field_entity_walk_origin_x_[dir][animation_frame % 4U], field_entity_walk_origin_y_[dir][animation_frame % 4U]);
         return pick(field_entity_idle_images_[dir], field_entity_idle_origin_x_[dir], field_entity_idle_origin_y_[dir]);
     }
-    const auto found = field_dynamic_actor_artwork_.find(runner_sprite_stem_for_kind(field_party_roster_.records()[slot].kind));
+    const auto& runner = field_party_roster_.records()[slot];
+    const auto found = field_dynamic_actor_artwork_.find(
+        runner_sprite_stem_for_family(
+            runner.kind, field_party_roster_.portrait_asset_family(slot)));
     if (found == field_dynamic_actor_artwork_.end()) return false;
     const auto& art = found->second;
     flip_x = dir >= 5U;
