@@ -1,4 +1,5 @@
 #include "field_scene_runtime.hpp"
+#include "field_runner_companions_qa_sprite_helpers.hpp"
 #include "genesis_image_compositor.hpp"
 #include "shadowrun_ghidra/entities/entity_route_primitives_conversion.hpp"
 
@@ -15,29 +16,6 @@
 #include <utility>
 
 namespace shadowrun::ghidra_conversion::qt_runtime {
-
-std::pair<int, int> matching_field_sprite_pixels(
-    const QImage& frame, const QImage& sprite, const int left,
-    const int top) {
-    int matched = 0;
-    int expected = 0;
-    for (int y = 0; y < sprite.height(); ++y) {
-        for (int x = 0; x < sprite.width(); ++x) {
-            const auto source = sprite.pixelColor(x, y);
-            const int screen_x = left + x;
-            const int screen_y = top + y;
-            if (source.alpha() == 0 || screen_x < 0 || screen_x >= 272 ||
-                screen_y < 0 || screen_y >= 176) {
-                continue;
-            }
-            ++expected;
-            if (frame.pixelColor(screen_x, screen_y).rgb() == source.rgb()) {
-                ++matched;
-            }
-        }
-    }
-    return {matched, expected};
-}
 
 int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
                                    const std::filesystem::path& output_path) {
@@ -133,9 +111,28 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
         ricky_idle_sprites[direction] =
             convert_legacy_expanded_genesis_image_to_gpgx_rgb565(sprite);
     }
-    const auto ricky_sprite_match = [&] {
+    std::array<std::array<QImage, 4U>, 8U> ricky_walk_sprites;
+    std::array<std::array<std::pair<int, int>, 4U>, 8U> ricky_walk_origins;
+    for (std::size_t direction = 0U; direction < 8U; ++direction) {
+        for (std::size_t frame = 0U; frame < 4U; ++frame) {
+            const auto name = "actor-kind-11-palette-1-walk-dir-" +
+                std::to_string(direction) + "-frame-" +
+                std::to_string(frame) + ".bmp";
+            QImage sprite(QString::fromStdWString(
+                (asset_root / name).wstring()));
+            const auto origin = resource_image_origin(
+                asset_root, "field/entities/actors/" + name);
+            if (sprite.isNull() || !origin.has_value()) {
+                return fail("ROM Ricky walk art is unavailable");
+            }
+            ricky_walk_sprites[direction][frame] =
+                convert_legacy_expanded_genesis_image_to_gpgx_rgb565(sprite);
+            ricky_walk_origins[direction][frame] = *origin;
+        }
+    }
+    const auto ricky_sprite_match = [&](const QImage& frame) {
         const auto position = field_scene.field_party_companion_position_for_dump(1U);
-        if (!position.has_value()) return std::pair<int, int>{};
+        if (!position.has_value()) return SpritePixelMatch{};
         EntityProjectionState projection{};
         projection.world_x = position->x;
         projection.world_y = position->y;
@@ -143,32 +140,101 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
         const auto& camera = field_scene.field_camera_follow_for_dump();
         if (!project_entity_screen_position_standard(
                 projection, camera.camera_x, camera.camera_y).visible) {
-            return std::pair<int, int>{};
+            return SpritePixelMatch{};
         }
-        const auto frame = render(false);
-        std::pair<int, int> best{};
+        const bool walking =
+            field_scene.field_party_companion_animation_id_for_dump(1U) ==
+            "walk";
+        SpritePixelMatch best;
         for (std::size_t direction = 0U;
              direction < ricky_idle_sprites.size(); ++direction) {
-            const auto sprite = direction >= 5U
-                ? ricky_idle_sprites[direction].flipped(Qt::Horizontal)
-                : ricky_idle_sprites[direction];
-            const auto [matched, expected] = matching_field_sprite_pixels(
-                frame, sprite,
-                static_cast<int>(projection.screen_x) - 128 +
-                    kRickySpriteOriginX[direction],
-                static_cast<int>(projection.screen_y) - 128 +
-                    kRickySpriteOriginY[direction]);
-            if (expected > 0 && matched == expected) {
-                return std::pair<int, int>{matched, expected};
-            }
-            if (matched > best.first) {
-                best = {matched, expected};
+            const std::size_t frame_count = walking ? 4U : 1U;
+            for (std::size_t sprite_frame = 0U;
+                 sprite_frame < frame_count; ++sprite_frame) {
+                auto sprite = walking
+                    ? ricky_walk_sprites[direction][sprite_frame]
+                    : ricky_idle_sprites[direction];
+                if (direction >= 5U) sprite = sprite.flipped(Qt::Horizontal);
+                const auto origin = walking
+                    ? ricky_walk_origins[direction][sprite_frame]
+                    : std::pair<int, int>{kRickySpriteOriginX[direction],
+                                          kRickySpriteOriginY[direction]};
+                const auto [matched, expected] = matching_field_sprite_pixels(
+                    frame, sprite,
+                    static_cast<int>(projection.screen_x) - 128 + origin.first,
+                    static_cast<int>(projection.screen_y) - 128 + origin.second);
+                SpritePixelMatch candidate{
+                    matched, expected, static_cast<int>(direction),
+                    static_cast<int>(sprite_frame)};
+                candidate.left = static_cast<int>(projection.screen_x) -
+                    128 + origin.first;
+                candidate.top = static_cast<int>(projection.screen_y) -
+                    128 + origin.second;
+                candidate.sprite = sprite;
+                if (expected > 0 && matched == expected) return candidate;
+                if (matched > best.matched) best = candidate;
             }
         }
         return best;
     };
-    const auto [ricky_pixels, ricky_expected] = ricky_sprite_match();
-    if (ricky_pixels != ricky_expected || ricky_expected == 0 || render(true).isNull()) {
+    const auto freya_sprite_match = [&](const QImage& frame) {
+        SpritePixelMatch best;
+        const auto position =
+            field_scene.field_party_companion_position_for_dump(2U);
+        if (!position.has_value()) return best;
+        const auto record = field_scene.field_party_records_for_dump()[2U];
+        EntityProjectionState projection{};
+        projection.world_x = position->x;
+        projection.world_y = position->y;
+        projection.sprite_offset_y = record.projection_word_08;
+        const auto& camera = field_scene.field_camera_follow_for_dump();
+        if (!project_entity_screen_position_standard(
+                projection, camera.camera_x, camera.camera_y).visible) {
+            return best;
+        }
+        const bool walking =
+            field_scene.field_party_companion_animation_id_for_dump(2U) ==
+            "walk";
+        for (std::size_t direction = 0U; direction < 8U; ++direction) {
+            const std::size_t frames = walking ? 4U : 1U;
+            for (std::size_t sprite_frame = 0U;
+                 sprite_frame < frames; ++sprite_frame) {
+                const auto stem = "actor-kind-" +
+                    std::to_string(record.kind) + "-palette-1-";
+                const auto name = walking
+                    ? stem + "walk-dir-" + std::to_string(direction) +
+                          "-frame-" + std::to_string(sprite_frame) + ".bmp"
+                    : stem + "idle" + (direction == 0U ? std::string{} :
+                          "-dir-" + std::to_string(direction)) + ".bmp";
+                QImage sprite(QString::fromStdWString(
+                    (asset_root / name).wstring()));
+                const auto origin = resource_image_origin(
+                    asset_root, "field/entities/actors/" + name);
+                if (sprite.isNull() || !origin.has_value()) continue;
+                sprite = convert_legacy_expanded_genesis_image_to_gpgx_rgb565(
+                    sprite);
+                if (direction >= 5U) sprite = sprite.flipped(Qt::Horizontal);
+                const int left = static_cast<int>(projection.screen_x) - 128 +
+                    origin->first;
+                const int top = static_cast<int>(projection.screen_y) - 128 +
+                    origin->second;
+                const auto [matched, expected] =
+                    matching_field_sprite_pixels(frame, sprite, left, top);
+                SpritePixelMatch candidate{
+                    matched, expected, static_cast<int>(direction),
+                    static_cast<int>(sprite_frame)};
+                candidate.left = left;
+                candidate.top = top;
+                candidate.sprite = sprite;
+                if (expected > 0 && matched == expected) return candidate;
+                if (matched > best.matched) best = candidate;
+            }
+        }
+        return best;
+    };
+    const auto ricky_pixels = ricky_sprite_match(render(false));
+    if (ricky_pixels.matched != ricky_pixels.expected ||
+        ricky_pixels.expected == 0 || render(true).isNull()) {
         return fail("Ricky ROM sprite is missing at its follow position");
     }
     auto freya = ricky;
@@ -209,8 +275,9 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
     const auto leader_before_restore = field_scene.field_entity_world_position();
     const auto ricky_before_restore =
         field_scene.field_party_companion_position_for_dump(1U);
-    const auto [downtown_pixels, downtown_expected] = ricky_sprite_match();
-    if (downtown_pixels != downtown_expected || downtown_expected == 0) {
+    const auto downtown_pixels = ricky_sprite_match(render(false));
+    if (downtown_pixels.matched != downtown_pixels.expected ||
+        downtown_pixels.expected == 0) {
         return fail("Ricky ROM sprite is missing after Downtown movement");
     }
     QString downtown_save_error;
@@ -232,8 +299,19 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
          ricky_after_restore->y == leader_after_restore.y)) {
         return fail("Downtown save/load collapsed Ricky onto the leader");
     }
-    const auto [restore_pixels, restore_expected] = ricky_sprite_match();
-    if (restore_pixels == 0 || restore_expected == 0 || render(true).isNull()) {
+    const auto restore_frame = render(true);
+    const auto restore_pixels = ricky_sprite_match(restore_frame);
+    const auto freya_pixels = freya_sprite_match(restore_frame);
+    const auto freya_after_restore =
+        field_scene.field_party_companion_position_for_dump(2U);
+    const bool freya_is_in_front = freya_after_restore.has_value() &&
+        freya_after_restore->y > ricky_after_restore->y;
+    const auto composite_pixels = match_composited_sprite_pixels(
+        restore_frame, restore_pixels, freya_pixels, freya_is_in_front);
+    if (restore_frame.isNull() || restore_pixels.expected == 0 ||
+        freya_pixels.matched != freya_pixels.expected ||
+        freya_pixels.expected == 0 ||
+        composite_pixels.matched != composite_pixels.expected) {
         return fail("Downtown save/load did not draw Ricky at the follow position");
     }
     std::cout << "Ricky Downtown restore leader=(" << leader_before_restore.x
@@ -242,13 +320,22 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
               << ") follower=(" << ricky_before_restore->x << ','
               << ricky_before_restore->y << ")->(" << ricky_after_restore->x
               << ',' << ricky_after_restore->y << ") matching pixels="
-              << restore_pixels << '/' << restore_expected << '\n';
+              << restore_pixels.matched << '/' << restore_pixels.expected
+              << " composited=" << composite_pixels.matched << '/'
+              << composite_pixels.expected << " covered="
+              << composite_pixels.covered
+              << " animation="
+              << field_scene.field_party_companion_animation_id_for_dump(1U)
+              << " direction=" << restore_pixels.direction
+              << " frame=" << restore_pixels.frame
+              << '\n';
     field_scene.set_controller_port_byte(0x02U);
     for (int frame = 0; frame < 60; ++frame) field_scene.advance_frame();
     field_scene.set_controller_port_byte(0U);
     for (int frame = 0; frame < 60; ++frame) field_scene.advance_frame();
-    const auto [moved_pixels, moved_expected] = ricky_sprite_match();
-    if (moved_pixels != moved_expected || moved_expected == 0) {
+    const auto moved_pixels = ricky_sprite_match(render(false));
+    if (moved_pixels.matched != moved_pixels.expected ||
+        moved_pixels.expected == 0) {
         return fail("Ricky ROM sprite is missing after Downtown save/load movement");
     }
     // Downed companion enters down pose, renders C0B2 downed art, and is skipped by Lua C-switch.
