@@ -4,7 +4,7 @@
   "shipping_lua_data": 19038,
   "shipping_lua_logic": 33985,
   "shipping_data": 17322,
-    "tests": 239540,
+  "tests": 239540,
   "build": 5115
  },
  "oversize_files": {
