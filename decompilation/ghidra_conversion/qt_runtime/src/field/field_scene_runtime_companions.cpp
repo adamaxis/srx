@@ -68,8 +68,8 @@ SceneRunnerPosition compute_formation_point(
 bool FieldSceneRuntime::is_companion_point_blocked(const SceneRunnerPosition pos) const noexcept {
     const auto& md = state_.field_scene_buffers.source_metadata;
     if (!md.available || md.terrain_collision_map.empty()) return false;
-    if (pos.x < md.terrain_x_inclusive_lower || pos.x >= md.terrain_x_exclusive_upper ||
-        pos.y < md.terrain_y_inclusive_lower || pos.y >= md.terrain_y_exclusive_upper) return true;
+    if ((pos.x >> 4U) < md.terrain_x_inclusive_lower || (pos.x >> 4U) >= md.terrain_x_exclusive_upper ||
+        (pos.y >> 4U) < md.terrain_y_inclusive_lower || (pos.y >> 4U) >= md.terrain_y_exclusive_upper) return true;
     return terrain_collision_map_byte(compute_obstruction_grid_index(pos.x, pos.y)) != 0U;
 }
 
