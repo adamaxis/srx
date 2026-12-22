@@ -30,3 +30,21 @@ neutral frames after reloading the taxi-arrival state. These position and pose
 readings therefore come from different route inputs and party setups and do
 not establish a production port mismatch or a match. A same-input, pad-driven
 port Downtown checkpoint remains necessary before closing the comparison.
+
+## Port-input sequence comparison
+
+To align the port QA's `0x02` south input, replayed the ROM arrival state with
+60 neutral, 60 south, and 60 neutral frames, saved it, reloaded in a fresh
+GPGX instance, then advanced 60 neutral frames. Before save, slot 0 was
+`(4910, 3362)` and Ricky in slot 1 was `(4920, 2980)`; after reload +60 those
+coordinates were unchanged. The pre-save screenshot matches all 247 nonblack
+pixels of the kind-11 walk-dir-4-frame-3 asset at `(111, 9)`, the pose reported
+by the port QA. The post-load GPGX framebuffer was all black on this moved
+state, so it does not supply a post-load pixel check for this variant.
+
+The port QA's post-restore relative position is Ricky minus leader `(105,
+-608)`; the ROM's same-input result is `(10, -382)`. The route harness starts
+at a different Downtown spawn (the port uses its scene-entry helper, while this
+ROM replay follows the actual taxi), so this offset difference does not isolate
+the follower rule. The pose evidence matches, but position equivalence still
+needs an actual pad-driven port taxi checkpoint from the ROM-equivalent start.
