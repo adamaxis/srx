@@ -60,11 +60,59 @@ for _, variant in ipairs({ E.MatrixProgramAnimation.MISS_TRACK_FIRST, E.MatrixPr
         result_message = "B miss result remains on its ROM frame ",
     }
 end
+local miss_shapes = {
+    A = {
+        [1171] = { 3, 4, 4, 1, -21, 0 },
+        [1211] = { 4, 4, 4, 1, -7, 0 },
+        [1240] = { 5, 4, 4, 1, -11, -4 },
+        [1280] = { 6, 4, 4, 1, -25, -16 },
+    },
+    C = {
+        [668] = { E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_LARGE, 3, 2, 1, 4, 0 },
+        [674] = { E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_MEDIUM, 2, 3, 1, 3, 0 },
+        [680] = { E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_SLIM, 1, 2, 1, 0, 0 },
+        [682] = { E.MatrixProgramEffectAsset.DEFENSE_SHURIKEN_SMALL, 2, 2, 1, 6, 5 },
+    },
+}
+local miss_tracks = { A = { {}, {} }, C = { {}, {} } }
+local next_age = { A = { 17, 17 }, C = { 17, 17 } }
+local miss_variants = { first = E.MatrixProgramAnimation.MISS_TRACK_FIRST,
+    second = E.MatrixProgramAnimation.MISS_TRACK_SECOND }
+for line in io.lines("research/tools/rom_research/fixtures/matrix_ac_projectile_miss_gpgx_trace.tsv") do
+    local mode, variant, seed, age, capture, asset, x, y, tile, sx, sy,
+        width, height, palette = line:match("^(%u)\t(%a+)\t(%x+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)$")
+    if mode then
+        local variant_id = miss_variants[variant]
+        age, capture, asset, x, y, tile = tonumber(age), tonumber(capture), tonumber(asset), tonumber(x), tonumber(y), tonumber(tile)
+        sx, sy, width, height, palette = tonumber(sx), tonumber(sy), tonumber(width), tonumber(height), tonumber(palette)
+        local shape = assert(miss_shapes[mode][tile], "A/C ROM miss sprite pattern")
+        assert(variant_id and seed == (variant == "first" and "0004" or "0006") and age == next_age[mode][variant_id + 1] and capture == age + 1 and asset == shape[1] and width == shape[2] and height == shape[3] and palette == shape[4] and x == sx + shape[5] and y == sy + shape[6], "A/C ROM miss SAT record " .. mode .. "/" .. variant .. "/" .. tostring(age))
+        miss_tracks[mode][variant_id + 1][age] = { asset = asset, x = x, y = y }
+        next_age[mode][variant_id + 1] = age + 1
+    end
+end
+assert(next_age.A[1] == 64 and next_age.A[2] == 64 and next_age.C[1] == 47 and next_age.C[2] == 47,
+       "A/C ROM miss traces cover every visible projectile frame")
+for _, variant in ipairs({ E.MatrixProgramAnimation.MISS_TRACK_FIRST, E.MatrixProgramAnimation.MISS_TRACK_SECOND }) do
+    for _, mode in ipairs({ "A", "C" }) do
+        paths[#paths + 1] = {
+            button = result_modes[mode] == E.MatrixModeResult.ATTACK and E.Pad.A or E.Pad.C,
+            mode = result_modes[mode], trace = miss_tracks[mode][variant + 1],
+            last_frame = 72, miss = true, variant = variant,
+            result_variant = "default",
+            mode_message = mode .. " button selects its ROM attack",
+            frame_message = "ROM GPGX " .. mode .. " miss veer " .. variant .. " frame ",
+            inactive_message = mode .. " miss effect ends at frame ",
+            result_message = "ROM " .. mode .. " miss result remains on its frame ",
+        }
+    end
+end
 local mode_names = { [E.MatrixModeResult.ATTACK] = "A", [E.MatrixModeResult.BALANCED] = "B", [E.MatrixModeResult.DEFENSE] = "C" }
 for _, path in ipairs(paths) do
     local mode = mode_names[path.mode]
     local outcome = path.miss and "miss" or "hit"
-    local variant = path.variant == E.MatrixProgramAnimation.MISS_TRACK_FIRST and "first" or path.variant == E.MatrixProgramAnimation.MISS_TRACK_SECOND and "second" or "default"
+    local variant = path.result_variant or
+        (path.variant == E.MatrixProgramAnimation.MISS_TRACK_FIRST and "first" or path.variant == E.MatrixProgramAnimation.MISS_TRACK_SECOND and "second" or "default")
     local result = assert(results[mode][outcome][variant], "GPGX result state for " .. mode .. "/" .. outcome .. "/" .. variant)
     path.result_frame, path.result_state = result.age, result.status
 end
