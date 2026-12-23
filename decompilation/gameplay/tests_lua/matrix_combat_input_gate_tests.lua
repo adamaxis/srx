@@ -5,19 +5,23 @@ local Screen = require("menu.screens.matrix_node_action")
 local Rules = require("menu.rules.matrix")
 local IcScheduler = require("menu.rules.matrix_ic_scheduler")
 local Deck = require("menu.rules.deck")
+local EMPTY_PROGRAM = -1 -- ROM 0x19990 treats this selected slot as absent.
 
 local function fixed(value)
     return function() return value end
 end
 
-local function fixture(phase)
+local function fixture(phase, program, status, timer, alert)
+    program = program == nil and E.MatrixProgramId.ATTACK or program
+    status = status == nil and Deck.READY or status
+    alert = alert == nil and Rules.ACTIVE or alert
     local record = {
         mpcp = 6, response = 1, hardening = 2, persona_condition = 10,
         persona = { [0] = 4, [1] = 4, [2] = 4, [3] = 4 },
         ratings = { [E.MatrixProgramId.ATTACK] = 4 },
-        active = { [0] = E.MatrixProgramId.ATTACK },
+        active = { [0] = program },
     }
-    local slots = { [0] = { status = Deck.READY, phase = 1 } }
+    local slots = { [0] = { status = status, phase = 1, timer = timer } }
     local party = { [0] = {
         attributes = { quickness = 6, intelligence = 6 },
         skills = { computer = 6 }, physical = 10, karma = 0,
@@ -40,7 +44,7 @@ local function fixture(phase)
     }, { __index = function() return function() end end })
     local ok, state = Session.begin(0, nil, 4, nil, false, 0)
     assert(ok, "CPU fixture enters the Matrix")
-    state.alert = Rules.ACTIVE
+    state.alert = alert
     local screen = Screen.new({ matrix_state = state })
     local context = { game = game, redraw = function() end }
     Screen.enter(screen, context)
@@ -92,4 +96,35 @@ for _, input in ipairs(inputs) do
     Session.finish(state)
 end
 
-print("matrix_combat_input_gate_tests: 15 phase/mode input cases passed")
+-- ROM 0x1C7D0 does not gate a ready program on alert state.
+for _, alert in ipairs({ E.MatrixAlertState.NONE, E.MatrixAlertState.PASSIVE,
+                         E.MatrixAlertState.ACTIVE }) do
+    local screen, state, context, slots, roll_count = fixture(
+        E.MatrixIcActionPhase.IC_FLASH, nil, nil, nil, alert)
+    Screen.input(screen, E.Pad.A, context)
+    assert(screen.pending_combat_program and state.program_animation and
+           slots[0].phase == E.MatrixProgramStatus.ATTACKING and
+           screen.active_program_status_label == "Attacking... " and
+           state.mode == E.MatrixModeResult.ATTACK and roll_count() == 0,
+           "ROM accepts ready Attack during IC flash at alert " .. alert)
+    Session.finish(state)
+end
+
+-- ROM 0x19976 returns when no program is selected or slot status is below 6.
+for _, input in ipairs({
+    { EMPTY_PROGRAM, Deck.READY, 0, "empty Attack slot" },
+    { E.MatrixProgramId.ATTACK, Deck.READY - 1, Deck.MAX_LOAD_STEPS,
+      "Attack still loading" },
+}) do
+    local screen, state, context, slots, roll_count = fixture(
+        E.MatrixIcActionPhase.IDLE, input[1], input[2], input[3])
+    local old_label, old_mode = screen.active_program_status_label, state.mode
+    Screen.input(screen, E.Pad.A, context)
+    assert(not screen.pending_combat_program and not state.program_animation and
+           slots[0].phase == 1 and screen.active_program_status_label == old_label and
+           state.mode == old_mode and roll_count() == 0,
+           "ROM ignores Attack press with " .. input[4])
+    Session.finish(state)
+end
+
+print("matrix_combat_input_gate_tests: 15 phase/mode, 3 alert, and 2 slot cases passed")
