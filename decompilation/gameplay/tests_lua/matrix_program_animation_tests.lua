@@ -97,4 +97,34 @@ for _, program in ipairs(failure_programs) do
         assert(net == -1 and status == S.FAILURE and (code < FailureData.minimum_ic_code and outcome == nil or code >= FailureData.minimum_ic_code and outcome and outcome.program_id == program and outcome.alert == E.MatrixAlertState.ACTIVE and outcome.permanent_loss == (code % 2 == E.MatrixCodeParity.EVEN)), "ROM failed-program rule for program " .. program .. " at IC code " .. code)
     end
 end
-print("matrix_program_animation_tests: failed-program rules and animation timelines pass")
+local IcScheduler = require("menu.rules.matrix_ic_scheduler")
+local _, dodge_state = fixture(P.ATTACK, Rules.ACTIVE, { 2, 0 })
+local evade = IcScheduler.new()
+IcScheduler.begin_attack_animation(evade)
+for _ = 1, 60 do
+    IcScheduler.advance_attack_animation(evade, function() return false, { dodged = true } end)
+end
+assert(evade.attack_event.dodged and evade.action_phase == E.MatrixIcActionPhase.MISS_RETURN and evade.action_frames_remaining == 26,
+       "ROM evade starts the 26-frame result phase after the projectile")
+dodge_state.ic_scheduler = evade
+for frame = 0, 25 do
+    local view = Session.traversal_view(dodge_state)
+    local visible = frame >= 10
+    assert((view.persona_pose == E.MatrixPersonaPose.DODGE) == visible,
+           "ROM evade dodge window at result frame " .. frame)
+    if visible then
+        assert(view.persona_asset_frame == A.DAMAGED_IDLE and view.persona_x == 132 and view.persona_y == 111,
+               "ROM evade uses the raised-arm sprite and origin")
+    end
+    IcScheduler.advance_attack_animation(evade, function() return false end)
+end
+assert(evade.action_phase == E.MatrixIcActionPhase.IDLE,
+       "ROM evade returns to idle after the dodge pose")
+assert(Session.traversal_view(dodge_state).persona_pose ~= E.MatrixPersonaPose.DODGE,
+       "ROM evade restores the normal persona after the dodge pose")
+evade.action_phase = E.MatrixIcActionPhase.HIT_POSE
+local hit_view = Session.traversal_view(dodge_state)
+assert(hit_view.persona_pose == E.MatrixPersonaPose.HIT_RECOIL and hit_view.persona_asset_frame == A.HIT_RECOIL,
+       "IC hit feedback keeps the existing recoil pose")
+Session.finish(dodge_state)
+print("matrix_program_animation_tests: animation timelines and IC dodge pass")

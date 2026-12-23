@@ -59,7 +59,7 @@ local function verify_attack_phase_timeline(hit, boundaries, final_frame)
     assert(resolver_frame == 60, "IC attack resolves exactly when the projectile ends")
 end
 verify_attack_phase_timeline(true, {{ frame = 30, phase = E.MatrixIcActionPhase.PROJECTILE }, { frame = 60, phase = E.MatrixIcActionPhase.DAMAGE }, { frame = 68, phase = E.MatrixIcActionPhase.HIT_POSE }, { frame = 84, phase = E.MatrixIcActionPhase.IDLE }}, 84)
-verify_attack_phase_timeline(false, {{ frame = 30, phase = E.MatrixIcActionPhase.PROJECTILE }, { frame = 60, phase = E.MatrixIcActionPhase.MISS_RETURN }, { frame = 76, phase = E.MatrixIcActionPhase.IDLE }}, 76)
+verify_attack_phase_timeline(false, {{ frame = 30, phase = E.MatrixIcActionPhase.PROJECTILE }, { frame = 60, phase = E.MatrixIcActionPhase.MISS_RETURN }, { frame = 86, phase = E.MatrixIcActionPhase.IDLE }}, 86)
 local Spark = E.MatrixPlaneATileEffectFrame; local spark_phases = E.MatrixIcActionPhase; local Feedback = require("menu.rules.matrix_ic_attack_feedback")
 local spark_rows = { {1, spark_phases.PROJECTILE, 25, 0, Spark.SPARK_1}, {1, spark_phases.PROJECTILE, 27, 0, Spark.SPARK_2}, {1, spark_phases.PROJECTILE, 29, 0, Spark.SPARK_1}, {1, spark_phases.DAMAGE, 0, 0, Spark.SPARK_1}, {1, spark_phases.DAMAGE, 2, 0, Spark.NONE}, {1, spark_phases.IDLE, 0, 15, Spark.SPARK_1}, {1, spark_phases.IDLE, 0, 17, Spark.SPARK_2}, {1, spark_phases.IDLE, 0, 22, Spark.NONE}, {2, spark_phases.PROJECTILE, 25, 0, Spark.NONE} }
 for _, row in ipairs(spark_rows) do assert(select(1, Feedback.plane_a_spark({ actions_started = row[1], action_phase = row[2], action_phase_frame = row[3], interval_frames = row[4] })) == row[5], "ROM t_kdmg Plane-A spark follows first-action age") end
@@ -289,15 +289,15 @@ assert(miss_record.persona_condition == 10 and
        miss_state.ic_scheduler.attack_event.dodged and
        miss_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.MISS_RETURN,
        "production evasion sets the miss branch at +60 without persona damage")
-idle_frames(miss_screen, miss_context, 16)
+idle_frames(miss_screen, miss_context, 26)
 assert(miss_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IDLE,
-       "production miss animation returns to idle at +76")
+       "production miss animation returns to idle after its 26-frame result")
 checked_frames(miss_screen, miss_context, 200,
     function(frame) return miss_state.ic_scheduler.actions_started == 1 end,
     "production next miss turn waits through 200 idle interval frames")
 MatrixNodeAction.input(miss_screen, 0, miss_context)
 assert(miss_state.ic_scheduler.actions_started == 2,
-       "production miss cadence repeats at the ROM's 277-frame interval")
+       "production miss cadence resumes after its result and idle interval")
 local hit_screen, hit_state, hit_context, hit_record = make_cpu_node(MatrixRules.ACTIVE, roll_sequence({ 0, 6, 0, 4, 0 }))
 arm_with_attack(hit_screen, hit_context); idle_frames(hit_screen, hit_context, 200); MatrixNodeAction.input(hit_screen, 0, hit_context)
 assert(hit_state.ic_scheduler.actions_started == 1, "production hit fixture begins its first IC turn 201 frames after the result")
