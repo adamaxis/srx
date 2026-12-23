@@ -96,6 +96,21 @@ for _, input in ipairs(inputs) do
     Session.finish(state)
 end
 
+-- ROM 0x19998 ignores another action while the selected program status is below 6.
+local repeat_screen, repeat_state, repeat_context, repeat_slots, repeat_roll_count =
+    fixture(E.MatrixIcActionPhase.IDLE)
+Screen.input(repeat_screen, E.Pad.A, repeat_context)
+local first_attack = repeat_screen.pending_combat_program
+assert(first_attack and repeat_slots[0].phase == E.MatrixProgramStatus.ATTACKING,
+       "first A starts the selected Attack program")
+Screen.input(repeat_screen, E.Pad.A, repeat_context)
+assert(repeat_screen.pending_combat_program == first_attack and first_attack.frames == 1 and
+       repeat_slots[0].phase == E.MatrixProgramStatus.ATTACKING and
+       repeat_screen.active_program_status_label == "Attacking... " and
+       repeat_roll_count() == 0,
+       "ROM ignores a repeated A while the Attack slot is busy")
+Session.finish(repeat_state)
+
 -- ROM 0x1C7D0 does not gate a ready program on alert state.
 for _, alert in ipairs({ E.MatrixAlertState.NONE, E.MatrixAlertState.PASSIVE,
                          E.MatrixAlertState.ACTIVE }) do
@@ -127,4 +142,4 @@ for _, input in ipairs({
     Session.finish(state)
 end
 
-print("matrix_combat_input_gate_tests: 15 phase/mode, 3 alert, and 2 slot cases passed")
+print("matrix_combat_input_gate_tests: 15 phase/mode, 3 alert, 2 slot, and repeat cases passed")
