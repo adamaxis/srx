@@ -66,6 +66,9 @@ local inputs = {
     { E.MatrixIcActionPhase.PROJECTILE, E.Pad.A, E.MatrixModeResult.ATTACK, true },
     { E.MatrixIcActionPhase.PROJECTILE, E.Pad.B, E.MatrixModeResult.BALANCED, true },
     { E.MatrixIcActionPhase.PROJECTILE, E.Pad.C, E.MatrixModeResult.DEFENSE, true },
+    { E.MatrixIcActionPhase.IC_FLASH, E.Pad.A, E.MatrixModeResult.ATTACK, true, E.MatrixAlertState.NONE },
+    { E.MatrixIcActionPhase.IC_FLASH, E.Pad.A, E.MatrixModeResult.ATTACK, true, E.MatrixAlertState.PASSIVE },
+    { E.MatrixIcActionPhase.IC_FLASH, E.Pad.A, E.MatrixModeResult.ATTACK, true, E.MatrixAlertState.ACTIVE },
     { E.MatrixIcActionPhase.DAMAGE, E.Pad.A, nil, false },
     { E.MatrixIcActionPhase.DAMAGE, E.Pad.B, nil, false },
     { E.MatrixIcActionPhase.DAMAGE, E.Pad.C, nil, false },
@@ -78,7 +81,7 @@ local inputs = {
 }
 
 for _, input in ipairs(inputs) do
-    local screen, state, context, slots, roll_count = fixture(input[1])
+    local screen, state, context, slots, roll_count = fixture(input[1], nil, nil, nil, input[5])
     local old_label, old_mode = screen.active_program_status_label, state.mode
     Screen.input(screen, input[2], context)
     if input[4] then
@@ -86,7 +89,8 @@ for _, input in ipairs(inputs) do
                slots[0].phase == E.MatrixProgramStatus.ATTACKING and
                screen.active_program_status_label == "Attacking... " and
                state.mode == input[3] and roll_count() == 0,
-               "ROM accepts ready Attack during IC phase " .. input[1])
+               "ROM accepts ready Attack during IC phase " .. input[1] ..
+               (input[5] and " at alert " .. input[5] or ""))
     else
         assert(not screen.pending_combat_program and not state.program_animation and
                slots[0].phase == 1 and screen.active_program_status_label == old_label and
@@ -111,20 +115,6 @@ assert(repeat_screen.pending_combat_program == first_attack and first_attack.fra
        "ROM ignores a repeated A while the Attack slot is busy")
 Session.finish(repeat_state)
 
--- ROM 0x1C7D0 does not gate a ready program on alert state.
-for _, alert in ipairs({ E.MatrixAlertState.NONE, E.MatrixAlertState.PASSIVE,
-                         E.MatrixAlertState.ACTIVE }) do
-    local screen, state, context, slots, roll_count = fixture(
-        E.MatrixIcActionPhase.IC_FLASH, nil, nil, nil, alert)
-    Screen.input(screen, E.Pad.A, context)
-    assert(screen.pending_combat_program and state.program_animation and
-           slots[0].phase == E.MatrixProgramStatus.ATTACKING and
-           screen.active_program_status_label == "Attacking... " and
-           state.mode == E.MatrixModeResult.ATTACK and roll_count() == 0,
-           "ROM accepts ready Attack during IC flash at alert " .. alert)
-    Session.finish(state)
-end
-
 -- ROM 0x19976 returns when no program is selected or slot status is below 6.
 for _, input in ipairs({
     { EMPTY_PROGRAM, Deck.READY, 0, "empty Attack slot" },
@@ -142,4 +132,19 @@ for _, input in ipairs({
     Session.finish(state)
 end
 
-print("matrix_combat_input_gate_tests: 15 phase/mode, 3 alert, 2 slot, and repeat cases passed")
+-- Refresh gates a loaded, idle-result slot until its measured counter is ready.
+local refresh_screen, refresh_state, refresh_context, refresh_slots, refresh_rolls =
+    fixture(E.MatrixIcActionPhase.IDLE)
+refresh_slots[0].phase = E.MatrixProgramStatus.HIT
+refresh_state.program_refresh = Rules.new_program_refresh(1, 6)
+local refresh_label, refresh_mode = refresh_screen.active_program_status_label, refresh_state.mode
+Screen.input(refresh_screen, E.Pad.A, refresh_context)
+assert(not refresh_state.program_refresh.ready and
+       not refresh_screen.pending_combat_program and not refresh_state.program_animation and
+       refresh_slots[0].phase == E.MatrixProgramStatus.HIT and
+       refresh_screen.active_program_status_label == refresh_label and
+       refresh_state.mode == refresh_mode and refresh_rolls() == 0,
+       "ROM refresh ignores an Attack before stage 12 completes")
+Session.finish(refresh_state)
+
+print("matrix_combat_input_gate_tests: phase, alert, slot, repeat, and refresh gates passed")
