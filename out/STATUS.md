@@ -711,3 +711,8 @@ Dec 22 companion restore pixel review: correction to the `606a48a18` partial-mat
 Direct GPGX comparison of the same Downtown, hired-Ricky, save/reload checkpoint remains open: the 31 local states checked earlier contain no identified matching restore state. Do not treat this as ROM verification.
 
 Dec 22 GPGX checkpoint recheck: loaded all 31 `/workspace/shadowrun/emu/doors/*.state` files through the local headless Genesis Plus GX core and read their scene selectors; only scenes 2, 13, and 26 were present. Downtown is scene 0, so none is a valid hired-Ricky Downtown save/reload checkpoint. The direct visual comparison remains open pending that checkpoint.
+
+### Dec 23 Matrix combat-feel completion
+GOAL DONE: matrix_combat_feel
+A fixed: ROM miss pose and timing (54f6009c6, a82d0b961, 2a2065cb8).
+B fixed: phase-3 input gate (459badff8); other input cases match ROM (2f23de16d, 8951b0a95, b988f0db2, 8fe83c8d8).
