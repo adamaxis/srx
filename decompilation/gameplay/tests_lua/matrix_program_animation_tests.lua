@@ -137,4 +137,17 @@ local hit_view = Session.traversal_view(dodge_state)
 assert(hit_view.persona_pose == E.MatrixPersonaPose.HIT_RECOIL and hit_view.persona_asset_frame == A.HIT_RECOIL,
        "IC hit feedback keeps the existing recoil pose")
 Session.finish(dodge_state)
+local blocked_screen, blocked_state, blocked_ctx, _, blocked_slots, blocked_rolls = fixture(P.ATTACK, Rules.ACTIVE, { 0, 0 })
+local blocked_clock = IcScheduler.new()
+blocked_clock.node_id = blocked_state.current_node
+IcScheduler.start_encounter(blocked_clock)
+blocked_clock.action_phase = E.MatrixIcActionPhase.DAMAGE
+blocked_clock.action_frames_remaining = 10
+blocked_state.ic_scheduler = blocked_clock
+blocked_state.program_refresh = { ready = true }
+local blocked_label = blocked_screen.active_program_status_label
+press(blocked_screen, blocked_ctx, E.Pad.A)
+assert(blocked_clock.action_phase == E.MatrixIcActionPhase.DAMAGE and blocked_slots[0].phase == 1 and blocked_rolls() == 0 and blocked_screen.pending_combat_program == nil and blocked_state.program_animation == nil and blocked_screen.active_program_status_label == blocked_label,
+       "ROM phase-3 gate ignores Attack without animation, status, or damage roll")
+Session.finish(blocked_state)
 print("matrix_program_animation_tests: animation timelines and IC dodge pass")
