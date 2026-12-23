@@ -9,7 +9,7 @@ local Node = require("menu.screens.matrix_node_action")
 
 assert(E.MusicId.MATRIX == 0x03 and E.MusicId.DECK_MENU == 0x04)
 
-local log = {}
+local log
 local game = setmetatable({
     source_random_bound = function() return 9 end,
     matrix_alert_random_bound = function() return 9 end,
@@ -22,24 +22,24 @@ local ctx = {
     stop_music = function() log[#log + 1] = "stop" end,
 }
 
-local started, state = MatrixSession.begin(0, nil, nil, nil, false, nil, nil)
-assert(started and state, "Matrix session starts for system 0")
-local st = Node.new({ system_id = 0, matrix_state = state, traversal_view = true })
-local ok, err = pcall(Node.enter, st, ctx)
-assert(log[1] == "stop" and log[2] == "music:3",
-       "world entry stops the field song then plays MATRIX: " .. table.concat(log, ","))
-
-log = {}
-local res = Node.input(st, E.Pad.START, ctx)
--- Start may be consumed by the entry sequence; drive until the deck opens.
-local guard = 0
-while not (res and res.screen == E.MenuScreen.CYBERDECK) and guard < 2000 do
-    res = Node.input(st, guard % 2 == 0 and E.Pad.START or 0, ctx)
-    guard = guard + 1
+local st
+for entry = 1, 2 do
+    local started, state = MatrixSession.begin(0, nil, nil, nil, false, nil, nil)
+    assert(started and state, "Matrix session starts for system 0")
+    st = Node.new({ system_id = 0, matrix_state = state, traversal_view = true })
+    log = {}
+    local ok, err = pcall(Node.enter, st, ctx)
+    local res = Node.input(st, E.Pad.START, ctx)
+    -- Start may be consumed by entry; drive the full route until the deck opens.
+    local guard = 0
+    while not (res and res.screen == E.MenuScreen.CYBERDECK) and guard < 2000 do
+        res = Node.input(st, guard % 2 == 0 and E.Pad.START or 0, ctx)
+        guard = guard + 1
+    end
+    assert(res and res.screen == E.MenuScreen.CYBERDECK, "Start opens the deck")
+    assert(table.concat(log, ",") == "stop,music:3,stop,music:5,stop,music:4",
+           "entry " .. entry .. " selects Matrix, NODE_MENU and deck music: " .. table.concat(log, ","))
 end
-assert(res and res.screen == E.MenuScreen.CYBERDECK, "Start opens the deck"); assert(table.concat(log, ",") == "stop,music:5,stop,music:4", "world entry selects NODE_MENU before node actions and DECK_MENU for the grid: " .. table.concat(log, ","))
-assert(log[#log - 1] == "stop" and log[#log] == "music:4",
-       "deck plays DECK_MENU after stop-all: " .. table.concat(log, ","))
 
 log = {}
 Node.child_returned(st, nil, { matrix_resumed = true }, ctx)
@@ -48,7 +48,7 @@ assert(log[1] == "stop" and log[2] == "music:3",
 
 -- Non-world (traversal_view = false) node screens do not touch music.
 log = {}
-local st2 = Node.new({ system_id = 0, matrix_state = state })
+local st2 = Node.new({ system_id = 0, matrix_state = st.matrix_state })
 pcall(Node.enter, st2, ctx)
 assert(#log == 0, "non-world node screen keeps current music")
 
