@@ -100,28 +100,38 @@ end
 local IcScheduler = require("menu.rules.matrix_ic_scheduler")
 local _, dodge_state = fixture(P.ATTACK, Rules.ACTIVE, { 2, 0 })
 local evade = IcScheduler.new()
+IcScheduler.start_encounter(evade)
 IcScheduler.begin_attack_animation(evade)
 for _ = 1, 60 do
     IcScheduler.advance_attack_animation(evade, function() return false, { dodged = true } end)
 end
-assert(evade.attack_event.dodged and evade.action_phase == E.MatrixIcActionPhase.MISS_RETURN and evade.action_frames_remaining == 26,
-       "ROM evade starts the 26-frame result phase after the projectile")
+assert(evade.attack_event.dodged and evade.action_phase == E.MatrixIcActionPhase.MISS_RETURN and evade.action_frames_remaining == 16,
+       "ROM evade starts the 16-frame result phase after the projectile")
 dodge_state.ic_scheduler = evade
-for frame = 0, 25 do
+for frame = 0, 15 do
     local view = Session.traversal_view(dodge_state)
-    local visible = frame >= 10
+    local visible = frame >= 2
     assert((view.persona_pose == E.MatrixPersonaPose.DODGE) == visible,
            "ROM evade dodge window at result frame " .. frame)
     if visible then
-        assert(view.persona_asset_frame == A.DAMAGED_IDLE and view.persona_x == 132 and view.persona_y == 111,
-               "ROM evade uses the raised-arm sprite and origin")
+        assert(view.persona_asset_frame == A.MISS_DODGE and view.persona_x == 127 and view.persona_y == 122,
+               "ROM evade uses the four-part dodge sprite and origin")
     end
     IcScheduler.advance_attack_animation(evade, function() return false end)
 end
 assert(evade.action_phase == E.MatrixIcActionPhase.IDLE,
-       "ROM evade returns to idle after the dodge pose")
-assert(Session.traversal_view(dodge_state).persona_pose ~= E.MatrixPersonaPose.DODGE,
-       "ROM evade restores the normal persona after the dodge pose")
+       "ROM evade returns to idle after the 16-frame miss phase")
+assert(evade.miss_dodge_tail_frames == E.MatrixIcPhaseFrames.MISS_DODGE_TAIL and
+       Session.traversal_view(dodge_state).persona_pose == E.MatrixPersonaPose.DODGE,
+       "ROM evade pose continues two frames after phase 4")
+IcScheduler.tick(evade, Session.current_node(dodge_state), dodge_state.alert)
+assert(evade.miss_dodge_tail_frames == 1 and
+       Session.traversal_view(dodge_state).persona_pose == E.MatrixPersonaPose.DODGE,
+       "ROM evade pose remains visible at frame 1015")
+IcScheduler.tick(evade, Session.current_node(dodge_state), dodge_state.alert)
+assert(evade.miss_dodge_tail_frames == 0 and
+       Session.traversal_view(dodge_state).persona_pose ~= E.MatrixPersonaPose.DODGE,
+       "ROM combat-back pose returns at frame 1016")
 evade.action_phase = E.MatrixIcActionPhase.HIT_POSE
 local hit_view = Session.traversal_view(dodge_state)
 assert(hit_view.persona_pose == E.MatrixPersonaPose.HIT_RECOIL and hit_view.persona_asset_frame == A.HIT_RECOIL,

@@ -1,4 +1,4 @@
-constexpr std::size_t kMatrixPersonaFrameCount = 99U;
+constexpr std::size_t kMatrixPersonaFrameCount = 100U;
 constexpr int kMatrixProgramEffectCaptureBase = 1000;
 constexpr int kMatrixProgramEffectCaptureCount = 13;
 

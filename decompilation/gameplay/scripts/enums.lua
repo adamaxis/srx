@@ -925,7 +925,7 @@ E.MatrixIcSchedulerValue = {
     FRAMES_PER_INTERVAL_UNIT = 20,
     ACTIVE_ACTION_FRAMES = 77,
 } -- 0x1B and x20 from 0x17E78 [C]
-E.MatrixIcPhaseFrames = { IC_FLASH = 30, PROJECTILE = 30, DAMAGE = 8, MISS_RETURN = 26, HIT_POSE = 16 } -- FFE076 phase durations: 0x56324 / 0x563CC and Matrix sheets 04/04b [C]
+E.MatrixIcPhaseFrames = { IC_FLASH = 30, PROJECTILE = 30, DAMAGE = 8, MISS_RETURN = 16, HIT_POSE = 16, MISS_DODGE_TAIL = 2 } -- FFE076 phase durations: 0x56324 / 0x563CC and Matrix sheets 04/04b [C]
 -- 0x549F6 writes the node-menu ALERT footer colour (CRAM word at FFD8FC)
 -- from FFF0A0: negative = no alert, zero = passive, positive = active [C].
 E.MatrixAlertFooterColor = {
@@ -954,6 +954,7 @@ E.MatrixModeResult = { ATTACK = -1, BALANCED = 0, DEFENSE = 1 }; E.MatrixNodeKno
 E.MatrixPersonaCondition = { DEFEATED = 0 }
 E.MatrixPersonaPose = { FLY = 0, COMBAT_BACK = 1, DIVE = 2, ATTACK_STEP_1 = 3, ATTACK_STEP_2 = 4, ATTACK_STEP_3 = 5, SLOW_THROW = 6, BOTH_ARMS = 7, HIT_RECOIL = 8, DAMAGED_IDLE = 9 }; E.MatrixNodeFlash = { NONE = 0, WHITE = 255 }; E.MatrixIcExitPhase = { NONE = 0, EXPLOSION = 1, DIVE = 2, MENU = 3 }; E.MatrixIcAttackSprite = { SMALL = 7, LARGE = 8 }
 E.MatrixPersonaPose.DODGE = 10
+E.MatrixPersonaAsset.MISS_DODGE = 99
 -- Native Matrix run lifecycle translated from the source run word and its
 -- completion gate into explicit gameplay state.
 E.MatrixRunStatus = {

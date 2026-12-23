@@ -22,6 +22,7 @@ function M.start_encounter(state)
     state.interval_frames = 0
     state.action_phase = E.MatrixIcActionPhase.IDLE
     state.action_frames_remaining = 0
+    state.miss_dodge_tail_frames = 0
     return true
 end
 
@@ -30,6 +31,7 @@ function M.stop_combat(state)
     state.interval_frames = 0
     state.action_phase = E.MatrixIcActionPhase.IDLE
     state.action_frames_remaining = 0
+    state.miss_dodge_tail_frames = 0
 end
 
 -- Advance one Matrix-screen VBlank. `true` means an IC action is due this
@@ -44,6 +46,8 @@ function M.tick(state, node, alert)
         end
         return false
     end
+
+    state.miss_dodge_tail_frames = math.max(0, (state.miss_dodge_tail_frames or 0) - 1)
 
     state.interval_frames = state.interval_frames + 1
     local interval = MatrixCombat.ic_interval(node, alert)
@@ -67,7 +71,7 @@ function M.begin_attack_animation(state)
     state.action_phase = E.MatrixIcActionPhase.IC_FLASH
     state.action_frames_remaining = E.MatrixIcPhaseFrames.IC_FLASH
     state.action_phase_frame = 0
-    state.attack_hit = nil
+    state.miss_dodge_tail_frames = 0
 end
 
 -- Advance one VBlank and return (active, phase, phase_changed). The phase-3
@@ -84,31 +88,27 @@ function M.advance_attack_animation(state, resolve_attack)
         return true, phase, false
     end
 
+    state.action_phase_frame = 0
     if phase == E.MatrixIcActionPhase.IC_FLASH then
         state.action_phase = E.MatrixIcActionPhase.PROJECTILE
         state.action_frames_remaining = E.MatrixIcPhaseFrames.PROJECTILE
-        state.action_phase_frame = 0
     elseif phase == E.MatrixIcActionPhase.PROJECTILE then
         local hit, event = resolve_attack()
         state.attack_event = event
-        state.attack_hit = hit == true
-        if state.attack_hit then
+        if hit == true then
             state.action_phase = E.MatrixIcActionPhase.DAMAGE
             state.action_frames_remaining = E.MatrixIcPhaseFrames.DAMAGE
         else
             state.action_phase = E.MatrixIcActionPhase.MISS_RETURN
             state.action_frames_remaining = E.MatrixIcPhaseFrames.MISS_RETURN
         end
-        state.action_phase_frame = 0
     elseif phase == E.MatrixIcActionPhase.DAMAGE then
         state.action_phase = E.MatrixIcActionPhase.HIT_POSE
         state.action_frames_remaining = E.MatrixIcPhaseFrames.HIT_POSE
-        state.action_phase_frame = 0
     else
         state.action_phase = E.MatrixIcActionPhase.IDLE
         state.action_frames_remaining = 0
-        state.action_phase_frame = 0
-        state.attack_hit = nil
+        state.miss_dodge_tail_frames = phase == E.MatrixIcActionPhase.MISS_RETURN and E.MatrixIcPhaseFrames.MISS_DODGE_TAIL or 0
         state.attack_event = nil
     end
     return state.action_phase ~= E.MatrixIcActionPhase.IDLE,
