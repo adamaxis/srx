@@ -19,7 +19,6 @@
 #include <utility>
 #include <sstream>
 #include <string>
-#include <vector>
 
 namespace {
 
@@ -81,11 +80,11 @@ constexpr std::uint16_t kSelect = 0x24U;   // MenuSound.SELECT / audio.menu.comm
 constexpr std::uint16_t kMove = 0x25U;
 constexpr std::uint16_t kEnding = 0x13U;   // MusicId.ENDING, has loop points
 constexpr std::uint16_t kMatrix = 0x03U;   // MusicId.MATRIX
+constexpr std::uint16_t kNodeMenu = 0x05U; // MusicId.NODE_MENU
 constexpr std::uint16_t kIntroStage2MusicId = 17U;
 constexpr std::uint16_t kTimerADacMusicId = 44U;
 constexpr std::size_t kPlayableTableIds = 94U;
 
-// One scripted session; returns the captured PCM.
 std::vector<std::int16_t> scripted_session(AudioResourceBank& bank,
                                            std::vector<AudioEvent>* events,
                                            std::vector<std::size_t>* sizes) {
@@ -113,8 +112,10 @@ int main() {
     check(bank.rows().size() == kPlayableTableIds,
           "all playable table ids render");
     for (const auto& [id, row] : bank.rows()) {
-        check(bank.frame_count(id).has_value(),
-              "id " + std::to_string(id) + " resolves to a 44.1 kHz FLAC (" + row.alias + ")");
+        check(bank.frame_count(id).has_value() &&
+                  (id != kNodeMenu || (row.persistent &&
+                   bank.frame_count(id).value_or(0U) > 599U * kAudioSampleRate)),
+              "id " + std::to_string(id) + " resolves to the expected 44.1 kHz FLAC capture (" + row.alias + ")");
         check(!row.enum_name.empty() && row.enum_name != "-",
               "id " + std::to_string(id) + " has an enum name");
     }
@@ -351,7 +352,6 @@ int main() {
               "level 0 after op 0x16 does not raise the released tail");
     }
 
-    // WAV sink.
     {
         const auto path = std::filesystem::temp_directory_path() / "srx_audio_mixer_test.wav";
         {

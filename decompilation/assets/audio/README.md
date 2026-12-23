@@ -102,18 +102,18 @@ The renderer is given the complete observation window for music captures, so
 an internal channel restart cannot cut the file short. The final PCM is
 encoded losslessly as FLAC; loop metadata remains in decoded sample frames.
 
-Resources 012, 013, and 048 continue producing source chip events without a
-standalone stop or repeat boundary during a ten-minute extraction probe. They
-are kept as ten-minute persistent streams rather than being replaced by short
-previews; their eventual native playback should use the source command's
-explicit lifecycle.
+Resources 005, 012, 013, and 048 continue producing source chip events without
+a standalone stop or repeat boundary during a ten-minute extraction probe.
+They are kept as ten-minute persistent streams; native playback stops them at
+the source gameplay transition rather than ending at an observation cutoff.
+The 121-second NODE_MENU trace still has 350 chip writes after the former
+120-second asset boundary, including two YM key-ons.
 
-Resources 005, 014, 015, and 040 also have internal or per-channel restarts,
-but the present trace does not prove a synchronized whole-track boundary.
-They are therefore retained as 120-second observation captures with no
-`loop-points.tsv` entry. Native playback must stop them by gameplay lifetime
-until their complete source lifecycle is traced; it must not infer a loop from
-the first restart seen in one channel.
+Resources 014, 015, and 040 have internal or per-channel restarts, but the
+present trace does not prove a synchronized whole-track boundary. They remain
+120-second observation captures with no `loop-points.tsv` entry. Native
+playback stops them by gameplay lifetime until their complete source lifecycle
+is traced; it must not infer a loop from the first restart seen in one channel.
 
 ## Full regeneration (Timer-A extractor)
 

@@ -76,7 +76,9 @@ def _effect(resource_id: int) -> Resource:
 RESOURCES: tuple[Resource, ...] = (
     *(_music(i, Capture.LOOPED_MUSIC, MUSIC_SECONDS) for i in (0, 1, 2, 3, 4, 6, 11, 19)),
     *(_music(i, Capture.LOOPED_MUSIC, LONG_MUSIC_SECONDS) for i in (7, 8, 9)),
-    *(_music(i, Capture.OBSERVATION, MUSIC_SECONDS) for i in (5, 14, 15, 40)),
+    # The ROM keeps NODE_MENU active while the Matrix node-action loop runs.
+    _music(5, Capture.OBSERVATION, PERSISTENT_SECONDS),
+    *(_music(i, Capture.OBSERVATION, MUSIC_SECONDS) for i in (14, 15, 40)),
     *(_music(i, Capture.OBSERVATION, PERSISTENT_SECONDS) for i in (12, 13)),
     Resource(10, "audio/music/resource-010.flac", "audio.music.resource.010", Capture.ONE_SHOT),
     Resource(0x10, "audio/intro/title-stage-1.flac", "audio.intro.title.stage-1", Capture.ONE_SHOT),
