@@ -14529,15 +14529,17 @@ int run_field_scene5_store_service_entry_qa(
                 }
                 tap_qa_controller_buttons(field_scene, {0x01U, 0x40U});
                 const auto attack_applied = render_qa_field(field_scene);
-                const auto attack_applied_saved = save_actual(
-                    "program-attack-applied", attack_applied);
+                const auto attack_applied_saved = save_actual("program-attack-applied", attack_applied);
                 auto program_deck =
                     field_scene.field_matrix_deck_record_for_dump();
                 if (!program_deck.has_value() ||
                     !program_deck->program_ratings.has_value() ||
                     (*program_deck->program_ratings)[0U] != 5U ||
                     field_scene.field_funds_for_dump().value_or(0U) !=
-                        108592U || !attack_applied_saved) {
+                        108592U || !attack_applied_saved ||
+                    !image_region_differs(attack_applied, service_background,
+                                          40, 24, 24, 16) ||
+                    !image_has_green_ink(attack_applied, 112, 144, 64, 16)) {
                     std::cerr << "Scene-5 store service QA: Attack purchase "
                                  "did not update rating and funds\n";
                     return 3;
@@ -14594,10 +14596,8 @@ int run_field_scene5_store_service_entry_qa(
                 const auto defense_programs = render_qa_field(field_scene);
                 bool defense_rows_drawn = !service_background.isNull();
                 for (int index = 0; index < 3; ++index) {
-                    defense_rows_drawn = defense_rows_drawn &&
-                        image_region_differs(defense_programs,
-                            service_background, 16 + index * 32,
-                            168, 24, 16);
+                    defense_rows_drawn &= image_region_differs(defense_programs,
+                        service_background, 16 + index * 32, 168, 24, 16);
                 }
                 const auto defense_programs_saved = save_actual(
                     "defense-utilities", defense_programs);
@@ -14614,10 +14614,9 @@ int run_field_scene5_store_service_entry_qa(
                 const auto mask_sense_programs = render_qa_field(field_scene);
                 bool mask_sense_rows_drawn = !service_background.isNull();
                 for (int index = 0; index < 2; ++index) {
-                    mask_sense_rows_drawn = mask_sense_rows_drawn &&
-                        image_region_differs(mask_sense_programs,
-                            service_background, 16 + index * 32,
-                            168, 24, 16);
+                    mask_sense_rows_drawn &= image_region_differs(
+                        mask_sense_programs, service_background,
+                        16 + index * 32, 168, 24, 16);
                 }
                 const auto mask_sense_programs_saved = save_actual(
                     "mask-sense-utilities", mask_sense_programs);
@@ -14637,10 +14636,8 @@ int run_field_scene5_store_service_entry_qa(
                 bool all_offer_rows_drawn =
                     !service_background.isNull();
                 for (int index = 0; index < 3; ++index) {
-                    all_offer_rows_drawn = all_offer_rows_drawn &&
-                        image_region_differs(deck_offer_frame,
-                            service_background,
-                            16 + index * 32, 168, 24, 16);
+                    all_offer_rows_drawn &= image_region_differs(deck_offer_frame,
+                        service_background, 16 + index * 32, 168, 24, 16);
                 }
                 const auto deck_offer_saved =
                     save_actual("deck-models", deck_offer_frame);
@@ -14780,10 +14777,8 @@ int run_field_scene5_store_service_entry_qa(
                 const auto stat_offer_frame = render_qa_field(field_scene);
                 bool all_stat_rows_drawn = !service_background.isNull();
                 for (int index = 0; index < 4; ++index) {
-                    all_stat_rows_drawn = all_stat_rows_drawn &&
-                        image_region_differs(stat_offer_frame,
-                            service_background,
-                            16 + index * 32, 168, 24, 16);
+                    all_stat_rows_drawn &= image_region_differs(stat_offer_frame,
+                        service_background, 16 + index * 32, 168, 24, 16);
                 }
                 const auto stat_offer_saved =
                     save_actual("deck-stat-upgrades", stat_offer_frame);
@@ -14961,13 +14956,10 @@ int run_field_scene5_store_service_entry_qa(
                 const auto rating_offer_frame = render_qa_field(field_scene);
                 bool all_rating_rows_drawn = !service_background.isNull();
                 for (int index = 0; index < 5; ++index) {
-                    all_rating_rows_drawn = all_rating_rows_drawn &&
-                        image_region_differs(rating_offer_frame,
-                            service_background,
-                            16 + index * 32, 168, 24, 16);
+                    all_rating_rows_drawn &= image_region_differs(rating_offer_frame,
+                        service_background, 16 + index * 32, 168, 24, 16);
                 }
-                const auto rating_offer_saved =
-                    save_actual("persona-rating-upgrades", rating_offer_frame);
+                const auto rating_offer_saved = save_actual("persona-rating-upgrades", rating_offer_frame);
                 if (!field_scene.shop_menu_open() ||
                     field_scene.shop_menu_group() !=
                         ShopActionGroup::cyberdeck_upgrades_second ||
@@ -14975,8 +14967,16 @@ int run_field_scene5_store_service_entry_qa(
                     field_scene.shop_menu_cyberdeck_rating_upgrade_offer_count_for_dump()
                         != 5U ||
                     !rating_offer_saved || !all_rating_rows_drawn ||
-                    !boundary_seen_since_prompt(
-                        "field.shop.microtronics.panel_changed")) {
+                    !image_has_green_ink(rating_offer_frame, 24, 56, 224, 32) ||
+                    image_has_green_ink(rating_offer_frame, 12, 56, 12, 32) ||
+                    !image_has_green_ink(rating_offer_frame, 64, 88, 176, 8) ||
+                    !image_has_green_ink(rating_offer_frame, 96, 96, 40, 8) ||
+                    !image_region_differs(rating_offer_frame, service_background, 40, 24, 24, 16) ||
+                    !image_has_green_ink(rating_offer_frame, 184, 96, 8, 8) ||
+                    !image_has_green_ink(rating_offer_frame, 200, 96, 8, 8) ||
+                    !image_has_green_ink(rating_offer_frame, 64, 104, 144, 8) ||
+                    image_has_green_ink(rating_offer_frame, 64, 120, 176, 8) ||
+                    !boundary_seen_since_prompt("field.shop.microtronics.panel_changed")) {
                     std::cerr << "Scene-5 store service QA: MicroTronics did "
                                  "not display all five MPCP/persona offers\n";
                     return 3;

@@ -466,12 +466,26 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                 cyberdeck_rating_upgrade_group &&
                 selected_cyberdeck_rating_upgrade.has_value()) {
                 const auto& upgrade = *selected_cyberdeck_rating_upgrade;
+                const auto program_slot =
+                    scripting::script_cyberdeck_program_rating_slot(
+                        upgrade.program_id);
                 if (upgrade.stat == scripting::
                         ScriptShopCyberdeckRatingUpgradeStat::program) {
+                    if (program_slot < matrix_cyberdeck_program_icons_.size()) {
+                        painter.drawImage(
+                            40, 24,
+                            matrix_cyberdeck_program_icons_[program_slot]);
+                    }
                     draw_command_overview_text(painter, 88, 32, upgrade.display_name);
                     draw_command_overview_text(painter, 168, 32, "Level");
+                    draw_command_overview_text(painter, 112, 144,
+                                               upgrade.display_name);
+                    draw_command_overview_text(painter, 112, 152, "Utility");
                 } else if (const auto* label = game_scripts_.dialogue_text(
                                upgrade.label_key)) {
+                    draw_microtronics_upgrade_icon(
+                        static_cast<std::size_t>(upgrade.stat) + 4U,
+                        40, 24);
                     draw_command_overview_text(painter, 64, 32, *label);
                 }
                 if (!upgrade.description_key.empty()) {
@@ -489,9 +503,6 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                     scripting::ScriptShopCyberdeckRatingUpgradeQuote> quote;
                 if (field_matrix_deck_record_.has_value()) {
                     const auto& deck = *field_matrix_deck_record_;
-                    const auto program_slot =
-                        scripting::script_cyberdeck_program_rating_slot(
-                            upgrade.program_id);
                     if (upgrade.stat == scripting::
                             ScriptShopCyberdeckRatingUpgradeStat::program &&
                         deck.program_ratings.has_value() &&
@@ -582,11 +593,11 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                         if (const auto* heading = game_scripts_.dialogue_text(
                                 field_shop_active_definition_->text_keys
                                     .cyberdeck_rating_cost_heading)) {
-                            draw_command_overview_text(painter, 64, 96,
+                            draw_command_overview_text(painter, 64, 88,
                                                        *heading);
                         }
                         draw_command_overview_number(
-                            painter, command_overview_font_, 224, 96,
+                            painter, command_overview_font_, 192, 96,
                             quote->next_rating,
                             NumericVisualAlignment::right);
                     }
@@ -600,13 +611,13 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                         if (price_heading != nullptr) {
                             draw_command_overview_text(painter,
                                 program_offer ? 80 : 64,
-                                program_offer ? 112 : 120,
+                                    program_offer ? 112 : 104,
                                                        *price_heading);
                         }
                         draw_command_overview_number(
                             painter, command_overview_font_,
                             program_offer ? 184 : 208,
-                            program_offer ? 112 : 120,
+                            program_offer ? 112 : 104,
                             quote->cost, NumericVisualAlignment::right, true);
                     }
                 }
