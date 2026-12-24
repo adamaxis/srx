@@ -4100,8 +4100,10 @@ shadowrun::graphics::RgbaImage compose_microtronics_upgrade_icon(
             24U * 16U, shadowrun::native::Rgba8{0U, 0U, 0U, 0U}),
     };
     for (std::size_t cell = 0U; cell < 6U; ++cell) {
+        // ROM 0x58932 sets D2w=0x2000; write_vdp_grid ORs it at 0x124C.
         const auto word = read_big_endian_word(
-            rom, table_offset + offer_index * kOfferStride + cell * 2U);
+            rom, table_offset + offer_index * kOfferStride + cell * 2U) |
+            0x2000U;
         const auto pattern = static_cast<std::size_t>(word & 0x07FFU);
         if (pattern < kPatternBase || pattern - kPatternBase >= kPatternCount) {
             throw std::runtime_error(
@@ -4148,8 +4150,7 @@ void write_microtronics_upgrade_icons(
         throw std::runtime_error(
             "MicroTronics upgrade graphics stream changed size");
     }
-    // Tile-word palette bits select CRAM lines: line 0 loads at 0xD29D6;
-    // lines 1-3 are copied from 0x18AC56.
+    // 0x56B10 and 0x56B1C replace lines 1 and 3 after 0x18AC56 loads them.
     std::array<shadowrun::native::Rgba8, 64U> palette{};
     const auto first_palette_line =
         shadowrun::graphics::read_genesis_palette(rom, 0xD29D6U);
@@ -4159,6 +4160,12 @@ void write_microtronics_upgrade_icons(
         palette[index] = shadowrun::graphics::decode_genesis_cram_word(
             read_big_endian_word(rom, 0x18AC56U + (index - 16U) * 2U),
             index % 16U == 0U);
+    }
+    for (std::size_t index = 0U; index < 16U; ++index) {
+        palette[16U + index] = shadowrun::graphics::decode_genesis_cram_word(
+            read_big_endian_word(rom, 0xE2E9AU + index * 2U), index == 0U);
+        palette[48U + index] = shadowrun::graphics::decode_genesis_cram_word(
+            read_big_endian_word(rom, 0x1AC8ECU + index * 2U), index == 0U);
     }
     const auto directory = asset_root / "menu" / "field";
     std::filesystem::create_directories(directory);
