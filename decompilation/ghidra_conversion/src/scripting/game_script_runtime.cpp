@@ -12262,7 +12262,10 @@ std::optional<ScriptShopDefinition> GameScriptRuntime::shop_definition(
             std::string program_key;
             std::string display_name;
             bool fields_valid =
-                read_field_string(state, offer_table, "stat", stat_name);
+                read_field_string(state, offer_table, "stat", stat_name) &&
+                read_field_string(state, offer_table, "description_key",
+                                  description_key) &&
+                valid_identifier(description_key);
             std::optional<ScriptShopCyberdeckRatingUpgradeStat> stat;
             std::optional<ScriptCyberdeckProgramId> program_id;
             if (stat_name == "mpcp_repair") {
@@ -12283,20 +12286,14 @@ std::optional<ScriptShopDefinition> GameScriptRuntime::shop_definition(
                     read_field_string(state, offer_table, "display_name",
                                       display_name) &&
                     !display_name.empty() && display_name.size() <= 32U;
-                if (fields_valid) {
-                    program_id =
-                        script_cyberdeck_program_from_key(program_key);
-                    fields_valid = program_id.has_value();
-                }
+                program_id = script_cyberdeck_program_from_key(program_key);
+                fields_valid = fields_valid && program_id.has_value();
             }
             if (stat.has_value() &&
                 *stat != ScriptShopCyberdeckRatingUpgradeStat::program) {
                 fields_valid = fields_valid &&
                     read_field_string(state, offer_table, "label_key",
-                                      label_key) && valid_identifier(label_key) &&
-                    read_field_string(state, offer_table, "description_key",
-                                      description_key) &&
-                    valid_identifier(description_key);
+                                      label_key) && valid_identifier(label_key);
             }
             lua_pop(state, 1);
             if (!fields_valid || !stat.has_value()) {
@@ -12634,10 +12631,12 @@ GameScriptRuntime::shop_cyberdeck_program_upgrade_quote(
     const auto quote_index = lua_absindex(state, -1);
     std::string status_name;
     std::string quoted_program_key;
+    std::string storage_summary;
     std::uint32_t current_rating = 0U;
     std::uint32_t next_rating = 0U;
     std::uint32_t cost = 0U;
     if (!read_field_string(state, quote_index, "status", status_name) ||
+        (status_name == "available" && !read_field_string(state, quote_index, "storage_summary", storage_summary)) ||
         !read_field_string(state, quote_index, "program_id",
                            quoted_program_key) ||
         quoted_program_key != program_key ||
@@ -12664,8 +12663,8 @@ GameScriptRuntime::shop_cyberdeck_program_upgrade_quote(
     impl_->failure.clear();
     return ScriptShopCyberdeckRatingUpgradeQuote{
         ScriptShopCyberdeckRatingUpgradeStat::program, quote_status,
-        static_cast<std::uint8_t>(current_rating),
-        static_cast<std::uint8_t>(next_rating), cost, program_id};
+        static_cast<std::uint8_t>(current_rating), static_cast<std::uint8_t>(next_rating),
+        cost, program_id, std::move(storage_summary)};
 }
 
 bool GameScriptRuntime::close_shop_menu() {

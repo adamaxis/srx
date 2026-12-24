@@ -117,7 +117,8 @@ function M.cyberdeck_program_upgrade_quote(program_id, storage,
             return {status = "source_boundary", current_rating = current_rating,
                     next_rating = 0, cost = 0, program_id = program_id}
         end
-        used_storage = used_storage + rating * program_storage_by_id[id]
+        used_storage = used_storage +
+            program_storage_by_id[id] * rating * rating
     end
     for _, file in ipairs(data_files) do
         if type(file) ~= "table" or type(file.size) ~= "number" or
@@ -132,13 +133,18 @@ function M.cyberdeck_program_upgrade_quote(program_id, storage,
                 next_rating = 0, cost = 0, program_id = program_id}
     end
 
+    local current_program_size = program_size * current_rating * current_rating
+    local free_storage = storage - used_storage
+    local storage_summary = string.format(
+        "Size %d Mp   Deck Stg    %d Mp", current_program_size, free_storage)
     local base_cost = program_size * next_rating * next_rating * 30
     local charisma_discount_steps = math.max(charisma - 2, 0)
     charisma_discount_steps = math.min(charisma_discount_steps, 10)
     local cost = base_cost - (base_cost // 32) * charisma_discount_steps
     return {status = "available", current_rating = current_rating,
             next_rating = next_rating, cost = cost,
-            program_id = program_id}
+            program_id = program_id,
+            storage_summary = storage_summary}
 end
 
 function M.service_title(id)
@@ -202,6 +208,7 @@ local function program_rating_offer(id)
         stat = "program",
         program_id = id,
         display_name = program_display_name_by_id[id],
+        description_key = "shop.cyberdeck.program.description." .. id,
     }
 end
 

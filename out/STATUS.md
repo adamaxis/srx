@@ -716,3 +716,7 @@ Dec 22 GPGX checkpoint recheck: loaded all 31 `/workspace/shadowrun/emu/doors/*.
 GOAL DONE: matrix_combat_feel
 A fixed: ROM miss pose and timing (54f6009c6, a82d0b961, 2a2065cb8).
 B fixed: phase-3 input gate (459badff8); other input cases match ROM (2f23de16d, 8951b0a95, b988f0db2, 8fe83c8d8).
+
+Dec 23 route-test baseline check: a clean detached worktree at parent `1107b12c7` built `shadowrun_gameplay_script_menu_route_test`; `ctest -R '^shadowrun_ghidra_gameplay_script_menu_route$'` failed in 2.30 s with 142 assertion failures, but did not segfault. CTest reported `Failed` (not a signal/segfault). This failure is on the exact parent of the MicroTronics icon commit `c580b88e6`.
+
+Dec 24 deck-store item 3: utility-program purchase details now use the ROM's detail rows and storage/price placement; field shop QA passed 1/1 and `shop_route_tests.lua` passed 119/119. `size_budget.py --check` passed. The broader script-runtime QA's Ricky hire-binding failure was already reproduced on the clean parent and precedes shop-definition coverage.

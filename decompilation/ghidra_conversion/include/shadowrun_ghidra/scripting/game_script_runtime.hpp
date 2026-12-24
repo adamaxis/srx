@@ -1245,7 +1245,6 @@ enum class ScriptShopCyberdeckRatingUpgradeStatus : std::uint8_t {
     program_at_maximum,
     insufficient_storage,
 };
-
 struct ScriptShopCyberdeckRatingUpgradeQuote {
     ScriptShopCyberdeckRatingUpgradeStat stat =
         ScriptShopCyberdeckRatingUpgradeStat::mpcp_repair;
@@ -1255,6 +1254,7 @@ struct ScriptShopCyberdeckRatingUpgradeQuote {
     std::uint8_t next_rating = 0U;
     std::uint32_t cost = 0U;
     ScriptCyberdeckProgramId program_id = ScriptCyberdeckProgramId::attack;
+    std::string storage_summary;
 };
 
 struct ScriptShopOfferGroup {

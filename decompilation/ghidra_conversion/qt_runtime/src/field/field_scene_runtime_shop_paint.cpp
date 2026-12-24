@@ -468,8 +468,8 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                 const auto& upgrade = *selected_cyberdeck_rating_upgrade;
                 if (upgrade.stat == scripting::
                         ScriptShopCyberdeckRatingUpgradeStat::program) {
-                    draw_command_overview_text(painter, 64, 32,
-                                               upgrade.display_name);
+                    draw_command_overview_text(painter, 88, 32, upgrade.display_name);
+                    draw_command_overview_text(painter, 168, 32, "Level");
                 } else if (const auto* label = game_scripts_.dialogue_text(
                                upgrade.label_key)) {
                     draw_command_overview_text(painter, 64, 32, *label);
@@ -478,8 +478,10 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                     const auto* description = game_scripts_.dialogue_text(
                         upgrade.description_key);
                     if (description != nullptr) {
-                        draw_command_overview_text(painter, 24, 56,
-                                                   *description);
+                        draw_command_overview_text(painter, 24,
+                            upgrade.stat == scripting::
+                                ScriptShopCyberdeckRatingUpgradeStat::program
+                                ? 48 : 56, *description);
                     }
                 }
 
@@ -567,15 +569,27 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                            quote->status == scripting::
                                ScriptShopCyberdeckRatingUpgradeStatus::
                                    available) {
-                    if (const auto* heading = game_scripts_.dialogue_text(
-                            field_shop_active_definition_->text_keys
-                                .cyberdeck_rating_cost_heading)) {
-                        draw_command_overview_text(painter, 64, 96,
-                                                   *heading);
+                    const bool program_offer = upgrade.stat == scripting::
+                        ScriptShopCyberdeckRatingUpgradeStat::program;
+                    if (program_offer) {
+                        draw_command_overview_number(
+                            painter, command_overview_font_, 224, 32,
+                            quote->current_rating,
+                            NumericVisualAlignment::right);
+                        draw_command_overview_text(painter, 24, 104,
+                                                   quote->storage_summary);
+                    } else {
+                        if (const auto* heading = game_scripts_.dialogue_text(
+                                field_shop_active_definition_->text_keys
+                                    .cyberdeck_rating_cost_heading)) {
+                            draw_command_overview_text(painter, 64, 96,
+                                                       *heading);
+                        }
+                        draw_command_overview_number(
+                            painter, command_overview_font_, 224, 96,
+                            quote->next_rating,
+                            NumericVisualAlignment::right);
                     }
-                    draw_command_overview_number(
-                        painter, command_overview_font_, 224, 96,
-                        quote->next_rating, NumericVisualAlignment::right);
                     if (!field_shop_menu_.transaction_confirmation_open() &&
                         field_shop_menu_.transaction_message() ==
                             ShopTransactionMessage::none) {
@@ -584,11 +598,15 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                                 field_shop_active_definition_->text_keys
                                     .purchase_price_heading);
                         if (price_heading != nullptr) {
-                            draw_command_overview_text(painter, 64, 120,
+                            draw_command_overview_text(painter,
+                                program_offer ? 80 : 64,
+                                program_offer ? 112 : 120,
                                                        *price_heading);
                         }
                         draw_command_overview_number(
-                            painter, command_overview_font_, 208, 120,
+                            painter, command_overview_font_,
+                            program_offer ? 184 : 208,
+                            program_offer ? 112 : 120,
                             quote->cost, NumericVisualAlignment::right, true);
                     }
                 }

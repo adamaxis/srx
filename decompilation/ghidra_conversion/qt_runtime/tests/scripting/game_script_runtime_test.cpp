@@ -13287,7 +13287,7 @@ int main() {
                         scripting::ScriptCyberdeckProgramId::attack &&
                     attack_upgrade->current_rating == 4U &&
                     attack_upgrade->next_rating == 5U &&
-                    attack_upgrade->cost == 1500U &&
+                    attack_upgrade->cost == 1500U && attack_upgrade->storage_summary == "Size 32 Mp   Deck Stg    424 Mp" &&
                     charisma_discount.has_value() &&
                     charisma_discount->cost == 1408U &&
                     capped_charisma_discount.has_value() &&
