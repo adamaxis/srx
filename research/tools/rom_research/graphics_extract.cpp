@@ -4081,6 +4081,86 @@ shadowrun::graphics::RgbaImage compose_matrix_cyberdeck_program_icon(
     return image;
 }
 
+shadowrun::graphics::RgbaImage compose_microtronics_upgrade_icon(
+    const std::vector<std::uint8_t>& rom,
+    const shadowrun::graphics::RgbaImage& pattern_atlas,
+    const std::size_t table_offset, const std::size_t offer_index) {
+    constexpr std::size_t kPatternBase = 0x44DU;
+    constexpr std::size_t kPatternCount = 139U;
+    constexpr std::size_t kOfferStride = 12U;
+    if (pattern_atlas.width != 128U || pattern_atlas.height != 72U) {
+        throw std::runtime_error(
+            "MicroTronics upgrade pattern atlas has invalid dimensions");
+    }
+
+    shadowrun::graphics::RgbaImage image{
+        24U, 16U,
+        std::vector<shadowrun::native::Rgba8>(
+            24U * 16U, shadowrun::native::Rgba8{0U, 0U, 0U, 0U}),
+    };
+    for (std::size_t cell = 0U; cell < 6U; ++cell) {
+        const auto word = read_big_endian_word(
+            rom, table_offset + offer_index * kOfferStride + cell * 2U);
+        const auto pattern = static_cast<std::size_t>(word & 0x07FFU);
+        if (pattern < kPatternBase || pattern - kPatternBase >= kPatternCount) {
+            throw std::runtime_error(
+                "MicroTronics upgrade references an unavailable pattern");
+        }
+        const auto pattern_index = pattern - kPatternBase;
+        const auto source_x = (pattern_index % 16U) * 8U;
+        const auto source_y = (pattern_index / 16U) * 8U;
+        const auto target_x = (cell % 3U) * 8U;
+        const auto target_y = (cell / 3U) * 8U;
+        const bool flip_x = (word & 0x0800U) != 0U;
+        const bool flip_y = (word & 0x1000U) != 0U;
+        for (std::size_t y = 0U; y < 8U; ++y) {
+            for (std::size_t x = 0U; x < 8U; ++x) {
+                const auto from_x = source_x + (flip_x ? 7U - x : x);
+                const auto from_y = source_y + (flip_y ? 7U - y : y);
+                const auto& source = pattern_atlas.pixels[
+                    from_y * pattern_atlas.width + from_x];
+                if (source.alpha == 0U) {
+                    continue;
+                }
+                image.pixels[(target_y + y) * image.width + target_x + x] =
+                    source;
+            }
+        }
+    }
+    return image;
+}
+
+void write_microtronics_upgrade_icons(
+    const std::vector<std::uint8_t>& rom,
+    const std::filesystem::path& asset_root) {
+    constexpr std::size_t kFieldMenuPatternCount = 139U;
+    constexpr std::array<std::string_view, 9> kUpgradeIds{{
+        "memory", "storage", "load_io", "response", "mpcp_repair",
+        "body", "evasion", "masking", "sensors"}};
+    MatrixGraphicsUploadHistory history{};
+    const auto resource = decode_matrix_graphics_upload(rom, 0xD86E0U, history);
+    if (resource.size() != kFieldMenuPatternCount * 32U) {
+        throw std::runtime_error(
+            "MicroTronics upgrade graphics stream changed size");
+    }
+    const auto patterns = shadowrun::graphics::decode_tile_atlas(
+        resource, 0U, kFieldMenuPatternCount,
+        shadowrun::graphics::read_genesis_palette(rom, 0x18AC56U), 16U, 0U);
+    const auto directory = asset_root / "menu" / "field";
+    std::filesystem::create_directories(directory);
+    for (std::size_t index = 0U; index < kUpgradeIds.size(); ++index) {
+        const bool rating_upgrade = index >= 4U;
+        const auto table = rating_upgrade ? 0x1AC9B4U : 0x1AC9F0U;
+        const auto row = rating_upgrade ? index - 4U : index;
+        const auto path = directory /
+            ("microtronics-upgrade-" + std::string(kUpgradeIds[index]) +
+             ".bmp");
+        shadowrun::graphics::write_bmp32(
+            path.string(), compose_microtronics_upgrade_icon(
+                               rom, patterns, table, row));
+    }
+}
+
 shadowrun::graphics::RgbaImage compose_matrix_cyberdeck_empty_program_icon(
     const std::vector<std::uint8_t>& rom,
     const shadowrun::graphics::RgbaImage& pattern_atlas) {
@@ -8800,6 +8880,7 @@ void extract_all_assets(const std::vector<std::uint8_t>& rom,
             "0x587DA/0x5895C/0x57EEE/0xD177C/0xCAB0C/0xD29D6/0x18AC56",
             false, manifest, written, missing, blank);
     }
+    write_microtronics_upgrade_icons(rom, root);
     write("menu/field/action-background.bmp",
           assets.field_menu_action_background, "background", "0x117A0", false);
     write("menu/field/action-confirm-background.bmp",
@@ -12982,6 +13063,19 @@ int main(int argc, char** argv) {
             extract_title_boot_assets(rom, argv[2]);
             std::cout << "individual title/boot assets written to "
                       << argv[2] << "\n";
+            return 0;
+        } catch (const std::exception& error) {
+            std::cerr << "error: " << error.what() << "\n";
+            return 1;
+        }
+    }
+    if (argc == 4 &&
+        std::string(argv[3]) == "--microtronics-upgrade-icons") {
+        try {
+            write_microtronics_upgrade_icons(read_file(argv[1]), argv[2]);
+            std::cout
+                << "nine MicroTronics upgrade icons written from "
+                   "0x1AC9B4/0x1AC9F0 and the 0xD86E0 pattern stream\n";
             return 0;
         } catch (const std::exception& error) {
             std::cerr << "error: " << error.what() << "\n";

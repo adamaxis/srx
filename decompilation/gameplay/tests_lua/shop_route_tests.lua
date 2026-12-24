@@ -159,6 +159,20 @@ for _, shop_id in ipairs(shop_ids) do
           shop_id .. " C changes runner and restores its source panel")
 end
 
+local microtronics = Shop.catalog.microtronics
+local upgrade_groups = microtronics.groups
+local expected_upgrade_stats = {"memory_megapulses", "storage_megapulses",
+    "load_io_speed", "response", "mpcp_repair", "body", "evasion", "masking", "sensors"}
+local stat_offers = upgrade_groups[5].cyberdeck_stat_upgrade_offers
+local rating_offers = upgrade_groups[6].cyberdeck_rating_upgrade_offers
+check(#stat_offers == 4 and #rating_offers == 5,
+      "MicroTronics exposes nine ROM upgrade entries")
+for index, stat in ipairs(expected_upgrade_stats) do
+    local offer = index <= 4 and stat_offers[index] or rating_offers[index - 4]
+    check(offer.stat == stat,
+          "MicroTronics icon stock order " .. index)
+end
+
 io.write("shop_route_tests: ", checks - failures, "/", checks, " passed; shops=",
          #shop_ids, "\n")
 if failures > 0 then os.exit(1) end

@@ -2893,7 +2893,7 @@ private:
     std::array<QImage, 4> field_elevator_selector_feedback_layers_{};
     QImage field_service_universal_clips_icon_;
     std::array<QImage, 6> field_service_tab_images_{};
-    std::array<QImage, 8> field_service_cyberware_icons_{};
+    std::array<QImage, 17> field_service_upgrade_icons_{};
     QImage command_overview_background_;
     QImage command_overview_inventory_boxes_;
     QImage command_overview_font_;

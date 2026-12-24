@@ -951,6 +951,15 @@ menu/field/service-cyberware-smartlink.bmp	sprite	0	0	24	16	0x587DA/0x5895C/0x57
 menu/field/service-cyberware-muscle_replacement.bmp	sprite	0	0	24	16	0x587DA/0x5895C/0x57EEE/0xD177C/0xCAB0C/0xD29D6/0x18AC56	extracted
 menu/field/service-cyberware-dermal_plating.bmp	sprite	0	0	24	16	0x587DA/0x5895C/0x57EEE/0xD177C/0xCAB0C/0xD29D6/0x18AC56	extracted
 menu/field/service-cyberware-wired_reflexes.bmp	sprite	0	0	24	16	0x587DA/0x5895C/0x57EEE/0xD177C/0xCAB0C/0xD29D6/0x18AC56	extracted
+menu/field/microtronics-upgrade-memory.bmp	sprite	0	0	24	16	0x58906/0x1AC9F0/0xD86E0/0x18AC56	extracted
+menu/field/microtronics-upgrade-storage.bmp	sprite	0	0	24	16	0x58906/0x1AC9F0/0xD86E0/0x18AC56	extracted
+menu/field/microtronics-upgrade-load_io.bmp	sprite	0	0	24	16	0x58906/0x1AC9F0/0xD86E0/0x18AC56	extracted
+menu/field/microtronics-upgrade-response.bmp	sprite	0	0	24	16	0x58906/0x1AC9F0/0xD86E0/0x18AC56	extracted
+menu/field/microtronics-upgrade-mpcp_repair.bmp	sprite	0	0	24	16	0x58918/0x1AC9B4/0xD86E0/0x18AC56	extracted
+menu/field/microtronics-upgrade-body.bmp	sprite	0	0	24	16	0x58918/0x1AC9B4/0xD86E0/0x18AC56	extracted
+menu/field/microtronics-upgrade-evasion.bmp	sprite	0	0	24	16	0x58918/0x1AC9B4/0xD86E0/0x18AC56	extracted
+menu/field/microtronics-upgrade-masking.bmp	sprite	0	0	24	16	0x58918/0x1AC9B4/0xD86E0/0x18AC56	extracted
+menu/field/microtronics-upgrade-sensors.bmp	sprite	0	0	24	16	0x58918/0x1AC9B4/0xD86E0/0x18AC56	extracted
 menu/field/action-background.bmp	background	0	0	120	16	0x117A0	extracted
 menu/field/action-confirm-background.bmp	background	0	0	120	16	0x127B0/0xCD3B6	extracted
 menu/field/clips-background.bmp	background	0	0	120	16	0x11B58/0x11B98/0xCD33E	extracted

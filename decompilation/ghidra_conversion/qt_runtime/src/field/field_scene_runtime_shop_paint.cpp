@@ -125,6 +125,18 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
         !group_definition.cyberdeck_stat_upgrade_offers.empty();
     const bool cyberdeck_rating_upgrade_group =
         !group_definition.cyberdeck_rating_upgrade_offers.empty();
+    const auto draw_microtronics_upgrade_icon =
+        [this, &painter](const std::size_t upgrade_index,
+                         const int x, const int y) {
+            if (upgrade_index >= 9U) {
+                return;
+            }
+            const auto& icon =
+                field_service_upgrade_icons_[upgrade_index + 8U];
+            if (icon.size() == QSize(24, 16)) {
+                painter.drawImage(x, y, icon);
+            }
+        };
     if (!wire_upgrade_group &&
         group_index < field_service_tab_images_.size()) {
         painter.drawImage(64, 128, field_service_tab_images_[group_index]);
@@ -175,10 +187,10 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
 
             if (wire_upgrade_group && selected_upgrade_offer.has_value()) {
                 const auto& upgrade = *selected_upgrade_offer;
-                if (upgrade.category < field_service_cyberware_icons_.size()) {
+                if (upgrade.category < 8U) {
                     painter.drawImage(
                         80, 32,
-                        field_service_cyberware_icons_[upgrade.category]);
+                        field_service_upgrade_icons_[upgrade.category]);
                 }
                 const auto* selected_name = game_scripts_.dialogue_text(
                     upgrade.selected_name_key);
@@ -777,10 +789,10 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                     : field_shop_menu_.offer_count(stock_group);
     for (std::size_t index = 0; index < count && index < 8U; ++index) {
         if (stock_is_wire_upgrade) {
-            if (index < field_service_cyberware_icons_.size()) {
+            if (index < 8U) {
                 painter.drawImage(
                     16 + static_cast<int>(index) * 32, 168,
-                    field_service_cyberware_icons_[index]);
+                    field_service_upgrade_icons_[index]);
             }
             continue;
         }
@@ -799,14 +811,9 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
             const auto offer = field_shop_menu_.cyberdeck_stat_upgrade_offer(
                 stock_group, index);
             if (offer.has_value()) {
-                constexpr std::array<std::string_view, 4> labels{{
-                    "MEM", "STR", "I/O", "RSP"}};
-                const auto stat_index = static_cast<std::size_t>(offer->stat);
-                if (stat_index < labels.size()) {
-                    draw_command_overview_text(
-                        painter, 16 + static_cast<int>(index) * 32, 172,
-                        labels[stat_index]);
-                }
+                draw_microtronics_upgrade_icon(
+                    static_cast<std::size_t>(offer->stat),
+                    16 + static_cast<int>(index) * 32, 168);
             }
             continue;
         }
@@ -833,11 +840,10 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                                 icon);
                         }
                     }
-                } else if (const auto* label = game_scripts_.dialogue_text(
-                               offer->label_key)) {
-                    draw_command_overview_text(
-                        painter, 16 + static_cast<int>(index) * 32, 172,
-                        *label);
+                } else {
+                    draw_microtronics_upgrade_icon(
+                        static_cast<std::size_t>(offer->stat) + 4U,
+                        16 + static_cast<int>(index) * 32, 168);
                 }
             }
             continue;

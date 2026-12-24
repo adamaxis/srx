@@ -2929,6 +2929,28 @@ if(NOT srx_extract_assets_enabled AND EXISTS "${SHADOWRUN_US_ROM}")
     add_dependencies(shadowrun_gameplay_script_menu_route_test shadowrun_matrix_capture_assets)
 endif()
 
+# MicroTronics' two upgrade grids use ROM tile maps separate from its
+# cyberware and Matrix-program icon sets. Generate those nine assets when the
+# broad asset pass is disabled.
+if(NOT srx_extract_assets_enabled AND EXISTS "${SHADOWRUN_US_ROM}")
+    set(microtronics_upgrade_assets "")
+    foreach(icon memory storage load_io response mpcp_repair body evasion masking sensors)
+        list(APPEND microtronics_upgrade_assets
+            "${SHADOWRUN_ASSET_DIR}/menu/field/microtronics-upgrade-${icon}.bmp")
+    endforeach()
+    add_custom_command(OUTPUT ${microtronics_upgrade_assets}
+        COMMAND "$<TARGET_FILE:shadowrun_graphics_extract>"
+                "${SHADOWRUN_US_ROM}" "${SHADOWRUN_ASSET_DIR}"
+                --microtronics-upgrade-icons
+        DEPENDS shadowrun_graphics_extract "${SHADOWRUN_US_ROM}" VERBATIM)
+    add_custom_target(shadowrun_microtronics_upgrade_assets
+        DEPENDS ${microtronics_upgrade_assets})
+    add_dependencies(shadowrun_ghidra_conversion_qt_qa
+        shadowrun_microtronics_upgrade_assets)
+    add_dependencies(shadowrun_gameplay_script_menu_route_test
+        shadowrun_microtronics_upgrade_assets)
+endif()
+
 # Approach geometry comes from committed GPGX captures; the ROM palette colors
 # those frames. resources.tsv lists them, so this target creates them when broad
 # asset extraction is disabled.

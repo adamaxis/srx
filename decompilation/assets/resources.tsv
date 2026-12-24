@@ -1385,6 +1385,15 @@ menu.field.service.cyberware.smartlink	menu/field/service-cyberware-smartlink.bm
 menu.field.service.cyberware.muscle_replacement	menu/field/service-cyberware-muscle_replacement.bmp	image	0	0
 menu.field.service.cyberware.dermal_plating	menu/field/service-cyberware-dermal_plating.bmp	image	0	0
 menu.field.service.cyberware.wired_reflexes	menu/field/service-cyberware-wired_reflexes.bmp	image	0	0
+menu.field.microtronics.upgrade.memory	menu/field/microtronics-upgrade-memory.bmp	image	0	0
+menu.field.microtronics.upgrade.storage	menu/field/microtronics-upgrade-storage.bmp	image	0	0
+menu.field.microtronics.upgrade.load_io	menu/field/microtronics-upgrade-load_io.bmp	image	0	0
+menu.field.microtronics.upgrade.response	menu/field/microtronics-upgrade-response.bmp	image	0	0
+menu.field.microtronics.upgrade.mpcp_repair	menu/field/microtronics-upgrade-mpcp_repair.bmp	image	0	0
+menu.field.microtronics.upgrade.body	menu/field/microtronics-upgrade-body.bmp	image	0	0
+menu.field.microtronics.upgrade.evasion	menu/field/microtronics-upgrade-evasion.bmp	image	0	0
+menu.field.microtronics.upgrade.masking	menu/field/microtronics-upgrade-masking.bmp	image	0	0
+menu.field.microtronics.upgrade.sensors	menu/field/microtronics-upgrade-sensors.bmp	image	0	0
 menu.field.action.background	menu/field/action-background.bmp	image	0	0
 menu.field.action.confirm.background	menu/field/action-confirm-background.bmp	image	0	0
 menu.field.clips.background	menu/field/clips-background.bmp	image	0	0
