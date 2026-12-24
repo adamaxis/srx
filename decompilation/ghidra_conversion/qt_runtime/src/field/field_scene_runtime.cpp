@@ -12633,6 +12633,11 @@ bool FieldSceneRuntime::bootstrap(
         !load_command_overview_assets(startup_state.asset_catalog.catalog) ||
         !load_field_weapon_spawn_assets(
             startup_state.asset_catalog.catalog) ||
+        !load_sprite_image(startup_state.asset_catalog.catalog,
+                           "field.entities.pickup.clips",
+                           field_world_clip_pickup_image_,
+                           field_world_clip_pickup_origin_x_,
+                           field_world_clip_pickup_origin_y_) ||
         !load_field_hit_spark_assets(
             startup_state.asset_catalog.catalog) ||
         !load_field_elevator_selector_assets(
@@ -17341,12 +17346,12 @@ void FieldSceneRuntime::paint_field_scene_entities(
     QPainter& painter, const QRect& clip_rect,
     const std::optional<scripting::ScriptFieldSpritePriority>
         priority_filter) const {
-    static const std::array<QImage, 4U> pickup_markers = [] {
-        std::array<QImage, 4U> images{};
-        constexpr std::array<const char*, 4U> labels{{"N", "C", "H", "P"}};
-        constexpr std::array<QColor, 4U> colors{{
-            QColor(224, 188, 76), QColor(204, 204, 204),
-            QColor(180, 160, 224), QColor(160, 116, 84)}};
+    static const std::array<QImage, 3U> pickup_markers = [] {
+        std::array<QImage, 3U> images{};
+        constexpr std::array<const char*, 3U> labels{{"N", "H", "P"}};
+        constexpr std::array<QColor, 3U> colors{{
+            QColor(224, 188, 76), QColor(180, 160, 224),
+            QColor(160, 116, 84)}};
         for (std::size_t index = 0U; index < images.size(); ++index) {
             images[index] = QImage(12, 12, QImage::Format_ARGB32_Premultiplied);
             images[index].fill(Qt::transparent);
@@ -17720,9 +17725,11 @@ void FieldSceneRuntime::paint_field_scene_entities(
                 projection, camera_x, camera_y).visible) {
             continue;
         }
-        const QImage* image = nullptr;
-        if (pickup.request.kind ==
-            scripting::ScriptWorldPickupKind::item) {
+        using Kind = scripting::ScriptWorldPickupKind;
+        const auto kind = pickup.request.kind;
+        const bool clip = kind == Kind::clips;
+        const QImage* image = clip ? &field_world_clip_pickup_image_ : nullptr;
+        if (kind == Kind::item) {
             const auto item_code = scripting::script_item_source_code_from_id(
                 pickup.request.item_id);
             if (item_code.has_value() && *item_code > 0U &&
@@ -17730,26 +17737,21 @@ void FieldSceneRuntime::paint_field_scene_entities(
                     field_hud_party_items_.size()) {
                 image = &field_hud_party_items_[*item_code - 1U][0U];
             }
-        } else {
-            const auto marker_index = pickup.request.kind ==
-                    scripting::ScriptWorldPickupKind::nuyen
-                ? 0U
-                : pickup.request.kind ==
-                      scripting::ScriptWorldPickupKind::clips
-                    ? 1U
-                    : pickup.request.kind ==
-                          scripting::ScriptWorldPickupKind::gargoyle_horn
-                        ? 2U : 3U;
-            image = &pickup_markers[marker_index];
+        } else if (!clip) {
+            image = &pickup_markers[kind == Kind::nuyen ? 0U
+                : kind == Kind::gargoyle_horn ? 1U : 2U];
         }
         if (image == nullptr || image->isNull()) {
             continue;
         }
+        // ROM 0x4884: clip descriptor 0x5F82 carries its own (-4,-5) offset.
+        const int dx = clip ? field_world_clip_pickup_origin_x_ : 0;
+        const int dy = clip ? field_world_clip_pickup_origin_y_ : 0;
         sprites.push_back(SceneSprite{
             static_cast<std::int16_t>(pickup.request.world_y),
             static_cast<std::uint16_t>(20U + index),
-            static_cast<int>(projection.screen_x) - kGenesisSpriteOrigin,
-            static_cast<int>(projection.screen_y) - kGenesisSpriteOrigin,
+            static_cast<int>(projection.screen_x) - kGenesisSpriteOrigin + dx,
+            static_cast<int>(projection.screen_y) - kGenesisSpriteOrigin + dy,
             image});
     }
 
