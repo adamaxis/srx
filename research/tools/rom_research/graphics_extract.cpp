@@ -4083,12 +4083,13 @@ shadowrun::graphics::RgbaImage compose_matrix_cyberdeck_program_icon(
 
 shadowrun::graphics::RgbaImage compose_microtronics_upgrade_icon(
     const std::vector<std::uint8_t>& rom,
-    const shadowrun::graphics::RgbaImage& pattern_atlas,
+    const std::vector<std::uint8_t>& pattern_resource,
+    const std::array<shadowrun::native::Rgba8, 64U>& palette,
     const std::size_t table_offset, const std::size_t offer_index) {
     constexpr std::size_t kPatternBase = 0x44DU;
     constexpr std::size_t kPatternCount = 139U;
     constexpr std::size_t kOfferStride = 12U;
-    if (pattern_atlas.width != 128U || pattern_atlas.height != 72U) {
+    if (pattern_resource.size() != kPatternCount * 32U) {
         throw std::runtime_error(
             "MicroTronics upgrade pattern atlas has invalid dimensions");
     }
@@ -4107,23 +4108,27 @@ shadowrun::graphics::RgbaImage compose_microtronics_upgrade_icon(
                 "MicroTronics upgrade references an unavailable pattern");
         }
         const auto pattern_index = pattern - kPatternBase;
-        const auto source_x = (pattern_index % 16U) * 8U;
-        const auto source_y = (pattern_index / 16U) * 8U;
+        const auto tile = shadowrun::graphics::decode_genesis_tile(
+            pattern_resource.data() + pattern_index * 32U, 32U);
         const auto target_x = (cell % 3U) * 8U;
         const auto target_y = (cell / 3U) * 8U;
         const bool flip_x = (word & 0x0800U) != 0U;
         const bool flip_y = (word & 0x1000U) != 0U;
+        const auto palette_base = static_cast<std::size_t>(
+            (word >> 13U) & 0x03U) * 16U;
         for (std::size_t y = 0U; y < 8U; ++y) {
             for (std::size_t x = 0U; x < 8U; ++x) {
-                const auto from_x = source_x + (flip_x ? 7U - x : x);
-                const auto from_y = source_y + (flip_y ? 7U - y : y);
-                const auto& source = pattern_atlas.pixels[
-                    from_y * pattern_atlas.width + from_x];
-                if (source.alpha == 0U) {
+                const auto from_x = flip_x ? 7U - x : x;
+                const auto from_y = flip_y ? 7U - y : y;
+                const auto color_index = static_cast<std::size_t>(
+                    tile.pixels[from_y * 8U + from_x]);
+                if (color_index == 0U) {
                     continue;
                 }
+                auto color = palette[palette_base + color_index];
+                color.alpha = 255U;
                 image.pixels[(target_y + y) * image.width + target_x + x] =
-                    source;
+                    color;
             }
         }
     }
@@ -4143,9 +4148,18 @@ void write_microtronics_upgrade_icons(
         throw std::runtime_error(
             "MicroTronics upgrade graphics stream changed size");
     }
-    const auto patterns = shadowrun::graphics::decode_tile_atlas(
-        resource, 0U, kFieldMenuPatternCount,
-        shadowrun::graphics::read_genesis_palette(rom, 0x18AC56U), 16U, 0U);
+    // Tile-word palette bits select CRAM lines: line 0 loads at 0xD29D6;
+    // lines 1-3 are copied from 0x18AC56.
+    std::array<shadowrun::native::Rgba8, 64U> palette{};
+    const auto first_palette_line =
+        shadowrun::graphics::read_genesis_palette(rom, 0xD29D6U);
+    std::copy(first_palette_line.begin(), first_palette_line.end(),
+              palette.begin());
+    for (std::size_t index = 16U; index < palette.size(); ++index) {
+        palette[index] = shadowrun::graphics::decode_genesis_cram_word(
+            read_big_endian_word(rom, 0x18AC56U + (index - 16U) * 2U),
+            index % 16U == 0U);
+    }
     const auto directory = asset_root / "menu" / "field";
     std::filesystem::create_directories(directory);
     for (std::size_t index = 0U; index < kUpgradeIds.size(); ++index) {
@@ -4157,7 +4171,7 @@ void write_microtronics_upgrade_icons(
              ".bmp");
         shadowrun::graphics::write_bmp32(
             path.string(), compose_microtronics_upgrade_icon(
-                               rom, patterns, table, row));
+                               rom, resource, palette, table, row));
     }
 }
 
