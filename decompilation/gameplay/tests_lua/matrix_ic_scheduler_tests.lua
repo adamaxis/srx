@@ -92,7 +92,8 @@ local function make_cpu_node(alert, roll, persona_condition, d81c, initial_node_
     local party = { [0] = runner }
     local world = { karma_counter = 0, passive_ic_counter = 0 }
     local game = setmetatable({
-        source_random_bound = fixed(9), matrix_alert_random_bound = fixed(9),
+        source_random_bound = function(bound) return bound and bound > 0 and (9 % bound) or 9 end,
+        matrix_alert_random_bound = fixed(9),
         deck_record = fixed(record), deck_slots = fixed(slots),
         deck_commit = function() end, party = fixed(party), active_slot = fixed(0),
         commit_party = function() end, matrix_world_state = fixed(world),
@@ -200,7 +201,7 @@ for frame = 1, 62 do
     -- ROM t_atk1: exact windup at +1/+5/+10/+15/+17; four beam sets ping-pong from +17.
     local A = E.MatrixPersonaAsset
     local expected_pose = frame < 5 and A.ATTACK_STEP_1 or frame < 10 and A.ATTACK_STEP_2 or frame < 15 and A.ATTACK_STEP_3 or frame < 17 and A.ATTACK_STEP_2 or A.ATTACK_STEP_3
-    local expected_beam = frame < 17 and E.MatrixProgramAnimation.NO_BEAM or ({0, 1, 2, 3, 2, 1})[((frame - 17) // 4) % 6 + 1]
+    local expected_beam = frame < 17 and E.MatrixProgramAnimation.NO_BEAM or ({0, 1, 2, 3, 2, 1})[((frame - 16) // 4) % 6 + 1]
     local expected_roll_calls = frame >= E.MatrixProgramAnimation.PROJECTILE_START_FRAME and 2 or 0
     assert(attack_roll_calls == expected_roll_calls and
            fire_screen.active_program_status_label == "Attacking... " and

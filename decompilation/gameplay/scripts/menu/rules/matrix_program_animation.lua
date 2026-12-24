@@ -31,7 +31,7 @@ function M.view(state, base_pose, entry_frame, dive_frame)
     local origin = Art.frames[view.asset]
     if origin then view.x, view.y = origin.x, origin.y end
     local effect = Art.effects[view.effect]
-    if effect then view.effect_x, view.effect_y = effect.x + (miss and state.mode == E.MatrixModeResult.ATTACK and Facts.attack_miss_x_offsets[animation.miss_variant][view.effect - 2] or 0), effect.y end
+    if effect then view.effect_x, view.effect_y = effect.x + (miss and state.mode == E.MatrixModeResult.ATTACK and Facts.attack_miss_x_offsets[animation.miss_variant] and Facts.attack_miss_x_offsets[animation.miss_variant][view.effect - 2] or 0), effect.y end
     return view
 end
 return M
