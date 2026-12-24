@@ -491,11 +491,11 @@ local function advance_ic_turn(st, ctx)
         return active or phase_changed, active or st.matrix_dump ~= nil
     end
 
+    local miss_dodge_tail_expires = scheduler.miss_dodge_tail_frames == 1
     if not MatrixIcScheduler.tick(scheduler, node, state.alert) then
-        return false
+        return miss_dodge_tail_expires
     end
-    -- The player has armed combat; resolve the live IC independently of the
-    -- HUD's still-unknown analysis level.
+    -- Resolve the armed live IC independently of HUD analysis.
     local ic_type = MatrixRules.ic_type(node, state.alert, true, true)
     if ic_type == MatrixRules.NO_IC or ic_type == MatrixRules.UNSEEN then
         MatrixIcScheduler.stop_combat(scheduler)

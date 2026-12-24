@@ -98,8 +98,8 @@ for _, program in ipairs(failure_programs) do
     end
 end
 local IcScheduler = require("menu.rules.matrix_ic_scheduler")
-local _, dodge_state = fixture(P.ATTACK, Rules.ACTIVE, { 2, 0 })
-local evade = IcScheduler.new()
+local dodge_screen, dodge_state, dodge_ctx = fixture(P.ATTACK, Rules.ACTIVE, { 2, 0 })
+local evade = dodge_state.ic_scheduler
 IcScheduler.start_encounter(evade)
 IcScheduler.begin_attack_animation(evade)
 for _ = 1, 60 do
@@ -107,7 +107,8 @@ for _ = 1, 60 do
 end
 assert(evade.attack_event.dodged and evade.action_phase == E.MatrixIcActionPhase.MISS_RETURN and evade.action_frames_remaining == 16,
        "ROM evade starts the 16-frame result phase after the projectile")
-dodge_state.ic_scheduler = evade
+local dodge_redraws = 0
+dodge_ctx.redraw = function() dodge_redraws = dodge_redraws + 1 end
 for frame = 0, 15 do
     local view = Session.traversal_view(dodge_state)
     local visible = frame >= 2
@@ -124,14 +125,16 @@ assert(evade.action_phase == E.MatrixIcActionPhase.IDLE,
 assert(evade.miss_dodge_tail_frames == E.MatrixIcPhaseFrames.MISS_DODGE_TAIL and
        Session.traversal_view(dodge_state).persona_pose == E.MatrixPersonaPose.DODGE,
        "ROM evade pose continues for the first idle frame after phase 4")
-IcScheduler.tick(evade, Session.current_node(dodge_state), dodge_state.alert)
+Screen.input(dodge_screen, 0, dodge_ctx)
 assert(evade.miss_dodge_tail_frames == 1 and
        Session.traversal_view(dodge_state).persona_pose == E.MatrixPersonaPose.DODGE,
        "ROM evade pose remains visible for the second idle frame")
-IcScheduler.tick(evade, Session.current_node(dodge_state), dodge_state.alert)
+local redraws_before_tail_expiry = dodge_redraws
+Screen.input(dodge_screen, 0, dodge_ctx)
 assert(evade.miss_dodge_tail_frames == 0 and
-       Session.traversal_view(dodge_state).persona_pose ~= E.MatrixPersonaPose.DODGE,
-       "ROM combat-back pose returns on the third idle frame")
+       Session.traversal_view(dodge_state).persona_pose ~= E.MatrixPersonaPose.DODGE and
+       dodge_redraws == redraws_before_tail_expiry + 1,
+       "ROM combat-back pose returns and redraws on the third idle frame")
 evade.action_phase = E.MatrixIcActionPhase.HIT_POSE
 local hit_view = Session.traversal_view(dodge_state)
 assert(hit_view.persona_pose == E.MatrixPersonaPose.HIT_RECOIL and hit_view.persona_asset_frame == A.HIT_RECOIL,
