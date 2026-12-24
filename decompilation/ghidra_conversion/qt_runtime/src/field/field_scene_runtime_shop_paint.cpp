@@ -483,10 +483,17 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                     draw_command_overview_text(painter, 112, 152, "Utility");
                 } else if (const auto* label = game_scripts_.dialogue_text(
                                upgrade.label_key)) {
-                    draw_microtronics_upgrade_icon(
-                        static_cast<std::size_t>(upgrade.stat) + 4U,
-                        40, 24);
-                    draw_command_overview_text(painter, 64, 32, *label);
+                    draw_microtronics_upgrade_icon(static_cast<std::size_t>(
+                        upgrade.stat) + 4U, 88, 32);
+                    const auto space = label->find(' ');
+                    if (space != std::string::npos) {
+                        draw_command_overview_text(painter, 136, 32,
+                            std::string_view(*label).substr(0U, space));
+                        draw_command_overview_text(painter, 144, 40,
+                            std::string_view(*label).substr(space + 1U));
+                    } else {
+                        draw_command_overview_text(painter, 136, 36, *label);
+                    }
                 }
                 if (!upgrade.description_key.empty()) {
                     const auto* description = game_scripts_.dialogue_text(
@@ -593,13 +600,12 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                         if (const auto* heading = game_scripts_.dialogue_text(
                                 field_shop_active_definition_->text_keys
                                     .cyberdeck_rating_cost_heading)) {
-                            draw_command_overview_text(painter, 64, 88,
+                            draw_command_overview_text(painter, 64, 96,
                                                        *heading);
                         }
-                        draw_command_overview_number(
-                            painter, command_overview_font_, 192, 96,
-                            quote->next_rating,
-                            NumericVisualAlignment::right);
+                        draw_command_overview_number(painter,
+                            command_overview_font_, 192, 104,
+                            quote->next_rating, NumericVisualAlignment::right);
                     }
                     if (!field_shop_menu_.transaction_confirmation_open() &&
                         field_shop_menu_.transaction_message() ==
@@ -610,14 +616,10 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                                     .purchase_price_heading);
                         if (price_heading != nullptr) {
                             draw_command_overview_text(painter,
-                                program_offer ? 80 : 64,
-                                    program_offer ? 112 : 104,
-                                                       *price_heading);
+                                program_offer ? 80 : 64, 112, *price_heading);
                         }
-                        draw_command_overview_number(
-                            painter, command_overview_font_,
-                            program_offer ? 184 : 208,
-                            program_offer ? 112 : 104,
+                        draw_command_overview_number(painter,
+                            command_overview_font_, program_offer ? 184 : 208, 112,
                             quote->cost, NumericVisualAlignment::right, true);
                     }
                 }

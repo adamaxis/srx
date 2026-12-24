@@ -14969,12 +14969,11 @@ int run_field_scene5_store_service_entry_qa(
                     !rating_offer_saved || !all_rating_rows_drawn ||
                     !image_has_green_ink(rating_offer_frame, 24, 56, 224, 32) ||
                     image_has_green_ink(rating_offer_frame, 12, 56, 12, 32) ||
-                    !image_has_green_ink(rating_offer_frame, 64, 88, 176, 8) ||
-                    !image_has_green_ink(rating_offer_frame, 96, 96, 40, 8) ||
-                    !image_region_differs(rating_offer_frame, service_background, 40, 24, 24, 16) ||
-                    !image_has_green_ink(rating_offer_frame, 184, 96, 8, 8) ||
-                    !image_has_green_ink(rating_offer_frame, 200, 96, 8, 8) ||
-                    !image_has_green_ink(rating_offer_frame, 64, 104, 144, 8) ||
+                    (!image_has_green_ink(rating_offer_frame, 64, 96, 176, 8) || !image_has_green_ink(rating_offer_frame, 96, 104, 40, 8)) ||
+                    (!image_has_green_ink(rating_offer_frame, 136, 32, 32, 8) || !image_has_green_ink(rating_offer_frame, 144, 40, 48, 8)) ||
+                    !image_region_differs(rating_offer_frame, service_background, 88, 32, 24, 16) ||
+                    (!image_has_green_ink(rating_offer_frame, 184, 104, 8, 8) || !image_has_green_ink(rating_offer_frame, 200, 104, 8, 8)) ||
+                    !image_has_green_ink(rating_offer_frame, 64, 112, 144, 8) ||
                     image_has_green_ink(rating_offer_frame, 64, 120, 176, 8) ||
                     !boundary_seen_since_prompt("field.shop.microtronics.panel_changed")) {
                     std::cerr << "Scene-5 store service QA: MicroTronics did "
