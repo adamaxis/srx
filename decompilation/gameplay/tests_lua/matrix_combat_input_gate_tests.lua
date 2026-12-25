@@ -59,26 +59,15 @@ local function fixture(phase, program, status, timer, alert)
     return screen, state, context, slots, function() return rolls end
 end
 
-local inputs = {
-    { E.MatrixIcActionPhase.IC_FLASH, E.Pad.A, E.MatrixModeResult.ATTACK, true },
-    { E.MatrixIcActionPhase.IC_FLASH, E.Pad.B, E.MatrixModeResult.BALANCED, true },
-    { E.MatrixIcActionPhase.IC_FLASH, E.Pad.C, E.MatrixModeResult.DEFENSE, true },
-    { E.MatrixIcActionPhase.PROJECTILE, E.Pad.A, E.MatrixModeResult.ATTACK, true },
-    { E.MatrixIcActionPhase.PROJECTILE, E.Pad.B, E.MatrixModeResult.BALANCED, true },
-    { E.MatrixIcActionPhase.PROJECTILE, E.Pad.C, E.MatrixModeResult.DEFENSE, true },
-    { E.MatrixIcActionPhase.IC_FLASH, E.Pad.A, E.MatrixModeResult.ATTACK, true, E.MatrixAlertState.NONE },
-    { E.MatrixIcActionPhase.IC_FLASH, E.Pad.A, E.MatrixModeResult.ATTACK, true, E.MatrixAlertState.PASSIVE },
-    { E.MatrixIcActionPhase.IC_FLASH, E.Pad.A, E.MatrixModeResult.ATTACK, true, E.MatrixAlertState.ACTIVE },
-    { E.MatrixIcActionPhase.DAMAGE, E.Pad.A, nil, false },
-    { E.MatrixIcActionPhase.DAMAGE, E.Pad.B, nil, false },
-    { E.MatrixIcActionPhase.DAMAGE, E.Pad.C, nil, false },
-    { E.MatrixIcActionPhase.MISS_RETURN, E.Pad.A, nil, false },
-    { E.MatrixIcActionPhase.MISS_RETURN, E.Pad.B, nil, false },
-    { E.MatrixIcActionPhase.MISS_RETURN, E.Pad.C, nil, false },
-    { E.MatrixIcActionPhase.HIT_POSE, E.Pad.A, nil, false },
-    { E.MatrixIcActionPhase.HIT_POSE, E.Pad.B, nil, false },
-    { E.MatrixIcActionPhase.HIT_POSE, E.Pad.C, nil, false },
-}
+local inputs = {}
+local buttons = { { E.Pad.A, E.MatrixModeResult.ATTACK }, { E.Pad.B, E.MatrixModeResult.BALANCED }, { E.Pad.C, E.MatrixModeResult.DEFENSE } }
+for _, ph in ipairs({ { E.MatrixIcActionPhase.IC_FLASH, true }, { E.MatrixIcActionPhase.PROJECTILE, true },
+                      { E.MatrixIcActionPhase.DAMAGE, false }, { E.MatrixIcActionPhase.MISS_RETURN, false }, { E.MatrixIcActionPhase.HIT_POSE, false } }) do
+    for _, b in ipairs(buttons) do inputs[#inputs + 1] = { ph[1], b[1], ph[2] and b[2] or nil, ph[2] } end
+end
+for _, al in ipairs({ E.MatrixAlertState.NONE, E.MatrixAlertState.PASSIVE, E.MatrixAlertState.ACTIVE }) do
+    inputs[#inputs + 1] = { E.MatrixIcActionPhase.IC_FLASH, E.Pad.A, E.MatrixModeResult.ATTACK, true, al }
+end
 
 for _, input in ipairs(inputs) do
     local screen, state, context, slots, roll_count = fixture(input[1], nil, nil, nil, input[5])

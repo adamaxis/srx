@@ -3785,7 +3785,7 @@ shadowrun::graphics::RgbaImage compose_matrix_cyberdeck_plane_b_background(
         }
     };
 
-    const auto main_words = decode_hud_sprite_stream_for_asset(
+    auto main_words = decode_hud_sprite_stream_for_asset(
         rom, 0xD9C96U, "Matrix Plane-B stream D9C96");
     const auto footer_words = decode_hud_sprite_stream_for_asset(
         rom, 0xD8316U, "Matrix HUD footer stream D8316");
@@ -3793,6 +3793,13 @@ shadowrun::graphics::RgbaImage compose_matrix_cyberdeck_plane_b_background(
         footer_words.size() != kFooterExpectedWords) {
         throw std::runtime_error(
             "Matrix Cyberdeck Plane-B stream cell counts changed");
+    }
+    // D9C96 starts with row 0 (Combat) in its active strip; replace those 9
+    // cells (row 1, cols 5..13) with row 0 inactive words from 0xD9FA8 so only
+    // the selected row overlay (0x189D8) animates.
+    for (std::size_t col = 0U; col < 9U; ++col) {
+        main_words[kPlaneColumns + 5U + col] =
+            read_big_endian_word(rom, 0xD9FA8U + col * 2U);
     }
     draw_stream(main_words, 0U, matrix_ui_patterns, kMainPatternBase,
                 kMainPatternCount, "D9C96");

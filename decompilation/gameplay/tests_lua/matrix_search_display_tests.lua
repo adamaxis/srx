@@ -94,3 +94,32 @@ local shown = st.matrix_node_status and st.matrix_node_status.window_text
 assert(shown and shown[1].x == 80 and shown[1].y == 96 and shown[3].y == 120
        and shown[5].y == 152, "confirm screen uses the ROM node-window layout")
 print("matrix_transfer_confirm_layout: ok")
+
+-- ROM 0x189D8/0x196F2 deck menu: bg rows 0..3 inactive (8,8,0,8 diff px); sel row 0 active (135).
+do
+    local function strip_diffs(prefix, row)
+        local imgs = {}
+        for p = 0, 3 do
+            local f = assert(io.open("decompilation/assets/cyberspace/matrix/" .. prefix .. (p == 0 and "" or "-phase-" .. p) .. ".bmp", "rb"))
+            local d = f:read("*a"); f:close()
+            local off, w, h, bpp = string.unpack("<I4", d, 11), string.unpack("<i4", d, 19), string.unpack("<i4", d, 23), string.unpack("<I2", d, 29) // 8
+            imgs[p + 1] = { d, off, w, math.abs(h), h > 0, bpp }
+        end
+        local changed = 0
+        for y = row * 40 + 8, row * 40 + 15 do
+            for x = 40, 111 do
+                local base
+                for p = 1, 4 do
+                    local d, off, w, h, bu, bpp = table.unpack(imgs[p])
+                    local pos = off + ((bu and (h - 1 - y) or y) * w + x) * bpp + 1
+                    local px = d:sub(pos, pos + bpp - 1)
+                    if p == 1 then base = px elseif px ~= base then changed = changed + 1; break end
+                end
+            end
+        end
+        return changed
+    end
+    for r, want in ipairs({ 8, 8, 0, 8 }) do assert(strip_diffs("cyberdeck-background", r - 1) == want) end
+    assert(strip_diffs("cyberdeck-selector-selected-row-0", 0) == 135)
+    print("matrix_deck_row_animation: ok")
+end

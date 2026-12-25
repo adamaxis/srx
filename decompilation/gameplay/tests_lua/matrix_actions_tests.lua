@@ -7,40 +7,32 @@ local n, f = 0, 0
 local function ok(c, m) n = n + 1; if not c then f = f + 1; print("FAIL " .. m) end end
 local st = { alert = 0 }
 ok(NA.cancel_alert(st).redraw and st.alert == -1, "cancel"); ok(NA.cancel_alert(st).message_id == NA.MESSAGE_ID.NO_ALERTS, "no alerts")
-local run = {
-    status = E.MatrixRunStatus.ACTIVE,
-    objective = { node = "cpu", action = E.MatrixRunAction.CRASH_SYSTEM },
-    file_size = 0, completion_marker_present = true,
-    completion_recorded = false,
-}; local field = { alarm = true }
+local function make_run(node, action, file_class, file_id, file_size, status)
+    return {
+        status = status or E.MatrixRunStatus.ACTIVE,
+        objective = { node = node, action = action, file_class = file_class, file_id = file_id },
+        file_size = file_size or 0, completion_marker_present = true, completion_recorded = false,
+    }
+end
+local function make_actor(reinforcement)
+    return { actor_facts = { roles = {
+        spotted = false, reinforcement = reinforcement, despawn_offscreen = false,
+        quest = false, runner = false, pedestrian = false, hostile = false,
+    } } }
+end
+local run = make_run("cpu", E.MatrixRunAction.CRASH_SYSTEM)
+local field = { alarm = true }
 local r = NA.crash_system(run, field)
 ok(run.status == E.MatrixRunStatus.COMPLETED and
    not run.completion_marker_present and run.completion_recorded and
    field.security_off and field.maglocks_off and r.logout, "crash")
-local a = {
-    { actor_facts = { roles = {
-        spotted = false, reinforcement = true,
-        despawn_offscreen = false, quest = false, runner = false,
-        pedestrian = false, hostile = false,
-    } } },
-    { actor_facts = { roles = {
-        spotted = false, reinforcement = false,
-        despawn_offscreen = false, quest = false, runner = false,
-        pedestrian = false, hostile = false,
-    } } },
-}; field = { alarm = true }
+local a = { make_actor(true), make_actor(false) }; field = { alarm = true }
 NA.turn_off_node({ file_class = "Security Cntrl" }, field, a)
 ok(not field.alarm and field.security_off and
    a[1].actor_facts.roles.despawn_offscreen and
    not a[2].actor_facts.roles.despawn_offscreen, "turnoff 27")
 field = {}; NA.turn_off_node({ file_class = "Maglocks" }, field); ok(field.maglocks_off and not field.security_off, "turnoff maglocks")
-run = {
-    status = E.MatrixRunStatus.ACTIVE,
-    objective = { node = "datastore", action = E.MatrixRunAction.DELETE_FILE,
-                  file_class = "Security Files", file_id = 0 },
-    file_size = 30, completion_marker_present = true,
-    completion_recorded = false,
-}
+run = make_run("datastore", E.MatrixRunAction.DELETE_FILE, "Security Files", 0, 30)
 local run_node = { class = 5, file_class = "Security Files" }
 ok(NA.erase(run, run_node).message_id == NA.MESSAGE_ID.ERASE_OBJECTIVE and
    run.status == E.MatrixRunStatus.COMPLETED, "erase objective")
@@ -83,13 +75,7 @@ do -- Analyze returns a capped semantic discovery level.
 end
 do local a2, b2 = PR.dump_jitter(0x8593); ok(a2 == -19 and b2 == -5, "dump jitter"); ok(PR.dump_palette_steps(63) == 0 and PR.dump_palette_steps(64) == 1 and PR.dump_palette_steps(65) == 1 and PR.dump_palette_steps(66) == 2 and PR.dump_palette_steps(70) == 4 and PR.dump_palette_steps(71) == 4 and PR.dump_palette_steps(76) == 7 and PR.dump_palette_steps(80) == 7, "ROM dump palette fade after 60-frame noise service") end
 do
-  local objective_run = {
-    status = E.MatrixRunStatus.ACTIVE,
-    objective = { node = "datastore", action = E.MatrixRunAction.DOWNLOAD_FILE,
-                  file_class = "Project Files", file_id = 3 },
-    file_size = 20, completion_marker_present = true,
-    completion_recorded = false,
-  }
+  local objective_run = make_run("datastore", E.MatrixRunAction.DOWNLOAD_FILE, "Project Files", 3, 20)
   local s2 = NA.search(objective_run,
       { class = 7, file_class = "Project Files" }, {}, {}, nil, rand)
   ok(s2.file.run_objective and s2.file.id == 3 and s2.file.size == 20,
@@ -103,12 +89,9 @@ do
      objective_run.status == E.MatrixRunStatus.COMPLETED,
      "storing an objective uses named completion facts")
 end
-local inactive_preview = NA.begin_search({
-    status = E.MatrixRunStatus.INACTIVE,
-    objective = { node = "datastore", action = E.MatrixRunAction.DOWNLOAD_FILE,
-                  file_class = "Project Files", file_id = 3 },
-    file_size = 20,
-}, { class = 7, file_class = "Project Files" })
+local inactive_preview = NA.begin_search(
+    make_run("datastore", E.MatrixRunAction.DOWNLOAD_FILE, "Project Files", 3, 20, E.MatrixRunStatus.INACTIVE),
+    { class = 7, file_class = "Project Files" })
 ok(inactive_preview == nil, "inactive run does not expose its target file")
 print(("%d/%d"):format(n - f, n))
 do local st3 = { attempts = 0 }
