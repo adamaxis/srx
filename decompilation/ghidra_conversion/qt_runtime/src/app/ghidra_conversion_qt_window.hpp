@@ -429,6 +429,23 @@ public:
             }
         }
 
+        const auto console_script_path = qEnvironmentVariable("SRX_DEBUG_LUA_CONSOLE_SCRIPT");
+        if (!console_script_path.isEmpty()) {
+            std::ifstream console_script(console_script_path.toStdString());
+            if (!console_script) {
+                if (error != nullptr) *error = "could not open debug Lua console script";
+                return false;
+            }
+            for (std::string line; std::getline(console_script, line);) {
+                std::cout << field_scene_runtime_.execute_console_lua(line)
+                          << '\n';
+            }
+            if (!console_script.eof()) {
+                if (error != nullptr) *error = "could not read debug Lua console script";
+                return false;
+            }
+        }
+
         // Key-up events can be recorded on the frame boundary after the final
         // completed source frame. Preserve that boundary just as the live
         // timer path does. A seek stops before the next frame's input boundary.
@@ -1130,6 +1147,16 @@ private:
         return scene;
     }
 
+    void clear_opening_render_assets() {
+        opening_wilderness_map_left_.reset();
+        opening_wilderness_map_center_.reset();
+        opening_wilderness_map_right_.reset();
+        opening_wilderness_overlay_.reset();
+        opening_wilderness_patch_.reset();
+        opening_wilderness_final_overlay_.reset();
+        opening_text_.clear();
+    }
+
     void reset_startup_presentation_state() {
         if (audio_playback_) {
             audio_playback_->begin_source_sequence();
@@ -1147,13 +1174,7 @@ private:
         opening_scene_ = OpeningIntroScene::seattle;
         opening_stage_ = OpeningIntroStage::not_started;
         opening_sprites_.clear();
-        opening_wilderness_map_left_.reset();
-        opening_wilderness_map_center_.reset();
-        opening_wilderness_map_right_.reset();
-        opening_wilderness_overlay_.reset();
-        opening_wilderness_patch_.reset();
-        opening_wilderness_final_overlay_.reset();
-        opening_text_.clear();
+        clear_opening_render_assets();
         selected_archetype_ = JoshuaArchetypeChoice::samurai;
         start_options_cursor_ = StartOptionsChoice::new_game;
         save_load_cursor_ = SaveSlotChoice::slot_one;
@@ -1179,6 +1200,12 @@ private:
 
     void configure_startup_callbacks() {
         const auto no_op = [](auto&&...) {};
+        const auto wait_for_next_source_frame = [this] {
+            wait_for_vblank(
+                state_.frame, [](const std::uint16_t previous) {
+                    return static_cast<std::uint16_t>(previous + 1U);
+                });
+        };
         startup_callbacks_.initialize_display = [this] {
             reset_startup_presentation_state();
         };
@@ -1217,13 +1244,7 @@ private:
                 logo_strobe_palette_ = palette.color_words;
             };
         startup_callbacks_.pre_title.animation.step_entity_color_words = no_op;
-        startup_callbacks_.pre_title.wait_for_vblank = [this] {
-            wait_for_vblank(
-                state_.frame,
-                [](const std::uint16_t previous) {
-                    return static_cast<std::uint16_t>(previous + 1U);
-                });
-        };
+        startup_callbacks_.pre_title.wait_for_vblank = wait_for_next_source_frame;
         startup_callbacks_.pre_title.fill_horizontal_scroll = [this](PreTitleSequenceState& state) { fill_pre_title_horizontal_scroll_lua(startup_scripts_, state); };
         startup_callbacks_.pre_title.create_logo_reveal = [this] {
             return read_sega_logo_reveal(startup_scripts_.call_integers(
@@ -1325,13 +1346,7 @@ private:
                 selected_archetype_ = choice;
             },
         };
-        startup_callbacks_.opening_intro.wait_for_vblank = [this] {
-            wait_for_vblank(
-                state_.frame,
-                [](const std::uint16_t previous) {
-                    return static_cast<std::uint16_t>(previous + 1U);
-                });
-        };
+        startup_callbacks_.opening_intro.wait_for_vblank = wait_for_next_source_frame;
         startup_callbacks_.opening_intro.sample_controller = [this] {
             // Preserve an edge sampled immediately before a child loop until
             // the ROM's later latch_controller_events pass consumes it.
@@ -1382,13 +1397,7 @@ private:
         startup_callbacks_.opening_intro.enter_post_intro_mode = no_op;
         startup_callbacks_.opening_intro.clear_presentation = [this] {
             opening_sprites_.clear();
-            opening_wilderness_map_left_.reset();
-            opening_wilderness_map_center_.reset();
-            opening_wilderness_map_right_.reset();
-            opening_wilderness_overlay_.reset();
-            opening_wilderness_patch_.reset();
-            opening_wilderness_final_overlay_.reset();
-            opening_text_.clear();
+            clear_opening_render_assets();
         };
         startup_callbacks_.opening_intro.begin_frame = [this] {
             opening_sprites_.clear();
@@ -1400,13 +1409,7 @@ private:
         startup_callbacks_.opening_intro.scene_changed =
             [this](const OpeningIntroScene scene) {
                 opening_scene_ = scene;
-                opening_wilderness_overlay_.reset();
-                opening_wilderness_map_left_.reset();
-                opening_wilderness_map_center_.reset();
-                opening_wilderness_map_right_.reset();
-                opening_wilderness_patch_.reset();
-                opening_wilderness_final_overlay_.reset();
-                opening_text_.clear();
+                clear_opening_render_assets();
             };
         startup_callbacks_.opening_intro.draw_sprite =
             [this](const OpeningIntroSpriteRequest& request) {

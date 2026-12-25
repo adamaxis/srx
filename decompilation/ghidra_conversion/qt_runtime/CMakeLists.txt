@@ -445,6 +445,17 @@ target_compile_definitions(shadowrun_debug_lua_console_test PRIVATE
 add_test(NAME shadowrun_debug_lua_console_runtime_qa
          COMMAND shadowrun_debug_lua_console_test)
 
+# Headless debug console: a recorded new-game replay reaches the field, then
+# SRX_DEBUG_LUA_CONSOLE_SCRIPT runs console lines through execute_console_lua.
+# The script reads the starting nuyen (20), sets 12345, and reads it back.
+add_test(NAME shadowrun_debug_lua_console_nuyen_qa
+    COMMAND python3 -c [==[import os,struct,subprocess,sys;d=sys.argv[2];os.makedirs(d,exist_ok=True);k=[(4200,32,1),(4201,32,0),(4330,90,1),(4331,90,0),(4440,90,1),(4441,90,0)];open(d+'/newgame.srxkey','wb').write(b'SRXKEY1\0'+struct.pack('<QQ',8600,len(k))+b''.join(struct.pack('<QII',f,c,0)+bytes((p,)) for f,c,p in k));open(d+'/nuyen.console','w').write('return game.nuyen()\ngame.set_nuyen(12345)\nreturn game.nuyen()\n');r=subprocess.run([sys.argv[1],'--assets',sys.argv[3],'--headless-replay','--replay-input',d+'/newgame.srxkey'],env=dict(os.environ,SRX_DEBUG_LUA_CONSOLE_SCRIPT=d+'/nuyen.console'),capture_output=True,text=True,timeout=600);lines=r.stdout.splitlines();ok=r.returncode==0 and '20' in lines and lines[lines.index('20')+2:][:1]==['12345'];print(r.stdout,r.stderr);sys.exit(0 if ok else 1)]==]
+        "$<TARGET_FILE:shadowrun_ghidra_conversion_qt>"
+        "${CMAKE_CURRENT_BINARY_DIR}/debug-lua-console-nuyen"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../assets")
+set_tests_properties(shadowrun_debug_lua_console_nuyen_qa PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
+
 add_executable(shadowrun_field_combat_meter_target_test
     tests/field/field_combat_meter_target_test.cpp)
 target_include_directories(shadowrun_field_combat_meter_target_test
