@@ -2706,6 +2706,17 @@ int main(const int argc, char** argv) {
     runtime.advance_menu_route(0x4000U); // CPU Go To Node again.
     check(runtime.menu_route_snapshot().top_title == "Go To Node",
           "CPU action gate remains usable after Lockout returns", failures);
+    // ROM 0x548A0 gates all node actions; this CPU-entry route runs 6 attempts
+    // (Cancel Alert x2, Go To Node, Lockout, Leave Node, Go To Node; SAN Enter System moved to san_runtime in bfaad1d8c).
+    if (action_rolls.size() != 6U) {
+        const auto gate_route = runtime.menu_route_snapshot();
+        std::cerr << "Matrix gate diagnostic: rolls=" << action_rolls.size()
+                  << " screen=" << gate_route.top_screen << " title=\"" << gate_route.top_title
+                  << "\" node=" << gate_route.top_matrix_node.value_or(-1)
+                  << " previous=" << gate_route.top_matrix_previous_node.value_or(-1)
+                  << " row=" << gate_route.top_row.value_or(-1)
+                  << " failure=\"" << runtime.failure() << "\"\n";
+    }
     check(action_rolls.size() == 6U,
           "all six wired Matrix action attempts use the shared ROM gate",
           failures);
@@ -4979,6 +4990,7 @@ int main(const int argc, char** argv) {
         struct IcCapture { ScriptMatrixIcActionPhase phase; ScriptMatrixIcAttackEffectFrame effect; int asset, x, y, persona; bool flip; CaptureBrightness brightness; const char* frame; const char* name; };
         const auto matches_capture = [&](const QImage& actual, const IcCapture& sample) {
             const auto& source = sample.persona >= 0 ? persona_frames[static_cast<std::size_t>(sample.asset)] : program_effects[static_cast<std::size_t>(sample.asset)];
+            const auto& occluder = persona_frames[static_cast<std::size_t>(traversal_view.persona_asset_frame)];
             const auto sprite = sample.flip ? source.mirrored(true, false) : source;
             const QImage rom(QString::fromStdString((fixture_root / sample.frame).string()));
             bool matches = rom.size() == QSize(320, 224);
@@ -4987,12 +4999,17 @@ int main(const int argc, char** argv) {
                 for (int sx = 0; sx < sprite.width(); ++sx) {
                     const auto expected = sprite.pixelColor(sx, sy);
                     if (!expected.alpha()) continue;
-                    const auto drawn = actual.pixelColor(sample.x + sx, sample.y + sy);
-                    const auto captured = rom.pixelColor(sample.x + sx, sample.y + sy);
+                    const int px = sample.x + sx, py = sample.y + sy;
+                    const auto drawn = actual.pixelColor(px, py);
+                    const auto captured = rom.pixelColor(px, py);
                     const bool dimmed_rom = std::abs(drawn.red() * 14 / 15 - captured.red()) <= 3 && std::abs(drawn.green() * 14 / 15 - captured.green()) <= 3 && std::abs(drawn.blue() * 14 / 15 - captured.blue()) <= 3;
                     const bool matches_rom = sample.brightness == CaptureBrightness::full ? drawn == captured : dimmed_rom;
+                    const int ox = px - traversal_view.persona_x, oy = py - traversal_view.persona_y;
+                    const bool persona_occluded = sample.phase == ScriptMatrixIcActionPhase::damage &&
+                        ox >= 0 && ox < occluder.width() && oy >= 0 && oy < occluder.height() &&
+                        occluder.pixelColor(ox, oy).alpha() != 0 && drawn == occluder.pixelColor(ox, oy) && dimmed_rom;
                     if (drawn == expected && matches_rom) { ++pixels; }
-                    else if (!(sample.phase == ScriptMatrixIcActionPhase::damage && dimmed_rom)) { matches = false; }
+                    else if (!persona_occluded) { matches = false; }
                 }
             return std::pair{matches, pixels};
         };
@@ -5023,31 +5040,19 @@ int main(const int argc, char** argv) {
                       "persona HUD meter reflects the live condition value", failures);
         }
         traversal_view.persona_dump_phase =
-            shadowrun::ghidra_conversion::scripting::
-                ScriptMatrixPersonaDumpPhase::static_noise;
+            ScriptMatrixPersonaDumpPhase::static_noise;
         traversal_view.persona_dump_frame = 17;
         const auto dump_static = render_ic_phase(
-            shadowrun::ghidra_conversion::scripting::
-                ScriptMatrixIcActionPhase::idle, "dump-static-noise");
-        std::size_t static_noise_pixels = 0U;
-        for (int y = 0; y < 224; ++y) {
-            for (int x = 0; x < 320; ++x) {
-                if (dump_static.pixelColor(x, y) !=
-                    ic_idle.pixelColor(x, y)) {
-                    ++static_noise_pixels;
-                }
-            }
-        }
+            ScriptMatrixIcActionPhase::idle, "dump-static-noise");
+        const auto static_noise_pixels =
+            changed_pixels(dump_static, ic_idle, QRect(0, 0, 320, 224));
         check(static_noise_pixels > 0U,
               "persona dump presents static noise over the traversal view",
               failures);
-        traversal_view.persona_dump_phase =
-            shadowrun::ghidra_conversion::scripting::
-                ScriptMatrixPersonaDumpPhase::black;
+        traversal_view.persona_dump_phase = ScriptMatrixPersonaDumpPhase::black;
         traversal_view.persona_dump_frame = 0;
-        const auto dump_black = render_ic_phase(
-            shadowrun::ghidra_conversion::scripting::
-                ScriptMatrixIcActionPhase::idle, "dump-black");
+        const auto dump_black =
+            render_ic_phase(ScriptMatrixIcActionPhase::idle, "dump-black");
         check(dump_black.pixelColor(160, 112) == QColor(0, 0, 0),
               "persona dump holds a fully black traversal frame",
               failures);
