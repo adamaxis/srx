@@ -5,11 +5,55 @@ local MatrixNodeAction, MatrixPrograms = require("menu.screens.matrix_node_actio
 local MatrixCombat, DeckRules, IcScheduler = require("menu.rules.matrix_combat"), require("menu.rules.deck"), require("menu.rules.matrix_ic_scheduler")
 -- System 0 CPU node 4: ROM combo 14, Killer at Active alert, reaction 15.
 local function fixture(program, rolls, node_id, analysis_level)
-    local record = { mpcp = 6, hardening = 2, response = 1, persona_condition = 10, persona = { [0] = 1, [1] = 7, [2] = 2, [3] = 1 }, ratings = { [program] = 5 }, active = { [0] = program } }
-    local slots, party, world, calls = { [0] = { status = DeckRules.READY, phase = 1 } }, { [0] = { attributes = { quickness = 6, intelligence = 6 }, skills = { computer = 6 }, physical = 10, karma = 0 } }, { karma_counter = 0, passive_ic_counter = 0 }, {}
-    local function k(v) return function() return v end end
-    local game = setmetatable({ source_random_bound = k(9), matrix_alert_random_bound = k(9), deck_record = k(record), deck_slots = k(slots), party = k(party), active_slot = k(0), matrix_world_state = k(world), commit_matrix_world_state = function(u) for key, value in pairs(u) do world[key] = value end end, roll_successes = function(_, target) calls[#calls + 1] = target
-            return rolls[#calls] or 0 end, }, { __index = function() return function() return nil end end })
+    local record = {
+        mpcp = 6,
+        hardening = 2,
+        response = 1,
+        persona_condition = 10,
+        persona = { [0] = 1, [1] = 7, [2] = 2, [3] = 1 },
+        ratings = { [program] = 5 },
+        active = { [0] = program },
+    }
+    local slots = { [0] = { status = DeckRules.READY, phase = 1 } }
+    local party = {
+        [0] = {
+            attributes = { quickness = 6, intelligence = 6 },
+            skills = { computer = 6 },
+            physical = 10,
+            karma = 0,
+        },
+    }
+    local world = { karma_counter = 0, passive_ic_counter = 0 }
+    local calls = {}
+    local function k(v)
+        return function()
+            return v
+        end
+    end
+    local game = setmetatable({
+        source_random_bound = k(9),
+        matrix_alert_random_bound = k(9),
+        deck_record = k(record),
+        deck_slots = k(slots),
+        party = k(party),
+        active_slot = k(0),
+        matrix_world_state = k(world),
+        commit_matrix_world_state = function(u)
+            for key, value in pairs(u) do
+                world[key] = value
+            end
+        end,
+        roll_successes = function(_, target)
+            calls[#calls + 1] = target
+            return rolls[#calls] or 0
+        end,
+    }, {
+        __index = function()
+            return function()
+                return nil
+            end
+        end,
+    })
     local _, state = MatrixSession.begin(0, nil, node_id or 4, nil, false, analysis_level == nil and 4 or analysis_level)
     state.alert = MatrixRules.ACTIVE
     local screen, ctx = MatrixNodeAction.new({ matrix_state = state }), { game = game, redraw = function() end }
@@ -94,8 +138,29 @@ MatrixNodeAction.input(screen, E.Pad.A, ctx)
 for _ = 1, 63 do MatrixNodeAction.input(screen, 0, ctx) end
 -- ROM 0x1A824/0x1AED8/0x1D280: 46-frame explosion, 95-frame derez (scanlines 81..175), then node menu.
 -- In-flight projectile setup: its impact would fall on crash+9, when ROM 0x1A824 cancels it.
-state.ic_scheduler.pending_attack = { game = ctx.game, record = ctx.game.deck_record(), slots = slots, party = ctx.game.party(), runner = ctx.game.party()[0], node = state.nodes[4], world = ctx.game.matrix_world_state(), hits = 4, deck = { persona = 10, mpcp = 6, response = 1, hardening = 2 }, decker = { d81c = 6, computer = 6, physical = 10 }, action_state = { mode = 0, alert = state.alert, shield = 0, smoke = 0, mirrors = 0, karma_counter = 0 } }
-state.ic_scheduler.action_phase, state.ic_scheduler.action_frames_remaining, state.ic_scheduler.action_phase_frame = E.MatrixIcActionPhase.PROJECTILE, 9, 0
+state.ic_scheduler.pending_attack = {
+    game = ctx.game,
+    record = ctx.game.deck_record(),
+    slots = slots,
+    party = ctx.game.party(),
+    runner = ctx.game.party()[0],
+    node = state.nodes[4],
+    world = ctx.game.matrix_world_state(),
+    hits = 4,
+    deck = { persona = 10, mpcp = 6, response = 1, hardening = 2 },
+    decker = { d81c = 6, computer = 6, physical = 10 },
+    action_state = {
+        mode = 0,
+        alert = state.alert,
+        shield = 0,
+        smoke = 0,
+        mirrors = 0,
+        karma_counter = 0,
+    },
+}
+state.ic_scheduler.action_phase = E.MatrixIcActionPhase.PROJECTILE
+state.ic_scheduler.action_frames_remaining = 9
+state.ic_scheduler.action_phase_frame = 0
 for frame = 0, 141 do
     local view = MatrixSession.traversal_view(state)
     if frame == 8 then assert(state.ic_scheduler.pending_attack, "an IC projectile can continue until the impact burst ends") elseif frame == 9 then assert(not state.ic_scheduler.pending_attack and not state.ic_scheduler.combat_started and ctx.game.deck_record().persona_condition == 10, "the ROM crash handoff cancels an in-flight IC attack before its late impact") end

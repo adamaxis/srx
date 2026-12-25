@@ -5,17 +5,7 @@ local kDowntownTaxiX = 768 -- Scene-0 record 61 center, ROM bounds 0x0020..0x003
 local kDowntownTaxiY = 14080 -- Scene-0 record 61 center, ROM bounds 0x0360..0x037F [C]
 local visa = E.GroupItemId.INDIAN_LANDS_VISA
 
-local function tap(host, button, hold_frames, settle_frames)
-    local ok, problem
-    if hold_frames == nil then
-        ok, problem = host.press(button)
-    elseif settle_frames == nil then
-        ok, problem = host.press(button, hold_frames)
-    else
-        ok, problem = host.press(button, hold_frames, settle_frames)
-    end
-    assert(ok, problem or ("pad input failed: " .. button))
-end
+local tap = require("support.walkthrough_input").tap
 local function advance(host, frames)
     local ok, problem = host.advance(frames)
     assert(ok, problem or "neutral frame advance failed")

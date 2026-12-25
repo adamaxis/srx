@@ -1,17 +1,7 @@
 local E = require("enums")
 local Taxi = require("data.taxi_destinations")
 
-local function tap(host, button, hold_frames, settle_frames)
-    local ok, problem
-    if hold_frames == nil then
-        ok, problem = host.press(button)
-    elseif settle_frames == nil then
-        ok, problem = host.press(button, hold_frames)
-    else
-        ok, problem = host.press(button, hold_frames, settle_frames)
-    end
-    assert(ok, problem or ("pad input failed: " .. button))
-end
+local tap = require("support.walkthrough_input").tap
 
 local function neutral_frames(host, frames)
     local ok, problem = host.advance(frames)

@@ -6,17 +6,7 @@ local kDowntownTaxiCenterY = 14080 -- Scene-0 record 61 bounds y 0x0360..0x037F 
 local kFuchiEventCenterX = 2304 -- Scene-3 record 97 bounds x 0x0080..0x009F [C]
 local kFuchiEventCenterY = 5376 -- Scene-3 record 97 bounds y 0x0140..0x015F [C]
 
-local function tap(host, button, hold_frames, settle_frames)
-    local ok, problem
-    if hold_frames == nil then
-        ok, problem = host.press(button)
-    elseif settle_frames == nil then
-        ok, problem = host.press(button, hold_frames)
-    else
-        ok, problem = host.press(button, hold_frames, settle_frames)
-    end
-    assert(ok, problem or ("pad input failed: " .. button))
-end
+local tap = require("support.walkthrough_input").tap
 
 local function wait_panel(host, text)
     for _ = 1, 120 do
