@@ -12635,9 +12635,14 @@ bool FieldSceneRuntime::bootstrap(
             startup_state.asset_catalog.catalog) ||
         !load_sprite_image(startup_state.asset_catalog.catalog,
                            "field.entities.pickup.clips",
-                           field_world_clip_pickup_image_,
-                           field_world_clip_pickup_origin_x_,
-                           field_world_clip_pickup_origin_y_) ||
+                           field_world_pickup_images_[0U],
+                           field_world_pickup_origins_[0U][0U],
+                           field_world_pickup_origins_[0U][1U]) ||
+        !load_sprite_image(startup_state.asset_catalog.catalog,
+                           "field.entities.pickup.medkit",
+                           field_world_pickup_images_[1U],
+                           field_world_pickup_origins_[1U][0U],
+                           field_world_pickup_origins_[1U][1U]) ||
         !load_field_hit_spark_assets(
             startup_state.asset_catalog.catalog) ||
         !load_field_elevator_selector_assets(
@@ -17727,26 +17732,23 @@ void FieldSceneRuntime::paint_field_scene_entities(
         }
         using Kind = scripting::ScriptWorldPickupKind;
         const auto kind = pickup.request.kind;
-        const bool clip = kind == Kind::clips;
-        const QImage* image = clip ? &field_world_clip_pickup_image_ : nullptr;
-        if (kind == Kind::item) {
-            const auto item_code = scripting::script_item_source_code_from_id(
-                pickup.request.item_id);
-            if (item_code.has_value() && *item_code > 0U &&
-                static_cast<std::size_t>(*item_code) <=
-                    field_hud_party_items_.size()) {
-                image = &field_hud_party_items_[*item_code - 1U][0U];
-            }
-        } else if (!clip) {
-            image = &pickup_markers[kind == Kind::nuyen ? 0U
-                : kind == Kind::gargoyle_horn ? 1U : 2U];
-        }
+        const auto item_code = static_cast<std::size_t>((kind == Kind::item
+            ? scripting::script_item_source_code_from_id(pickup.request.item_id)
+            : std::nullopt).value_or(0U));
+        // ROM 0x4824: clips 0x5F82, medkit 0x5F96, others use HUD item icons.
+        const int own = kind == Kind::clips ? 0 : item_code > 0U && item_code ==
+            scripting::script_item_source_code_from_id("medkit").value_or(0U)
+            ? 1 : -1;
+        const QImage* image = own >= 0 ? &field_world_pickup_images_[own]
+            : kind != Kind::item ? &pickup_markers[kind == Kind::nuyen ? 0U
+                : kind == Kind::gargoyle_horn ? 1U : 2U]
+            : item_code > 0U && item_code <= field_hud_party_items_.size()
+                ? &field_hud_party_items_[item_code - 1U][0U] : nullptr;
         if (image == nullptr || image->isNull()) {
             continue;
         }
-        // ROM 0x4884: clip descriptor 0x5F82 carries its own (-4,-5) offset.
-        const int dx = clip ? field_world_clip_pickup_origin_x_ : 0;
-        const int dy = clip ? field_world_clip_pickup_origin_y_ : 0;
+        const int dx = own >= 0 ? field_world_pickup_origins_[own][0U] : 0;
+        const int dy = own >= 0 ? field_world_pickup_origins_[own][1U] : 0;
         sprites.push_back(SceneSprite{
             static_cast<std::int16_t>(pickup.request.world_y),
             static_cast<std::uint16_t>(20U + index),
