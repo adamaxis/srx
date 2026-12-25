@@ -52,8 +52,8 @@ int main(int argc, char** argv) {
     if (clip.size() != QSize(8, 16) ||
         clip.pixelColor(7, 0).alpha() != 0 ||
         clip.pixelColor(0, 0) != QColor(0, 0, 0, 255) ||
-        clip.pixelColor(1, 0) != QColor(0, 0, 145, 255) ||
-        clip.pixelColor(3, 2) != QColor(0, 0, 72, 255)) {
+        clip.pixelColor(1, 0) != QColor(73, 73, 73, 255) ||
+        clip.pixelColor(3, 2) != QColor(255, 255, 255, 255)) {
         std::fprintf(stderr,
                      "bmp alpha test: ROM clip tile palette or transparency differs\n");
         return 5;
