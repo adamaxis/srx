@@ -13057,10 +13057,10 @@ bool FieldSceneRuntime::recover_blocked_field_movement(
         field_movement_transition_state_.directional_probe_signs[index] =
             static_cast<std::int8_t>(field_terrain_sample_state_[index]);
     }
-    field_movement_transition_state_.scene_id =
-        state_.field_scene_buffers.scene_reference;
-    field_movement_transition_state_.field_origin_x =
-        static_cast<std::uint16_t>(state_.field_scene_buffers.camera_x);
+    field_movement_transition_state_.scene_id = state_.field_scene_buffers.scene_reference;
+    field_movement_transition_state_.field_origin_x = static_cast<std::uint16_t>(state_.field_scene_buffers.camera_x);
+    // ROM 0x00B7F0 / 0x00BA68: FFDF84 (world_active) blocks doorway triggers in combat.
+    field_movement_transition_state_.interaction_gate = world_frame_logic_state_.world_active;
 
     EntityMovementModeTransitionCallbacks transition_callbacks{};
     transition_callbacks.build_collision_probe_points = [this](

@@ -31,26 +31,19 @@ EntityMovementModeTransitionState make_state(
 }
 
 FieldMapEventPolicyDecision make_script_decision(
-    const FieldMapCollisionEventInput& input,
-    const FieldMapEventAction action,
+    const FieldMapCollisionEventInput& input, const FieldMapEventAction action,
     const std::optional<FieldCollisionEventCode> event_code = std::nullopt,
     const std::optional<std::uint16_t> raw_collision_code = std::nullopt,
-    const bool mode_event_code_published = false,
-    const bool projected_terrain_event_published = false,
-    const bool rewrite_direction_probe = false,
-    const std::int8_t direction_probe_value = 0,
-    const bool rewrite_quantized_delta = false,
-    const std::uint16_t quantized_delta = 0U) {
+    const bool mode_event_code_published = false, const bool projected_terrain_event_published = false,
+    const bool rewrite_direction_probe = false, const std::int8_t direction_probe_value = 0,
+    const bool rewrite_quantized_delta = false, const std::uint16_t quantized_delta = 0U) {
     FieldMapEventPolicyDecision decision{};
     decision.action = action;
-    decision.source_event_code =
-        field_collision_event_code(input.raw_collision_code);
+    decision.source_event_code = field_collision_event_code(input.raw_collision_code);
     decision.event_code = event_code.value_or(decision.source_event_code);
-    decision.raw_collision_code =
-        raw_collision_code.value_or(input.raw_collision_code);
+    decision.raw_collision_code = raw_collision_code.value_or(input.raw_collision_code);
     decision.mode_event_code_published = mode_event_code_published;
-    decision.projected_terrain_event_published =
-        projected_terrain_event_published;
+    decision.projected_terrain_event_published = projected_terrain_event_published;
     decision.rewrite_direction_probe = rewrite_direction_probe;
     decision.direction_probe_value = direction_probe_value;
     decision.rewrite_quantized_delta = rewrite_quantized_delta;
@@ -115,14 +108,17 @@ int main() {
     }
 
     {
+        // ROM 0x00B7D8..0x00B7F6: outdoor combat (FFDF84 != 0) blocks doorways
+        // when world_mode != 2 and scene_id != 0x14 (20).
         auto record = make_record();
         auto state = make_state();
-        state.interaction_gate = 1U;
-        const auto result = advance_entity_movement_and_mode_transition(
-            record, 0x200U, 0x400U, state, {});
-        assert(result.kind == EntityMovementModeTransitionResultKind::
-                                  released_by_scene_gate &&
-               result.record_released);
+        state.interaction_gate = 0xFFFFU;
+        const auto r0 = advance_entity_movement_and_mode_transition(record, 0x200U, 0x400U, state, {});
+        assert(r0.kind == EntityMovementModeTransitionResultKind::released_by_scene_gate && r0.record_released);
+        record = make_record();
+        state.scene_id = 0x14U;
+        const auto r20 = advance_entity_movement_and_mode_transition(record, 0x200U, 0x400U, state, {});
+        assert(r20.kind != EntityMovementModeTransitionResultKind::released_by_scene_gate);
     }
 
     {
