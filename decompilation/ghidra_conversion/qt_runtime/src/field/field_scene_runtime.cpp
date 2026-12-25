@@ -8926,6 +8926,14 @@ void FieldSceneRuntime::configure_callbacks() {
 }
 
 void FieldSceneRuntime::configure_runtime_coordinator_callbacks() {
+    const auto schedule_timeout_and_sync = [this](const char* boundary) {
+        (void)schedule_world_activity_timeout(field_world_activity_timeout_state_);
+        world_frame_logic_state_.world_active = static_cast<std::uint16_t>(
+            field_world_activity_timeout_state_.timeout_marker);
+        world_frame_logic_state_.cleanup_countdown = static_cast<std::int16_t>(
+            field_world_activity_timeout_state_.timeout_frames);
+        source_boundary(boundary);
+    };
     field_runtime_callbacks_.wait_for_vblank = [this] {
         source_boundary("field.runtime.wait_for_vblank");
     };
@@ -8958,7 +8966,7 @@ void FieldSceneRuntime::configure_runtime_coordinator_callbacks() {
         return carry;
     };
     field_runtime_callbacks_.initialize_world_activity_mode =
-        [this](integration::FieldRuntimeCoordinatorState& runtime) {
+        [this, schedule_timeout_and_sync](integration::FieldRuntimeCoordinatorState& runtime) {
             const auto& active_metadata =
                 state_.field_scene_buffers.source_metadata;
             if (!active_metadata.available ||
@@ -9116,16 +9124,8 @@ void FieldSceneRuntime::configure_runtime_coordinator_callbacks() {
             std::optional<scripting::ScriptFieldEncounterOutcome>
                 run_target_actor_group_outcome;
             WorldActivityRoutineCallbacks activity_callbacks{};
-            activity_callbacks.schedule_world_activity_timeout = [this] {
-                (void)schedule_world_activity_timeout(
-                    field_world_activity_timeout_state_);
-                world_frame_logic_state_.world_active =
-                    static_cast<std::uint16_t>(
-                        field_world_activity_timeout_state_.timeout_marker);
-                world_frame_logic_state_.cleanup_countdown =
-                    static_cast<std::int16_t>(
-                        field_world_activity_timeout_state_.timeout_frames);
-                source_boundary("field.world_activity.schedule_timeout");
+            activity_callbacks.schedule_world_activity_timeout = [schedule_timeout_and_sync] {
+                schedule_timeout_and_sync("field.world_activity.schedule_timeout");
             };
             bool run_target_actor_group_resolved = false;
             activity_callbacks.publish_world_activity_descriptors =
@@ -9556,7 +9556,7 @@ void FieldSceneRuntime::configure_runtime_coordinator_callbacks() {
             return anchor_refresh_required;
         };
     field_runtime_callbacks_.advance_field_mode_transition =
-        [this](integration::FieldRuntimeCoordinatorState& runtime) {
+        [this, schedule_timeout_and_sync](integration::FieldRuntimeCoordinatorState& runtime) {
             // Convert the source zone event into a compass exit at the host
             // boundary. Lua receives a room and a named direction; the
             // offline-imported room model supplies the resolved destination.
@@ -9583,19 +9583,8 @@ void FieldSceneRuntime::configure_runtime_coordinator_callbacks() {
                             field_world_activity_state_.timeout;
                         record_field_activity_start(continuation);
                     },
-                    [this] {
-                        (void)schedule_world_activity_timeout(
-                            field_world_activity_timeout_state_);
-                        world_frame_logic_state_.world_active =
-                            static_cast<std::uint16_t>(
-                                field_world_activity_timeout_state_
-                                    .timeout_marker);
-                        world_frame_logic_state_.cleanup_countdown =
-                            static_cast<std::int16_t>(
-                                field_world_activity_timeout_state_
-                                    .timeout_frames);
-                        source_boundary(
-                            "field.mode_transition.schedule_timeout");
+                    [schedule_timeout_and_sync] {
+                        schedule_timeout_and_sync("field.mode_transition.schedule_timeout");
                     }});
             if (!exit.has_value()) {
                 source_boundary("field.mode_transition.cave_exit_missing");
