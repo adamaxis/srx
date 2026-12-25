@@ -12868,6 +12868,8 @@ bool FieldSceneRuntime::bootstrap(
     // warmup services at 0x08C0. FFE186==2 enables the field-list branch.
     world_frame_state_.field_refresh_pending = true;
     world_frame_state_.world_scene_state = 2U;
+    field_world_activity_timeout_state_ = WorldActivityTimeoutState{};
+    field_world_activity_timeout_state_.scene_id = scene_reference;
     field_default_actor_population_pending_ = initial_new_game_field_entry;
     const auto result = integration::bootstrap_field_session(
         input_, state_, callbacks_);
