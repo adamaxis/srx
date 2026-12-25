@@ -353,7 +353,7 @@ bool FieldSceneRuntime::resolve_party_runner_sprite(
                               : std::min<std::size_t>(animation_frame, v.size() - 1U);
         return pick(v[idx], ox[idx], oy[idx]);
     };
-    if (field_party_roster_.records()[slot].kind == 3U) {
+    if (slot == 0U && field_party_roster_.records()[slot].kind == 3U) {
         flip_x = false;
         const auto f2 = static_cast<std::size_t>(animation_frame == 0U ? 0U : 1U);
         if (animation_id == "runner_down" || animation_id == "down")
