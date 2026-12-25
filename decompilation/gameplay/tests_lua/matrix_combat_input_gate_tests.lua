@@ -7,40 +7,25 @@ local IcScheduler = require("menu.rules.matrix_ic_scheduler")
 local Deck = require("menu.rules.deck")
 local EMPTY_PROGRAM = -1 -- ROM 0x19990 treats this selected slot as absent.
 
-local function fixed(value)
-    return function() return value end
-end
+local function fixed(v) return function() return v end end
 
 local function fixture(phase, program, status, timer, alert)
     program = program == nil and E.MatrixProgramId.ATTACK or program
     status = status == nil and Deck.READY or status
     alert = alert == nil and Rules.ACTIVE or alert
-    local record = {
-        mpcp = 6, response = 1, hardening = 2, persona_condition = 10,
+    local record = { mpcp = 6, response = 1, hardening = 2, persona_condition = 10,
         persona = { [0] = 4, [1] = 4, [2] = 4, [3] = 4 },
-        ratings = { [E.MatrixProgramId.ATTACK] = 4 },
-        active = { [0] = program },
-    }
+        ratings = { [E.MatrixProgramId.ATTACK] = 4 }, active = { [0] = program } }
     local slots = { [0] = { status = status, phase = 1, timer = timer } }
-    local party = { [0] = {
-        attributes = { quickness = 6, intelligence = 6 },
-        skills = { computer = 6 }, physical = 10, karma = 0,
-    } }
-    local world = { karma_counter = 0, passive_ic_counter = 0 }
-    local rolls = 0
+    local party = { [0] = { attributes = { quickness = 6, intelligence = 6 },
+        skills = { computer = 6 }, physical = 10, karma = 0 } }
+    local world, rolls = { karma_counter = 0, passive_ic_counter = 0 }, 0
     local game = setmetatable({
-        deck_record = fixed(record), deck_slots = fixed(slots),
-        party = fixed(party), active_slot = fixed(0),
-        deck_commit = function() end, commit_party = function() end,
-        matrix_world_state = fixed(world),
-        commit_matrix_world_state = function(update)
-            for key, value in pairs(update) do world[key] = value end
-        end,
+        deck_record = fixed(record), deck_slots = fixed(slots), party = fixed(party), active_slot = fixed(0),
+        deck_commit = function() end, commit_party = function() end, matrix_world_state = fixed(world),
+        commit_matrix_world_state = function(u) for k, v in pairs(u) do world[k] = v end end,
         source_random_bound = fixed(0), matrix_alert_random_bound = fixed(9),
-        roll_successes = function()
-            rolls = rolls + 1
-            return 0
-        end,
+        roll_successes = function() rolls = rolls + 1; return 0 end,
     }, { __index = function() return function() end end })
     local ok, state = Session.begin(0, nil, 4, nil, false, 0)
     assert(ok, "CPU fixture enters the Matrix")
@@ -57,6 +42,11 @@ local function fixture(phase, program, status, timer, alert)
     scheduler.action_frames_remaining = 20
     state.ic_scheduler = scheduler
     return screen, state, context, slots, function() return rolls end
+end
+
+local function assert_ignored(screen, state, slots, phase, label, mode, rolls, why)
+    assert(not screen.pending_combat_program and not state.program_animation and slots[0].phase == phase and
+           screen.active_program_status_label == label and state.mode == mode and rolls() == 0, "ROM ignores Attack: " .. why)
 end
 
 local inputs = {}
@@ -81,10 +71,7 @@ for _, input in ipairs(inputs) do
                "ROM accepts ready Attack during IC phase " .. input[1] ..
                (input[5] and " at alert " .. input[5] or ""))
     else
-        assert(not screen.pending_combat_program and not state.program_animation and
-               slots[0].phase == 1 and screen.active_program_status_label == old_label and
-               state.mode == old_mode and roll_count() == 0,
-               "ROM ignores Attack during IC phase " .. input[1])
+        assert_ignored(screen, state, slots, 1, old_label, old_mode, roll_count, "IC phase " .. input[1])
     end
     Session.finish(state)
 end
@@ -114,10 +101,7 @@ for _, input in ipairs({
         E.MatrixIcActionPhase.IDLE, input[1], input[2], input[3])
     local old_label, old_mode = screen.active_program_status_label, state.mode
     Screen.input(screen, E.Pad.A, context)
-    assert(not screen.pending_combat_program and not state.program_animation and
-           slots[0].phase == 1 and screen.active_program_status_label == old_label and
-           state.mode == old_mode and roll_count() == 0,
-           "ROM ignores Attack press with " .. input[4])
+    assert_ignored(screen, state, slots, 1, old_label, old_mode, roll_count, input[4])
     Session.finish(state)
 end
 
@@ -128,12 +112,32 @@ refresh_slots[0].phase = E.MatrixProgramStatus.HIT
 refresh_state.program_refresh = Rules.new_program_refresh(1, 6)
 local refresh_label, refresh_mode = refresh_screen.active_program_status_label, refresh_state.mode
 Screen.input(refresh_screen, E.Pad.A, refresh_context)
-assert(not refresh_state.program_refresh.ready and
-       not refresh_screen.pending_combat_program and not refresh_state.program_animation and
-       refresh_slots[0].phase == E.MatrixProgramStatus.HIT and
-       refresh_screen.active_program_status_label == refresh_label and
-       refresh_state.mode == refresh_mode and refresh_rolls() == 0,
-       "ROM refresh ignores an Attack before stage 12 completes")
+assert(not refresh_state.program_refresh.ready)
+assert_ignored(refresh_screen, refresh_state, refresh_slots, E.MatrixProgramStatus.HIT, refresh_label, refresh_mode, refresh_rolls, "refresh")
 Session.finish(refresh_state)
+
+
+-- ROM 0x547D4/0x561AC alerts: no random alert during live IC; passive IC plays SFX (no popup) & overloads.
+do
+    local sounds, call_n = {}, 0
+    local screen, state, ctx = fixture(E.MatrixIcActionPhase.IDLE, nil, nil, nil, Rules.NONE)
+    ctx.sound = function(id) sounds[#sounds + 1] = id end
+    ctx.game.matrix_alert_random_bound = fixed(0)
+    state.attempts = 5
+    Screen.child_returned(screen, nil, { matrix_resumed = true }, ctx)
+    assert(state.alert == Rules.NONE and not screen.matrix_message_kind and #sounds == 0, "no random alert during live IC")
+    ctx.game.roll_successes = function() call_n = call_n + 1; return call_n % 2 == 1 and 5 or 0 end
+    local node = state.nodes[state.current_node]; node.ic_code = 0; node.ic_condition = 10
+    for _ = 1, 2 do state.ic_scheduler.interval_frames = 1000; Screen.input(screen, 0, ctx) end
+    assert(state.alert == Rules.PASSIVE and not screen.matrix_message_kind and sounds[1] == E.SoundId.MATRIX_PASSIVE_ALERT, "passive IC alert SFX without popup")
+    node.ic_condition = 0
+    Screen.child_returned(screen, nil, { matrix_resumed = true }, ctx)
+    assert(state.alert == Rules.ACTIVE and screen.matrix_message_kind == "system_alert" and sounds[2] == E.SoundId.MATRIX_ACTIVE_ALERT, "post-IC random alert")
+    node.ic_condition = 10; state.overload_armed = true
+    IcScheduler.start_encounter(state.ic_scheduler); ctx.game.matrix_world_state().passive_ic_counter = -1
+    state.ic_scheduler.interval_frames = 1000; Screen.input(screen, 0, ctx)
+    assert(screen.matrix_transition ~= nil and #sounds == 2, "passive IC overload exits without alert SFX")
+    Session.finish(state)
+end
 
 print("matrix_combat_input_gate_tests: phase, alert, slot, repeat, and refresh gates passed")

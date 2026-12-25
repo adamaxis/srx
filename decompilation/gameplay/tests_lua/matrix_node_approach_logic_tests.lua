@@ -20,6 +20,11 @@ local function advance_entry(state, label)
         MatrixSession.advance_world_effect_frame(state)
     end
 end
+local function assert_entry_fields(view, expected, label)
+    for _, k in ipairs({ "camera_x", "camera_y", "screen_x", "screen_y", "horizontal_samples", "vertical_samples", "scale_step_x", "scale_step_y" }) do
+        assert(view["world_entry_" .. k] == expected[k], label .. " " .. k)
+    end
+end
 local function assert_effect_snapshot(state, label)
     local node = MatrixSession.current_node(state)
     local view = MatrixSession.traversal_view(state)
@@ -71,18 +76,8 @@ for _, case in ipairs(cases) do
             advance_entry(state, label .. " advances to ROM frame " .. frame_index)
         end
         local view = MatrixSession.traversal_view(state)
-        assert(view.world_entry_published_frame == frame_index and
-               view.world_entry_sequence_vblanks == expected.vblank and
-               view.world_entry_camera_x == expected.camera_x and
-               view.world_entry_camera_y == expected.camera_y and
-               view.world_entry_screen_x == expected.screen_x and
-               view.world_entry_screen_y == expected.screen_y and
-               view.world_entry_horizontal_samples == expected.horizontal_samples and
-               view.world_entry_vertical_samples == expected.vertical_samples,
-               label .. " publishes ROM screen/resampler state at frame " .. frame_index)
-        assert(view.world_entry_scale_step_x == expected.scale_step_x and
-               view.world_entry_scale_step_y == expected.scale_step_y,
-               label .. " publishes ROM approach state at frame " .. frame_index)
+        assert(view.world_entry_published_frame == frame_index and view.world_entry_sequence_vblanks == expected.vblank, label)
+        assert_entry_fields(view, expected, label .. " frame " .. frame_index)
     end
     MatrixSession.finish(state)
 end
@@ -136,10 +131,7 @@ assert(not screen.world_entry_pending and handoff_state.world_entry.phase == "se
        final_view.palette_theme == 0 and final_view.ice_label == " Ice Unknown  " and
        final_view.world_entry_published_frame == final_source_frame.index,
        "0x54662 handoff follows the completed ROM entry stream")
-for _, key in ipairs({ "camera_x", "camera_y", "screen_x", "screen_y", "horizontal_samples",
-                       "vertical_samples", "scale_step_x", "scale_step_y" }) do
-    assert(final_view["world_entry_" .. key] == final_source_frame[key], "handoff publishes final " .. key)
-end
+assert_entry_fields(final_view, final_source_frame, "handoff final")
 -- A link commit retains the raw 79-tick setup alongside the captured display timeline.
 assert(MatrixSession.select_node_action(handoff_state, "leave_node"), "hop opens link select")
 MatrixNodeAction.input(screen, E.Pad.A, context)

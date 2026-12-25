@@ -181,10 +181,19 @@ local function arm_encounter(state)
     end
 end
 
-local function apply_failed_program_path(state, node, record, program_id, result_state)
+local function play_alert_sound(ctx, alert, previous)
+    if ctx.sound and alert ~= previous then
+        ctx.sound(alert < 0 and E.SoundId.MATRIX_NO_ALERT or
+                  alert == 0 and E.SoundId.MATRIX_PASSIVE_ALERT or
+                  E.SoundId.MATRIX_ACTIVE_ALERT)
+    end
+end
+local function apply_failed_program_path(state, node, record, program_id, result_state, ctx)
     local result = MatrixCombat.failed_program_path(node, program_id, result_state)
     if not result then return end
+    local previous = state.alert
     state.alert = result.alert
+    play_alert_sound(ctx, state.alert, previous)
     if result.permanent_loss and type(record.ratings) == "table" then
         record.ratings[program_id] = 0
     end
@@ -203,7 +212,7 @@ local function resolve_combat_program(st, pending, ctx)
         else DeckRules.load(pending.record, pending.slots, pending.slot, pending.program, true) end
     elseif animation.planned_net == nil then net, result_state = MatrixCombat.run_program(pending.deck, pending.decker, pending.node, combat_state, pending.program, roller(game)) end
     apply_failed_program_path(st.matrix_state, pending.node, pending.record,
-                              pending.program, result_state)
+                              pending.program, result_state, ctx)
     if net > 0 then
         if pending.program == MatrixCombat.PROGRAM.ATTACK then
             MatrixCombat.attack(pending.node, combat_state, net, party)
@@ -267,9 +276,9 @@ local function ready_slot(st, events, ctx, program)
     return record, slots, slot_index, visual
 end
 local function decker_of(runner)
-    return { d81c = (runner.attributes.quickness +
-                     runner.attributes.intelligence) // 2,
-             computer = runner.skills.computer }
+    local a, sk = runner.attributes or {}, runner.skills or {}
+    return { d81c = ((a.quickness or 0) + (a.intelligence or 0)) // 2,
+             computer = sk.computer or 0, physical = runner.physical or 0 }
 end
 
 local function opposed_deck(record)
@@ -518,14 +527,7 @@ local function advance_ic_turn(st, ctx)
     local persona, deck = record.persona or {}, opposed_deck(record)
     deck.hardening, deck.persona = record.hardening or 0, record.persona_condition or 0
     deck.bod, deck.masking, deck.sensor = persona[0] or 0, persona[2] or 0, persona[3] or 0
-    local attributes = runner.attributes or {}
-    local skills = runner.skills or {}
-    local decker = {
-        d81c = ((attributes.quickness or 0) +
-                (attributes.intelligence or 0)) // 2,
-        computer = skills.computer or 0,
-        physical = runner.physical or 0,
-    }
+    local decker = decker_of(runner)
     local world = MatrixSession.world_state(game)
     world.karma_counter = world.karma_counter or 0
     world.passive_ic_counter = world.passive_ic_counter or 0
@@ -545,10 +547,16 @@ local function advance_ic_turn(st, ctx)
     if kind == "passive" then
         local result = MatrixCombat.passive_step(
             deck, decker, node, action_state, roll)
+        local previous = state.alert
         world.passive_ic_counter = action_state.passive
         state.alert = action_state.alert
-        if type(result) == "table" and not result.reencounter then
-            MatrixIcScheduler.stop_combat(scheduler)
+        if type(result) == "table" then
+            if result.overload then
+                st.matrix_transition = MatrixRules.new_exit_transition(false)
+            elseif result.raised then
+                play_alert_sound(ctx, state.alert, previous)
+            end
+            if not result.reencounter then MatrixIcScheduler.stop_combat(scheduler) end
         end
     elseif kind == "attack" then
         -- 0x1A396 starts the 0x1A54E attack only on a positive 0x56268 roll.
@@ -613,12 +621,7 @@ local function show_random_alert(st, ctx)
         previous, 1, state.overload_armed)
     state.alert = alert
     -- Alert changes preserve the activity gate; overload has no alert sound (ROM 0x54A8E).
-    if not overload and alert ~= previous then
-        local sound = alert < 0 and E.SoundId.MATRIX_NO_ALERT or
-                      alert == 0 and E.SoundId.MATRIX_PASSIVE_ALERT or
-                      E.SoundId.MATRIX_ACTIVE_ALERT
-        ctx.sound(sound)
-    end
+    if not overload then play_alert_sound(ctx, alert, previous) end
 
     if overload then
         st.matrix_message_kind = nil
@@ -637,10 +640,10 @@ end
 
 -- Rebuild the node before consuming the random notice roll (ROM 0x546CC).
 local function rebuild_node_view(st, ctx)
-    -- Each outer redraw resets node-action selection (ROM 0x5482C).
+    -- Each outer redraw resets node-action selection (ROM 0x5482C); random alert (0x547D4) runs only post-IC.
     st.row = 0
     repaint(st, ctx)
-    show_random_alert(st, ctx)
+    if not MatrixSession.current_node_has_live_ic(st.matrix_state) then show_random_alert(st, ctx) end
 end
 -- 0x53126 stop-all followed by play_music 0x530EA (hosts may omit audio).
 local function switch_music(ctx, music_id)
