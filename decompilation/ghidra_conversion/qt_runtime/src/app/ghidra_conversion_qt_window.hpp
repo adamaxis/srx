@@ -18,6 +18,7 @@
 #include "field_scene_runtime.hpp"
 #include "audio_playback.hpp"
 #include "cab_map_caption_presenter.hpp"
+#include "debug_lua_console_overlay.hpp"
 #include "controller_key_mapping.hpp"
 #include "frame_debug_server.hpp"
 #include "genesis_image_compositor.hpp"
@@ -150,6 +151,12 @@ public:
         setFixedSize(kSceneWidth * kSceneScale, kSceneHeight * kSceneScale);
         setFocusPolicy(Qt::StrongFocus);
         setAttribute(Qt::WA_OpaquePaintEvent);
+        install_debug_lua_console_overlay(
+            this, field_scene_runtime_, [this] {
+                field_controller_nibble_ = 0U;
+                field_controller_port_byte_ = 0U;
+                field_scene_runtime_.set_controller_port_byte(0U);
+        });
 
         field_scene_runtime_.set_audio_host_callbacks(
             [this](const std::uint16_t music) {
@@ -529,35 +536,10 @@ protected:
             event->accept();
             return;
         }
-        if (state_.phase == StartupIntegrationPhase::field_ready) {
-            const auto direction_bit =
-                sampled_field_direction_bit(event->key());
-            if (direction_bit != 0U) {
-                field_controller_nibble_ = static_cast<std::uint8_t>(
-                    field_controller_nibble_ | direction_bit);
-                field_controller_port_byte_ = static_cast<std::uint8_t>(
-                    (field_controller_port_byte_ & 0xF0U) |
-                    field_controller_nibble_);
-                field_scene_runtime_.set_controller_port_byte(
-                    field_controller_port_byte_);
-                record_key_input(*event, true);
-                update();
-                event->accept();
-                return;
-            }
-            const auto button_bits = static_cast<std::uint8_t>(
-                sampled_field_button_byte(event->key()) &
-                static_cast<std::uint8_t>(kStartupMenuActionMask | 0x80U));
-            if (button_bits != 0U) {
-                field_controller_port_byte_ = static_cast<std::uint8_t>(
-                    field_controller_port_byte_ | button_bits);
-                field_scene_runtime_.set_controller_port_byte(
-                    field_controller_port_byte_);
-                record_key_input(*event, true);
-                update();
-                event->accept();
-                return;
-            }
+        if (update_field_controller_input(event->key(), true)) {
+            record_key_input(*event, true);
+            event->accept();
+            return;
         }
 
         const bool start_options_phase =
@@ -642,41 +624,48 @@ protected:
                 return;
             }
         }
-        if (state_.phase == StartupIntegrationPhase::field_ready &&
-            !event->isAutoRepeat()) {
-            const auto direction_bit =
-                sampled_field_direction_bit(event->key());
-            if (direction_bit != 0U) {
-                field_controller_nibble_ = static_cast<std::uint8_t>(
-                    field_controller_nibble_ &
-                    static_cast<std::uint8_t>(~direction_bit));
-                field_controller_port_byte_ = static_cast<std::uint8_t>(
-                    (field_controller_port_byte_ & 0xF0U) |
-                    field_controller_nibble_);
-                field_scene_runtime_.set_controller_port_byte(
-                    field_controller_port_byte_);
-                update();
-                event->accept();
-                return;
-            }
-            const auto button_bits = static_cast<std::uint8_t>(
-                sampled_field_button_byte(event->key()) &
-                static_cast<std::uint8_t>(kStartupMenuActionMask | 0x80U));
-            if (button_bits != 0U) {
-                field_controller_port_byte_ = static_cast<std::uint8_t>(
-                    field_controller_port_byte_ &
-                    static_cast<std::uint8_t>(~button_bits));
-                field_scene_runtime_.set_controller_port_byte(
-                    field_controller_port_byte_);
-                update();
-                event->accept();
-                return;
-            }
+        if (!event->isAutoRepeat() &&
+            update_field_controller_input(event->key(), false)) {
+            event->accept();
+            return;
         }
         QWidget::keyReleaseEvent(event);
     }
 
 private:
+    bool update_field_controller_input(const int key, const bool pressed) {
+        if (state_.phase != StartupIntegrationPhase::field_ready) {
+            return false;
+        }
+        const auto direction_bit = sampled_field_direction_bit(key);
+        if (direction_bit != 0U) {
+            field_controller_nibble_ = pressed
+                ? static_cast<std::uint8_t>(field_controller_nibble_ |
+                                            direction_bit)
+                : static_cast<std::uint8_t>(field_controller_nibble_ &
+                    static_cast<std::uint8_t>(~direction_bit));
+            field_controller_port_byte_ = static_cast<std::uint8_t>(
+                (field_controller_port_byte_ & 0xF0U) |
+                field_controller_nibble_);
+        } else {
+            const auto button_bits = static_cast<std::uint8_t>(
+                sampled_field_button_byte(key) &
+                static_cast<std::uint8_t>(kStartupMenuActionMask | 0x80U));
+            if (button_bits == 0U) {
+                return false;
+            }
+            field_controller_port_byte_ = pressed
+                ? static_cast<std::uint8_t>(field_controller_port_byte_ |
+                                            button_bits)
+                : static_cast<std::uint8_t>(field_controller_port_byte_ &
+                    static_cast<std::uint8_t>(~button_bits));
+        }
+        field_scene_runtime_.set_controller_port_byte(
+            field_controller_port_byte_);
+        update();
+        return true;
+    }
+
     void load_startup_script_package() {
         const auto script_directory =
             asset_root_.parent_path() / "gameplay" / "scripts";

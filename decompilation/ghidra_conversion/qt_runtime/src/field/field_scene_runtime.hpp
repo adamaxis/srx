@@ -378,6 +378,7 @@ public:
         std::uint16_t scene_reference);
     bool reenter_field_scene_for_dump(std::uint16_t scene_reference);
     void advance_frame();
+    std::string execute_console_lua(std::string_view source);
 #ifdef SHADOWRUN_QT_QA_DRIVER
     // Diagnostic-only: the QA executable can compare source-ordered actor
     // bounds against the offline VDP mirror. The game executable has no VDP.
@@ -387,9 +388,8 @@ public:
     // Host audio entry points beyond play_sfx/stop_sfx (constructor
     // callbacks): play_music 0x530EA, op 0x20 attenuation 0x5315E, and the
     // 0x53126 fade. Each is optional.
-    void set_audio_host_callbacks(
-        std::function<void(std::uint16_t)> play_music,
-        std::function<void(std::uint8_t)> attenuate,
+    void set_audio_host_callbacks(std::function<void(std::uint16_t)> play_music,
+                                  std::function<void(std::uint8_t)> attenuate,
         std::function<void()> fade_out);
     void set_menu_b_policy(std::string policy) {
         menu_b_policy_ = policy == "always_cancel" ? "always_cancel" : "rom";

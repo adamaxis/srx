@@ -130,6 +130,51 @@ using field_scene_detail::right_aligned_text_x;
 using field_scene_detail::make_field_shop_progression_input;
 namespace {
 
+struct WorldEffectServiceRequest {
+    std::uint32_t scene_id;
+    std::uint32_t actor_count;
+    std::string_view sequence_id;
+};
+
+std::optional<WorldEffectServiceRequest> parse_world_effect_service_request(
+    std::string_view value) {
+    const auto scene_split = value.find('_');
+    if (scene_split == std::string_view::npos) {
+        return std::nullopt;
+    }
+    const auto scene_text = value.substr(0U, scene_split);
+    value.remove_prefix(scene_split + 1U);
+    const auto count_split = value.find('_');
+    if (count_split == std::string_view::npos) {
+        return std::nullopt;
+    }
+    const auto count_text = value.substr(0U, count_split);
+    const auto sequence_id = value.substr(count_split + 1U);
+    std::uint32_t scene_id = 0U;
+    const auto parsed_scene = std::from_chars(
+        scene_text.data(), scene_text.data() + scene_text.size(), scene_id);
+    std::uint32_t actor_count = 0U;
+    const auto parsed_count = std::from_chars(
+        count_text.data(), count_text.data() + count_text.size(), actor_count);
+    const bool valid_sequence_id = !sequence_id.empty() &&
+        std::all_of(sequence_id.begin(), sequence_id.end(),
+                    [](const char character) {
+                        return (character >= 'a' && character <= 'z') ||
+                               (character >= 'A' && character <= 'Z') ||
+                               (character >= '0' && character <= '9') ||
+                               character == '_' || character == '-' ||
+                               character == '.' || character == ':';
+                    });
+    if (scene_text.empty() || parsed_scene.ec != std::errc{} ||
+        parsed_scene.ptr != scene_text.data() + scene_text.size() ||
+        count_text.empty() || parsed_count.ec != std::errc{} ||
+        parsed_count.ptr != count_text.data() + count_text.size() ||
+        !valid_sequence_id || actor_count == 0U || actor_count > 0xFFU) {
+        return std::nullopt;
+    }
+    return WorldEffectServiceRequest{scene_id, actor_count, sequence_id};
+}
+
 // Port-side scan limit for extracted per-direction actor art frames; the
 // longest 0x62AC list has 10 frames (0x75E8) [C], so 16 is headroom [H].
 constexpr std::uint8_t kActorArtFrameScanLimit = 16U;
@@ -320,6 +365,30 @@ std::uint8_t behavior_flags_from_facts(
     if (facts.fleeing) result |= 0x40U;
     if (facts.escort) result |= 0x80U; // live +0xB0 bit 7; vector branch 0xB63E [C]
     return result;
+}
+
+template <typename Actor>
+void apply_actor_heartbeat_decision(
+    Actor& actor, const scripting::ScriptActorBehaviorDecision& decision) {
+    actor.ai_package_id = decision.package_id;
+    actor.ai_weapon_item_id = decision.weapon_item_id;
+    actor.ai_target_id = decision.ai_target_id.value_or("");
+    actor.ai_target_heading = decision.ai_target_heading.value_or(0U);
+    actor.ai_target_distance = decision.ai_target_distance.value_or(0U);
+    actor.action_delay = decision.action_delay;
+    actor.source_record_flags = lifecycle_flags_from_facts(
+        decision.actor_facts.lifecycle, actor.source_record_flags);
+    actor.source_behavior_flags = behavior_flags_from_facts(
+        decision.actor_facts.behavior);
+    actor.animation_direction = decision.direction;
+    actor.animation_flip_x = decision.animation_flip_x;
+    actor.sprite_priority = decision.sprite_priority;
+    actor.animation_id = decision.animation_id;
+    actor.animation_variant = decision.animation_variant;
+    actor.animation_frame = decision.animation_frame;
+    actor.animation_complete = decision.animation_complete;
+    actor.transition_started = decision.transition_started;
+    actor.transition_complete = decision.transition_complete;
 }
 
 std::uint8_t role_flags_from_facts(
@@ -1594,53 +1663,20 @@ FieldSceneRuntime::FieldSceneRuntime(
             constexpr std::string_view kPlaceWorldEffectPrefix =
                 "story.place_world_effect_";
             if (service_id.rfind(kPlaceWorldEffectPrefix, 0U) == 0U) {
-                auto rest = service_id.substr(kPlaceWorldEffectPrefix.size());
-                const auto scene_split = rest.find('_');
-                if (scene_split == std::string_view::npos) {
+                const auto request = parse_world_effect_service_request(
+                    service_id.substr(kPlaceWorldEffectPrefix.size()));
+                if (!request.has_value()) {
                     return std::nullopt;
                 }
-                const auto scene_text = rest.substr(0U, scene_split);
-                std::uint32_t scene_id = 0U;
-                const auto parsed_scene = std::from_chars(
-                    scene_text.data(), scene_text.data() + scene_text.size(),
-                    scene_id);
-                rest = rest.substr(scene_split + 1U);
-                const auto actor_count_split = rest.find('_');
-                if (actor_count_split == std::string_view::npos) {
-                    return std::nullopt;
-                }
-                const auto actor_count_text = rest.substr(
-                    0U, actor_count_split);
-                std::uint32_t actor_count = 0U;
-                const auto parsed_actor_count = std::from_chars(
-                    actor_count_text.data(),
-                    actor_count_text.data() + actor_count_text.size(),
-                    actor_count);
-                const auto sequence_id = rest.substr(actor_count_split + 1U);
-                const bool valid_sequence_id = !sequence_id.empty() &&
-                    std::all_of(sequence_id.begin(), sequence_id.end(),
-                                [](const char character) {
-                                    return (character >= 'a' && character <= 'z') ||
-                                           (character >= 'A' && character <= 'Z') ||
-                                           (character >= '0' && character <= '9') ||
-                                           character == '_' || character == '-' ||
-                                           character == '.' || character == ':';
-                                });
+                const auto scene_id = request->scene_id;
+                const auto actor_count = request->actor_count;
+                const auto sequence_id = request->sequence_id;
                 const bool active_dialogue_event =
                     pending_field_encounter_outcome_.has_value() &&
                     pending_field_encounter_outcome_->kind == scripting::
                         ScriptFieldEncounterOutcomeKind::dialogue_event &&
                     field_dialogue_.open();
-                if (scene_text.empty() ||
-                    parsed_scene.ec != std::errc{} ||
-                    parsed_scene.ptr != scene_text.data() + scene_text.size() ||
-                    actor_count_text.empty() ||
-                    parsed_actor_count.ec != std::errc{} ||
-                    parsed_actor_count.ptr !=
-                        actor_count_text.data() + actor_count_text.size() ||
-                    !valid_sequence_id || actor_count == 0U ||
-                    actor_count > 0xFFU ||
-                    scene_id != state_.field_scene_buffers.scene_reference ||
+                if (scene_id != state_.field_scene_buffers.scene_reference ||
                     field_pending_story_world_effect_.has_value() ||
                     (pending_field_encounter_outcome_.has_value() &&
                      !active_dialogue_event)) {
@@ -1703,53 +1739,20 @@ FieldSceneRuntime::FieldSceneRuntime(
             constexpr std::string_view kQueueWorldEffectPrefix =
                 "story.queue_world_effect_";
             if (service_id.rfind(kQueueWorldEffectPrefix, 0U) == 0U) {
-                auto rest = service_id.substr(kQueueWorldEffectPrefix.size());
-                const auto scene_split = rest.find('_');
-                if (scene_split == std::string_view::npos) {
+                const auto request = parse_world_effect_service_request(
+                    service_id.substr(kQueueWorldEffectPrefix.size()));
+                if (!request.has_value()) {
                     return std::nullopt;
                 }
-                const auto scene_text = rest.substr(0U, scene_split);
-                std::uint32_t scene_id = 0U;
-                const auto parsed_scene = std::from_chars(
-                    scene_text.data(), scene_text.data() + scene_text.size(),
-                    scene_id);
-                rest = rest.substr(scene_split + 1U);
-                const auto actor_count_split = rest.find('_');
-                if (actor_count_split == std::string_view::npos) {
-                    return std::nullopt;
-                }
-                const auto actor_count_text = rest.substr(0U,
-                                                          actor_count_split);
-                std::uint32_t actor_count = 0U;
-                const auto parsed_actor_count = std::from_chars(
-                    actor_count_text.data(),
-                    actor_count_text.data() + actor_count_text.size(),
-                    actor_count);
-                const auto sequence_id = rest.substr(actor_count_split + 1U);
-                const bool valid_sequence_id = !sequence_id.empty() &&
-                    std::all_of(sequence_id.begin(), sequence_id.end(),
-                                [](const char character) {
-                                    return (character >= 'a' && character <= 'z') ||
-                                           (character >= 'A' && character <= 'Z') ||
-                                           (character >= '0' && character <= '9') ||
-                                           character == '_' || character == '-' ||
-                                           character == '.' || character == ':';
-                                });
+                const auto scene_id = request->scene_id;
+                const auto actor_count = request->actor_count;
+                const auto sequence_id = request->sequence_id;
                 const bool active_dialogue_event =
                     pending_field_encounter_outcome_.has_value() &&
                     pending_field_encounter_outcome_->kind == scripting::
                         ScriptFieldEncounterOutcomeKind::dialogue_event &&
                     field_dialogue_.open();
-                if (scene_text.empty() ||
-                    parsed_scene.ec != std::errc{} ||
-                    parsed_scene.ptr != scene_text.data() + scene_text.size() ||
-                    actor_count_text.empty() ||
-                    parsed_actor_count.ec != std::errc{} ||
-                    parsed_actor_count.ptr !=
-                        actor_count_text.data() + actor_count_text.size() ||
-                    !valid_sequence_id || actor_count == 0U ||
-                    actor_count > 0xFFU ||
-                    scene_id != state_.field_scene_buffers.scene_reference ||
+                if (scene_id != state_.field_scene_buffers.scene_reference ||
                     field_pending_story_world_effect_.has_value() ||
                     (pending_field_encounter_outcome_.has_value() &&
                      !active_dialogue_event)) {
@@ -5064,25 +5067,7 @@ void FieldSceneRuntime::publish_pending_world_activity_script_actors(
             break;
         }
 
-        actor.ai_package_id = decision->package_id;
-        actor.ai_weapon_item_id = decision->weapon_item_id;
-        actor.ai_target_id = decision->ai_target_id.value_or("");
-        actor.ai_target_heading = decision->ai_target_heading.value_or(0U);
-        actor.ai_target_distance = decision->ai_target_distance.value_or(0U);
-        actor.action_delay = decision->action_delay;
-        actor.source_record_flags = lifecycle_flags_from_facts(
-            decision->actor_facts.lifecycle, actor.source_record_flags);
-        actor.source_behavior_flags = behavior_flags_from_facts(
-            decision->actor_facts.behavior);
-        actor.animation_direction = decision->direction;
-        actor.animation_flip_x = decision->animation_flip_x;
-        actor.sprite_priority = decision->sprite_priority;
-        actor.animation_id = decision->animation_id;
-        actor.animation_variant = decision->animation_variant;
-        actor.animation_frame = decision->animation_frame;
-        actor.animation_complete = decision->animation_complete;
-        actor.transition_started = decision->transition_started;
-        actor.transition_complete = decision->transition_complete;
+        apply_actor_heartbeat_decision(actor, *decision);
 
         field_world_effect_slots_occupied_[actor.effect_slot.value()] = true;
         field_default_actors_.push_back(std::move(actor));
@@ -7789,25 +7774,7 @@ FieldSceneRuntime::spawn_field_world_effect_sequence() {
             source_boundary("field.random_encounter.actor_lua_package_failed");
             break;
         }
-        actor.ai_package_id = decision->package_id;
-        actor.ai_weapon_item_id = decision->weapon_item_id;
-        actor.ai_target_id = decision->ai_target_id.value_or("");
-        actor.ai_target_heading = decision->ai_target_heading.value_or(0U);
-        actor.ai_target_distance = decision->ai_target_distance.value_or(0U);
-        actor.action_delay = decision->action_delay;
-        actor.source_record_flags = lifecycle_flags_from_facts(
-            decision->actor_facts.lifecycle, actor.source_record_flags);
-        actor.source_behavior_flags = behavior_flags_from_facts(
-            decision->actor_facts.behavior);
-        actor.animation_direction = decision->direction;
-        actor.animation_flip_x = decision->animation_flip_x;
-        actor.sprite_priority = decision->sprite_priority;
-        actor.animation_id = decision->animation_id;
-        actor.animation_variant = decision->animation_variant;
-        actor.animation_frame = decision->animation_frame;
-        actor.animation_complete = decision->animation_complete;
-        actor.transition_started = decision->transition_started;
-        actor.transition_complete = decision->transition_complete;
+        apply_actor_heartbeat_decision(actor, *decision);
 
         field_world_effect_slots_occupied_[actor.effect_slot.value()] = true;
         field_world_activity_timeout_state_.encounter_actor_count =
@@ -15333,6 +15300,11 @@ void FieldSceneRuntime::service_pending_field_viewports() {
         callbacks_.field_viewports.render_alternate_viewport) {
         callbacks_.field_viewports.render_alternate_viewport();
     }
+}
+
+std::string FieldSceneRuntime::execute_console_lua(
+    const std::string_view source) {
+    return game_scripts_.execute_console_lua(source);
 }
 
 void FieldSceneRuntime::advance_frame() {
