@@ -14360,6 +14360,7 @@ void FieldSceneRuntime::service_player_weapon_action(
     field_entity_walking_ = false;
     field_entity_attack_pose_active_ = true;
     field_entity_attack_pose_kind_ = FieldPlayerAttackPose::firearm;
+    field_player_animation_clock_reset_pending_ = true;
     source_boundary("field.combat.player_weapon_spawned");
 }
 
@@ -17650,6 +17651,7 @@ void FieldSceneRuntime::paint_field_scene_entities(
             EntityProjectionState projection{};
             projection.world_x = record.position_x;
             projection.world_y = record.position_y;
+            projection.sprite_offset_y = 0xFFF4U;
             if (!project_entity_screen_position_standard(
                      projection, camera_x, camera_y)
                      .visible) {
