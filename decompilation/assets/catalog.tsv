@@ -1805,7 +1805,7 @@ field/entities/actors/actor-kind-3-palette-3-hurt-dir-7-frame-0.bmp	sprite	-14	-
 field/entities/hurt-7-0.bmp	sprite	-14	-23	23	29	0xAFF2/0xC072/0x5FDC/0x600E player kind=3 descriptor=0xA3C2 selector=0x7C frame=0 increment=768 palette-line=3	extracted
 field/entities/actors/actor-kind-3-palette-3-hurt-dir-7-frame-1.bmp	sprite	-13	-28	22	32	0xAFF2/0xC072/0x5FDC/0x600E kind=3 template=0x173A8 descriptor=0xA3D4 selector=0x7C frame=1 increment=768 palette-line=3	extracted
 field/entities/hurt-7-1.bmp	sprite	-13	-28	22	32	0xAFF2/0xC072/0x5FDC/0x600E player kind=3 descriptor=0xA3D4 selector=0x7C frame=1 increment=768 palette-line=3	extracted
-field/entities/pickup-clips.bmp	sprite	-4	-5	8	16	ROM 0x4884 descriptor 0x5F82: 8x16 tiles 0x07F8-0x07F9 from 0x7381A palette-line=2	extracted
+field/entities/pickup-clips.png	sprite	-4	-5	8	16	ROM 0x4884 descriptor 0x5F82: 8x16 tiles 0x07F8-0x07F9 from 0x7381A palette-line=2 GPGX-verified index-zero-transparent	extracted
 field/entities/pickup-medkit.bmp	sprite	-5	-5	16	8	ROM 0x4824/0x48B2/0x5F96 tiles 0x07F6-0x07F7 from 0x738DA-0x73919 palette-line=2 (0x18AC76)	extracted
 field/entities/actors/actor-kind-3-palette-3-entry-dir-7-frame-0.bmp	sprite	-8	-14	30	32	0xB330/0xC0B2/0x5FDC/0x600E kind=3 template=0x173A8 descriptor=0xA0DE selector=0x104 frame=0 palette-line=3	extracted
 field/entities/actors/actor-kind-3-palette-3-entry-dir-7-frame-1.bmp	sprite	-11	-6	32	29	0xB330/0xC0B2/0x5FDC/0x600E kind=3 template=0x173A8 descriptor=0xA0F0 selector=0x104 frame=1 palette-line=3	extracted

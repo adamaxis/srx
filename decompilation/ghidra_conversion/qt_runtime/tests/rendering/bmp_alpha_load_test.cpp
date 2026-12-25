@@ -11,11 +11,9 @@
 #include <cstdio>
 
 int main(int argc, char** argv) {
-    QString path = QString::fromUtf8(SHADOWRUN_GHIDRA_ASSET_ROOT)
-                       .append("/field/entities/idle-0.bmp");
-    if (argc > 1) {
-        path = QString::fromLocal8Bit(argv[1]);
-    }
+    QString path = argc > 1 ? QString::fromLocal8Bit(argv[1])
+        : QString::fromUtf8(SHADOWRUN_GHIDRA_ASSET_ROOT)
+              .append("/field/entities/idle-0.bmp");
     const QImage image(path);
     if (image.isNull()) {
         std::fprintf(stderr, "bmp alpha test: did not load %s (exists=%d)\n",
@@ -30,18 +28,12 @@ int main(int argc, char** argv) {
     }
     int transparent = 0;
     int opaque_black = 0;
-    int opaque = 0;
     for (int y = 0; y < image.height(); ++y) {
         for (int x = 0; x < image.width(); ++x) {
             const auto pixel = image.pixelColor(x, y);
-            if (pixel.alpha() == 0) {
-                ++transparent;
-                continue;
-            }
-            ++opaque;
-            if (pixel.red() == 0 && pixel.green() == 0 && pixel.blue() == 0) {
-                ++opaque_black;
-            }
+            transparent += pixel.alpha() == 0;
+            opaque_black += pixel.alpha() != 0 && pixel.red() == 0 &&
+                            pixel.green() == 0 && pixel.blue() == 0;
         }
     }
     if (transparent == 0) {
@@ -54,7 +46,19 @@ int main(int argc, char** argv) {
                      "bmp alpha test: opaque black pixels were lost on load\n");
         return 4;
     }
-    std::printf("bmp_alpha=ok transparent=%d opaque=%d opaque_black=%d\n",
-                transparent, opaque, opaque_black);
+    path = QString::fromUtf8(SHADOWRUN_GHIDRA_ASSET_ROOT)
+               .append("/field/entities/pickup-clips.png");
+    const QImage clip(path);
+    if (clip.size() != QSize(8, 16) ||
+        clip.pixelColor(7, 0).alpha() != 0 ||
+        clip.pixelColor(0, 0) != QColor(0, 0, 0, 255) ||
+        clip.pixelColor(1, 0) != QColor(0, 0, 145, 255) ||
+        clip.pixelColor(3, 2) != QColor(0, 0, 72, 255)) {
+        std::fprintf(stderr,
+                     "bmp alpha test: ROM clip tile palette or transparency differs\n");
+        return 5;
+    }
+    std::printf("bmp_alpha=ok transparent=%d opaque_black=%d\n",
+                transparent, opaque_black);
     return 0;
 }
