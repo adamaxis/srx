@@ -148,9 +148,35 @@ for line in lockout_file:lines() do
     end
 end
 lockout_file:close()
+assert(lockout_rows.pistol_skill0 ~= nil and
+       lockout_rows.pistol_skill8 ~= nil and
+       lockout_rows.pistol_wr4 ~= nil and
+       lockout_rows.pistol_wr8 ~= nil and
+       lockout_rows.pistol_wr12 ~= nil and
+       lockout_rows.pistol_higher_attributes ~= nil and
+       lockout_rows.spell_sorcery0 ~= nil,
+       "GPGX lockout capture lost a profile-permutation case")
+assert(lockout_rows.pistol_skill0.source_action_gate ==
+           lockout_rows.pistol_skill8.source_action_gate and
+       lockout_rows.pistol_skill0.pose_complete_pass ==
+           lockout_rows.pistol_skill8.pose_complete_pass,
+       "weapon skill changed the source action gate or finite pose")
+assert(lockout_rows.pistol_wr4.source_action_gate == "43" and
+       lockout_rows.pistol_wr8.source_action_gate == "35" and
+       lockout_rows.pistol_wr12.source_action_gate == "27" and
+       lockout_rows.pistol_wr4.first_movement_pass ==
+           lockout_rows.pistol_wr12.first_movement_pass,
+       "Wired Reflexes changed the pose duration instead of the action gate")
+assert(lockout_rows.pistol_skill0.first_movement_pass ==
+           lockout_rows.pistol_higher_attributes.first_movement_pass and
+       lockout_rows.spell_sorcery0.first_movement_pass == 58,
+       "attribute or spell permutation changed the captured pose boundary")
+
 -- ROM 0xB3C2..0xB3E4: enemy firearm reload uses mode 1 (half) for pistols/SMGs, mode 0 for shotguns.
 local enemy_ctx = { action_timing = { quickness = 4, intelligence = 3, action_delay_modifier = 0 } }
 assert(Delay.actor_weapon_action_delay(enemy_ctx, {}, "streetline") == 49)
 assert(Delay.actor_weapon_action_delay(enemy_ctx, {}, "ak_97") == 49)
 assert(Delay.actor_weapon_action_delay(enemy_ctx, {}, "allegiance") == 98)
 assert(Delay.actor_weapon_action_delay(enemy_ctx, {}, "roomsweeper") == 98)
+
+print("shared actor/player delay calculations: ok")
