@@ -113,7 +113,14 @@ return {
                     "the refusal page")
                 tap(host, "C")
                 assert(panel(host) == nil, "C did not end the conversation")
-                return "paid Frag Grenade 25$ bouncer; always-cancel B opened Phantom's ROM fee offer"
+                -- ROM 0x1D6290: Scene-16 corner booth event 30 (x=256..287, y=32..63).
+                assert(host.place_within_scene(kBarScene, 4352, 1152))
+                assert(host.hold_until_modal("UP", 90), "Frag Grenade corner booth did not open")
+                assert(host.wait_for_dialogue(120))
+                expect_panel(host, "An old man flashes his gums at you.", "Frag Grenade corner booth")
+                tap(host, "A")
+                assert(panel(host) == nil, "corner booth dialogue did not close")
+                return "paid Frag Grenade 25$ bouncer; verified Phantom and corner booth"
             end,
         },
     },

@@ -379,26 +379,18 @@ assert(inn_package_result.kind == "area_event" and
 -- the ROM door-return policy without a C++ building-specific dispatch.
 local motel_context = make_ctx(2, 2, { 20, 26, 26 }, true)
 local motel_link = {
-    source_scene = 2,
-    source_event = "event_2",
-    route_kind = "dialogue",
-    script = "lua_dialogue",
-    route_priority = 0,
+    source_scene = 2, source_event = "event_2", route_kind = "dialogue",
+    script = "lua_dialogue", route_priority = 0,
     route_condition_id = condition("test.motel.route", {
-        equal("story.motel_bill_paid", false),
-        equal("field.package_run_status", "none"),
+        equal("story.motel_bill_paid", false), equal("field.package_run_status", "none"),
         equal("field.building_interaction_mode", true),
     }),
     entry_condition_id = condition("test.motel.entry", {
-        equal("story.motel_bill_paid", false),
-        equal("field.package_run_status", "none"),
+        equal("story.motel_bill_paid", false), equal("field.package_run_status", "none"),
     }),
-    entry_dialogue_module = "michael_package",
-    entry_dialogue_function = "stoker_interaction",
-    entry_location_type = "motel",
-    entry_location_id = "stoker_motel",
-    entry_text_profile = "stoker.motel",
-    entry_speaker_id = "stoker",
+    entry_dialogue_module = "michael_package", entry_dialogue_function = "stoker_interaction",
+    entry_location_type = "motel", entry_location_id = "stoker_motel",
+    entry_text_profile = "stoker.motel", entry_speaker_id = "stoker",
 }
 game.modules.world_content_data.entities.source_test.links = { motel_link }
 game.modules.world_content_data.areas[2] = {
@@ -697,5 +689,11 @@ for scene_id, scene_entries in pairs(BuildingEntries) do
     end
 end
 assert(entry_count == 15, "expected 15 registered building doors, got " .. entry_count)
+
+-- ROM 0x1D6290 -> 0x20990 -> 0x20C78: Scene 16 (Frag Grenade) corner booth event_30.
+local s16_booth = Building.resolve_field_location_route(make_ctx(16, 30, {}, true))
+assert(s16_booth.kind == "dialogue" and s16_booth.entry_dialogue_module == "field_events" and
+    s16_booth.entry_text_profile == "jackals_lantern.old_man" and
+    s16_booth.entry_speaker_id == "jackals_lantern_old_man" and s16_booth.entry_event_id == "opening")
 
 print("building route tests passed: conditional variants and entry tasks")

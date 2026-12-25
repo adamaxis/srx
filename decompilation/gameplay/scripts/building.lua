@@ -570,6 +570,19 @@ function Building.resolve_field_location_route(context)
         return route
     end
 
+    -- ROM 0x20990 -> 0x20C78: bar event-30 corner booths without a scene-specific
+    -- contact (e.g. Scene 16 Frag Grenade at 0x1D6290) show the shared old-man page.
+    if context.event_code == "event_30" then
+        return attach_building_service_exit_policy({
+            kind = route_kind.dialogue, script = route_script.lua_dialogue,
+            event_code = context.event_code,
+            entry_dialogue_module = "field_events", entry_dialogue_function = "present_location_dialogue",
+            entry_location_type = "building", entry_location_id = "scene_" .. context.scene_id .. "_old_man_booth",
+            entry_text_profile = "jackals_lantern.old_man", entry_speaker_id = "jackals_lantern_old_man",
+            entry_event_id = "opening",
+        }, nil, context)
+    end
+
     if context.transition.kind ~= "enter_scene" then
         return no_route(context.event_code)
     end
