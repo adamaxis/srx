@@ -19,6 +19,31 @@ return {
                 ["hire.roster_full"] = hire["hire.roster_full"],
             },
         }
-        content.menus.profiles["runner.stark"] = content.menus.profiles["runner.rianna"]
+        -- Stark's questions menu (ROM 0xFF920) offers one topic, "Tell me about
+        -- Michael's last Shadowrun.", answered by the elven-tomb page (0xFF934).
+        -- Copy Rianna's menus so her own subject list stays unchanged.
+        local menus = {}
+        for menu_id, menu in pairs(content.menus.profiles["runner.rianna"]) do
+            menus[menu_id] = menu
+        end
+        menus.subjects = {
+            title_key = "runner.stark.subject.title",
+            choice_label_keys = {
+                michael_last_shadowrun = "runner.stark.subject.option.michael_last_shadowrun",
+            },
+        }
+        content.menus.profiles["runner.stark"] = menus
+        require("dialogue").runner_conversation("stark").subject = {
+            title_key = "runner.stark.subject.title",
+            option_order = { "michael_last_shadowrun" },
+            options = {
+                michael_last_shadowrun = "runner.stark.subject.option.michael_last_shadowrun",
+            },
+            responses = {
+                michael_last_shadowrun = {
+                    "runner.stark.subject.michael_last_shadowrun.page_0",
+                },
+            },
+        }
     end,
 }

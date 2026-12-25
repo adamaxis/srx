@@ -152,7 +152,7 @@ bool runner_text_catalog_is_complete(
             {"runner.stark.name", 1U},
         }};
 
-    if (runner_text_keys.size() != 104U ||
+    if (runner_text_keys.size() != 107U ||
         runner_text_keys.find("shared.more") == runner_text_keys.end() ||
         runner_text_keys.at("shared.more") != "stoker.motel.arrival.more") {
         std::cerr << "runner Lua content-key catalog is incomplete\n";
