@@ -6,6 +6,7 @@
 #include "shadowrun_ghidra/entities/movement_probe_conversion.hpp"
 #include "shadowrun_ghidra/world/world_activity_routine_conversion.hpp"
 #include "enums.hpp"
+#include "console_lua_executor.hpp"
 #include "world_content_tsv_loader.hpp"
 
 extern "C" {
@@ -32,6 +33,7 @@ extern "C" {
 #include <vector>
 
 namespace shadowrun::ghidra_conversion::scripting {
+using detail::ScopedInstructionBudget;
 namespace {
 
 constexpr int kMatrixApproachRenderFrameCount = 76;
@@ -1359,7 +1361,6 @@ constexpr std::size_t kMaximumDialogueTextBytes = 8192U;
 constexpr std::size_t kMaximumDialogueJsonBytes = 4U * 1024U * 1024U;
 constexpr std::size_t kMaximumGameplayJsonDocuments = 256U;
 constexpr std::size_t kMaximumGameplayJsonBytes = 16U * 1024U * 1024U;
-constexpr int kScriptInstructionBudget = 100000;
 constexpr int kDialogueJsonInstructionBudget = 20000000;
 
 std::string stack_error(lua_State* state) {
@@ -1367,35 +1368,6 @@ std::string stack_error(lua_State* state) {
     return message == nullptr ? "Lua reported a non-string error"
                               : std::string(message);
 }
-
-void instruction_budget_hook(lua_State* state, lua_Debug*) {
-    luaL_error(state, "gameplay script exceeded its instruction budget");
-}
-
-class ScopedInstructionBudget final {
-public:
-    explicit ScopedInstructionBudget(
-        lua_State* state,
-        const int instruction_budget = kScriptInstructionBudget)
-        : state_(state), previous_hook_(lua_gethook(state)),
-          previous_mask_(lua_gethookmask(state)),
-          previous_count_(lua_gethookcount(state)) {
-        lua_sethook(state_, instruction_budget_hook, LUA_MASKCOUNT,
-                    instruction_budget);
-    }
-    ~ScopedInstructionBudget() {
-        lua_sethook(state_, previous_hook_, previous_mask_, previous_count_);
-    }
-
-    ScopedInstructionBudget(const ScopedInstructionBudget&) = delete;
-    ScopedInstructionBudget& operator=(const ScopedInstructionBudget&) = delete;
-
-private:
-    lua_State* state_;
-    lua_Hook previous_hook_;
-    int previous_mask_;
-    int previous_count_;
-};
 
 bool read_string(lua_State* state, const int index, std::string& value) {
     if (lua_type(state, index) != LUA_TSTRING) {
@@ -8313,6 +8285,11 @@ bool GameScriptRuntime::load_package(
     }
     impl_->failure.clear();
     return true;
+}
+
+std::string GameScriptRuntime::execute_console_lua(
+    const std::string_view source) {
+    return detail::execute_console_lua(impl_->state, source);
 }
 
 const std::string* GameScriptRuntime::dialogue_text(

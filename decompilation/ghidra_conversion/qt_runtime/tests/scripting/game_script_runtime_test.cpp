@@ -2438,25 +2438,24 @@ int main() {
         std::cerr << scripts.failure() << '\n';
         return 1;
     }
-    if (!verify_party_runner_down_bridge(scripts)) {
+    const auto report_runtime_failure = [&scripts]() {
         std::cerr << scripts.failure() << '\n';
         return 1;
+    };
+    if (!verify_party_runner_down_bridge(scripts)) {
+        return report_runtime_failure();
     }
     if (!verify_party_wipe_recovery_bridge(scripts)) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
     if (!verify_party_runner_refresh_bridge(scripts)) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
     if (!verify_conditional_actor_selector_permutations(scripts)) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
     if (!verify_mode_one_activities(scripts)) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
     scripts.set_story_state({
         {"renraku_map_overlay", false},
@@ -2475,8 +2474,7 @@ int main() {
                     renraku_safe->defer_alarm_transition &&
                     renraku_safe_state.at("renraku_map_overlay"),
                 "0x540D6 Lua policy did not apply its gated one-shot reward")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
     const auto fuchi_safe_unarmed =
         scripts.resolve_field_safe_action(0x28U, false, false);
@@ -2497,8 +2495,7 @@ int main() {
                     fuchi_safe_repeat->action ==
                         ScriptFieldSafeAction::none,
                 "0x541B2 Lua policy did not enforce its arm and one-shot gates")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
     const auto world_list_schedule =
         scripts.should_rebuild_actor_target_lists(
@@ -2527,8 +2524,7 @@ int main() {
                     encounter_list_schedule->rebuild_world &&
                     encounter_list_schedule->rebuild_runner,
                 "Lua target-list rebuild cadence did not cross the C++ bridge")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
     const auto player_attack_delay = scripts.player_weapon_action_delay(
         0U, 0U, 0U,
@@ -2552,8 +2548,7 @@ int main() {
                 player_shared_action_delay == static_cast<std::int16_t>(
                     srx::v(srx::ActionDelay::BASE)),
             "player weapon delay bridge did not resolve Lua-owned modes")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
     const auto ilene_gate_actors =
         scripts.world_activity_actors_for_script(13U, 3U);
@@ -3291,8 +3286,7 @@ int main() {
                     redmond_creature_sequence->actors[1].combatant.
                             linked_action_profile_index == 0U,
                 "native encounter binding did not restore action profiles by actor identity")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
     // ROM 0x21036 exposes the concealed-plate MORE prompt; 0x2112C exposes
     // Attack, buy-grenades, and leave choices. These are named intent IDs,
@@ -3321,8 +3315,7 @@ int main() {
                 redmond_grenade_seller->choices[1].label ==
                     "I'll take the Grenades.",
             "world encounter prompts did not resolve to named events and player intents")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
     if (!expect(
             redmond_creature_sequence.has_value() &&
@@ -3379,8 +3372,7 @@ int main() {
                 elven_mage_sequence->actors[0].combatant
                         .force == 2U,
             "ROM field encounter catalog did not resolve creature and Lone Star sequences")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
 
     struct RunTargetActorGroupCase {
@@ -11732,8 +11724,7 @@ int main() {
                 field_interaction_text_keys->at("security_floor_fifth") ==
                     "field.security-terminal.floor.4",
             "Lua field-interaction outcomes or ROM text keys did not load")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
 
     const auto* resource_main_title =
@@ -11749,8 +11740,7 @@ int main() {
                     resource_main_exit != nullptr &&
                     *resource_main_exit == "Exit",
                 "Lua resource-scene main-menu labels were not preserved by extraction")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
 
     const auto stoker_speaker = scripts.speaker_profile("stoker");
@@ -11761,8 +11751,7 @@ int main() {
                     stoker_speaker->portrait_alias ==
                         "dialogue.portraits.stoker.motel",
                 "Lua dialogue speaker properties did not load")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
 
     const auto haggard_speaker =
@@ -11773,8 +11762,7 @@ int main() {
                     haggard_speaker->portrait_alias ==
                         "dialogue.portraits.vid.phone.gregory.wilns",
                 "Haggard encounter portrait binding did not load")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
 
     const auto ricky_speaker = scripts.speaker_profile("ricky");
@@ -11794,8 +11782,7 @@ int main() {
                     *ricky_hire_label ==
                         "I'm lookin' for a good 'runner.  Care to sign on?",
                 "Ricky's hire dialogue or HUD portrait binding did not load")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
 
     const auto arrival_keys = scripts.dialogue_event_text_keys(
@@ -11811,8 +11798,7 @@ int main() {
                     farewell_keys->title_key == "stoker.motel.leave.title" &&
                     farewell_keys->continuation_key.empty(),
                 "Lua dialogue events did not resolve explicit text keys")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
 
     ScriptMenuDefinition stoker_manager_menu{};
@@ -11849,8 +11835,7 @@ int main() {
                     stoker_debt_content->choices[1].label_key ==
                         "stoker.motel.option.jump-house",
                 "Lua dialogue menus did not resolve explicit choice text")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
     stoker_manager_menu.speaker_id.clear();
     const auto shared_manager_content =
@@ -11860,8 +11845,7 @@ int main() {
                         "stoker.motel.manager.title" &&
                     shared_manager_content->choices.size() == 3U,
                 "motel menu text was incorrectly coupled to a speaker")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
 
     const auto mode_prompt_content = [&](const std::uint8_t mode,
@@ -12028,8 +12012,7 @@ int main() {
                     unnamed_renraku_service_prompt->at("portrait_alias") ==
                         "none",
                 "Lua field-mode context did not select the ROM Ares text branches")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
 
     const auto* arrival_text =
@@ -12078,8 +12061,7 @@ int main() {
                     gates_entry_text->find("Mr. Ogami") !=
                         std::string::npos,
                 "ROM-derived Lua dialogue content did not load")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
 
     const auto startup_options =
@@ -12201,8 +12183,7 @@ int main() {
                     *startup_save_success ==
                         "to run in the shadows.",
                 "startup Lua menu choices or original text did not load")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
 
     const auto maglock_intro_menu = scripts.menu(
@@ -12233,8 +12214,7 @@ int main() {
                     security_actions_menu->choices[1].label_key ==
                         "field.interaction.option.walk-away",
                 "field-interaction menus did not return explicit Lua text keys")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
 
     struct OpeningStoryTextExpectation {
@@ -12287,8 +12267,7 @@ int main() {
     }
     if (!expect(opening_story_content_valid,
                 "opening story captions or ROM text keys did not load")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
 
     const auto* ares_store_intro =
@@ -12314,8 +12293,7 @@ int main() {
                         "over.\n\nHappy, she transfers nuyen to your "
                         "credstick account and wishes you a good day.>",
                 "ROM-imported Ares mode text did not load")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
 
     const auto hotel_options =
@@ -12370,8 +12348,7 @@ int main() {
                     recovery_last != nullptr &&
                     *recovery_last == "   wiz about now.",
                 "Hotel menu choices or ROM-imported Lua text did not load")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
 
     const auto pocket_secretary_root = scripts.menu(
@@ -12458,8 +12435,7 @@ int main() {
                     *pocket_secretary_separator ==
                         std::string("[") + std::string(10U, '\\'),
                 "Pocket Secretary Lua menu or ROM text did not load")) {
-        std::cerr << scripts.failure() << '\n';
-        return 1;
+        return report_runtime_failure();
     }
 
     const auto notebook_options = scripts.menu(

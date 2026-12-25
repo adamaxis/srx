@@ -3009,10 +3009,8 @@ struct ScriptTaskStep {
     std::optional<ScriptDialogueOpenDescriptor> dialogue_open;
 };
 
-// Lua modules use the global game facade. game.state reads and writes the
-// native story-fact store through a constrained boolean-property proxy;
-// game.location reads native context through a read-only proxy. Lua never
-// receives pointers to mutable engine, save, or Qt objects.
+// Gameplay Lua uses constrained game.state/game.location proxies; it never
+// receives mutable engine, save, or Qt pointers.
 class GameScriptRuntime final {
 public:
     GameScriptRuntime();
@@ -3027,6 +3025,7 @@ public:
         const std::filesystem::path& script_directory,
         const std::filesystem::path& dialogue_text_file = {},
         const std::filesystem::path& json_content_directory = {});
+    std::string execute_console_lua(std::string_view source);
     const std::string* dialogue_text(std::string_view key) const;
     const std::unordered_map<std::string, std::string>&
     dialogue_text_entries() const noexcept;

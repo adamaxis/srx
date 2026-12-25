@@ -61,6 +61,7 @@ endif()
 
 add_library(shadowrun_gameplay_script_runtime STATIC
     src/scripting/game_script_runtime.cpp
+    src/scripting/console_lua_executor.cpp
     src/scripting/cyberdeck_menu_bindings.cpp
     src/scripting/world_content_tsv_loader.cpp)
 target_include_directories(shadowrun_gameplay_script_runtime PUBLIC

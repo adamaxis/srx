@@ -435,6 +435,16 @@ target_compile_definitions(shadowrun_gameplay_script_runtime_test PRIVATE
 add_test(NAME shadowrun_gameplay_script_runtime_qa
          COMMAND shadowrun_gameplay_script_runtime_test)
 
+add_executable(shadowrun_debug_lua_console_test
+    tests/scripting/debug_lua_console_test.cpp)
+target_link_libraries(shadowrun_debug_lua_console_test
+    PRIVATE shadowrun_gameplay_script_runtime)
+target_compile_definitions(shadowrun_debug_lua_console_test PRIVATE
+    SHADOWRUN_GAMEPLAY_SCRIPT_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/scripts"
+    SHADOWRUN_GHIDRA_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../../assets")
+add_test(NAME shadowrun_debug_lua_console_runtime_qa
+         COMMAND shadowrun_debug_lua_console_test)
+
 add_executable(shadowrun_field_combat_meter_target_test
     tests/field/field_combat_meter_target_test.cpp)
 target_include_directories(shadowrun_field_combat_meter_target_test
