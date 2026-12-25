@@ -427,21 +427,18 @@ local function begin_dynamic_item_action(state, context, target)
         return false
     end
 
-    -- ROM 0xB39A installs the C042 selector for the linked target heading,
-    -- resets the finite animation list, and reloads the ordinary mode-0
-    -- action delay. The host has already run 0x1514E and reports its result.
+    -- ROM 0xB39A installs C042 and reloads +0xDC via 0xB3C2..0xB3E4
+    -- (mode 1 half-delay for pistols/SMGs, mode 0 normal for shotguns).
     state.direction = direction
     state.animation_id = "weapon"
     state.animation_frame = 0
     state.animation_progress = 0
     state.animation_elapsed_updates = 0
     state.item_action_complete = false
-    local clip_passes = math.ceil(animation.frame_count *
-                                  animation.frame_duration_updates)
-    begin_action_movement_lockout(
-        state, ActionMovementLockoutKind.WEAPON,
+    local clip_passes = math.ceil(animation.frame_count * animation.frame_duration_updates)
+    begin_action_movement_lockout(state, ActionMovementLockoutKind.WEAPON,
         math.max(ActionMovementLockoutPasses.WEAPON, clip_passes))
-    state.action_delay = source_action_delay(context, state, 0)
+    state.action_delay = Delay.actor_weapon_action_delay(context, state, context.action_item_id)
     state.ai_target_engaged = false
     return true
 end

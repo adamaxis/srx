@@ -334,22 +334,19 @@ function ActorAI.heartbeat(context)
                         return nil
                     end
                 elseif state.animation_id == "weapon" then
-                    if not R.advance_dynamic_actor_item_action_animation(state) then
-                        return nil
+                    if not R.advance_dynamic_actor_item_action_animation(state) then return nil end
+                    if state.item_action_complete then
+                        state.animation_id = "idle"
+                        state.animation_frame = 0
+                        if not R.advance_dynamic_actor_idle_animation(state) then return nil end
                     end
                 elseif state.animation_id == "spell" then
                     if state.action_animation_complete then
-                        local facing_bearing_degrees =
-                            state.movement_current_bearing_degrees or
-                            context.initial_bearing_degrees
                         state.direction = R.direction_from_bearing_degrees(
-                            facing_bearing_degrees)
+                            state.movement_current_bearing_degrees or context.initial_bearing_degrees)
                         state.animation_id = "idle"
                         state.animation_frame = 0
-                        if not R.advance_dynamic_actor_idle_animation(
-                               state) then
-                            return nil
-                        end
+                        if not R.advance_dynamic_actor_idle_animation(state) then return nil end
                     else
                         -- C082 lists are one frame; retain the source cast pose
                         -- through its measured 58-pass movement lockout.
@@ -503,17 +500,18 @@ function ActorAI.heartbeat(context)
                         elseif context.action_kind == ActionKind.item then
                             -- Nonnegative +0x56 never enters 0x14C7C / 0xB1DC.
                             state.ai_target_engaged = false
-                            local route_heading =
-                                R.source_motion_destination_bearing_degrees(
-                                    context, state, target)
-                            state.movement_bearing_degrees = route_heading
-                            state.movement_active = route_heading ~= nil
-                            if not state.movement_active then
+                            local route_heading = R.source_motion_destination_bearing_degrees(context, state, target)
+                            state.source_action_dispatch = R.classify_item_dispatch(state, context, target)
+                            if state.source_action_dispatch == "item_spawn_requested" then
+                                -- ROM 0x13DD0..0x13DDE -> 0x13E40: firing stops strafing on this pass.
+                                state.movement_active = false
+                                state.movement_bearing_degrees = nil
                                 state.movement_route_distance = nil
+                            else
+                                state.movement_bearing_degrees = route_heading
+                                state.movement_active = route_heading ~= nil
+                                if not state.movement_active then state.movement_route_distance = nil end
                             end
-                            state.source_action_dispatch =
-                                R.classify_item_dispatch(
-                                    state, context, target)
                         elseif state.damage_reaction_active then
                             -- 0xB07E owns the service through the B03E cue.
                             -- Starting 0xB1DC on that frame replaces C072

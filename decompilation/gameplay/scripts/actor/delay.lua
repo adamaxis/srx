@@ -26,11 +26,7 @@ local function delay_factor(primary_attribute, secondary_attribute,
     -- ROM 0xD81C averages the named Quickness and Intelligence values [C].
     local attribute_average = math.floor(
         (primary_attribute + secondary_attribute) / 2)
-    local factor = attribute_average + action_delay_modifier - 1
-    if factor < 0 then
-        factor = 0
-    end
-    return factor
+    return math.max(0, attribute_average + action_delay_modifier - 1)
 end
 
 -- ROM 0xABFC computes 0x6A-factor*4, applies D0, then clamps signed D2 to 0x0F. [C]
@@ -115,6 +111,12 @@ end
 
 -- Lua selects the weapon-specific mode and translates the source capability
 -- flags into the semantic modifier used by the shared calculation. [C]
+-- ROM 0xB3C2..0xB3E4: pistols/SMGs reload +0xDC with mode 1 (half); shotguns use mode 0.
+function M.actor_weapon_action_delay(context, state, weapon_id)
+    local mode = weapon_mode(weapon_id, Use.ATTACK)
+    return M.actor_action_delay(context, state, mode ~= nil and mode or Mode.NORMAL)
+end
+
 function M.player_weapon_action_delay(primary_attribute, secondary_attribute,
                                       capability_flags, weapon_id, use)
     local mode = weapon_mode(weapon_id, use)
