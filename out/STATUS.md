@@ -724,3 +724,15 @@ Dec 24 deck-store item 3: utility-program purchase details now use the ROM's det
 Dec 24 deck-store item 3 detail follow-up: headless GPGX references are saved under `out/walkthrough-qt-ninja/qt_runtime/field-microtronics-deck-upgrade-qa/rom-reference/` (`persona-mpcp-repair.png`, `attack-utility.png`). Commit `3841731b0` places the persona icon at (88,32), stacks MPCP and Repair on rows y=32 and y=40 at x=136 and x=144, starts the cost heading at y=96, and places Price at y=112 inside the window, preserving the original ROM heading spacing. The Attack program icon crop at (40,24), 24x16, matches the GPGX reference at 0/384 differing RGB pixels; `Attack Utility` footer bounds are (113,144)-(166,159). The GPGX persona reference state was already at MPCP capacity, so it did not show a live rating quote; the focused port QA pins the quote rows and placement and verifies the quote is absent from the tab strip. CTest #306 passed 1/1; `python3 tools/size_budget.py --check` passed.
 
 Dec 24 clip drop: `paint_field_scene_entities` in `field_scene_runtime.cpp` still maps clip pickups to the generated 12x12 gray “C” marker, while the ROM descriptor at 0x5F82 selects tile 0x07F8, offsets (-4,-5), and palette line 2. The bytes at ROM 0x7381A provide the start of that tile data, but I have not verified the complete decoded sprite and live palette against a killed-enemy frame. The available `/tmp/clip-rom-seeded.png` is a GPGX frame after manually seeding the pickup record, not after a production kill, so it cannot close the requested independent kill/drop pixel comparison; that production capture and a verified palette-line-2 decode are the exact blockers to replacing the marker safely.
+
+### user_bugs_ui_visuals completion
+1. Skipped per owner order; no change made.
+2. MicroTronics upgrade icons and ROM CRAM line 1 colors fixed in `46966664f`; regenerated icon palette test and focused shop QA passed.
+3. Utility and persona rating detail layouts fixed in `1cc0dc0af` and `3841731b0`; focused shop QA passed and the Attack Utility crop matched GPGX at 0/384 changed pixels.
+4. Dropped clips now use the ROM sprite in `3ed7e9572`, with corrected ROM gray palette/transparency in `40cebc39e`; the sprite-data and field-render checks passed.
+5. Dropped medkits use the ROM pickup sprite in `73053ffd4`; focused field QA passed.
+6. Joshua's medkit-use portrait position fixed in `32989837c`; focused field QA passed.
+7. Runner contact portraits, including Phantom and the Hollywood guard resource, fixed in `46ffd031a` and `0ed72b5d2`; the GPGX portrait comparison passed.
+8. Vid-Phone title underline matches the ROM strip in `38719bdca`; its 96x8 crop matched GPGX exactly.
+9. Pocket Secretary lower-bezel lights already match ROM animation; the port QA and `submenu_tests.lua` passed, with successive changing-light captures recorded above.
+GOAL DONE: user_bugs_ui_visuals
