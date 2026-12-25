@@ -125,6 +125,15 @@ inline std::optional<std::uint32_t> map_coverage_number(
     return static_cast<std::uint32_t>(number);
 }
 
+inline QImage map_coverage_render_frame(FieldSceneRuntime& runtime) {
+    QImage image(320, 224, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::black);
+    QPainter painter(&image);
+    runtime.paint(painter);
+    painter.end();
+    return image;
+}
+
 inline std::uint32_t map_coverage_playfield_lit_pixels(const QImage& image) {
     std::uint32_t lit = 0U;
     const auto width = std::min(image.width(), 272);
@@ -507,6 +516,27 @@ inline MapCoverageAttempt map_coverage_drive_rect(
         }
         runtime.set_controller_nibble(0U);
     }
+    const auto step_frame = [&] {
+        if (frame_clock != nullptr) {
+            ++*frame_clock;
+        }
+        runtime.advance_frame();
+        ++frames_used;
+        const auto ev = runtime.field_mode_event_code_for_dump();
+        if (ev != 0U) {
+            result.observed_event = ev;
+        }
+        return ev;
+    };
+    const auto stamp_transitions = [&](const std::uint16_t sc, const bool pending) {
+        const auto stamp = frame_clock != nullptr ? *frame_clock : frames_used;
+        if (sc != starting_scene && result.first_new_scene_frame == 0U) {
+            result.first_new_scene_frame = stamp;
+        }
+        if (pending && result.transition_pending_frame == 0U) {
+            result.transition_pending_frame = stamp;
+        }
+    };
     while (frames_used < frame_budget && elevator_cooldown_ready) {
         const auto position = runtime.field_entity_world_position();
         const bool in_rect = position.x >= rect.x0 && position.x <= rect.x1 &&
@@ -516,27 +546,20 @@ inline MapCoverageAttempt map_coverage_drive_rect(
             ++near_rect_frames;
         }
         const auto before_event = runtime.field_mode_event_code_for_dump();
-        const auto port = row_category == "elevator"
-            ? (selector_driven ? 0U : direction)
-            : row_category != "cave" && !result.trigger_seen && near_rect &&
-                                  (near_rect_frames % 8U == 1U)
-                ? 0x40U
-                : (result.trigger_seen ? 0U : direction);
+        const bool prompt_now = runtime.dialogue_open() ||
+            runtime.field_mode_text_open_for_dump() || runtime.field_interaction_open();
+        const bool walk_only = row_category == "cave" || (!prompt_now &&
+            (row_category == "door" || row_category == "bexit" || row_category == "edge"));
+        const auto port = row_category == "elevator" ? (selector_driven ? 0U : direction)
+            : !walk_only && !result.trigger_seen && near_rect && (near_rect_frames % 8U == 1U)
+                ? 0x40U : (result.trigger_seen ? 0U : direction);
         const auto probe_before = runtime.field_collision_probe_state_for_dump();
         const bool door_already_fired = result.transition_fired;
         const bool trigger_was_seen = result.trigger_seen;
         const auto collision_dispatches_before = runtime
             .field_map_event_system_for_dump().collision_dispatch_count();
         runtime.set_controller_port_byte(port);
-        if (frame_clock != nullptr) {
-            ++*frame_clock;
-        }
-        runtime.advance_frame();
-        ++frames_used;
-        const auto event = runtime.field_mode_event_code_for_dump();
-        if (event != 0U) {
-            result.observed_event = event;
-        }
+        const auto event = step_frame();
         const auto& last_collision_dispatch = runtime
             .field_map_event_system_for_dump().last_collision_dispatch();
         const bool fresh_cave_collision = row_category == "cave" &&
@@ -578,17 +601,8 @@ inline MapCoverageAttempt map_coverage_drive_rect(
                 : frames_used;
         }
         const auto scene = runtime.field_scene_reference_for_dump();
-        if (scene != starting_scene && result.first_new_scene_frame == 0U) {
-            result.first_new_scene_frame = frame_clock != nullptr
-                ? *frame_clock
-                : frames_used;
-        }
         const bool transition_pending = runtime.field_transition_pending_for_dump();
-        if (transition_pending && result.transition_pending_frame == 0U) {
-            result.transition_pending_frame = frame_clock != nullptr
-                ? *frame_clock
-                : frames_used;
-        }
+        stamp_transitions(scene, transition_pending);
         // The door contact is the frame on which the port records its probe
         // triplet; the ROM saves from the lead position held before that
         // frame's step (0xB834 -> 0xBC36 runs before the move is applied).
@@ -765,28 +779,10 @@ inline MapCoverageAttempt map_coverage_drive_rect(
     const auto tail_limit = row_category == "edge" ? 36U : 60U;
     for (std::uint32_t tail = 0U;
          tail < tail_limit && frames_used < frame_budget; ++tail) {
-        if (frame_clock != nullptr) {
-            ++*frame_clock;
-        }
-        runtime.advance_frame();
-        ++frames_used;
-        const auto event = runtime.field_mode_event_code_for_dump();
-        if (event != 0U) {
-            result.observed_event = event;
-        }
+        step_frame();
         const auto scene = runtime.field_scene_reference_for_dump();
-        const bool transition_pending =
-            runtime.field_transition_pending_for_dump();
-        if (transition_pending && result.transition_pending_frame == 0U) {
-            result.transition_pending_frame = frame_clock != nullptr
-                ? *frame_clock
-                : frames_used;
-        }
-        if (scene != starting_scene && result.first_new_scene_frame == 0U) {
-            result.first_new_scene_frame = frame_clock != nullptr
-                ? *frame_clock
-                : frames_used;
-        }
+        const bool transition_pending = runtime.field_transition_pending_for_dump();
+        stamp_transitions(scene, transition_pending);
         result.transition_fired = result.transition_fired ||
             scene != starting_scene ||
             (transition_pending && !script_stays_on_scene);
@@ -804,33 +800,26 @@ inline MapCoverageAttempt map_coverage_drive_rect(
         result.observed_scene != starting_scene) {
         result.observed_fade_steps =
             runtime.field_palette_fade_steps_for_dump();
-        QImage image(320, 224, QImage::Format_ARGB32_Premultiplied);
-        image.fill(Qt::black);
-        QPainter painter(&image);
-        runtime.paint(painter);
-        painter.end();
-        result.playfield_lit_pixels =
-            map_coverage_playfield_lit_pixels(image);
+        result.playfield_lit_pixels = map_coverage_playfield_lit_pixels(
+            map_coverage_render_frame(runtime));
     }
     if (approach_side.empty() &&
         (row_category == "edge" || row_category == "door" ||
          row_category == "bexit")) {
         result.approach_side = "nearest";
     }
+    const auto movement_diag = [&] {
+        const auto movement = runtime.last_field_movement_transition_for_dump();
+        return ";mode_event=" + map_coverage_hex(runtime.field_mode_event_code_for_dump()) +
+            ";collision=" + map_coverage_hex(runtime.field_terrain_collision_code_for_dump()) +
+            ";movement_event=" + map_coverage_hex(static_cast<std::uint8_t>(movement.event_code));
+    };
     if (result.note.empty() && !result.trigger_seen &&
         row_category == "elevator") {
-        const auto movement = runtime.last_field_movement_transition_for_dump();
-        const auto position = runtime.field_entity_world_position();
         result.note = "elevator selector absent;position=" +
             map_coverage_hex(position.x) + "," + map_coverage_hex(position.y) +
-            ";mode_event=" + map_coverage_hex(
-                runtime.field_mode_event_code_for_dump()) +
-            ";collision=" + map_coverage_hex(
-                runtime.field_terrain_collision_code_for_dump()) +
-            ";movement_event=" + map_coverage_hex(
-                static_cast<std::uint8_t>(movement.event_code)) +
-            ";activity_timeout=" + std::to_string(
-                runtime.world_activity_request_timeout_for_dump());
+            movement_diag() + ";activity_timeout=" +
+            std::to_string(runtime.world_activity_request_timeout_for_dump());
     } else if (result.note.empty() && row_category == "elevator" && selector_done &&
                !result.transition_fired) {
         result.note = "selector confirmed without a scene handoff;current=" +
@@ -849,13 +838,7 @@ inline MapCoverageAttempt map_coverage_drive_rect(
         const auto& signs = runtime.field_directional_probe_signs_for_dump();
         result.note = "controller input did not produce the ROM event;position=" +
             map_coverage_hex(position.x) + "," + map_coverage_hex(position.y) +
-            ";mode=" + std::to_string(result.observed_mode) +
-            ";mode_event=" + map_coverage_hex(
-                runtime.field_mode_event_code_for_dump()) +
-            ";collision=" + map_coverage_hex(
-                runtime.field_terrain_collision_code_for_dump()) +
-            ";movement_event=" + map_coverage_hex(
-                static_cast<std::uint8_t>(movement.event_code)) +
+            ";mode=" + std::to_string(result.observed_mode) + movement_diag() +
             ";movement_kind=" + std::to_string(
                 static_cast<unsigned>(movement.kind)) +
             ";route_flags=" + map_coverage_hex(
@@ -1199,15 +1182,16 @@ map_coverage_cave_collision_path(
             pending[pending_write++] = next;
         }
     }
+    const auto route_summary = [&] {
+        return "event_cells=" + std::to_string(event_cell_count) +
+            ";collision_clear_event_cells=" +
+            std::to_string(passable_event_cell_count) +
+            ";clear_directional_approaches=" +
+            std::to_string(clear_event_approach_count);
+    };
     if (!approach_index.has_value() || !event_index.has_value()) {
         if (route_analysis != nullptr) {
-            *route_analysis = "event_cells=" +
-                std::to_string(event_cell_count) +
-                ";collision_clear_event_cells=" +
-                std::to_string(passable_event_cell_count) +
-                ";clear_directional_approaches=" +
-                std::to_string(clear_event_approach_count) +
-                ";collision_reachable_cells=" +
+            *route_analysis = route_summary() + ";collision_reachable_cells=" +
                 std::to_string(pending_read) + route_context;
             const auto first_event = static_cast<std::size_t>(
                 std::find(goals.begin(), goals.end(), true) - goals.begin());
@@ -1260,13 +1244,8 @@ map_coverage_cave_collision_path(
     route.expected_event = expected_event;
     route.trigger_description = std::string(trigger_description);
     if (route_analysis != nullptr) {
-        *route_analysis = "event_cells=" +
-            std::to_string(event_cell_count) +
-            ";collision_clear_event_cells=" +
-            std::to_string(passable_event_cell_count) +
-            ";clear_directional_approaches=" +
-            std::to_string(clear_event_approach_count) +
-            ";path_cells=" + std::to_string(route.waypoint_cells.size());
+        *route_analysis = route_summary() + ";path_cells=" +
+            std::to_string(route.waypoint_cells.size());
     }
     return route;
 }
@@ -1981,8 +1960,27 @@ inline int run_map_coverage_bexit_timing_qa(
                   << runtime.failure() << '\n';
         return 3;
     }
-    map_coverage_set_mode(runtime, entry->category, *outside_scene,
-                          entry->gate);
+    // ROM 0x00B7F0: FFDF84 (world_active) blocks outdoor doorway entry in combat.
+    map_coverage_set_mode(runtime, entry->category, *outside_scene, entry->gate);
+    const auto combat_dir = map_coverage_position_on_side(runtime, *outside_rect, "south");
+    map_coverage_tap(runtime, 0x40U);
+    if (runtime.world_frame_logic_for_dump().world_active == 0U) {
+        std::cerr << "building-exit timing QA: weapon fire did not arm combat\n";
+        return 3;
+    }
+    for (std::uint32_t frame = 0U; frame < 24U; ++frame) {
+        runtime.set_controller_port_byte(combat_dir);
+        runtime.advance_frame();
+    }
+    if (runtime.field_scene_reference_for_dump() != *outside_scene ||
+        runtime.field_transition_pending_for_dump()) {
+        std::cerr << "building-exit timing QA: combat did not block doorway entry\n";
+        return 3;
+    }
+    if (!runtime.bootstrap_for_scene_dump(startup_state, *outside_scene)) {
+        return 3;
+    }
+    map_coverage_set_mode(runtime, entry->category, *outside_scene, entry->gate);
     const auto entered = map_coverage_drive_rect(
         runtime, startup_state, *outside_scene, *outside_rect,
         map_coverage_event(entry->trigger), 600U, "door", entry->trigger,
@@ -2728,11 +2726,7 @@ inline int run_map_coverage_qa(
                         ";capture_camera_max=" +
                         map_coverage_hex(capture_camera.maximum_x) + "," +
                         map_coverage_hex(capture_camera.maximum_y);
-                    QImage image(320, 224, QImage::Format_ARGB32_Premultiplied);
-                    image.fill(Qt::black);
-                    QPainter painter(&image);
-                    runtime.paint(painter);
-                    painter.end();
+                    const auto image = map_coverage_render_frame(runtime);
                     const auto lit_pixels =
                         map_coverage_playfield_lit_pixels(image);
                     diff += ";capture_playfield_lit_pixels=" +
