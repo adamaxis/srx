@@ -78758,7 +78758,7 @@ int main(int argc, char** argv) {
                                 continue;
                             }
                             ++checked;
-                            if (scene.pixelColor(144 + x, 144 + y) != pixel) {
+                            if (scene.pixelColor(160 + x, 144 + y) != pixel) {
                                 return false;
                             }
                         }

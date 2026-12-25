@@ -21406,7 +21406,7 @@ void FieldSceneRuntime::paint_command_overview(QPainter& painter) const {
                     field_hud_faces_.size() &&
                 !field_hud_faces_[field_joshua_archetype_selection_].isNull()) {
                 painter.drawImage(
-                    144, 144,
+                    160, 144,
                     field_hud_faces_[field_joshua_archetype_selection_]);
             }
         }
