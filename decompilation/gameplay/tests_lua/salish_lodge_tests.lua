@@ -1,7 +1,6 @@
 dofile("decompilation/gameplay/tests_lua/dialogue_test_env.lua")
 
 local Building = require("route_test_support").wrap(require("building"))
-local Owlfeather = require("salish_owlfeather")
 local RedBuffalo = require("salish_red_buffalo")
 local Json = require("json")
 local function load_gameplay_json(path)
@@ -219,7 +218,6 @@ assert(selected.kind == "area_event" and selected.area_event_target == 13)
 
 -- The JSON graph dispatches these reusable typed actions. Its actual text,
 -- conditions, and branch permutations are exercised through GameScriptRuntime.
-local StoryFacts = require("story_facts")
 local DialogueActions = require("dialogue_actions")
 local E = require("enums")
 local action_registry = DialogueActions.new_default_registry()

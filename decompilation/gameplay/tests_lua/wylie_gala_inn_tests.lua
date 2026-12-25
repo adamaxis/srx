@@ -1,5 +1,4 @@
 local Env = dofile("decompilation/gameplay/tests_lua/dialogue_test_env.lua")
-local Json = require("json")
 local load_json = Env.load_json
 
 local Inn = require("wylie_gala_inn")

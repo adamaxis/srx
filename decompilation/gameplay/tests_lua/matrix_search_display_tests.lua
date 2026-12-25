@@ -27,7 +27,6 @@ local st = Search.new({})
 Search.enter(st, ctx)
 local frames, result = 0, nil
 local seen_codes = {}
-local digits_per_round = {}
 while not result do
     seen_codes[#seen_codes + 1] = st.code
     assert(#st.code == 13, "code row stays 13 cells: " .. st.code)
@@ -66,3 +65,32 @@ for k = 2, #seen_codes do
 end
 
 print("matrix_search_display_tests: 7/7 passed")
+-- matrix_transfer_confirm_layout: ROM 0x54DD0 confirm in the node window ($C312):
+-- filename $C614 (80,96), meter $C696 (88,104), "Download File?" $C79A (104,120),
+-- Yes/No $C8A6 (152,136), cursor $C8A2 (136,136), one row lower for No.
+local Session = require("menu.matrix_session")
+local Node = require("menu.screens.matrix_node_action")
+local yes = Session.transfer_confirm_window_text("Project Expense Rpt", 20, 0)
+assert(yes[1].x == 80 and yes[1].y == 96 and yes[1].rows[1] == "Project Expense Rpt")
+assert(yes[2].x == 88 and yes[2].y == 104 and yes[2].rows[1] == "     . . . . .20 Mp")
+assert(yes[3].x == 104 and yes[3].y == 120 and yes[3].rows[1] == "Download File?")
+assert(yes[4].x == 152 and yes[4].y == 136 and yes[4].rows[1] == "Yes" and yes[4].rows[3] == "No")
+assert(yes[5].x == 136 and yes[5].y == 136)
+assert(Session.transfer_confirm_window_text("Bank Acct. Numbers", 20, 1)[5].y == 152)
+for _, s in ipairs(yes) do
+    for i, text in ipairs(s.rows) do
+        local y = s.y + (i - 1) * 8
+        assert(s.x >= 72 and y >= 48 and s.x + #text * 8 <= 248 and y + 8 <= 176)
+    end
+end
+-- The confirm screen itself must publish those segments as node window text.
+local _, state = Session.begin(0, nil, nil, nil, false, nil, nil)
+local st = Node.new({ system_id = 0, matrix_state = state })
+local ctx = { game = setmetatable({}, { __index = function() return function() end end }),
+              redraw = function() end }
+st.transfer = { phase = "confirm", file = { id = 2, size = 20 }, choice = 0 }
+Node.input(st, E.Pad.DOWN, ctx)
+local shown = st.matrix_node_status and st.matrix_node_status.window_text
+assert(shown and shown[1].x == 80 and shown[1].y == 96 and shown[3].y == 120
+       and shown[5].y == 152, "confirm screen uses the ROM node-window layout")
+print("matrix_transfer_confirm_layout: ok")

@@ -2,7 +2,6 @@ dofile("decompilation/gameplay/tests_lua/dialogue_test_env.lua")
 
 local E = require("enums")
 local Building = require("route_test_support").wrap(require("building"))
-local World = require("world_content")
 local WorldLinks = require("world_links")
 local hospital_sites = require("data.hospital_sites")
 

@@ -507,91 +507,63 @@ outcome = session:run("test.return_to_caller")
 assert(outcome.type == "return_to_caller")
 assert(Status.unknown == "unknown")
 
-local invalid = pcall(function()
-    DialogueGraph.Catalog.new({ schemaVersion = 1, graphs = {
-        broken = graph("missing", {
-            done = { type = "terminal",
-                     outcome = { type = "continue_in_place" } },
-        }),
-    } }, condition_document, cinematic_document)
-end)
-assert(not invalid)
+local function assert_rejected_graph(entry, nodes)
+    assert(not pcall(DialogueGraph.Catalog.new, {
+        schemaVersion = 1,
+        graphs = { broken = graph(entry, nodes) },
+    }, condition_document, cinematic_document))
+end
 
-invalid = pcall(function()
-    DialogueGraph.Catalog.new({ schemaVersion = 1, graphs = {
-        broken = graph("page", {
-            page = { type = "page", eventId = "mode_text_page",
-                     presentation = "field_mode_text", next = "done" },
-            done = { type = "terminal",
-                     outcome = { type = "continue_in_place" } },
-        }),
-    } }, condition_document, cinematic_document)
-end)
-assert(not invalid)
+assert_rejected_graph("missing", {
+    done = { type = "terminal",
+             outcome = { type = "continue_in_place" } },
+})
 
-invalid = pcall(function()
-    DialogueGraph.Catalog.new({ schemaVersion = 1, graphs = {
-        broken = graph("page", {
-            page = { type = "page", eventId = "page_one",
-                     presentation = "field_npc", inputDelayFrames = 256,
-                     next = "done" },
-            done = { type = "terminal",
-                     outcome = { type = "continue_in_place" } },
-        }),
-    } }, condition_document, cinematic_document)
-end)
-assert(not invalid)
+assert_rejected_graph("page", {
+    page = { type = "page", eventId = "mode_text_page",
+             presentation = "field_mode_text", next = "done" },
+    done = { type = "terminal",
+             outcome = { type = "continue_in_place" } },
+})
 
-invalid = pcall(function()
-    DialogueGraph.Catalog.new({ schemaVersion = 1, graphs = {
-        broken = graph("done", {
-            done = { type = "terminal",
-                     outcome = { type = "continue_in_place",
-                                 resultId = "legacy-result" } },
-        }),
-    } }, condition_document, cinematic_document)
-end)
-assert(not invalid)
+assert_rejected_graph("page", {
+    page = { type = "page", eventId = "page_one",
+             presentation = "field_npc", inputDelayFrames = 256,
+             next = "done" },
+    done = { type = "terminal",
+             outcome = { type = "continue_in_place" } },
+})
 
-invalid = pcall(function()
-    DialogueGraph.Catalog.new({ schemaVersion = 1, graphs = {
-        broken = graph("prompt", {
-            prompt = {
-                type = "choice", menuId = "inline_cursor",
-                promptTextKey = "test.inline_prompt.text",
-                inputContract = "cursor_list", cancelNext = "done",
-                choices = { { id = "take_room", next = "done" } },
-            },
-            done = { type = "terminal",
-                     outcome = { type = "continue_in_place" } },
-        }),
-    } }, condition_document, cinematic_document)
-end)
-assert(not invalid)
+assert_rejected_graph("done", {
+    done = { type = "terminal",
+             outcome = { type = "continue_in_place",
+                         resultId = "legacy-result" } },
+})
 
-invalid = pcall(function()
-    DialogueGraph.Catalog.new({ schemaVersion = 1, graphs = {
-        broken = graph("done", {
-            done = { type = "terminal",
-                     outcome = { type = "play_cinematic",
-                                 cinematicId = "missing.sequence",
-                                 returnPolicy = "resume_origin" } },
-        }),
-    } }, condition_document, cinematic_document)
-end)
-assert(not invalid)
+assert_rejected_graph("prompt", {
+    prompt = {
+        type = "choice", menuId = "inline_cursor",
+        promptTextKey = "test.inline_prompt.text",
+        inputContract = "cursor_list", cancelNext = "done",
+        choices = { { id = "take_room", next = "done" } },
+    },
+    done = { type = "terminal",
+             outcome = { type = "continue_in_place" } },
+})
 
-invalid = pcall(function()
-    DialogueGraph.Catalog.new({ schemaVersion = 1, graphs = {
-        broken = graph("done", {
-            done = { type = "terminal",
-                     outcome = { type = "play_cinematic",
-                                 cinematicId = "source_confirmed_sequence",
-                                 returnPolicy = "wrong_return" } },
-        }),
-    } }, condition_document, cinematic_document)
-end)
-assert(not invalid)
+assert_rejected_graph("done", {
+    done = { type = "terminal",
+             outcome = { type = "play_cinematic",
+                         cinematicId = "missing.sequence",
+                         returnPolicy = "resume_origin" } },
+})
+
+assert_rejected_graph("done", {
+    done = { type = "terminal",
+             outcome = { type = "play_cinematic",
+                         cinematicId = "source_confirmed_sequence",
+                         returnPolicy = "wrong_return" } },
+})
 
 -- Runtime catalogs defer only graph validation until a graph is selected;
 -- the content test still proves that malformed data fails at that boundary.

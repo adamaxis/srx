@@ -61,6 +61,8 @@ local function refresh(st)
                   tostring(file.size)
         st.labels = { "Yes", "No" }
         st.row = st.transfer.choice
+        set_window_text(st, MatrixSession.transfer_confirm_window_text(
+            name, file.size, st.transfer.choice))
         return
     end
     if st.matrix_message then
@@ -1107,23 +1109,14 @@ function M.input(st, events, ctx)
         return
     end
 
-    if state.phase == "link_select" then
-        if events & P.RIGHT ~= 0 then
-            MatrixSession.step_link(state, true)
-            repaint(st, ctx)
-            return
-        elseif events & P.LEFT ~= 0 then
-            MatrixSession.step_link(state, false)
-            repaint(st, ctx)
-            return
-        end
-    elseif state.phase == "goto" then
-        if events & P.RIGHT ~= 0 then
-            MatrixSession.step_goto(state, true)
-            repaint(st, ctx)
-            return
-        elseif events & P.LEFT ~= 0 then
-            MatrixSession.step_goto(state, false)
+    if state.phase == "link_select" or state.phase == "goto" then
+        local right = events & P.RIGHT ~= 0
+        if right or events & P.LEFT ~= 0 then
+            if state.phase == "link_select" then
+                MatrixSession.step_link(state, right)
+            else
+                MatrixSession.step_goto(state, right)
+            end
             repaint(st, ctx)
             return
         end

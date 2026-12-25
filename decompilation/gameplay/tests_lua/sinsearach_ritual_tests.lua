@@ -8,7 +8,6 @@ local function load_json(path)
     return value
 end
 
-local E = require("enums")
 local Gate = require("salish_sinsearach_gate")
 local RedBuffalo = require("salish_red_buffalo")
 local content = {

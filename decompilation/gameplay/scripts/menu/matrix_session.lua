@@ -944,6 +944,26 @@ function M.message_window_text(message_id, dots)
     return segments
 end
 
+-- Transfer Data confirm, ROM 0x54DD0: filename at $C614, meter stream at
+-- $C696 with the size's ones digit at $C6B4, "Download File?" at $C79A,
+-- Yes/No at $C8A6, and the 0xC376 cursor at $C8A2 (one row lower for No).
+function M.transfer_confirm_window_text(name, size, choice)
+    local meter = MatrixText.FILE_METER
+    local digits = tostring(math.floor(size or 0))
+    if #digits > 16 then digits = digits:sub(-16) end
+    local function seg(vram, rows)
+        local x, y = vram_to_xy(vram)
+        return { x = x, y = y, rows = rows }
+    end
+    return {
+        seg(0xC614, { name or "" }),
+        seg(0xC696, { meter:sub(1, 16 - #digits) .. digits .. meter:sub(17) }),
+        seg(0xC79A, { MatrixText.DOWNLOAD_FILE }),
+        seg(0xC8A6, { "Yes", "", "No" }),
+        seg(0xC8A2 + (choice or 0) * 0x100, { ">" }),
+    }
+end
+
 -- Map sprites mark the current node and highlighted destination (ROM 0x53704).
 function M.map_sprite_cells(state)
     if not state then return nil, nil end
@@ -959,26 +979,6 @@ function M.map_sprite_cells(state)
         target = state.goto_cursor
     end
     return cell_of(state.current_node), cell_of(target)
-end
-
-function M.node_text(state, selected_row)
-    local node = M.current_node(state)
-    if not node then return "" end
-    local lines = {}
-    local file_class = FILE_CLASSES[node.file_class_id]
-    if file_class then lines[#lines + 1] = file_class end
-    for _, line in ipairs(NODE_NAMES[node.function_id] or { "Unknown Node" }) do
-        lines[#lines + 1] = line
-    end
-    local status = M.node_status(state)
-    lines[#lines + 1] = status.alert_band_label ..
-                         tostring(status.action_difficulty)
-    lines[#lines + 1] = ""
-    for index, action in ipairs(M.node_actions(state)) do
-        lines[#lines + 1] =
-            (index - 1 == selected_row and "> " or "  ") .. action.label
-    end
-    return table.concat(lines, "\n")
 end
 
 function M.select_node_action(state, action_id)

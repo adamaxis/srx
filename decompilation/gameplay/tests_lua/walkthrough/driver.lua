@@ -1,4 +1,3 @@
-local E = require("enums")
 
 local WORDS = {
     story = "story",       -- FFFC1E
@@ -8,11 +7,6 @@ local WORDS = {
     dialogue = "dialogue", -- FFFC26
 }
 
-local function copy_table(source)
-    local result = {}
-    for key, value in pairs(source) do result[key] = value end
-    return result
-end
 
 local function summary(snapshot)
     return table.concat({
