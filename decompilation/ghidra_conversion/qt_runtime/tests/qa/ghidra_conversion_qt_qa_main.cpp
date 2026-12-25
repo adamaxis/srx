@@ -48395,14 +48395,14 @@ int run_field_vid_phone_physical_entry_qa(
         field_scene.dialogue_open() && terminal.cursor_selection &&
         terminal.option_count == 4U && terminal.selected_option == 0U &&
         panel_contains("Main Menu") &&
+        vid_phone_underline_matches_rom(render_qa_field(field_scene)) &&
         terminal.options[0U].source_label == "Call Taxi" &&
         terminal.options[1U].source_label == "Vid-Phone" &&
         terminal.options[2U].source_label == "Cyberspace" &&
         terminal.options[3U].source_label == "Exit";
     if (!reached_terminal || !terminal_matches ||
         !save("field-terminal")) {
-        std::cerr << "Vid-Phone physical-entry QA: ordinary Up did not reach "
-                     "Scene-0 event-31 terminal record 62; event="
+        std::cerr << "Vid-Phone physical-entry QA: ordinary Up or ROM underline did not match event-31 record 62; event="
                   << static_cast<unsigned>(
                          field_scene.last_field_movement_transition_for_dump()
                              .event_code)

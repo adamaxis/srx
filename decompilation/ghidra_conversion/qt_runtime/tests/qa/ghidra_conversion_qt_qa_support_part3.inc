@@ -8,6 +8,18 @@ bool field_hud_chrome_survives(const QImage& scene,
          QPoint(319, 32), QPoint(319, 80), QPoint(319, 160),
          QPoint(272, 223), QPoint(300, 223), QPoint(319, 223)});
 }
+bool vid_phone_underline_matches_rom(const QImage& image) {
+    const auto ink = genesis_cram_word_to_color(0x02C2U);
+    for (int y = 0; y < 8; ++y) {
+        for (int x = 0; x < 96; ++x) {
+            const bool expected = ((y == 2 || y == 4) && x > 0) ||
+                (y == 3 && (x & 1) != 0) || (y == 5 && x >= 2 && (x & 1) == 0);
+            if (image.pixelColor(80 + x, 56 + y) !=
+                (expected ? ink : QColor(0, 0, 0))) return false;
+        }
+    }
+    return true;
+}
 bool save_qa_field_capture(
     FieldSceneRuntime& field_scene,
     const std::filesystem::path& asset_root,

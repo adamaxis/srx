@@ -21674,14 +21674,14 @@ void FieldSceneRuntime::paint(QPainter& target_painter) const {
                 const auto title_x = 136 -
                     static_cast<int>(title.size()) * 4;
                 draw_command_overview_text(painter, title_x, title_y, title);
-                const auto underline_width = std::min<int>(
-                    static_cast<int>(title.size()) * 8 - 16, 80);
-                if (underline_width > 0) {
-                    const auto underline_x = 136 - underline_width / 2;
-                    painter.setPen(QColor(0, 255, 0));
-                    for (int x = underline_x; x < underline_x + underline_width;
-                         x += 4) {
-                        painter.drawPoint(x, title_y + 10);
+                // GPGX Scene-0 event 31 (0x0D584A): Plane-A 0x5E3/0x5E4, palette 3/index 11 (0x02C2), x=80.
+                painter.setPen(genesis_cram_word_to_color(0x02C2U));
+                for (int x = 81; x < 176; ++x) {
+                    painter.drawPoint(x, title_y + 10);
+                    painter.drawPoint(x, title_y + 12);
+                    if ((x & 1) != 0) painter.drawPoint(x, title_y + 11);
+                    if (x >= 82 && (x & 1) == 0) {
+                        painter.drawPoint(x, title_y + 13);
                     }
                 }
             }
