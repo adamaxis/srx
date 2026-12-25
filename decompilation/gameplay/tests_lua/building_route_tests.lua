@@ -3,15 +3,16 @@ dofile("decompilation/gameplay/tests_lua/dialogue_test_env.lua")
 local Building = require("route_test_support").wrap(require("building"))
 local E = require("enums")
 
-local base_link = {
-    source_scene = 1,
-    source_event = "event_7",
-    route_kind = "area_event",
-    script = "area_event_table",
-    destination_scene = 13,
-    destination_mode = "field",
-    route_priority = 0,
-}
+local function area_link(extra)
+    local link = {
+        source_scene = 1, source_event = "event_7", route_kind = "area_event",
+        script = "area_event_table", destination_scene = 13, destination_mode = "field",
+        route_priority = 0,
+    }
+    for k, v in pairs(extra or {}) do link[k] = v end
+    return link
+end
+local base_link = area_link()
 local condition_definitions = {}
 local function equal(fact, value)
     return { fact = fact, op = "eq", value = value }
@@ -20,29 +21,17 @@ local function condition(id, clauses)
     condition_definitions[id] = { all = clauses }
     return id
 end
-local gated_link = {
-    source_scene = 1,
-    source_event = "event_7",
-    route_kind = "area_event",
-    script = "area_event_table",
-    destination_scene = 13,
-    destination_mode = "field",
+local gated_link = area_link({
     route_priority = 5,
     route_condition_id = condition("test.gated.route", {
-        equal("story.frosty_met", true),
-        equal("run.active_id", "package_recovery"),
+        equal("story.frosty_met", true), equal("run.active_id", "package_recovery"),
     }),
-    entry_condition_id = condition("test.gated.entry", {
-        equal("story.garden_apts_entered", false),
-    }),
-    entry_dialogue_module = "building",
-    entry_dialogue_function = "present_entry_description",
-    entry_location_type = "building",
-    entry_location_id = "source_test_location",
-    entry_text_profile = "source.test.entry",
-    entry_speaker_id = "source_test_speaker",
+    entry_condition_id = condition("test.gated.entry", { equal("story.garden_apts_entered", false) }),
+    entry_dialogue_module = "building", entry_dialogue_function = "present_entry_description",
+    entry_location_type = "building", entry_location_id = "source_test_location",
+    entry_text_profile = "source.test.entry", entry_speaker_id = "source_test_speaker",
     entry_continue_result_id = "continue",
-}
+})
 
 game = {
     state = {
@@ -95,18 +84,10 @@ assert(gated.return_anchor == E.FieldLocationReturnAnchor.COLLISION_PROBE_LEAD)
 assert(gated.return_facing ==
        E.FieldLocationReturnFacing.FACE_AWAY_FROM_ENTRY)
 
-local unknown_gate = {
-    source_scene = 1,
-    source_event = "event_7",
-    route_kind = "area_event",
-    script = "area_event_table",
-    destination_scene = 26,
-    destination_mode = "field",
-    route_priority = 10,
-    route_condition_id = condition("test.unknown.route", {
-        equal("story.unimplemented_source_fact", true),
-    }),
-}
+local unknown_gate = area_link({
+    destination_scene = 26, route_priority = 10,
+    route_condition_id = condition("test.unknown.route", { equal("story.unimplemented_source_fact", true) }),
+})
 game.modules.world_content_data.entities.source_test.links = {
     base_link, unknown_gate,
 }
@@ -120,22 +101,12 @@ local known_higher_priority = Building.resolve_field_location_route(context)
 assert(known_higher_priority.kind == "area_event" and
        known_higher_priority.area_event_target == 13)
 
-local unknown_entry = {
-    source_scene = 1,
-    source_event = "event_7",
-    route_kind = "area_event",
-    script = "area_event_table",
-    destination_scene = 13,
-    destination_mode = "field",
+local unknown_entry = area_link({
     route_priority = 10,
-    entry_condition_id = condition("test.unknown.entry", {
-        equal("story.unimplemented_entry_fact", false),
-    }),
-    entry_dialogue_module = "building",
-    entry_dialogue_function = "present_entry_description",
-    entry_location_type = "building",
-    entry_location_id = "unknown_entry_test",
-}
+    entry_condition_id = condition("test.unknown.entry", { equal("story.unimplemented_entry_fact", false) }),
+    entry_dialogue_module = "building", entry_dialogue_function = "present_entry_description",
+    entry_location_type = "building", entry_location_id = "unknown_entry_test",
+})
 game.modules.world_content_data.entities.source_test.links = {
     unknown_entry,
 }
@@ -304,15 +275,14 @@ assert(source_table_mismatch.kind == "source_boundary" and
 
 -- The Inn keeps the ROM's event-table byte as route evidence while its
 -- entity-owned Lua tasks handle the indexed title service and generic prompt.
-local inn_context = {
-    scene_id = 1,
-    building_interaction_mode = false,
-    event_code = "event_1",
-    event_index = 1,
-    event_table_available = true,
-    event_table = { 0, 53 },
-    package_run_status = "none",
-}
+local function make_ctx(scene_id, event_index, event_table, building_mode)
+    return {
+        scene_id = scene_id, building_interaction_mode = building_mode == true,
+        event_code = "event_" .. event_index, event_index = event_index,
+        event_table_available = true, event_table = event_table, package_run_status = "none",
+    }
+end
+local inn_context = make_ctx(1, 1, { 0, 53 })
 local inn_location = {
     location_type = "building",
     location_id = "puyallup_site_03_tarislar_city_inn",
@@ -330,28 +300,20 @@ game.modules.world_content_data.entities.source_test.links = {
         route_priority = 0,
         field_exit_prompt_module = "tarislar_city_inn",
         field_exit_prompt_function = "present_field_exit_prompt",
-        location_type = inn_location.location_type,
-        location_id = inn_location.location_id,
-        location_text_profile = inn_location.location_text_profile,
-        location_speaker_id = inn_location.location_speaker_id,
+        location_type = inn_location.location_type, location_id = inn_location.location_id,
+        location_text_profile = inn_location.location_text_profile, location_speaker_id = inn_location.location_speaker_id,
     },
     {
-        source_scene = 1,
-        source_event = "event_1",
-        route_kind = "field_service",
-        script = "lua_field_service",
-        route_priority = 10,
+        source_scene = 1, source_event = "event_1", route_kind = "field_service",
+        script = "lua_field_service", route_priority = 10,
         route_condition_id = condition("test.inn.route", {
-            equal("story.motel_bill_paid", true),
-            equal("story.tarislar_asked_shale", false),
+            equal("story.motel_bill_paid", true), equal("story.tarislar_asked_shale", false),
             equal("field.package_run_status", "none"),
         }),
         indexed_title_service_module = "tarislar_city_inn",
         indexed_title_service_function = "present_indexed_title_service",
-        location_type = inn_location.location_type,
-        location_id = inn_location.location_id,
-        location_text_profile = inn_location.location_text_profile,
-        location_speaker_id = inn_location.location_speaker_id,
+        location_type = inn_location.location_type, location_id = inn_location.location_id,
+        location_text_profile = inn_location.location_text_profile, location_speaker_id = inn_location.location_speaker_id,
     },
 }
 local inn_route_links = game.modules.world_content_data.entities.source_test.links
@@ -372,15 +334,7 @@ assert(inn_service.kind == "field_service" and
 
 -- Host-owned shop services and Lua-owned services obtain the same generic
 -- ROM door-return policy without authored per-link placement fields.
-local host_service_context = {
-    scene_id = 2,
-    building_interaction_mode = false,
-    event_code = "event_11",
-    event_index = 11,
-    event_table_available = true,
-    event_table = {},
-    package_run_status = "none",
-}
+local host_service_context = make_ctx(2, 11, {})
 game.modules.world_content_data.entities.source_test.links = {
     {
         source_scene = 2,
@@ -423,15 +377,7 @@ assert(inn_package_result.kind == "area_event" and
 
 -- Same-map building interactions use an entity-owned Lua task and preserve
 -- the ROM door-return policy without a C++ building-specific dispatch.
-local motel_context = {
-    scene_id = 2,
-    building_interaction_mode = true,
-    event_code = "event_2",
-    event_index = 2,
-    event_table_available = true,
-    event_table = { 20, 26, 26 },
-    package_run_status = "none",
-}
+local motel_context = make_ctx(2, 2, { 20, 26, 26 }, true)
 local motel_link = {
     source_scene = 2,
     source_event = "event_2",
@@ -711,6 +657,33 @@ for scene_id, scene_entries in pairs(BuildingEntries) do
             assert(BuildingEntry.present_entry() == "field_return" and spoken[3][1] == spec.gate.no_money)
             spoken, svc.pick = {}, "no"
             assert(BuildingEntry.present_entry() == "field_return" and spoken[3][1] == spec.gate.refuse)
+        elseif spec.gate and spec.gate.kind == "icarus_bouncer" then
+            -- ROM 0x1FE98 / 0x222DA / 0x2235C: rep>=6 | bit10 | elf companion | refused | info | leave.
+            local party = { [0] = { skills = { reputation = 2 } }, [1] = { race = E.RunnerRace.ELF, runner_facts = { lifecycle = { active = false } } } }
+            game.party = function() return party end
+            game.state, svc.pick = {}, "enter"
+            assert(BuildingEntry.present_entry() == "field_return" and spoken[2][1] == spec.gate.refused)
+            spoken, party[0].skills.reputation = {}, 6
+            assert(BuildingEntry.present_entry() == "enter_scene" and spoken[2][1] == spec.gate.rep_ok)
+            spoken, party[0].skills.reputation, game.state[E.StoryFact.MICHAEL_ALIAS_LEARNED] = {}, 2, true
+            assert(BuildingEntry.present_entry() == "enter_scene" and spoken[2][1] == spec.gate.caleb_ok)
+            spoken, game.state[E.StoryFact.MICHAEL_ALIAS_LEARNED], party[1].runner_facts.lifecycle.active = {}, false, true
+            assert(BuildingEntry.present_entry() == "enter_scene" and spoken[2][1] == spec.gate.elf_ok)
+            spoken, svc.pick = {}, "info"
+            assert(BuildingEntry.present_entry() == "field_return" and spoken[2][1] == spec.gate.info_none)
+            spoken, game.state[E.StoryFact.TARISLAR_ASKED_SHALE], svc.pick = {}, true, "info"
+            game.ui.prompt_text = function(m, t)
+                spoken[#spoken + 1] = { t, false, spec.speaker_id }
+                return m == spec.gate.info_menu and "caleb" or "info"
+            end
+            assert(BuildingEntry.present_entry() == "field_return" and spoken[2][1] == spec.gate.info_prompt and
+                spoken[3][1] == spec.gate.info_caleb_unk)
+            spoken, svc.pick = {}, "leave"
+            game.ui.prompt_text = function(_, t)
+                spoken[#spoken + 1] = { t, false, spec.speaker_id }
+                return svc.pick
+            end
+            assert(BuildingEntry.present_entry() == "field_return" and spoken[2][1] == spec.gate.leave)
         end
         local run_fn = spec.mode == "exit_prompt" and BuildingEntry.present_exit_prompt or BuildingEntry.present_entry
         if spec.pickup ~= nil then
@@ -723,6 +696,6 @@ for scene_id, scene_entries in pairs(BuildingEntries) do
         end
     end
 end
-assert(entry_count == 14, "expected 14 registered building doors, got " .. entry_count)
+assert(entry_count == 15, "expected 15 registered building doors, got " .. entry_count)
 
 print("building route tests passed: conditional variants and entry tasks")

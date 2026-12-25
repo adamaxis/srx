@@ -1014,7 +1014,7 @@ add_test(NAME shadowrun_beat_w5_icarus_entry
         --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
         --walkthrough w5_b13_icarus_entry
         "${CMAKE_CURRENT_BINARY_DIR}/beat-w5-icarus-entry"
-        --initial-scene 0)
+        --from-fixture "${_shadowrun_seg4_downtown_arrival_fixture}")
 set_tests_properties(shadowrun_beat_w5_icarus_entry
     PROPERTIES LABELS "walkthrough" TIMEOUT 180
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")

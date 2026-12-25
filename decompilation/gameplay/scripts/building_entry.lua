@@ -84,6 +84,66 @@ local function run_frag_bouncer(entry, g)
     return true
 end
 
+local function has_active_elf_companion(party)
+    for slot = 1, 2 do
+        local m = type(party) == "table" and party[slot] or nil
+        local life = type(m) == "table" and type(m.runner_facts) == "table" and m.runner_facts.lifecycle or nil
+        if life and life.active == true and m.race == E.RunnerRace.ELF then return true end
+    end
+    return false
+end
+
+local function run_icarus_bouncer(entry, g)
+    -- ROM 0x1FE98 -> cmd 0x57 (0x222DA: rep>=6 | bit10 | elf) / cmd 0x58 (0x2235C).
+    local picked = game.ui.prompt_text(g.menu, entry.pages[1], {
+        { id = "enter", label = "I'd like to go in." },
+        { id = "info", label = "I'm looking for some information." },
+        { id = "leave", label = "I'll talk to you later, chum." },
+    }, entry.speaker_id, entry.text_profile)
+    local st = game.state or {}
+    if picked == "enter" then
+        local party = type(game.party) == "function" and game.party() or nil
+        local lead = type(party) == "table" and party[0] or nil
+        local rep = type(lead) == "table" and type(lead.skills) == "table" and lead.skills.reputation or 0
+        local allow_text = rep >= 6 and g.rep_ok
+            or (st[E.StoryFact.MICHAEL_ALIAS_LEARNED] == true and g.caleb_ok)
+            or (has_active_elf_companion(party) and g.elf_ok)
+            or nil
+        say(entry, allow_text or g.refused, false)
+        return allow_text == nil
+    elseif picked == "info" then
+        local opts, replies = {}, {}
+        local function add(id, label, reply)
+            opts[#opts + 1] = { id = id, label = label }
+            replies[id] = reply
+        end
+        if st[E.StoryFact.TARISLAR_ASKED_SHALE] == true then
+            if st[E.StoryFact.MICHAEL_ALIAS_LEARNED] == true then
+                add("caleb", "What can you tell me about Caleb Brightmore?", g.info_caleb_known)
+            elseif st[E.StoryFact.MICHAEL_MISSION_TOLD] ~= true then
+                add("caleb", "What can you tell me about Caleb Brightmore?", g.info_caleb_unk)
+            end
+            if st[E.StoryFact.OWLFEATHER_ASKED] ~= true then
+                add("owl", "Do you know where I can find David Owlfeather?", g.info_owlfeather)
+            end
+        end
+        if st[E.StoryFact.MAKO_DEFEATED] == true or
+           st[E.StoryFact.GILLIAN_INITIATION] == true or
+           st[E.StoryFact.GARDEN_APTS_ENTERED] == true then
+            add("ellisia", "What can you tell me about Ellisia?", g.info_ellisia)
+        end
+        if #opts == 0 then
+            say(entry, g.info_none, false)
+            return true
+        end
+        local topic = game.ui.prompt_text(g.info_menu, g.info_prompt, opts, entry.speaker_id, entry.text_profile)
+        say(entry, replies[topic] or g.info_none, false)
+        return true
+    end
+    say(entry, g.leave, false)
+    return true
+end
+
 local function run_dialogue(entry)
     local status = game.field and game.field.package_run_status or nil
     if status == E.PackageRunStatus.HANDOFF_DUE and entry.pickup ~= nil then
@@ -93,8 +153,9 @@ local function run_dialogue(entry)
         say(entry, entry.dropoff, false)
         return true
     end
-    if entry.gate ~= nil and entry.gate.kind == "frag_bouncer" then
-        return run_frag_bouncer(entry, entry.gate)
+    if entry.gate ~= nil then
+        if entry.gate.kind == "frag_bouncer" then return run_frag_bouncer(entry, entry.gate) end
+        if entry.gate.kind == "icarus_bouncer" then return run_icarus_bouncer(entry, entry.gate) end
     end
     local choice = entry.choice
     if choice ~= nil then

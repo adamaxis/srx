@@ -48,9 +48,16 @@ local function enter_icarus(host)
     local placed, placement_error = host.place_within_scene(
         E.Scene.DOWNTOWN_SEATTLE, 27392, 10496)
     assert(placed, placement_error or "Icarus entrance placement failed")
-    local entered, movement_error = host.hold_until_modal(
+    local modal, movement_error = host.hold_until_modal(
         "UP", 180, E.Scene.ICARUS_DESCENDING)
-    assert(entered, movement_error or "Icarus entrance did not change scene")
+    assert(modal, movement_error or "Icarus entrance did not open bouncer dialogue")
+    if host.snapshot().dialogue_open then
+        for _ = 1, 8 do
+            if not host.snapshot().dialogue_open then break end
+            host.press("A", 1)
+            host.advance(6)
+        end
+    end
     assert(host.wait_for_scene(E.Scene.ICARUS_DESCENDING, 120),
         "Icarus entrance did not reach Scene 12")
     local settled, settle_error = host.advance(120)

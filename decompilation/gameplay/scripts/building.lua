@@ -15,29 +15,18 @@ local condition_evaluator = ConditionEvaluator.new(
 local validated_condition_catalog
 
 local route_kind = {
-    no_route = "no_route",
-    dialogue = "dialogue",
-    field_service = "field_service",
-    area_event = "area_event",
-    area_event_override = "area_event_override",
-    source_activity_return = "source_activity_return",
-    source_boundary = "source_boundary",
+    no_route = "no_route", dialogue = "dialogue", field_service = "field_service",
+    area_event = "area_event", area_event_override = "area_event_override",
+    source_activity_return = "source_activity_return", source_boundary = "source_boundary",
 }
-
 local route_script = {
-    none = "none",
-    map_event_table = "area_event_table",
-    lua_dialogue = "lua_dialogue",
+    none = "none", map_event_table = "area_event_table", lua_dialogue = "lua_dialogue",
     host_field_service = "host_field_service",
-    source_activity_return = "source_activity_return",
-    source_boundary = "source_boundary",
+    source_activity_return = "source_activity_return", source_boundary = "source_boundary",
 }
-
 local destination_mode = {
-    field = "field",
-    resource_activity = "resource_activity",
-    scripted_activity = "scripted_activity",
-    halted = "halted",
+    field = "field", resource_activity = "resource_activity",
+    scripted_activity = "scripted_activity", halted = "halted",
 }
 
 local destination_range = {
@@ -202,34 +191,25 @@ local function entry_dialogue_fields(link, context)
         return nil, unresolved_condition_reason(link, "entry", condition)
     end
 
-    local text_profile = clean_opt(link.entry_text_profile)
-    local speaker_id = clean_opt(link.entry_speaker_id)
-    local event_id = clean_opt(link.entry_event_id)
-    local continue_result = clean_opt(link.entry_continue_result_id)
-    local continue_outcome = clean_opt(link.entry_continue_outcome_type)
-    local resource_override = clean_opt(link.entry_resource_override)
-    local scene_runtime_state = clean_opt(link.entry_scene_runtime_state)
-    assert(continue_result == "" or continue_outcome == "",
-        "location entry dialogue cannot use both result forms")
-    assert(resource_override == "" or
-           continue_result ~= "" or continue_outcome ~= "",
-        "resource entry override needs a successful dialogue outcome")
-    assert(scene_runtime_state == "" or
-           continue_result ~= "" or continue_outcome ~= "",
-        "scene-runtime entry state needs a successful dialogue outcome")
-    return {
-        entry_dialogue_module = module,
-        entry_dialogue_function = function_name,
-        entry_location_type = location_type,
-        entry_location_id = location_id,
-        entry_text_profile = text_profile,
-        entry_speaker_id = speaker_id,
-        entry_event_id = event_id,
-        entry_continue_result_id = continue_result,
-        entry_continue_outcome_type = continue_outcome,
-        entry_resource_override = resource_override,
-        entry_scene_runtime_state = scene_runtime_state,
+    local out = {
+        entry_dialogue_module = module, entry_dialogue_function = function_name,
+        entry_location_type = location_type, entry_location_id = location_id,
     }
+    for _, key in ipairs({
+        "entry_text_profile", "entry_speaker_id", "entry_event_id",
+        "entry_continue_result_id", "entry_continue_outcome_type",
+        "entry_resource_override", "entry_scene_runtime_state",
+    }) do
+        out[key] = clean_opt(link[key])
+    end
+    local has_continue = out.entry_continue_result_id ~= "" or out.entry_continue_outcome_type ~= ""
+    assert(out.entry_continue_result_id == "" or out.entry_continue_outcome_type == "",
+        "location entry dialogue cannot use both result forms")
+    assert(out.entry_resource_override == "" or has_continue,
+        "resource entry override needs a successful dialogue outcome")
+    assert(out.entry_scene_runtime_state == "" or has_continue,
+        "scene-runtime entry state needs a successful dialogue outcome")
+    return out
 end
 
 local function add_entry_dialogue(route, link, context)
@@ -247,25 +227,15 @@ local function location_script_task(link, prefix)
     local module = link[prefix .. "_module"] or ""
     if module == "" or module == "-" then return nil end
 
-    local function_name = link[prefix .. "_function"] or ""
-    local location_type = link.location_type or ""
-    local location_id = link.location_id or ""
-    local text_profile = link.location_text_profile or ""
-    local speaker_id = link.location_speaker_id or ""
-    assert(function_name ~= "" and function_name ~= "-" and
-           location_type ~= "" and location_type ~= "-" and
-           location_id ~= "" and location_id ~= "-" and
-           text_profile ~= "" and text_profile ~= "-" and
-           speaker_id ~= "" and speaker_id ~= "-",
-        "location script task has incomplete module/function/context data")
-    return {
-        module = module,
-        function_name = function_name,
-        location_type = location_type,
-        location_id = location_id,
-        text_profile = text_profile,
-        speaker_id = speaker_id,
+    local task = {
+        module = module, function_name = clean_opt(link[prefix .. "_function"]),
+        location_type = clean_opt(link.location_type), location_id = clean_opt(link.location_id),
+        text_profile = clean_opt(link.location_text_profile), speaker_id = clean_opt(link.location_speaker_id),
     }
+    for _, v in pairs(task) do
+        assert(v ~= "", "location script task has incomplete module/function/context data")
+    end
+    return task
 end
 
 local function add_location_script_tasks(route, link)
@@ -276,13 +246,7 @@ local function add_location_script_tasks(route, link)
 end
 
 local function resolve_mode(mode, scene_id)
-    if mode == destination_mode.field or
-       mode == destination_mode.resource_activity or
-       mode == destination_mode.scripted_activity or
-       mode == destination_mode.halted then
-        return mode
-    end
-    return classify_area_event_destination(scene_id)
+    return destination_mode[mode] or classify_area_event_destination(scene_id)
 end
 
 local function transition_matches_link(link, context)
@@ -643,58 +607,36 @@ end
 -- A floor index may preview a destination, but confirmed travel uses the
 -- current floor, which changes only after the A-button lift animation.
 function Building.resolve_field_location_entry(context)
-    if type(context) ~= "table" or
-       type(context.scene_id) ~= "number" or
+    if type(context) ~= "table" or type(context.scene_id) ~= "number" or
        context.scene_id % 1 ~= 0 or context.scene_id < 0 or
        type(context.event_code) ~= "string" or
        type(context.source_elevator_groups) ~= "table" then
         return nil
     end
-
-    if context.event_code ~= "event_29" then
-        return { action = "no_action" }
-    end
-
-    local group = context.source_elevator_groups[context.scene_id + 1]
+    local group = context.event_code == "event_29" and
+        context.source_elevator_groups[context.scene_id + 1] or nil
     if type(group) ~= "table" or #group == 0 then
         return { action = "no_action" }
     end
-    if #group < 2 or #group > 6 then
-        return nil
-    end
+    if #group < 2 or #group > 6 then return nil end
 
-    local entry_floor = 0
-    local seen = {}
+    local entry_floor, seen = 0, {}
     for floor, scene_id in ipairs(group) do
-        if not is_byte(scene_id) or seen[scene_id] then
-            return nil
-        end
+        if not is_byte(scene_id) or seen[scene_id] then return nil end
         seen[scene_id] = true
-        if scene_id == context.scene_id then
-            entry_floor = floor - 1
-        end
+        if scene_id == context.scene_id then entry_floor = floor - 1 end
     end
-
-    return {
-        action = "open_elevator_selector",
-        floor_scenes = group,
-        entry_floor = entry_floor,
-    }
+    return { action = "open_elevator_selector", floor_scenes = group, entry_floor = entry_floor }
 end
 
 function Building.resolve_elevator_destination(context)
-    if type(context) ~= "table" or
-       type(context.floor_scenes) ~= "table" or
-       type(context.floor_index) ~= "number" or
-       context.floor_index % 1 ~= 0 or
-       context.floor_index < 0 or
-       context.floor_index >= #context.floor_scenes then
+    if type(context) ~= "table" or type(context.floor_scenes) ~= "table" or
+       type(context.floor_index) ~= "number" or context.floor_index % 1 ~= 0 or
+       context.floor_index < 0 or context.floor_index >= #context.floor_scenes then
         return nil
     end
-
     local destination = context.floor_scenes[context.floor_index + 1]
-    if not is_byte(destination) then return nil end
-    return destination
+    return is_byte(destination) and destination or nil
 end
 
 return Building

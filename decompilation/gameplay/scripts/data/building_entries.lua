@@ -10,6 +10,25 @@ end
 
 return {
     [0] = { -- Downtown Seattle
+        event_1 = door("downtown_site_08_icarus_descending", "entry_gated", "salish_sinsearach_guard", "salish.sinsearach", {
+            "<Icarus Descending is a high-class restaurant in the elven part of Downtown.||You have heard many times how culturally biased the management is toward humans, something only a prestigious establisment can get away with.||A burly elven bouncer stands guard at the door.>",
+        },
+            "Well, round-ear.||Can you complete a simple task like delivering this package?||I doubt it.||<He shoves the package into you, and steps back.>",
+            "Do you have the package, breeder?||Or have you lost it?||<He grabs the package from you, checks it, and begrudingly pays for your service.>",
+            nil, {
+                kind = "icarus_bouncer", menu = "icarus_bouncer", info_menu = "icarus_bouncer_info",
+                rep_ok = "<The elven bouncer sizes you up.>||So, this is the Joshua that's tripping tongues.||You should know we don't like to serve your type, but you seem to know how to take care of yourself.||<He steps aside and lets you enter.>",
+                caleb_ok = "How's it feel to have friends in high places?||Hurry up, and go on in.  You're scaring away the good folk who belong here!",
+                elf_ok = "<The elven bouncer looks you over with obvious contempt, then gazes at your elf companion.>||Normally, we frown on breeders here, but since you're with family, I guess we can seat you.",
+                refused = "Yeah, I bet you would, breeder.||Do you have a reservation?||<Before you can answer, he continues.>||I thought not.  We are quite full this evening.||Try back later, like next century.",
+                leave = "<The bouncer looks rather pleased now that you are leaving.>",
+                info_none = "Go away.||<The bouncer looks rather pleased now that you are leaving.>",
+                info_prompt = "Speak fast, human.",
+                info_caleb_known = "<The pouncer studies you with discomfort.>||Joshua, right?  Mr. Brightmore said to send you back to his booth when you came, so hop to it, little man.||And don't be causing any problems!",
+                info_caleb_unk = "Even if Mr. Brightmore were here, and I'm not saying he is, I don't think you've got anything he'd be interested in seeing.||Why don't you hit the road, human?",
+                info_owlfeather = "The AmerIndian Ranger?||He comes in every now and again when he wants some high culture.||He spends most of his time in the wilderness, though.||Now I'm asking you nicely to leave, human scum.",
+                info_ellisia = "What does a round-ear like you know about Ellisia?||He was one of the first elven heroes, but most elves won't talk about Ellisia.||You'd best whisper that name before you upset the wrong people.||<The bouncer refuses to elaborate further.>",
+            }), -- ROM 0x1FE98 / 0x222DA / 0x2235C
         event_4 = door("downtown_site_06_mitsuhama", "exit_prompt", "aragorn_mitsuhama_narrator", "salish.owlfeather", {
             "<You enter the Seattle Corporate office of Mistuhama Computer Technologies.||The entryway is quite stunning, with holos displaying many robotic devices Mitsuhama has recently developed.>",
             '<Entering the lobby, you are accosted by Corporate Security.||Upon discovering you have no business there, you are "escorted" out.>',
