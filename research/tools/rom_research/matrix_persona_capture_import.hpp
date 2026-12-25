@@ -35,9 +35,11 @@ std::array<shadowrun::native::Rgba8, 16U> read_matrix_capture_palette(
 // t_kdmg uses different tile-1760 contents for the f727 projectile and f757
 // impact: hashes ada2eb and 01b39a resolve to these ROM pattern sources. Both
 // use palette line 1 from ROM 0xE2E5A.
-constexpr std::array<MatrixEffectAssetSourceRow, 2> kMatrixImpactSources{{
+constexpr std::array<MatrixEffectAssetSourceRow, 4> kMatrixImpactSources{{
     {7U, 2U, 0xF14AAU, 0xE2E5AU, "ROM 0xF14AA / ROM 0xE2E5A"},
     {8U, 3U, 0xF187EU, 0xE2E5AU, "ROM 0xF187E / ROM 0xE2E5A"},
+    {22U, 2U, 0xF154EU, 0xE2E5AU, "ROM 0xF154E / ROM 0xE2E5A"},
+    {23U, 3U, 0xF15F2U, 0xE2E5AU, "ROM 0xF15F2 / ROM 0xE2E5A"},
 }};
 
 // Offline importer: capture sprite layouts plus ROM pattern banks.

@@ -5009,8 +5009,8 @@ struct GameScriptRuntime::Impl {
                         *ic_action_phase >= 0 && *ic_action_phase <= 5 &&
                         ic_attack_effect_frame.has_value() &&
                         (*ic_attack_effect_frame == static_cast<int>(ScriptMatrixIcAttackEffectFrame::none) ||
-                         *ic_attack_effect_frame == static_cast<int>(ScriptMatrixIcAttackEffectFrame::small) ||
-                         *ic_attack_effect_frame == static_cast<int>(ScriptMatrixIcAttackEffectFrame::large)) &&
+                         *ic_attack_effect_frame == static_cast<int>(ScriptMatrixIcAttackEffectFrame::small) || *ic_attack_effect_frame == static_cast<int>(ScriptMatrixIcAttackEffectFrame::large) ||
+                         *ic_attack_effect_frame == static_cast<int>(ScriptMatrixIcAttackEffectFrame::charge) || *ic_attack_effect_frame == static_cast<int>(ScriptMatrixIcAttackEffectFrame::projectile_large)) &&
                         ic_attack_effect_x.has_value() &&
                         *ic_attack_effect_x >= 0 && *ic_attack_effect_x < 320 &&
                         ic_attack_effect_y.has_value() &&

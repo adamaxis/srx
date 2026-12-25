@@ -306,7 +306,7 @@ local hit_view = MatrixSession.traversal_view(hit_state)
 assert(hit_view.ic_action_phase == E.MatrixIcActionPhase.IC_FLASH and hit_view.persona_condition == 10 and hit_view.ic_attack_effect_frame == -1,
     "ROM charge begins with the original IC sprite and intact persona")
 idle_frames(hit_screen, hit_context, 1); hit_view = MatrixSession.traversal_view(hit_state)
-assert(hit_view.ic_attack_effect_frame == E.MatrixIcAttackSprite.SMALL and hit_view.ic_attack_effect_x == 156 and hit_view.ic_attack_effect_y == 74,
+assert(hit_view.ic_attack_effect_frame == E.MatrixIcAttackSprite.CHARGE and hit_view.ic_attack_effect_x == 156 and hit_view.ic_attack_effect_y == 74,
     "ROM f698 publishes the small charge sprite at its captured origin")
 checked_frames(hit_screen, hit_context, 29, function(frame) return hit_record.persona_condition == 10 end,
     "production hit leaves persona unchanged during flash frame %d")
@@ -314,7 +314,7 @@ hit_view = MatrixSession.traversal_view(hit_state)
 assert(hit_view.ic_action_phase == E.MatrixIcActionPhase.PROJECTILE and hit_view.ic_attack_effect_frame == E.MatrixIcAttackSprite.SMALL and hit_view.ic_attack_effect_x == 166 and hit_view.ic_attack_effect_y == 72,
     "ROM f727 publishes the projectile sprite at the IC origin")
 idle_frames(hit_screen, hit_context, 1); hit_view = MatrixSession.traversal_view(hit_state)
-assert(hit_view.ic_attack_effect_frame == E.MatrixIcAttackSprite.LARGE and hit_view.ic_attack_effect_x == 156 and hit_view.ic_attack_effect_y == 66 and hit_view.ic_attack_effect_flip_x,
+assert(hit_view.ic_attack_effect_frame == E.MatrixIcAttackSprite.PROJECTILE_LARGE and hit_view.ic_attack_effect_x == 156 and hit_view.ic_attack_effect_y == 66 and hit_view.ic_attack_effect_flip_x,
     "ROM f728 switches to the flipped large projectile sprite")
 idle_frames(hit_screen, hit_context, 14); hit_view = MatrixSession.traversal_view(hit_state)
 assert(hit_view.ic_action_phase == E.MatrixIcActionPhase.PROJECTILE and hit_view.ic_attack_effect_y > 72 and hit_view.ic_attack_effect_y < 116,

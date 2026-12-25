@@ -708,7 +708,7 @@ enum class ScriptMatrixIcActionPhase : int {
     idle = 0, ic_flash = 1, projectile = 2,
     damage = 3, miss_return = 4, hit_pose = 5,
 };
-enum class ScriptMatrixIcAttackEffectFrame : int { none = -1, small = 7, large = 8 }; enum class ScriptMatrixPlaneATileEffectFrame : int { none = -1, spark_1 = 0, spark_2 = 1 };
+enum class ScriptMatrixIcAttackEffectFrame : int { none = -1, small = 7, large = 8, charge = 22, projectile_large = 23 }; enum class ScriptMatrixPlaneATileEffectFrame : int { none = -1, spark_1 = 0, spark_2 = 1 };
 enum class ScriptMatrixPersonaAsset : int { hit_recoil = 20 };
 
 enum class ScriptMatrixPersonaDumpPhase : int { none = 0, static_noise = 1, static_hold = 2, black = 3 };

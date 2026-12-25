@@ -2917,7 +2917,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_matrix_gpgx_test_d
 # Keep cached IC attack art current when broad asset extraction is disabled.
 if(NOT srx_extract_assets_enabled AND EXISTS "${SHADOWRUN_US_ROM}")
     set(matrix_persona_layouts "${CMAKE_CURRENT_SOURCE_DIR}/../../../research/tools/rom_research/matrix_persona_layouts.tsv")
-    set(matrix_attack_assets "${SHADOWRUN_ASSET_DIR}/cyberspace/matrix/matrix-effect-7.png" "${SHADOWRUN_ASSET_DIR}/cyberspace/matrix/matrix-effect-8.png")
+    set(matrix_attack_assets "${SHADOWRUN_ASSET_DIR}/cyberspace/matrix/matrix-effect-7.png" "${SHADOWRUN_ASSET_DIR}/cyberspace/matrix/matrix-effect-8.png" "${SHADOWRUN_ASSET_DIR}/cyberspace/matrix/matrix-effect-22.png" "${SHADOWRUN_ASSET_DIR}/cyberspace/matrix/matrix-effect-23.png")
     foreach(capture RANGE 1000 1012)
         list(APPEND matrix_attack_assets "${SHADOWRUN_ASSET_DIR}/cyberspace/matrix/matrix-persona-${capture}.png")
     endforeach()

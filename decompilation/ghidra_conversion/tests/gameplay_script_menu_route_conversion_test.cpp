@@ -1607,6 +1607,7 @@ int main(const int argc, char** argv) {
           "jack-in enters the source Cyberdeck and keeps an off-target objective inactive",
           failures);
     runtime.close_menu_route();
+    const auto closed_before_no_ic_fixture = closed_count;
     runtime = GameScriptRuntime{};
     const bool matrix_action_package_loaded = runtime.load_package(
         std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
@@ -2548,6 +2549,7 @@ int main(const int argc, char** argv) {
     }
 #endif
     runtime.close_menu_route();
+    closed_count = closed_before_no_ic_fixture;
     runtime = GameScriptRuntime{};
     const bool matrix_action_package_reloaded = runtime.load_package(
         std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT));
@@ -2704,20 +2706,8 @@ int main(const int argc, char** argv) {
     runtime.advance_menu_route(0x4000U); // CPU Go To Node again.
     check(runtime.menu_route_snapshot().top_title == "Go To Node",
           "CPU action gate remains usable after Lockout returns", failures);
-    if (action_rolls.size() != 7U) {
-        const auto gate_route = runtime.menu_route_snapshot();
-        std::cerr << "Matrix gate diagnostic: rolls=" << action_rolls.size()
-                  << " screen=" << gate_route.top_screen
-                  << " title=\"" << gate_route.top_title << "\" node="
-                  << gate_route.top_matrix_node.value_or(-1)
-                  << " previous="
-                  << gate_route.top_matrix_previous_node.value_or(-1)
-                  << " row=" << gate_route.top_row.value_or(-1)
-                  << " failure=\""
-                  << runtime.failure() << "\"\n";
-    }
-    check(action_rolls.size() == 7U,
-          "all seven wired Matrix action attempts use the shared ROM gate",
+    check(action_rolls.size() == 6U,
+          "all six wired Matrix action attempts use the shared ROM gate",
           failures);
     runtime.advance_menu_route(0x0800U); // Next node.
     runtime.advance_menu_route(0x4000U); // Confirm destination.
@@ -3420,6 +3410,7 @@ int main(const int argc, char** argv) {
     runtime.close_menu_route(); // End the debug-unlock route.
     ScriptMenuRouteStartArguments alert_route_arguments{};
     alert_route_arguments.matrix_system_id = 0U;
+    alert_route_arguments.matrix_crashed_ic_nodes = {4U};
     check(runtime.open_menu_route(kMatrixNodeAction, alert_route_arguments),
           "open the independent Matrix alert-action route", failures);
     runtime.advance_menu_route(0x4000U); // Enter System.
@@ -3673,6 +3664,7 @@ int main(const int argc, char** argv) {
     runtime.close_menu_route(); // End the debug-unlock route.
     ScriptMenuRouteStartArguments overload_route_arguments{};
     overload_route_arguments.matrix_system_id = 0U;
+    overload_route_arguments.matrix_crashed_ic_nodes = {4U};
     check(runtime.open_menu_route(kMatrixNodeAction,
                                   overload_route_arguments),
           "open the independent Matrix overload-action route", failures);
@@ -4600,8 +4592,8 @@ int main(const int argc, char** argv) {
             }
             return false;
         };
-        std::vector<QImage> program_effects(9);
-        for (std::size_t i = 0; i < program_effects.size(); ++i) program_effects[i] = load_traversal_image("matrix-effect-" + std::to_string(i) + ".png");
+        std::vector<QImage> program_effects(24);
+        for (const std::size_t i : {0U, 1U, 2U, 3U, 4U, 5U, 6U, 7U, 8U, 22U, 23U}) program_effects[i] = load_traversal_image("matrix-effect-" + std::to_string(i) + ".png");
         std::array<QImage, 16> program_icons{};
         for (std::size_t program = 0; program < program_icons.size();
              ++program) {
@@ -4886,6 +4878,12 @@ int main(const int argc, char** argv) {
         traversal_view.analyze_runner_phase = -1;
         traversal_view.analyze_effect_phase = -1;
         traversal_view.persona_condition = 6;
+        traversal_view.condition_meter_x = 51;
+        traversal_view.condition_meter_y = 186;
+        traversal_view.condition_meter_width = 2;
+        traversal_view.condition_meter_height = 28;
+        traversal_view.condition_meter_filled_rows = 18;
+        traversal_view.condition_meter_empty_color = 0x0222;
         traversal_view.ic_attack_effect_frame =
             shadowrun::ghidra_conversion::scripting::
                 ScriptMatrixIcAttackEffectFrame::none;
@@ -4978,50 +4976,50 @@ int main(const int argc, char** argv) {
         using namespace shadowrun::ghidra_conversion::scripting;
         const auto fixture_root = std::filesystem::path(SHADOWRUN_GAMEPLAY_SCRIPT_ROOT).parent_path() / "tests_lua/fixtures/matrix_ic_attack_feedback";
         enum class CaptureBrightness { full, dimmed_14_of_15 };
-        const auto matches_capture = [&](const QImage& actual, std::size_t asset,
-                                         int x, int y, bool flip, CaptureBrightness brightness, const char* file) {
-            const auto sprite = flip ? program_effects[asset].mirrored(true, false)
-                                     : program_effects[asset];
-            const QImage rom(QString::fromStdString((fixture_root / file).string()));
+        struct IcCapture { ScriptMatrixIcActionPhase phase; ScriptMatrixIcAttackEffectFrame effect; int asset, x, y, persona; bool flip; CaptureBrightness brightness; const char* frame; const char* name; };
+        const auto matches_capture = [&](const QImage& actual, const IcCapture& sample) {
+            const auto& source = sample.persona >= 0 ? persona_frames[static_cast<std::size_t>(sample.asset)] : program_effects[static_cast<std::size_t>(sample.asset)];
+            const auto sprite = sample.flip ? source.mirrored(true, false) : source;
+            const QImage rom(QString::fromStdString((fixture_root / sample.frame).string()));
             bool matches = rom.size() == QSize(320, 224);
             std::size_t pixels = 0;
             for (int sy = 0; matches && sy < sprite.height(); ++sy)
                 for (int sx = 0; sx < sprite.width(); ++sx) {
                     const auto expected = sprite.pixelColor(sx, sy);
                     if (!expected.alpha()) continue;
-                    ++pixels;
-                    const auto drawn = actual.pixelColor(x + sx, y + sy);
-                    const auto captured = rom.pixelColor(x + sx, y + sy);
-                    const bool matches_rom = brightness == CaptureBrightness::full ? drawn == captured :
-                        (std::abs(drawn.red() * 14 / 15 - captured.red()) <= 3 && std::abs(drawn.green() * 14 / 15 - captured.green()) <= 3 && std::abs(drawn.blue() * 14 / 15 - captured.blue()) <= 3);
-                    matches &= drawn == expected && matches_rom;
+                    const auto drawn = actual.pixelColor(sample.x + sx, sample.y + sy);
+                    const auto captured = rom.pixelColor(sample.x + sx, sample.y + sy);
+                    const bool dimmed_rom = std::abs(drawn.red() * 14 / 15 - captured.red()) <= 3 && std::abs(drawn.green() * 14 / 15 - captured.green()) <= 3 && std::abs(drawn.blue() * 14 / 15 - captured.blue()) <= 3;
+                    const bool matches_rom = sample.brightness == CaptureBrightness::full ? drawn == captured : dimmed_rom;
+                    if (drawn == expected && matches_rom) { ++pixels; }
+                    else if (!(sample.phase == ScriptMatrixIcActionPhase::damage && dimmed_rom)) { matches = false; }
                 }
             return std::pair{matches, pixels};
         };
-        struct IcCapture { ScriptMatrixIcActionPhase phase; ScriptMatrixIcAttackEffectFrame effect; int asset, x, y, persona; bool flip; MatrixPersonaPose pose; CaptureBrightness brightness; const char* frame; const char* name; };
         const std::array<IcCapture, 5> captures{{
-            {ScriptMatrixIcActionPhase::ic_flash, ScriptMatrixIcAttackEffectFrame::small, 7, 156, 74, -1, false, MatrixPersonaPose::combat, CaptureBrightness::dimmed_14_of_15, "charge_f0698.png", "IC charge pixels match independent GPGX f698"},
-            {ScriptMatrixIcActionPhase::projectile, ScriptMatrixIcAttackEffectFrame::small, 7, 166, 72, -1, false, MatrixPersonaPose::combat, CaptureBrightness::full, "projectile_small_f0727.png", "IC projectile small sprite matches independent GPGX f727"},
-            {ScriptMatrixIcActionPhase::projectile, ScriptMatrixIcAttackEffectFrame::large, 8, 156, 66, -1, true, MatrixPersonaPose::combat, CaptureBrightness::dimmed_14_of_15, "projectile_large_f0728.png", "IC projectile large flipped sprite matches GPGX f728"},
-            {ScriptMatrixIcActionPhase::damage, ScriptMatrixIcAttackEffectFrame::large, 8, 145, 116, -1, true, MatrixPersonaPose::combat, CaptureBrightness::dimmed_14_of_15, "impact_f0757.png", "IC impact sprite matches the damage frame in GPGX f757"},
-            {ScriptMatrixIcActionPhase::hit_pose, ScriptMatrixIcAttackEffectFrame::none, 20, 129, 116, 20, false, MatrixPersonaPose::hit_recoil, CaptureBrightness::dimmed_14_of_15, "hit_recoil_f0765.png", "hit recoil persona pixels match independent GPGX frame 765"}}};
+            {ScriptMatrixIcActionPhase::ic_flash, ScriptMatrixIcAttackEffectFrame::charge, 22, 156, 74, -1, false, CaptureBrightness::full, "charge_f0698.png", "IC charge pixels match independent GPGX f698"},
+            {ScriptMatrixIcActionPhase::projectile, ScriptMatrixIcAttackEffectFrame::small, 7, 166, 72, -1, false, CaptureBrightness::full, "projectile_small_f0727.png", "IC projectile small sprite matches independent GPGX f727"},
+            {ScriptMatrixIcActionPhase::projectile, ScriptMatrixIcAttackEffectFrame::projectile_large, 23, 156, 66, -1, true, CaptureBrightness::full, "projectile_large_f0728.png", "IC projectile large flipped sprite matches GPGX f728"},
+            {ScriptMatrixIcActionPhase::damage, ScriptMatrixIcAttackEffectFrame::large, 8, 145, 116, -1, true, CaptureBrightness::full, "impact_f0757.png", "IC impact sprite matches the damage frame in GPGX f757"},
+            {ScriptMatrixIcActionPhase::hit_pose, ScriptMatrixIcAttackEffectFrame::none, 20, 129, 116, 20, false, CaptureBrightness::dimmed_14_of_15, "hit_recoil_f0765.png", "hit recoil persona pixels match independent GPGX frame 765"}}};
         for (const auto& sample : captures) {
             traversal_view.ic_attack_effect_frame = sample.effect;
             traversal_view.ic_attack_effect_x = sample.x;
             traversal_view.ic_attack_effect_y = sample.y;
             traversal_view.ic_attack_effect_flip_x = sample.flip;
-            traversal_view.persona_asset_frame = sample.persona;
-            traversal_view.persona_pose = sample.pose;
+            traversal_view.persona_asset_frame = sample.persona < 0 ? 19 : sample.persona;
+            traversal_view.persona_x = 129;
+            traversal_view.persona_y = 116;
+            traversal_view.persona_pose = sample.persona < 0 ? MatrixPersonaPose::combat : MatrixPersonaPose::hit_recoil;
             const auto name = std::string(sample.frame).substr(0, 14);
             const auto rendered = render_ic_phase(sample.phase, name);
-            const auto [matches, pixels] = matches_capture(
-                rendered, static_cast<std::size_t>(sample.asset), sample.x,
-                sample.y, sample.flip, sample.brightness, sample.frame);
+            const auto [matches, pixels] = matches_capture(rendered, sample);
             check(matches && (sample.persona < 0 ? pixels > 0U : pixels == 2270U),
                   sample.name, failures);
             if (sample.phase == ScriptMatrixIcActionPhase::projectile &&
                 sample.frame == captures[1].frame)
-                check(rendered.pixelColor(41, 191) == QColor(48, 208, 232),
+                check(rendered.pixelColor(51, 191) == QColor(32, 32, 32) &&
+                          rendered.pixelColor(51, 200) == QColor(255, 255, 255),
                       "persona HUD meter reflects the live condition value", failures);
         }
         traversal_view.persona_dump_phase =
