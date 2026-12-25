@@ -6,16 +6,15 @@ local MatrixCombat, DeckRules, IcScheduler = require("menu.rules.matrix_combat")
 -- System 0 CPU node 4: ROM combo 14, Killer at Active alert, reaction 15.
 local function fixture(program, rolls, node_id, analysis_level)
     local record = { mpcp = 6, hardening = 2, response = 1, persona_condition = 10, persona = { [0] = 1, [1] = 7, [2] = 2, [3] = 1 }, ratings = { [program] = 5 }, active = { [0] = program } }
-    local slots, party = { [0] = { status = DeckRules.READY, phase = 1 } }, { [0] = { attributes = { quickness = 6, intelligence = 6 }, skills = { computer = 6 }, physical = 10, karma = 0 } }
-    local world, calls = { karma_counter = 0, passive_ic_counter = 0 }, {}
+    local slots, party, world, calls = { [0] = { status = DeckRules.READY, phase = 1 } }, { [0] = { attributes = { quickness = 6, intelligence = 6 }, skills = { computer = 6 }, physical = 10, karma = 0 } }, { karma_counter = 0, passive_ic_counter = 0 }, {}
     local function k(v) return function() return v end end
-    local game = setmetatable({
-        source_random_bound = k(9), matrix_alert_random_bound = k(9), deck_record = k(record), deck_slots = k(slots), party = k(party), active_slot = k(0), matrix_world_state = k(world),
-        commit_matrix_world_state = function(u) for key, value in pairs(u) do world[key] = value end end,
-        roll_successes = function(_, target) calls[#calls + 1] = target; return rolls[#calls] or 0 end,
-    }, { __index = function() return function() return nil end end })
-    local _, state = MatrixSession.begin(0, nil, node_id or 4, nil, false, analysis_level == nil and 4 or analysis_level); state.alert = MatrixRules.ACTIVE
-    local screen, ctx = MatrixNodeAction.new({ matrix_state = state }), { game = game, redraw = function() end }; MatrixNodeAction.enter(screen, ctx); screen.traversal_view = true
+    local game = setmetatable({ source_random_bound = k(9), matrix_alert_random_bound = k(9), deck_record = k(record), deck_slots = k(slots), party = k(party), active_slot = k(0), matrix_world_state = k(world), commit_matrix_world_state = function(u) for key, value in pairs(u) do world[key] = value end end, roll_successes = function(_, target) calls[#calls + 1] = target
+            return rolls[#calls] or 0 end, }, { __index = function() return function() return nil end end })
+    local _, state = MatrixSession.begin(0, nil, node_id or 4, nil, false, analysis_level == nil and 4 or analysis_level)
+    state.alert = MatrixRules.ACTIVE
+    local screen, ctx = MatrixNodeAction.new({ matrix_state = state }), { game = game, redraw = function() end }
+    MatrixNodeAction.enter(screen, ctx)
+    screen.traversal_view = true
     return screen, state, ctx, slots, calls
 end
 local screen, state, ctx, slots, calls = fixture(MatrixPrograms.P.DECEPTION, { 4, 0 })
@@ -24,59 +23,79 @@ MatrixNodeAction.input(screen, E.Pad.A, ctx)
 assert(#calls == 2 and calls[2] == 7, "Deception opposes the IC with Evasion 7")
 for _ = 1, MatrixPrograms.DECEPTION_FRAMES - 1 do MatrixNodeAction.input(screen, 0, ctx) end
 assert(slots[0].phase == E.MatrixProgramStatus.MASKING and state.nodes[4].ic_condition > 0 and screen.active_program_status_label == MatrixSession.program_status_label(E.MatrixProgramStatus.MASKING), "Deception holds Masking for 106 frames")
-local out = MatrixNodeAction.input(screen, 0, ctx); assert(state.nodes[4].ic_condition == 0 and slots[0].phase == 6 and not MatrixSession.current_node_has_live_ic(state) and not (out and out.transition == E.MenuTransition.EXIT) and not (state.ic_scheduler and state.ic_scheduler.combat_started), "a Deception success crashes the IC, keeps the decker in, and arms nothing (no 0x1B706)")
+local out = MatrixNodeAction.input(screen, 0, ctx)
+assert(state.nodes[4].ic_condition == 0 and slots[0].phase == 6 and not MatrixSession.current_node_has_live_ic(state) and not (out and out.transition == E.MenuTransition.EXIT) and not (state.ic_scheduler and state.ic_scheduler.combat_started), "a Deception success crashes the IC, keeps the decker in, and arms nothing (no 0x1B706)")
 screen, state, ctx, slots, calls = fixture(MatrixPrograms.P.DECEPTION, { 2, 2, 3, 0 })
-MatrixNodeAction.input(screen, E.Pad.B, ctx); for _ = 1, MatrixPrograms.DECEPTION_FRAMES do MatrixNodeAction.input(screen, 0, ctx) end
+MatrixNodeAction.input(screen, E.Pad.B, ctx)
+for _ = 1, MatrixPrograms.DECEPTION_FRAMES do MatrixNodeAction.input(screen, 0, ctx) end
 assert(slots[0].phase == 10 and state.nodes[4].ic_condition > 0, "blocked Deception")
 MatrixNodeAction.input(screen, E.Pad.C, ctx)
 assert(#calls == 4 and slots[0].phase == E.MatrixProgramStatus.MASKING, "Deception retries")
 screen, state, ctx, slots, calls = fixture(MatrixPrograms.P.DECEPTION, {})
-state.ic_scheduler = IcScheduler.new(); state.ic_scheduler.node_id = state.current_node
-IcScheduler.start_encounter(state.ic_scheduler); MatrixNodeAction.input(screen, E.Pad.A, ctx)
+state.ic_scheduler = IcScheduler.new()
+state.ic_scheduler.node_id = state.current_node
+IcScheduler.start_encounter(state.ic_scheduler)
+MatrixNodeAction.input(screen, E.Pad.A, ctx)
 assert(#calls == 0 and slots[0].phase == 11, "Deception is refused once the IC is engaged")
 screen, state, ctx, slots, calls = fixture(MatrixPrograms.P.DECEPTION, { 0 })
-local record = ctx.game.deck_record(); MatrixNodeAction.input(screen, E.Pad.A, ctx); assert(slots[0].phase == 7 and record.active[0] == MatrixPrograms.P.DECEPTION and state.ic_scheduler.combat_started, "a failed Deception fails, stays loaded, arms")
+MatrixNodeAction.input(screen, E.Pad.A, ctx)
+assert(slots[0].phase == 7 and ctx.game.deck_record().active[0] == MatrixPrograms.P.DECEPTION and state.ic_scheduler.combat_started, "a failed Deception fails, stays loaded, arms")
 -- 0x1A396: zero-hit 0x56268 after failed Deception starts no attack.
 local phases = {}
-for _ = 1, 260 do MatrixNodeAction.input(screen, 0, ctx); phases[state.ic_scheduler.action_phase] = true end
+for _ = 1, 260 do
+    MatrixNodeAction.input(screen, 0, ctx)
+    phases[state.ic_scheduler.action_phase] = true
+end
 assert(#calls == 2 and not state.ic_scheduler.pending_attack and not phases[E.MatrixIcActionPhase.IC_FLASH], "a zero-hit Killer turn rolls once and plays no attack")
 screen, state, ctx, slots, calls = fixture(MatrixPrograms.P.RELOCATE, {})
 MatrixNodeAction.input(screen, E.Pad.A, ctx)
 assert(#calls == 0 and slots[0].phase == 12 and not state.ic_scheduler.combat_started, "Relocate has no effect on Killer IC and does not arm it")
 screen, state, ctx, slots, calls = fixture(MatrixCombat.PROGRAM.ATTACK, { 3, 0 })
-MatrixNodeAction.input(screen, E.Pad.A, ctx); for _ = 1, 63 do MatrixNodeAction.input(screen, 0, ctx) end
+MatrixNodeAction.input(screen, E.Pad.A, ctx)
+for _ = 1, 63 do MatrixNodeAction.input(screen, 0, ctx) end
 assert(calls[2] == 7, "Attack opposes the IC with Evasion, not Masking")
 -- A live IC stays hidden through bypass; the beaten node retains knowledge and re-enters in colour.
 screen, state, ctx, slots, calls = fixture(MatrixPrograms.P.DECEPTION, { 4, 0 }, 1, E.MatrixNodeKnowledge.UNKNOWN)
-local original_condition = state.nodes[1].ic_condition; local view, hidden = MatrixSession.traversal_view(state), false
+local original_condition = state.nodes[1].ic_condition
+local view, hidden = MatrixSession.traversal_view(state), false
 hidden = view.palette_theme == 0 and view.ice_label == " Ice Unknown  "
 MatrixNodeAction.input(screen, E.Pad.A, ctx)
 for _ = 1, MatrixPrograms.DECEPTION_FRAMES - 1 do
-    MatrixNodeAction.input(screen, 0, ctx); view = MatrixSession.traversal_view(state)
+    MatrixNodeAction.input(screen, 0, ctx)
+    view = MatrixSession.traversal_view(state)
     hidden = hidden and MatrixSession.current_node_analysis_level(state) == E.MatrixNodeKnowledge.UNKNOWN and view.palette_theme == 0 and view.ice_label == " Ice Unknown  "
 end
 assert(hidden, "live IC stays grey and unknown throughout the bypass")
 MatrixNodeAction.input(screen, 0, ctx)
 -- Bypass omits the explosion; ROM 0x1AED8/0x1D280 runs a 95-frame derez (scanlines 81..175) straight to the node menu.
 assert(state.ic_exit and MatrixSession.current_node_analysis_level(state) == E.MatrixNodeKnowledge.UNKNOWN, "bypass waits to reveal knowledge until node-menu entry")
-for _ = 1, 95 do MatrixNodeAction.input(screen, 0, ctx); assert(state.ic_exit and MatrixSession.current_node_analysis_level(state) == E.MatrixNodeKnowledge.UNKNOWN, "bypass holds knowledge through the 95-frame derez") end; MatrixNodeAction.input(screen, 0, ctx)
+for _ = 1, 95 do
+    MatrixNodeAction.input(screen, 0, ctx)
+    assert(state.ic_exit and MatrixSession.current_node_analysis_level(state) == E.MatrixNodeKnowledge.UNKNOWN, "bypass holds knowledge through the 95-frame derez")
+end
+MatrixNodeAction.input(screen, 0, ctx)
 assert(state.nodes[1].ic_condition == 0 and MatrixSession.current_node_analysis_level(state) == E.MatrixNodeKnowledge.FULL, "bypass node-menu entry grants full knowledge")
 assert(MatrixSession.select_node_action(state, "leave_node") and MatrixSession.commit_node_selection(state) and state.current_node == 2, "leave the beaten node in the same system")
 assert(MatrixSession.select_node_action(state, "leave_node") and MatrixSession.step_link(state, true) and MatrixSession.commit_node_selection(state) and state.current_node == 1, "return to the beaten node")
-state.attempts = 3; MatrixNodeAction.enter(screen, ctx); view = MatrixSession.traversal_view(state)
+state.attempts = 3
+MatrixNodeAction.enter(screen, ctx)
+view = MatrixSession.traversal_view(state)
 assert(screen.world_entry_pending and state.attempts == 0 and view.palette_theme == state.nodes[1].colour and not MatrixSession.current_node_has_live_ic(state), "ROM node entry clears alert attempts before rebuilding its coloured no-IC menu")
 while screen.world_entry_pending do MatrixNodeAction.input(screen, 0, ctx) end
 MatrixNodeAction.input(screen, 0, ctx)
 assert(screen.matrix_traversal_view == nil and #screen.labels > 0, "beaten re-entry settles into the node menu")
-MatrixSession.finish(state); local fresh, fresh_state = MatrixSession.begin(0, nil, 1, nil, false, nil, state.map_knowledge)
+MatrixSession.finish(state)
+local fresh, fresh_state = MatrixSession.begin(0, nil, 1, nil, false, nil, state.map_knowledge)
 assert(fresh and fresh_state.nodes[1].ic_condition == original_condition, "fresh system entry reloads the source IC condition")
-MatrixSession.finish(fresh_state); screen, state, ctx, slots, calls = fixture(MatrixCombat.PROGRAM.ATTACK, { 4, 0 }, 4, E.MatrixNodeKnowledge.UNKNOWN)
-state.nodes[4].ic_condition = 4; MatrixNodeAction.input(screen, E.Pad.A, ctx); for _ = 1, 63 do MatrixNodeAction.input(screen, 0, ctx) end
+MatrixSession.finish(fresh_state)
+screen, state, ctx, slots, calls = fixture(MatrixCombat.PROGRAM.ATTACK, { 4, 0 }, 4, E.MatrixNodeKnowledge.UNKNOWN)
+state.nodes[4].ic_condition = 4
+MatrixNodeAction.input(screen, E.Pad.A, ctx)
+for _ = 1, 63 do MatrixNodeAction.input(screen, 0, ctx) end
 -- ROM 0x1A824/0x1AED8/0x1D280: 46-frame explosion, 95-frame derez (scanlines 81..175), then node menu.
 -- In-flight projectile setup: its impact would fall on crash+9, when ROM 0x1A824 cancels it.
-state.ic_scheduler.pending_attack = { game = ctx.game, record = ctx.game.deck_record(), slots = slots, party = ctx.game.party(), runner = ctx.game.party()[0], node = state.nodes[4], world = ctx.game.matrix_world_state(), hits = 4,
-    deck = { persona = 10, mpcp = 6, response = 1, hardening = 2 }, decker = { d81c = 6, computer = 6, physical = 10 }, action_state = { mode = 0, alert = state.alert, shield = 0, smoke = 0, mirrors = 0, karma_counter = 0 } }
-state.ic_scheduler.action_phase = E.MatrixIcActionPhase.PROJECTILE; state.ic_scheduler.action_frames_remaining = 9; state.ic_scheduler.action_phase_frame = 0
+state.ic_scheduler.pending_attack = { game = ctx.game, record = ctx.game.deck_record(), slots = slots, party = ctx.game.party(), runner = ctx.game.party()[0], node = state.nodes[4], world = ctx.game.matrix_world_state(), hits = 4, deck = { persona = 10, mpcp = 6, response = 1, hardening = 2 }, decker = { d81c = 6, computer = 6, physical = 10 }, action_state = { mode = 0, alert = state.alert, shield = 0, smoke = 0, mirrors = 0, karma_counter = 0 } }
+state.ic_scheduler.action_phase, state.ic_scheduler.action_frames_remaining, state.ic_scheduler.action_phase_frame = E.MatrixIcActionPhase.PROJECTILE, 9, 0
 for frame = 0, 141 do
     local view = MatrixSession.traversal_view(state)
     if frame == 8 then assert(state.ic_scheduler.pending_attack, "an IC projectile can continue until the impact burst ends") elseif frame == 9 then assert(not state.ic_scheduler.pending_attack and not state.ic_scheduler.combat_started and ctx.game.deck_record().persona_condition == 10, "the ROM crash handoff cancels an in-flight IC attack before its late impact") end
@@ -88,5 +107,12 @@ for frame = 0, 141 do
 end
 assert(state.nodes[4].ic_condition == 0 and MatrixSession.current_node_analysis_level(state) == E.MatrixNodeKnowledge.FULL, "Attack crash grants knowledge at result resolution")
 assert(not state.ic_exit and not screen.matrix_traversal_view and #screen.labels > 0, "crash opens the node menu only after all 141 transition frames")
-local _, no_ic = MatrixSession.begin(0, nil, 0); local no_ic_screen = MatrixNodeAction.new({ matrix_state = no_ic, traversal_view = true }); assert(MatrixSession.current_node_analysis_level(no_ic) == E.MatrixNodeKnowledge.FULL, "no-IC entry starts with full knowledge"); MatrixNodeAction.enter(no_ic_screen, ctx); assert(no_ic_screen.world_entry_pending and not MatrixSession.current_node_has_live_ic(no_ic), "ROM no-IC node enters through the production path without a fight"); while no_ic_screen.world_entry_pending do MatrixNodeAction.input(no_ic_screen, 0, ctx) end; assert(not MatrixSession.current_node_has_live_ic(no_ic) and no_ic_screen.matrix_traversal_view and no_ic.world_entry.phase == "settled" and not no_ic_screen.matrix_traversal_view.ic_visible, "no-IC entry settles to the node view without IC combat")
-MatrixSession.finish(no_ic); print("matrix_bypass_program_tests: Deception/Relocate, Attack crash, no-IC entry, and knowledge rules pass")
+local _, no_ic = MatrixSession.begin(0, nil, 0)
+local no_ic_screen = MatrixNodeAction.new({ matrix_state = no_ic, traversal_view = true })
+assert(MatrixSession.current_node_analysis_level(no_ic) == E.MatrixNodeKnowledge.FULL, "no-IC entry starts with full knowledge")
+MatrixNodeAction.enter(no_ic_screen, ctx)
+assert(no_ic_screen.world_entry_pending and not MatrixSession.current_node_has_live_ic(no_ic), "ROM no-IC node enters through the production path without a fight")
+while no_ic_screen.world_entry_pending do MatrixNodeAction.input(no_ic_screen, 0, ctx) end
+assert(not MatrixSession.current_node_has_live_ic(no_ic) and no_ic_screen.matrix_traversal_view and no_ic.world_entry.phase == "settled" and not no_ic_screen.matrix_traversal_view.ic_visible, "no-IC entry settles to the node view without IC combat")
+MatrixSession.finish(no_ic)
+print("matrix_bypass_program_tests: Deception/Relocate, Attack crash, no-IC entry, and knowledge rules pass")
