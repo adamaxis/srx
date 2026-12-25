@@ -199,7 +199,7 @@ struct RunnerFieldContactRoute {
 // ROM lists 0x17018 and 0x17050 publish Trent and Winston's mode-one field
 // contacts; the listed activity IDs bind those contacts to their source
 // dialogue templates before Lua presents their runner profiles [C].
-constexpr std::array<RunnerFieldContactRoute, 9> kRunnerFieldContactRoutes{{
+constexpr std::array<RunnerFieldContactRoute, 10> kRunnerFieldContactRoutes{{
     {19U, "scene_19_script", RecruitedRunnerConversationRunner::ricky},
     {10U, "scene_10_default_script",
      RecruitedRunnerConversationRunner::walking_bear},
@@ -215,6 +215,7 @@ constexpr std::array<RunnerFieldContactRoute, 9> kRunnerFieldContactRoutes{{
      RecruitedRunnerConversationRunner::phantom},
     {17U, "scene_17_script", RecruitedRunnerConversationRunner::freya},
     {18U, "scene_18_script", RecruitedRunnerConversationRunner::rianna},
+    {15U, "scene_15_script", RecruitedRunnerConversationRunner::stark},
 }};
 
 constexpr std::array<std::string_view, 10> kRunnerSpeakerIds{{

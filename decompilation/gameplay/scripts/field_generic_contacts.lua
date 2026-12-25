@@ -2,6 +2,7 @@
 local E = require("enums")
 local World = require("world_content")
 local imported = require("data.field_contact_dialogue_rows")
+require("data.runner_stark_dialogue").install(game.content)
 
 local Contacts = {}
 
@@ -179,7 +180,7 @@ function Contacts.present()
         require("dialogue") or nil
     local runner = Dialogue ~= nil and
         Dialogue.runner_conversation(location.speaker_id) or nil
-    if runner ~= nil and runner.subject ~= nil then
+    if runner ~= nil then
         return present_runner(location, text, location.speaker_id, runner)
     end
 

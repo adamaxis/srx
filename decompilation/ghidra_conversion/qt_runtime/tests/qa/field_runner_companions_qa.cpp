@@ -59,6 +59,10 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
                                           static_cast<int>(proj.screen_x),
                                           static_cast<int>(proj.screen_y));
     };
+    const auto sprite_ok = [&](const std::size_t slot, const std::string& stem, const QImage& frame) {
+        const auto match = check_slot_sprite(slot, stem, frame);
+        return match.expected != 0 && match.matched != 0;
+    };
     const auto hire_in_scene = [&](const std::uint16_t scene_id, const char* expected_name,
                                    const std::size_t expected_slot) -> bool {
         if (!field_scene.reenter_field_scene_for_dump(scene_id)) return false;
@@ -100,20 +104,14 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
 
     // 1. Hire Ricky (kind 11, family 3 -> actor-kind-11-palette-1) and verify rendered pixels.
     if (!hire_in_scene(19U, "Ricky", 1U)) return fail("could not hire Ricky in Scene 19");
-    const auto ricky_hire = check_slot_sprite(1U, "actor-kind-11-palette-1", render(false));
-    if (ricky_hire.expected == 0 || ricky_hire.matched == 0) {
-        return fail("Ricky ROM sprite pixels missing after hire");
-    }
+    if (!sprite_ok(1U, "actor-kind-11-palette-1", render(false))) return fail("Ricky ROM sprite pixels missing after hire");
     const auto post_ricky_save = field_scene.capture_game_save_snapshot_for_dump(&save_error);
     if (!post_ricky_save.has_value()) return fail("post-Ricky save capture failed");
 
     // 2. Scene change to Scene 17 (Freya, mage kind 6 -> actor-kind-6-palette-1).
     if (!hire_in_scene(17U, "Freya", 2U)) return fail("could not hire Freya in Scene 17");
     const auto scene17_frame = render(false);
-    const auto ricky_s17 = check_slot_sprite(1U, "actor-kind-11-palette-1", scene17_frame);
-    const auto freya_s17 = check_slot_sprite(2U, "actor-kind-6-palette-1", scene17_frame);
-    if (ricky_s17.expected == 0 || ricky_s17.matched == 0 ||
-        freya_s17.expected == 0 || freya_s17.matched == 0) {
+    if (!sprite_ok(1U, "actor-kind-11-palette-1", scene17_frame) || !sprite_ok(2U, "actor-kind-6-palette-1", scene17_frame)) {
         return fail("Ricky or Freya ROM sprite pixels missing after Scene 17 hire");
     }
 
@@ -133,8 +131,7 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
     if (restored_frame.isNull()) return fail("could not save restored field frame");
     const auto ricky_restored = check_slot_sprite(1U, "actor-kind-11-palette-1", restored_frame);
     const auto freya_restored = check_slot_sprite(2U, "actor-kind-6-palette-1", restored_frame);
-    if (ricky_restored.expected == 0 || ricky_restored.matched == 0 ||
-        freya_restored.expected == 0 || freya_restored.matched == 0) {
+    if (!sprite_ok(1U, "actor-kind-11-palette-1", restored_frame) || !sprite_ok(2U, "actor-kind-6-palette-1", restored_frame)) {
         return fail("Ricky or Freya ROM sprite pixels missing after Downtown save/load");
     }
 
@@ -145,9 +142,12 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
     if (!hire_in_scene(18U, "Rianna", 2U)) return fail("could not hire Rianna in Scene 18");
     const auto rianna_frame = render(false);
     const auto rianna_match = check_slot_sprite(2U, "actor-kind-6-palette-2", rianna_frame);
-    if (rianna_match.expected == 0 || rianna_match.matched == 0) {
-        return fail("Rianna ROM sprite (actor-kind-6-palette-2) missing after hire");
-    }
+    if (rianna_match.expected == 0 || rianna_match.matched == 0) return fail("Rianna ROM sprite (actor-kind-6-palette-2) missing after hire");
+
+    // 5. Stark's Scene 15 contact (after heart_delivered) offers the runner hire menu.
+    if (!field_scene.restore_game_save_snapshot_for_dump(*init_save, &save_error)) return fail("init restore failed");
+    field_scene.set_story_flag_for_dump(29U, true);
+    if (!hire_in_scene(15U, "Stark", 1U)) return fail("Stark Scene 15 contact did not offer the hire menu");
 
     std::cout << "field_runner_companions_qa=passed ricky=" << ricky_restored.matched << '/'
               << ricky_restored.expected << " freya=" << freya_restored.matched << '/'
