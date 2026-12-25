@@ -57,9 +57,9 @@ for _ = 1, MatrixPrograms.DECEPTION_FRAMES - 1 do
 end
 assert(hidden, "live IC stays grey and unknown throughout the bypass")
 MatrixNodeAction.input(screen, 0, ctx)
--- Bypass omits the explosion; t_kill pins the shared 154-frame dive and 30-frame wipe.
+-- Bypass omits the explosion; ROM 0x1AED8/0x1D280 runs a 95-frame derez (scanlines 81..175) straight to the node menu.
 assert(state.ic_exit and MatrixSession.current_node_analysis_level(state) == E.MatrixNodeKnowledge.UNKNOWN, "bypass waits to reveal knowledge until node-menu entry")
-for _ = 1, 185 do MatrixNodeAction.input(screen, 0, ctx) end
+for _ = 1, 95 do MatrixNodeAction.input(screen, 0, ctx); assert(state.ic_exit and MatrixSession.current_node_analysis_level(state) == E.MatrixNodeKnowledge.UNKNOWN, "bypass holds knowledge through the 95-frame derez") end; MatrixNodeAction.input(screen, 0, ctx)
 assert(state.nodes[1].ic_condition == 0 and MatrixSession.current_node_analysis_level(state) == E.MatrixNodeKnowledge.FULL, "bypass node-menu entry grants full knowledge")
 assert(MatrixSession.select_node_action(state, "leave_node") and MatrixSession.commit_node_selection(state) and state.current_node == 2, "leave the beaten node in the same system")
 assert(MatrixSession.select_node_action(state, "leave_node") and MatrixSession.step_link(state, true) and MatrixSession.commit_node_selection(state) and state.current_node == 1, "return to the beaten node")
@@ -72,22 +72,21 @@ MatrixSession.finish(state); local fresh, fresh_state = MatrixSession.begin(0, n
 assert(fresh and fresh_state.nodes[1].ic_condition == original_condition, "fresh system entry reloads the source IC condition")
 MatrixSession.finish(fresh_state); screen, state, ctx, slots, calls = fixture(MatrixCombat.PROGRAM.ATTACK, { 4, 0 }, 4, E.MatrixNodeKnowledge.UNKNOWN)
 state.nodes[4].ic_condition = 4; MatrixNodeAction.input(screen, E.Pad.A, ctx); for _ = 1, 63 do MatrixNodeAction.input(screen, 0, ctx) end
--- t_kill f279 hit, f280..325 explosion, f326..479 dive, f480..509 wipe, f510 menu.
+-- ROM 0x1A824/0x1AED8/0x1D280: 46-frame explosion, 95-frame derez (scanlines 81..175), then node menu.
 -- In-flight projectile setup: its impact would fall on crash+9, when ROM 0x1A824 cancels it.
 state.ic_scheduler.pending_attack = { game = ctx.game, record = ctx.game.deck_record(), slots = slots, party = ctx.game.party(), runner = ctx.game.party()[0], node = state.nodes[4], world = ctx.game.matrix_world_state(), hits = 4,
     deck = { persona = 10, mpcp = 6, response = 1, hardening = 2 }, decker = { d81c = 6, computer = 6, physical = 10 }, action_state = { mode = 0, alert = state.alert, shield = 0, smoke = 0, mirrors = 0, karma_counter = 0 } }
 state.ic_scheduler.action_phase = E.MatrixIcActionPhase.PROJECTILE; state.ic_scheduler.action_frames_remaining = 9; state.ic_scheduler.action_phase_frame = 0
-for frame = 0, 230 do
+for frame = 0, 141 do
     local view = MatrixSession.traversal_view(state)
     if frame == 8 then assert(state.ic_scheduler.pending_attack, "an IC projectile can continue until the impact burst ends") elseif frame == 9 then assert(not state.ic_scheduler.pending_attack and not state.ic_scheduler.combat_started and ctx.game.deck_record().persona_condition == 10, "the ROM crash handoff cancels an in-flight IC attack before its late impact") end
     assert(state.ic_exit and MatrixSession.current_node_analysis_level(state) == E.MatrixNodeKnowledge.UNKNOWN and #screen.labels == 0, "crash cannot reveal the node menu early")
     if frame > 0 and frame <= 9 then assert(view.ic_visible and view.ic_asset_mode == E.MatrixWorldEffectMode.MODE_02 and view.ic_asset_frame >= 0, "crash retains the last live IC descriptor until the ROM explosion upload") end
     if frame > 0 and frame <= 46 then assert(view.ic_exit_phase == E.MatrixIcExitPhase.EXPLOSION and view.ic_exit_frame == frame, "crash explosion lasts exactly 46 frames")
-    elseif frame >= 47 and frame <= 200 then assert(view.ic_exit_phase == E.MatrixIcExitPhase.DIVE and view.persona_pose == E.MatrixPersonaPose.DIVE and not view.display_black, "crash hands off to the 154-frame dive")
-    elseif frame >= 201 then assert(view.ic_exit_phase == E.MatrixIcExitPhase.WIPE and view.display_black and view.model_canvas_width == 0, "the 30-frame wipe removes the node") end
+    elseif frame >= 47 then assert(view.ic_exit_phase == E.MatrixIcExitPhase.DIVE and view.persona_pose == E.MatrixPersonaPose.DIVE and view.persona_derez_scanline == 81 + frame - 47 and not view.display_black, "crash hands off to the 95-frame ROM derez") end
     MatrixNodeAction.input(screen, 0, ctx)
 end
 assert(state.nodes[4].ic_condition == 0 and MatrixSession.current_node_analysis_level(state) == E.MatrixNodeKnowledge.FULL, "Attack crash grants knowledge at result resolution")
-assert(not state.ic_exit and not screen.matrix_traversal_view and #screen.labels > 0, "crash opens the node menu only after all 230 transition frames")
+assert(not state.ic_exit and not screen.matrix_traversal_view and #screen.labels > 0, "crash opens the node menu only after all 141 transition frames")
 local _, no_ic = MatrixSession.begin(0, nil, 0); local no_ic_screen = MatrixNodeAction.new({ matrix_state = no_ic, traversal_view = true }); assert(MatrixSession.current_node_analysis_level(no_ic) == E.MatrixNodeKnowledge.FULL, "no-IC entry starts with full knowledge"); MatrixNodeAction.enter(no_ic_screen, ctx); assert(no_ic_screen.world_entry_pending and not MatrixSession.current_node_has_live_ic(no_ic), "ROM no-IC node enters through the production path without a fight"); while no_ic_screen.world_entry_pending do MatrixNodeAction.input(no_ic_screen, 0, ctx) end; assert(not MatrixSession.current_node_has_live_ic(no_ic) and no_ic_screen.matrix_traversal_view and no_ic.world_entry.phase == "settled" and not no_ic_screen.matrix_traversal_view.ic_visible, "no-IC entry settles to the node view without IC combat")
 MatrixSession.finish(no_ic); print("matrix_bypass_program_tests: Deception/Relocate, Attack crash, no-IC entry, and knowledge rules pass")
