@@ -16,55 +16,41 @@ local direct_sequence_placement_policies = {
     [E.WorldEffectSequence.STOKER_MOTEL_AMBUSH] =
         E.WorldEffectPlacementPolicy.MAP_DERIVED_CANDIDATES,
 }
-local template_sequences = {
-    -- ROM 0x24402 forwards exactly the lone 0x1D6A1C actor from list
-    -- 0x1D705C with D0=1. Resolve that source template through the same
-    -- imported actor catalog used by ordinary field encounters.
-    [E.WorldEffectSequence.SECURITY_GUARD_STOP_ATTACK] = {
-        profile_id = "corp_guard_k05_item06",
-        actor_name = "corp guard",
-        placement_policy = E.WorldEffectPlacementPolicy.MAP_DERIVED_CANDIDATES,
-        placement_rule =
-            "map-derived candidates around camera-relative map anchors",
-    },
-}
+local function tpl(name, profile)
+    return { actor_name = name, profile_id = profile }
+end
 local multi_template_sequences = {
+    -- ROM 0x24402 forwards the lone 0x1D6A1C actor from list 0x1D705C (D0=1) [C].
+    [E.WorldEffectSequence.SECURITY_GUARD_STOP_ATTACK] = {
+        tpl("corp guard", "corp_guard_k05_item06"),
+    },
     [E.WorldEffectSequence.LONE_STAR_PATROL_ATTACK] = {
-        { actor_name = "lone11", profile_id = "lone11_k05_item03" },
-        { actor_name = "lone12", profile_id = "lone12_k05_item07" },
-        {
-            actor_name = "lone detectiv",
-            profile_id = "lone_detectiv_k05_item07",
-        },
+        tpl("lone11", "lone11_k05_item03"), tpl("lone12", "lone12_k05_item07"),
+        tpl("lone detectiv", "lone_detectiv_k05_item07"),
     }, -- ROM list 0x1D6FDC: lone11, lone12, lone detectiv [C]
     [E.WorldEffectSequence.LONE_STAR_PATROL_RUN_DETECTIVE] = {
-        { actor_name = "lone detectiv", profile_id = "lone_detectiv_k05_item07" },
+        tpl("lone detectiv", "lone_detectiv_k05_item07"),
     }, -- ROM list 0x1D6FE4 contains one detective [C]
     [E.WorldEffectSequence.LONE_STAR_PATROL_RUN_LONE12_AND_DETECTIVE] = {
-        { actor_name = "lone12", profile_id = "lone12_k05_item07" },
-        { actor_name = "lone detectiv", profile_id = "lone_detectiv_k05_item07" },
+        tpl("lone12", "lone12_k05_item07"), tpl("lone detectiv", "lone_detectiv_k05_item07"),
     }, -- ROM list 0x1D6FE0 contains Lone 12 then one detective [C]
     [E.WorldEffectSequence.HOLLYWOOD_CORRECTIONAL_FAILED_SHOT_GUARDS] = {
-        { actor_name = "lone11", profile_id = "lone11_k05_item03" },
-        {
-            actor_name = "lone12",
-            profile_id = "lone12_k05_item07",
-            fallback_actor_name = "lone13",
-            fallback_profile_id = "lone13_k05_item0a",
-            action_kind = "item",
-            action_id = "predator",
-        },
-        { actor_name = "lonemage", profile_id = "lonemage_k0a_spell01" },
+        tpl("lone11", "lone11_k05_item03"),
+        { actor_name = "lone12", profile_id = "lone12_k05_item07",
+          fallback_actor_name = "lone13", fallback_profile_id = "lone13_k05_item0a",
+          action_kind = "item", action_id = "predator" },
+        tpl("lonemage", "lonemage_k0a_spell01"),
     }, -- ROM list 0x1D6FEC: lone11, lone12, and lonemage [C]
+    [E.WorldEffectSequence.FRAG_GRENADE_BAR_FIGHT] = {
+        tpl("eye5r 1", "eye5r_1_k07_item01"), tpl("weenr1", "weenr1_k08_none00"),
+        tpl("ork ganger", "ork_ganger_k04_none00"),
+    }, -- ROM list 0x1D6ED8: 0x1D657C, 0x1D665A, 0x1D6738 [C]
     [E.WorldEffectSequence.PHANTASMAL_WATCHER_EYE_FIVERS_FOUR] = {
-        { actor_name = "eye5r 2", profile_id = "eye5r_2_k07_item04" },
-        { actor_name = "eye5r 2", profile_id = "eye5r_2_k07_item04" },
-        { actor_name = "eye5r 1", profile_id = "eye5r_1_k07_item01" },
-        { actor_name = "eye5r 1", profile_id = "eye5r_1_k07_item01" },
+        tpl("eye5r 2", "eye5r_2_k07_item04"), tpl("eye5r 2", "eye5r_2_k07_item04"),
+        tpl("eye5r 1", "eye5r_1_k07_item01"), tpl("eye5r 1", "eye5r_1_k07_item01"),
     },
     [E.WorldEffectSequence.PHANTASMAL_WATCHER_EYE_FIVERS_TWO] = {
-        { actor_name = "eye5r 1", profile_id = "eye5r_1_k07_item01" },
-        { actor_name = "eye5r 1", profile_id = "eye5r_1_k07_item01" },
+        tpl("eye5r 1", "eye5r_1_k07_item01"), tpl("eye5r 1", "eye5r_1_k07_item01"),
     },
 } -- ROM lists 0x1D6DAE / 0x1D6DB6: 0x1D65C6 and 0x1D657C [C].
 local multi_template_sequence_placement_policies = {
@@ -220,52 +206,21 @@ local function actor_rows_from_sequence_members(
     return actors, placement_policy
 end
 
+local placement_policies_by_rule = {
+    ["explicit_actor_positions"] = "explicit_actor_positions",
+    ["open screen-edge candidates based on the current viewport and terrain"] =
+        E.WorldEffectPlacementPolicy.SCREEN_EDGE_CANDIDATES,
+    ["map-derived candidates around camera-relative map anchors"] =
+        E.WorldEffectPlacementPolicy.MAP_DERIVED_CANDIDATES,
+}
+
 local function placement_policy_for_rule(placement_rule)
-    if placement_rule == "explicit_actor_positions" then
-        return "explicit_actor_positions"
-    end
-    if placement_rule ==
-       "open screen-edge candidates based on the current viewport and terrain" then
-        return E.WorldEffectPlacementPolicy.SCREEN_EDGE_CANDIDATES
-    end
-    if placement_rule ==
-       "map-derived candidates around camera-relative map anchors" then
-        return E.WorldEffectPlacementPolicy.MAP_DERIVED_CANDIDATES
-    end
-    return nil
+    return placement_policies_by_rule[placement_rule]
 end
 
-local function placement_policy_for_direct_sequence(
-    placement_rule, sequence_id)
+local function placement_policy_for_direct_sequence(placement_rule, sequence_id)
     return direct_sequence_placement_policies[sequence_id] or
-        placement_policy_for_rule(placement_rule)
-end
-
-local function resolve_template_sequence(scene_id, sequence_id, descriptor,
-                                         data)
-    local selected
-    for _, row in ipairs(data.dynamic_world_activity_actors or {}) do
-        if row.profile_id == descriptor.profile_id and
-           row.actor_name == descriptor.actor_name and
-           (selected == nil or row.scene_id == scene_id) then
-            selected = row
-            if row.scene_id == scene_id then break end
-        end
-    end
-    if selected == nil then return nil end
-
-    local actor = actor_from_row(selected)
-    actor.sequence_order = 0
-    actor.sequence_id = sequence_id
-    actor.placement_rule = descriptor.placement_rule
-    return {
-        kind = "dynamic_world_effect_sequence",
-        placement_policy = descriptor.placement_policy,
-        scene_id = scene_id,
-        outcome_id = sequence_id,
-        sequence_id = sequence_id,
-        actors = { actor },
-    }
+        placement_policies_by_rule[placement_rule]
 end
 
 local function resolve_multi_template_sequence(
@@ -491,11 +446,6 @@ function Encounters.resolve_sequence(scene_id, sequence_id)
     local data = content()
     if data == nil then
         return nil
-    end
-    local template_sequence = template_sequences[sequence_id]
-    if template_sequence ~= nil then
-        return resolve_template_sequence(
-            scene_id, sequence_id, template_sequence, data)
     end
     local multi_sequence = multi_template_sequences[sequence_id]
     if multi_sequence ~= nil then

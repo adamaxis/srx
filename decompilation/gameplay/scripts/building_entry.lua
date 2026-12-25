@@ -1,6 +1,7 @@
 -- Consolidated ROM-derived building door entry & greeter handler (0x1FD80..0x20634).
 local E = require("enums")
 local Entries = require("data.building_entries")
+local StoryState = require("story_state")
 
 local BuildingEntry = {}
 
@@ -24,12 +25,9 @@ function BuildingEntry.attach_default(route, context)
     if entry == nil then return route end
     if entry.mode == "exit_prompt" then
         route.field_exit_prompt = {
-            module = "building_entry",
-            function_name = "present_exit_prompt",
-            location_type = "building",
-            location_id = entry.id,
-            text_profile = entry.text_profile,
-            speaker_id = entry.speaker_id,
+            module = "building_entry", function_name = "present_exit_prompt",
+            location_type = "building", location_id = entry.id,
+            text_profile = entry.text_profile, speaker_id = entry.speaker_id,
         }
     else
         route.entry_dialogue_module = "building_entry"
@@ -48,6 +46,44 @@ local function say(entry, text, has_more)
         entry.text_profile), "building_entry page could not be presented")
 end
 
+local function roll_bounded(bound)
+    local res = game.services and game.services.call("random", "bounded_" .. bound) or nil
+    local digits = type(res) == "string" and res:match("^roll_(%d+)$") or nil
+    local value = digits and tonumber(digits) or nil
+    if value == nil or value < 0 or value >= bound then return nil end
+    return value
+end
+
+local function run_frag_bouncer(entry, g)
+    -- ROM 0x205B6 -> 0x110E96 (MORE) -> cmd 0x53 (0x2223E) -> cmd 0x54 (0x22276).
+    say(entry, entry.pages[1], true)
+    local roll = roll_bounded(10)
+    if roll ~= nil and roll >= 8 then
+        local placement = StoryState.place_world_effect(g.fight_scene, {
+            actors = g.fight_actors, sequence_id = g.fight_seq,
+        })
+        if placement == "spawned" then
+            game.state.pending_world_effect = false
+            say(entry, g.fight_text, false)
+            return true
+        end
+    end
+    local picked = game.ui.prompt_text(g.menu, g.prompt, {
+        { id = "yes", label = "Yes." }, { id = "no", label = "No." },
+    }, entry.speaker_id, entry.text_profile)
+    if picked == "yes" then
+        local charged = game.services.call("building", "charge_" .. g.fee)
+        if charged == "paid" then
+            say(entry, g.paid, false)
+            return false
+        end
+        say(entry, g.no_money, false)
+        return true
+    end
+    say(entry, g.refuse, false)
+    return true
+end
+
 local function run_dialogue(entry)
     local status = game.field and game.field.package_run_status or nil
     if status == E.PackageRunStatus.HANDOFF_DUE and entry.pickup ~= nil then
@@ -57,11 +93,13 @@ local function run_dialogue(entry)
         say(entry, entry.dropoff, false)
         return true
     end
+    if entry.gate ~= nil and entry.gate.kind == "frag_bouncer" then
+        return run_frag_bouncer(entry, entry.gate)
+    end
     local choice = entry.choice
     if choice ~= nil then
         local picked = game.ui.prompt_text(choice[1], entry.pages[1], {
-            { id = "yes", label = choice[2] },
-            { id = "no", label = choice[3] },
+            { id = "yes", label = choice[2] }, { id = "no", label = choice[3] },
         }, entry.speaker_id, entry.text_profile)
         say(entry, picked == "yes" and choice[4] or choice[5], false)
         return false

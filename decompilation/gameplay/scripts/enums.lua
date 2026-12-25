@@ -289,9 +289,11 @@ E.WorldEffectSequence = {
     SECURITY_GUARD_STOP_ATTACK = "security_guard_stop_attack", -- 0x24402 forwards one 0x1D6A1C template from list 0x1D705C [C]
     HOLLYWOOD_CORRECTIONAL_FAILED_SHOT_GUARDS =
         "hollywood_correctional_failed_shot_guards", -- 0x2277A loads list 0x1D6FEC with D0=1 [C]
+    FRAG_GRENADE_BAR_FIGHT = "frag_grenade_bar_fight", -- 0x22250 loads list 0x1D6ED8 with D0=1 [C]
 } -- ROM lists 0x1D6E2A, 0x1D7010, 0x1D7038, 0x1D704C, 0x1D7050, 0x1D705C, and 0x1E20A [C]
 E.WorldEffectSequenceActorCount = {
     HOLLYWOOD_CORRECTIONAL_FAILED_SHOT_GUARDS = 3, -- valid templates at 0x1D6FEC, 0x1D6FF0, 0x1D6FF4 [C]
+    FRAG_GRENADE_BAR_FIGHT = 3, -- 0x1D6ED8: 0x1D657C, 0x1D665A, 0x1D6738 [C]
 }
 E.WorldEffectPlacementPolicy = {
     SCREEN_EDGE_CANDIDATES = "screen_edge_candidates",

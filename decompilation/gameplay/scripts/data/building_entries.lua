@@ -1,10 +1,10 @@
 -- Consolidated ROM-derived building door entry table (ROM 0x1FD80..0x20634).
 -- mode="exit_prompt": stays on street (ROM $FFF0D6=0 -> D6=-1); generic office
 -- scenes 21..43 remain reachable only on active non-package runs (ROM 0x1EEDC).
-local function door(id, mode, speaker, profile, pages, pickup, dropoff, choice)
+local function door(id, mode, speaker, profile, pages, pickup, dropoff, choice, gate)
     return {
         id = id, mode = mode, speaker_id = speaker, text_profile = profile,
-        pages = pages, pickup = pickup, dropoff = dropoff, choice = choice,
+        pages = pages, pickup = pickup, dropoff = dropoff, choice = choice, gate = gate,
     }
 end
 
@@ -100,6 +100,24 @@ return {
         }), -- ROM 0x200E4
     },
     [5] = { -- Renraku Arcology
+        event_1 = door("frag_grenade_arcology", "entry_gated", "club_penumbra_doorman", "club.penumbra", {
+            "<The Frag Grenade is Renraku's attempt at counter-culture.||This is the place Renraku employees go to blow off steam.||As a result, things can get rough in here.>",
+        },
+            "<You go up to the bouncer, and ask for the package.||He gives it to you, no problems.>",
+            "<You give the bouncer the package.||He nonchalantly places it under a counter and gives you your pay.>",
+            nil, {
+            kind = "frag_bouncer",
+            fight_scene = 5,
+            fight_seq = "frag_grenade_bar_fight",
+            fight_actors = 3,
+            fight_text = "<In fact, a fight is happening now!||You accidentally draw attention and become involved.>",
+            menu = "frag_grenade_bouncer",
+            prompt = "<The bouncer stops you from entering.>||25$ to get in.",
+            fee = 25,
+            paid = "OK.  Go on in.",
+            no_money = "You ain't got it, huh?||Well, go get some then!||<He shoves you out the door.>",
+            refuse = "Fine by me.||Go somewhere else then.",
+        }), -- ROM 0x205B6, cmds 0x53 (0x2223E) & 0x54 (0x22276)
         event_6 = door("renraku_offices_frontage", "exit_prompt", "renraku_offices_narrator", "renraku.offices", {
             "<Renraku Computer Systems.||One of the most powerful Megacorporations in Seattle, and also one of the most feared.||A guard stops you from entering.>||State your business, citizen.",
             "<Not having a good reason, he points his gun at you and suggests you leave.||Now.>",

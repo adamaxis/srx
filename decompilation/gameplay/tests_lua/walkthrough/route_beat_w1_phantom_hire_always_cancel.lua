@@ -1,12 +1,22 @@
 -- Phantom's sign-on page keeps the ROM A/B/C button picks when the player has
 -- turned on Pocket Secretary "B BUTTON: ALWAYS CANCEL". ROM 0x1F540 follows a
 -- choice record's +4 link on B, so B must open his fee offer instead of closing
--- the conversation. The beat enters his bar through the Scene-5 door.
+-- the conversation. The beat rides a cab from seg2_end (220 nuyen) to Scene 5
+-- and enters through Frag Grenade's ROM 0x205B6 25-nuyen bouncer gate.
+local E = require("enums")
+local Taxi = require("data.taxi_destinations")
 local kBarScene = 16
 local kPhantomX, kPhantomApproachY = 2816, 768 + 0x64 -- route 0x170D2 [C]
 
-local function tap(host, button)
-    local ok, problem = host.press(button)
+local function tap(host, button, hold, settle)
+    local ok, problem
+    if hold == nil then
+        ok, problem = host.press(button)
+    elseif settle == nil then
+        ok, problem = host.press(button, hold)
+    else
+        ok, problem = host.press(button, hold, settle)
+    end
     assert(ok, problem or ("pad input failed: " .. button))
 end
 
@@ -22,27 +32,66 @@ local function expect_panel(host, text, after)
         "; panel=" .. string.format("%q", tostring(shown)))
 end
 
+local function ride_to_renraku(host)
+    assert(host.place_within_scene(E.Scene.SALISH_SHIDHE, 7424, 2304))
+    assert(host.hold_until_modal("UP", 600), "Salish taxi terminal did not open")
+    tap(host, "A")
+    assert(host.wait_for_taxi_selector(180), "Salish cab map did not open")
+    local moves = (Taxi.region_to_cursor[Taxi.Region.RENRAKU_ARCOLOGY] -
+        Taxi.region_to_cursor[Taxi.Region.SALISH_SHIDHE]) % #Taxi.cursor_to_region
+    for _ = 1, moves do tap(host, "LEFT") end
+    tap(host, "A")
+    assert(host.wait_for_dialogue(120), "Renraku fare dialogue did not open")
+    tap(host, "A")
+    tap(host, "A")
+    for _ = 1, 120 do
+        local s = host.snapshot()
+        if s.panel_open and s.panel_text:find("Hop in, chum.", 1, true) then
+            tap(host, "A", 1, 60)
+            assert(host.wait_for_scene(5, 180), "cab did not reach Renraku Arcology")
+            return
+        end
+        assert(host.advance(1))
+    end
+    error("taxi never presented its ride page")
+end
+
 return {
     steps = {
         {
             id = "phantom_b_hire_with_always_cancel",
             milestone = 1,
-            expected = { scene = kBarScene },
+            expected = { scene = kBarScene, nuyen_delta = -45 },
             run = function(host)
+                ride_to_renraku(host)
                 -- Scene-5 door rect x=22016..22527, y=13312..13823 [C].
                 assert(host.place_within_scene(5, 22272, 13823 + 0x30))
-                host.hold_until_modal("UP", 300)
+                local nuyen_before = host.snapshot().nuyen
+                assert(host.hold_until_modal("UP", 300),
+                    "Scene-5 door did not open Frag Grenade entry dialogue")
+                assert(host.wait_for_dialogue(120))
+                expect_panel(host, "Renraku's attempt at counter-culture",
+                    "Frag Grenade entry description")
+                tap(host, "A")
+                expect_panel(host, "25$ to get in.", "Frag Grenade bouncer prompt")
+                tap(host, "A")
+                expect_panel(host, "OK.  Go on in.", "Frag Grenade paid confirmation")
+                tap(host, "A", 1, 1)
                 assert(host.wait_for_scene(kBarScene, 600),
-                    "Scene-5 door did not enter Phantom's bar")
-                for _ = 1, 10 do
-                    if panel(host) == nil then break end
-                    tap(host, "A")
-                end
+                    "Scene-5 door did not enter Phantom's bar after paying 25 nuyen")
+                assert(host.snapshot().nuyen == nuyen_before - 25,
+                    "Frag Grenade bouncer did not charge 25 nuyen")
                 assert(host.set_menu_b_policy_for_setup("always_cancel"))
-                assert(host.place_within_scene(kBarScene, kPhantomX,
-                    kPhantomApproachY))
-                assert(host.hold_until_modal("UP", 120),
-                    "walking up did not reach Phantom")
+                local found = false
+                for _, dx in ipairs({ 0, -64, 64, -128, 128, -192, 192 }) do
+                    assert(host.place_within_scene(
+                        kBarScene, kPhantomX + dx, kPhantomApproachY))
+                    if host.hold_until_modal("UP", 60) then
+                        found = true
+                        break
+                    end
+                end
+                assert(found, "walking up did not reach Phantom")
                 assert(host.wait_for_dialogue(120))
                 expect_panel(host, "A wired elf gives you the once-over.",
                     "talking to Phantom")
@@ -64,7 +113,7 @@ return {
                     "the refusal page")
                 tap(host, "C")
                 assert(panel(host) == nil, "C did not end the conversation")
-                return "always-cancel B opened Phantom's ROM fee offer"
+                return "paid Frag Grenade 25$ bouncer; always-cancel B opened Phantom's ROM fee offer"
             end,
         },
     },

@@ -182,34 +182,30 @@ assert(ambiguous.kind == "source_boundary" and
        ambiguous.boundary_reason:match("route_ambiguous") ~= nil)
 assert(ambiguous.entry_dialogue_module == nil)
 
-local override_link = {
-    source_scene = 1,
-    source_event = "event_7",
-    route_kind = "area_event_override",
-    script = "area_event_table",
-    destination_scene = 54,
-    destination_mode = "scripted_activity",
-    expected_destination_scene = 13,
-    source_route_policy = "suppress_source_route",
-    route_priority = 10,
-    route_condition_id = condition("test.first_entry.route", {
+local function tarislar_link(name, dest, mode, fn, result_id, clauses)
+    return {
+        source_scene = 1, source_event = "event_7",
+        route_kind = "area_event_override", script = "area_event_table",
+        destination_scene = dest, destination_mode = mode,
+        expected_destination_scene = 13,
+        source_route_policy = "suppress_source_route", route_priority = 10,
+        route_condition_id = condition("test." .. name .. ".route", clauses),
+        entry_condition_id = condition("test." .. name .. ".entry", clauses),
+        entry_dialogue_module = "tarislar_apartments",
+        entry_dialogue_function = fn, entry_location_type = "building",
+        entry_location_id = "puyallup_site_02_tarislar_garden_apartments",
+        entry_text_profile = "tarislar.garden.apartments.entry",
+        entry_speaker_id = "tarislar_apartments_narrator",
+        entry_continue_result_id = result_id,
+    }
+end
+local override_link = tarislar_link(
+    "first_entry", 54, "scripted_activity", "present_first_entry",
+    "enter_scene_54", {
         equal("story.frosty_met", true),
         equal("story.garden_apts_entered", false),
         equal("field.package_run_status", "none"),
-    }),
-    entry_condition_id = condition("test.first_entry.entry", {
-        equal("story.frosty_met", true),
-        equal("story.garden_apts_entered", false),
-        equal("field.package_run_status", "none"),
-    }),
-    entry_dialogue_module = "tarislar_apartments",
-    entry_dialogue_function = "present_first_entry",
-    entry_location_type = "building",
-    entry_location_id = "puyallup_site_02_tarislar_garden_apartments",
-    entry_text_profile = "tarislar.garden.apartments.entry",
-    entry_speaker_id = "tarislar_apartments_narrator",
-    entry_continue_result_id = "enter_scene_54",
-}
+    })
 game.state.frosty_met = true
 game.state.garden_apts_entered = false
 game.modules.world_content_data.entities.source_test.links = {
@@ -241,42 +237,14 @@ assert(override_source_mismatch.kind == "source_boundary" and
            "source_route_destination_mismatch") ~= nil)
 context.event_table[8] = previous_source_destination
 
-local tomb_link = {
-    source_scene = 1,
-    source_event = "event_7",
-    route_kind = "area_event_override",
-    script = "area_event_table",
-    destination_scene = 54,
-    destination_mode = "scripted_activity",
-    expected_destination_scene = 13,
-    source_route_policy = "suppress_source_route",
-    route_priority = 10,
-    route_condition_id = condition("test.tomb.route", {
-        equal("story.frosty_met", true),
-        equal("story.garden_apts_entered", true),
-        equal("story.ito_fight_won", true),
-        equal("story.post_ito_briefed", true),
-        equal("story.renraku_map_shown", true),
-        equal("story.both_maps_shown", true),
+local tomb_link = tarislar_link(
+    "tomb", 54, "scripted_activity", "present_tomb_departure",
+    "enter_scene_54", {
+        equal("story.frosty_met", true), equal("story.garden_apts_entered", true),
+        equal("story.ito_fight_won", true), equal("story.post_ito_briefed", true),
+        equal("story.renraku_map_shown", true), equal("story.both_maps_shown", true),
         equal("field.package_run_status", "none"),
-    }),
-    entry_condition_id = condition("test.tomb.entry", {
-        equal("story.frosty_met", true),
-        equal("story.garden_apts_entered", true),
-        equal("story.ito_fight_won", true),
-        equal("story.post_ito_briefed", true),
-        equal("story.renraku_map_shown", true),
-        equal("story.both_maps_shown", true),
-        equal("field.package_run_status", "none"),
-    }),
-    entry_dialogue_module = "tarislar_apartments",
-    entry_dialogue_function = "present_tomb_departure",
-    entry_location_type = "building",
-    entry_location_id = "puyallup_site_02_tarislar_garden_apartments",
-    entry_text_profile = "tarislar.garden.apartments.entry",
-    entry_speaker_id = "tarislar_apartments_narrator",
-    entry_continue_result_id = "enter_scene_54",
-}
+    })
 local tomb_requirements = {
     "ito_fight_won", "garden_apts_entered", "renraku_map_shown",
     "both_maps_shown", "post_ito_briefed", "frosty_met",
@@ -307,32 +275,11 @@ assert(alternate_tomb_route.kind == "area_event" and
        alternate_tomb_route.entry_dialogue_module == nil)
 context.package_run_status = "none"
 
-local guarded_link = {
-    source_scene = 1,
-    source_event = "event_7",
-    route_kind = "area_event_override",
-    script = "area_event_table",
-    destination_scene = 13,
-    destination_mode = "field",
-    expected_destination_scene = 13,
-    source_route_policy = "suppress_source_route",
-    route_priority = 10,
-    route_condition_id = condition("test.guarded.route", {
+local guarded_link = tarislar_link(
+    "guarded", 13, "field", "present_guarded_entry", "enter_scene_13", {
         equal("story.frosty_met", false),
         equal("field.package_run_status", "none"),
-    }),
-    entry_condition_id = condition("test.guarded.entry", {
-        equal("story.frosty_met", false),
-        equal("field.package_run_status", "none"),
-    }),
-    entry_dialogue_module = "tarislar_apartments",
-    entry_dialogue_function = "present_guarded_entry",
-    entry_location_type = "building",
-    entry_location_id = "puyallup_site_02_tarislar_garden_apartments",
-    entry_text_profile = "tarislar.garden.apartments.entry",
-    entry_speaker_id = "tarislar_apartments_narrator",
-    entry_continue_result_id = "enter_scene_13",
-}
+    })
 game.state.frosty_met = false
 game.modules.world_content_data.entities.source_test.links = {
     base_link, guarded_link,
@@ -728,10 +675,17 @@ for scene_id, scene_entries in pairs(BuildingEntries) do
             package_run_status = "none", transition = { kind = "enter_scene", destination_scene_id = 26 },
         })
         assert(r.kind == "area_event" and r.area_event_target == 26)
-        assert(r.field_exit_prompt ~= nil and r.field_exit_prompt.module == "building_entry" and
-            r.field_exit_prompt.location_id == spec.id, "missing exit prompt for " .. spec.id)
-        local spoken = {}
+        if spec.mode == "exit_prompt" then
+            assert(r.field_exit_prompt ~= nil and r.field_exit_prompt.module == "building_entry" and
+                r.field_exit_prompt.location_id == spec.id, "missing exit prompt for " .. spec.id)
+        else
+            assert(r.entry_dialogue_module == "building_entry" and
+                r.entry_location_id == spec.id and r.entry_continue_result_id == "enter_scene",
+                "missing gated entry for " .. spec.id)
+        end
+        local spoken, svc = {}, {}
         game.location = { type = "building", id = spec.id }
+        game.services = { call = function(ns, op) return svc[ns .. "." .. op] end }
         game.ui = {
             say_text = function(t, hm, sp)
                 spoken[#spoken + 1] = { t, hm, sp }
@@ -739,23 +693,36 @@ for scene_id, scene_entries in pairs(BuildingEntries) do
             end,
             prompt_text = function(_, t)
                 spoken[#spoken + 1] = { t, false, spec.speaker_id }
-                return "yes"
+                return svc.pick or "yes"
             end,
         }
         game.field = { package_run_status = E.PackageRunStatus.NONE }
-        assert(BuildingEntry.present_exit_prompt() == "field_return" and #spoken >= 1)
+        if spec.mode == "exit_prompt" then
+            assert(BuildingEntry.present_exit_prompt() == "field_return" and #spoken >= 1)
+        elseif spec.gate and spec.gate.kind == "frag_bouncer" then
+            -- ROM 0x205B6: 20% fight roll (>=8), bouncer 25$ paid/insufficient/no.
+            svc["random.bounded_10"], svc["story.place_world_effect_5_3_frag_grenade_bar_fight"] = "roll_8", "spawned"
+            assert(BuildingEntry.present_entry() == "field_return" and spoken[1][2] == true and
+                spoken[2][1] == spec.gate.fight_text)
+            spoken, svc["random.bounded_10"], svc["building.charge_25"], svc.pick = {}, "roll_7", "paid", "yes"
+            assert(BuildingEntry.present_entry() == "enter_scene" and spoken[2][1] == spec.gate.prompt and
+                spoken[3][1] == spec.gate.paid)
+            spoken, svc["building.charge_25"] = {}, "insufficient"
+            assert(BuildingEntry.present_entry() == "field_return" and spoken[3][1] == spec.gate.no_money)
+            spoken, svc.pick = {}, "no"
+            assert(BuildingEntry.present_entry() == "field_return" and spoken[3][1] == spec.gate.refuse)
+        end
+        local run_fn = spec.mode == "exit_prompt" and BuildingEntry.present_exit_prompt or BuildingEntry.present_entry
         if spec.pickup ~= nil then
-            spoken = {}
-            game.field.package_run_status = E.PackageRunStatus.HANDOFF_DUE
-            assert(BuildingEntry.present_exit_prompt() == "field_return" and spoken[1][1] == spec.pickup)
+            spoken, game.field.package_run_status = {}, E.PackageRunStatus.HANDOFF_DUE
+            assert(run_fn() == "field_return" and spoken[1][1] == spec.pickup)
         end
         if spec.dropoff ~= nil then
-            spoken = {}
-            game.field.package_run_status = E.PackageRunStatus.PAYMENT_DUE
-            assert(BuildingEntry.present_exit_prompt() == "field_return" and spoken[1][1] == spec.dropoff)
+            spoken, game.field.package_run_status = {}, E.PackageRunStatus.PAYMENT_DUE
+            assert(run_fn() == "field_return" and spoken[1][1] == spec.dropoff)
         end
     end
 end
-assert(entry_count == 13, "expected 13 registered stay-on-street building doors, got " .. entry_count)
+assert(entry_count == 14, "expected 14 registered building doors, got " .. entry_count)
 
 print("building route tests passed: conditional variants and entry tasks")

@@ -818,6 +818,9 @@ function(add_shadowrun_walkthrough_beat beat)
     if(ARGC GREATER 1)
         set(scene_args --initial-scene ${ARGV1})
     endif()
+    if(ARGC GREATER 2)
+        list(APPEND scene_args --from-fixture ${ARGV2})
+    endif()
     add_test(NAME shadowrun_${beat}
         COMMAND shadowrun_ghidra_conversion_qt_qa
             --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
@@ -835,7 +838,7 @@ add_shadowrun_walkthrough_beat(beat_w1_stoker_bill)
 # then enters the Jump House with real input.
 add_shadowrun_walkthrough_beat(beat_w1_stoker_debt_insufficient)
 add_shadowrun_walkthrough_beat(beat_w1_stoker_arrival)
-add_shadowrun_walkthrough_beat(beat_w1_phantom_hire_always_cancel 5)
+add_shadowrun_walkthrough_beat(beat_w1_phantom_hire_always_cancel 5 "${_shadowrun_seg2_end_fixture}")
 add_shadowrun_walkthrough_beat(beat_w1_puyallup_to_redmond_taxi 1)
 add_shadowrun_walkthrough_beat(beat_w1_redmond_to_puyallup_taxi 1)
 add_shadowrun_walkthrough_beat(beat_w1_tarislar_ask_shale 1)
