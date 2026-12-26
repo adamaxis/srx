@@ -1477,8 +1477,8 @@ FieldSceneRuntime::FieldSceneRuntime(
                         "field.stoker_motel.ambush_sequence_unresolved");
                     return std::nullopt;
                 }
-                const auto spawned_before = static_cast<std::size_t>(
-                    std::count_if(
+                const auto count_stoker_encounters = [&] {
+                    return static_cast<std::size_t>(std::count_if(
                         field_default_actors_.begin(),
                         field_default_actors_.end(),
                         [kStokerMotelScene](const auto& actor) {
@@ -1487,18 +1487,11 @@ FieldSceneRuntime::FieldSceneRuntime(
                                    actor.scene_reference ==
                                        kStokerMotelScene;
                         }));
+                };
+                const auto spawned_before = count_stoker_encounters();
                 pending_field_encounter_outcome_ = std::move(*outcome);
                 spawn_field_world_effect_sequence();
-                const auto spawned_after = static_cast<std::size_t>(
-                    std::count_if(
-                        field_default_actors_.begin(),
-                        field_default_actors_.end(),
-                        [kStokerMotelScene](const auto& actor) {
-                            return actor.active &&
-                                   actor.temporary_world_encounter &&
-                                   actor.scene_reference ==
-                                       kStokerMotelScene;
-                        }));
+                const auto spawned_after = count_stoker_encounters();
                 return spawned_after > spawned_before ? "spawned"
                                                      : "no_effect";
             }
@@ -1591,9 +1584,12 @@ FieldSceneRuntime::FieldSceneRuntime(
                           std::to_string(*field_heat_level_))
                     : std::nullopt;
             }
-            if (service_id.rfind("story.set_heat_level_", 0U) == 0U) {
+            constexpr std::string_view heat_prefix = "story.set_heat_level_";
+            constexpr std::string_view strike_prefix = "story.set_strike_team_stage_";
+            const bool set_heat = service_id.rfind(heat_prefix, 0U) == 0U;
+            if (set_heat || service_id.rfind(strike_prefix, 0U) == 0U) {
                 const auto value_text = service_id.substr(
-                    std::string_view("story.set_heat_level_").size());
+                    (set_heat ? heat_prefix : strike_prefix).size());
                 unsigned value = 0U;
                 const auto parsed = std::from_chars(
                     value_text.data(), value_text.data() + value_text.size(),
@@ -1603,7 +1599,8 @@ FieldSceneRuntime::FieldSceneRuntime(
                     value > 8U) {
                     return std::nullopt;
                 }
-                field_heat_level_ = static_cast<std::uint8_t>(value);
+                auto& target = set_heat ? field_heat_level_ : field_strike_team_counter_;
+                target = static_cast<std::uint8_t>(value);
                 return "applied";
             }
             if (service_id == "story.get_strike_team_stage") {
@@ -1632,23 +1629,6 @@ FieldSceneRuntime::FieldSceneRuntime(
                 return (*field_runner_feature_flags_ & mask) != 0U
                     ? std::optional<std::string>("enabled")
                     : std::optional<std::string>("disabled");
-            }
-            if (service_id.rfind(
-                    "story.set_strike_team_stage_", 0U) == 0U) {
-                const auto value_text = service_id.substr(
-                    std::string_view("story.set_strike_team_stage_").size());
-                unsigned value = 0U;
-                const auto parsed = std::from_chars(
-                    value_text.data(), value_text.data() + value_text.size(),
-                    value);
-                if (value_text.empty() || parsed.ec != std::errc{} ||
-                    parsed.ptr != value_text.data() + value_text.size() ||
-                    value > 8U) {
-                    return std::nullopt;
-                }
-                field_strike_team_counter_ =
-                    static_cast<std::uint8_t>(value);
-                return "applied";
             }
             if (service_id == "field.arm_fuchi_cyberheart_safe") {
                 field_fuchi_cyberheart_safe_armed_ = true;
@@ -10415,6 +10395,25 @@ void FieldSceneRuntime::resolve_nearby_world_pickups() {
             pickup + kWorldPickupRadius);
         return lower < player && player <= upper;
     };
+    // ROM 0x1DF1A: any party member can collect a drop for the active runner.
+    const auto party_in_pickup_range = [&](const auto& pickup) {
+        const auto near = [&](const auto& position) {
+            return in_source_pickup_range(position.x, pickup.world_x) &&
+                   in_source_pickup_range(position.y, pickup.world_y);
+        };
+        if (near(player_position)) {
+            return true;
+        }
+        for (std::size_t slot = 0U; slot < field_party_companions_.size(); ++slot) {
+            const auto& companion = field_party_companions_[slot];
+            if (slot != field_party_roster_.active_slot() &&
+                field_party_roster_.slot_active(slot) &&
+                companion.initialized && near(companion.world_position)) {
+                return true;
+            }
+        }
+        return false;
+    };
     using PersistentValue = scripting::ScriptPersistentValue;
     const auto integer_value = [](const std::uint32_t value) {
         PersistentValue result;
@@ -10478,10 +10477,7 @@ void FieldSceneRuntime::resolve_nearby_world_pickups() {
     for (std::size_t index = 0U; index < field_world_pickups_.size(); ++index) {
         auto& pickup = field_world_pickups_[index];
         if (!pickup.active || pickup.scene_reference != current_scene ||
-            !in_source_pickup_range(player_position.x,
-                                    pickup.request.world_x) ||
-            !in_source_pickup_range(player_position.y,
-                                    pickup.request.world_y)) {
+            !party_in_pickup_range(pickup.request)) {
             continue;
         }
 
