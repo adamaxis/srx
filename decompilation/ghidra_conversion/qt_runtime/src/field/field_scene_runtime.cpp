@@ -11771,6 +11771,8 @@ bool FieldSceneRuntime::bootstrap(
     field_opening_auto_walk_ = FieldOpeningAutoWalkState{};
     field_mode_entry_transition_pending_ = false;
     field_mode_entry_route_cancelled_ = false;
+    field_modal_return_transition_frames_remaining_ = 0U;
+    field_modal_return_blocked_inputs_ = 0U;
     field_mode_entry_destination_scene_.reset();
     field_mode_entry_run_target_actor_group_.reset();
     field_indexed_title_service_result_ = 0;

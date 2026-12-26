@@ -5686,81 +5686,50 @@ int run_abandoned_building_encounter_qa(
         return 3;
     }
 
-    // Puyallup's record 66 (ROM 0x17D998, event 8) is the physical entrance
-    // to scene 50. Walk into that source collision record first so the scene
-    // 50 encounter check observes the same state as an ordinary door entry.
-    if (!field_scene.bootstrap_for_scene_dump(startup_state, 1U)) {
-        std::cerr << "abandoned-building encounter QA: could not load the "
-                     "Puyallup source map: " << field_scene.failure() << '\n';
-        return 3;
-    }
-    field_scene.set_field_entity_world_position_for_dump(0x0B00U, 0x0D00U);
-    std::uint16_t entrance_ticks = 0U;
-    for (; entrance_ticks < 100U; ++entrance_ticks) {
-        field_scene.set_controller_nibble(0x01U); // ordinary Up into record 66
-        field_scene.advance_frame();
-        if (field_scene.field_scene_reference_for_dump() != 1U) {
-            ++entrance_ticks;
-            break;
-        }
-    }
-    field_scene.set_controller_nibble(0U);
-    for (std::uint16_t settle = 0U;
-         settle < 180U &&
-         (field_scene.field_scene_reference_for_dump() != 50U ||
-          field_scene.field_transition_pending_for_dump() ||
-          field_scene.field_interaction_transition_active_for_dump());
-         ++settle) {
-        field_scene.advance_frame();
-    }
-    if (entrance_ticks == 0U || entrance_ticks >= 100U ||
-        field_scene.field_scene_reference_for_dump() != 50U ||
-        field_scene.field_transition_pending_for_dump() ||
-        field_scene.field_interaction_transition_active_for_dump()) {
-        const auto position = field_scene.field_entity_world_position();
-        std::cerr << "abandoned-building encounter QA: physical record-66 "
-                     "entry did not reach scene 50 (ticks=" << entrance_ticks
-                  << ", scene=" << field_scene.field_scene_reference_for_dump()
-                  << ", position=" << position.x << ',' << position.y
-                  << ", collision=0x" << std::hex
-                  << field_scene.field_terrain_collision_code_for_dump()
-                  << ", projected=0x"
-                  << field_scene.field_projected_code_for_dump() << std::dec
-                  << ", event=" << static_cast<unsigned>(
-                         field_scene.field_mode_event_code_for_dump())
-                  << ")\n";
-        return 3;
-    }
-    std::cout << "abandoned_building_entry=passed source_scene=1 "
-                 "record=66 event=8 destination=50 movement_ticks="
-              << entrance_ticks << '\n';
-
-    // Puyallup has two more physically entered abandoned-building routes:
-    // record 75 at 0x17D9F2 enters scene 51 and record 78 at 0x17DA10 enters
-    // scene 52. Exercise the ordinary Up/input path for both; bootstrapping
-    // these rooms directly would skip the entry state being audited.
+    // Exercise the ordinary Up/input path for Puyallup's three abandoned
+    // buildings: record 66 (event 8 -> scene 50) and record 75 (event 10 ->
+    // scene 51) show the ROM 0x2003C ghoul-warning greeter; record 78 (event
+    // 11 -> scene 52) enters directly.
     const auto enter_puyallup_abandoned_building =
         [&](const std::uint16_t start_x, const std::uint16_t start_y,
             const std::uint16_t record, const std::uint8_t event,
-            const std::uint8_t destination) {
+            const std::uint8_t destination, const bool expect_greeter) {
             if (!field_scene.bootstrap_for_scene_dump(startup_state, 1U)) {
-                std::cerr << "abandoned-building encounter QA: could not "
-                             "reload Puyallup before record "
+                std::cerr << "abandoned-building encounter QA: could not load "
+                             "Puyallup before record "
                           << record << ": " << field_scene.failure() << '\n';
                 return false;
             }
+            field_scene.set_controller_port_byte(0U);
             field_scene.set_field_entity_world_position_for_dump(
                 start_x, start_y);
             std::uint16_t movement_ticks = 0U;
             for (; movement_ticks < 100U; ++movement_ticks) {
                 field_scene.set_controller_nibble(0x01U); // ordinary Up
                 field_scene.advance_frame();
-                if (field_scene.field_scene_reference_for_dump() != 1U) {
+                if (field_scene.dialogue_open() ||
+                    field_scene.field_scene_reference_for_dump() != 1U) {
                     ++movement_ticks;
                     break;
                 }
             }
             field_scene.set_controller_nibble(0U);
+            if (expect_greeter != field_scene.dialogue_open()) {
+                std::cerr << "abandoned-building encounter QA: greeter mismatch "
+                             "record=" << record << " open="
+                          << field_scene.dialogue_open()
+                          << " ticks=" << movement_ticks
+                          << " scene=" << field_scene.field_scene_reference_for_dump()
+                          << " ev=" << static_cast<unsigned>(field_scene.field_mode_event_code_for_dump())
+                          << " pos=" << field_scene.field_entity_world_position().x
+                          << "," << field_scene.field_entity_world_position().y
+                          << " fail=" << field_scene.failure() << '\n';
+                return false;
+            }
+            for (std::uint8_t tap = 0U;
+                 tap < 8U && field_scene.dialogue_open(); ++tap) {
+                tap_qa_controller_button(field_scene, 0x40U);
+            }
             for (std::uint16_t settle = 0U;
                  settle < 180U &&
                  (field_scene.field_scene_reference_for_dump() != destination ||
@@ -5773,28 +5742,23 @@ int run_abandoned_building_encounter_qa(
                 field_scene.field_scene_reference_for_dump() != destination ||
                 field_scene.field_transition_pending_for_dump() ||
                 field_scene.field_interaction_transition_active_for_dump()) {
-                std::cerr << "abandoned-building encounter QA: physical "
-                             "entry failed record="
-                          << record << " event=" << static_cast<unsigned>(event)
-                          << " destination=" << static_cast<unsigned>(destination)
-                          << " movement_ticks=" << movement_ticks
-                          << " scene="
+                std::cerr << "abandoned-building encounter QA: physical entry "
+                             "failed record=" << record << " scene="
                           << field_scene.field_scene_reference_for_dump()
                           << " failure=" << field_scene.failure() << '\n';
                 return false;
             }
             std::cout << "abandoned_building_entry=passed source_scene=1 "
-                         "record="
-                      << record << " event=" << static_cast<unsigned>(event)
+                         "record=" << record
+                      << " event=" << static_cast<unsigned>(event)
                       << " destination=" << static_cast<unsigned>(destination)
                       << " movement_ticks=" << movement_ticks << '\n';
             return true;
         };
 
-    if (!enter_puyallup_abandoned_building(
-            0x0700U, 0x5300U, 75U, 10U, 51U) ||
-        !enter_puyallup_abandoned_building(
-            0x5100U, 0x5300U, 78U, 11U, 52U)) {
+    if (!enter_puyallup_abandoned_building(0x0B00U, 0x0D00U, 66U, 8U, 50U, true) ||
+        !enter_puyallup_abandoned_building(0x0700U, 0x5300U, 75U, 10U, 51U, true) ||
+        !enter_puyallup_abandoned_building(0x5100U, 0x5300U, 78U, 11U, 52U, false)) {
         return 3;
     }
 
@@ -6133,13 +6097,23 @@ int run_abandoned_building_encounter_qa(
         for (; movement_ticks < 100U; ++movement_ticks) {
             field_scene.set_controller_nibble(0x01U); // ordinary Up input
             field_scene.advance_frame();
-            if (field_scene.field_scene_reference_for_dump() !=
-                route.source_scene) {
+            if (field_scene.dialogue_open() ||
+                field_scene.field_scene_reference_for_dump() !=
+                    route.source_scene) {
                 ++movement_ticks;
                 break;
             }
         }
         field_scene.set_controller_nibble(0U);
+        if (!field_scene.dialogue_open()) {
+            std::cerr << "abandoned-building encounter QA: missing ROM 0x2003C "
+                         "ghoul-warning greeter record=" << route.record << '\n';
+            return 3;
+        }
+        for (std::uint8_t tap = 0U;
+             tap < 8U && field_scene.dialogue_open(); ++tap) {
+            tap_qa_controller_button(field_scene, 0x40U);
+        }
         for (std::uint16_t settle = 0U;
              settle < 180U &&
              (field_scene.field_scene_reference_for_dump() !=

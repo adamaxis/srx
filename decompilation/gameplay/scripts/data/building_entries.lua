@@ -8,7 +8,7 @@ local function door(id, mode, speaker, profile, pages, pickup, dropoff, choice, 
     }
 end
 
-return {
+local Entries = {
     [0] = { -- Downtown Seattle
         event_1 = door("downtown_site_08_icarus_descending", "entry_gated", "salish_sinsearach_guard", "salish.sinsearach", {
             "<Icarus Descending is a high-class restaurant in the elven part of Downtown.||You have heard many times how culturally biased the management is toward humans, something only a prestigious establisment can get away with.||A burly elven bouncer stands guard at the door.>",
@@ -175,3 +175,11 @@ return {
         }), -- ROM 0x1FD80
     },
 }
+-- ROM 0x2003C -> 0x11C40A: 9 abandoned buildings share one ghoul-warning greeter.
+local ABANDONED_PAGES = { "<You enter an abandonded building.||Ghouls tend to gather here, packs of them, waiting for some fresh meat.||Entering the foul place, you smell the stench of rotted flesh and hear the sound of movement....>" }
+for _, slot in ipairs({ {0,8}, {0,9}, {1,8}, {1,10}, {2,8}, {2,10}, {3,7}, {3,8}, {3,9} }) do
+    Entries[slot[1]]["event_" .. slot[2]] = door(
+        "abandoned_s" .. slot[1] .. "_e" .. slot[2], "greeter",
+        "field_narrator", "field.world_event", ABANDONED_PAGES)
+end
+return Entries

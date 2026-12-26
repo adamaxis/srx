@@ -609,7 +609,7 @@ for scene_id, scene_entries in pairs(BuildingEntries) do
         local r = Building.resolve_field_location_route({
             scene_id = scene_id, building_interaction_mode = false,
             event_code = ev_code, event_index = tonumber(ev_code:match("%d+")),
-            event_table_available = true, event_table = { 26, 26, 26, 26, 26, 26, 26, 26, 26, 26 },
+            event_table_available = true, event_table = { 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26 },
             package_run_status = "none", transition = { kind = "enter_scene", destination_scene_id = 26 },
         })
         assert(r.kind == "area_event" and r.area_event_target == 26)
@@ -690,7 +690,7 @@ for scene_id, scene_entries in pairs(BuildingEntries) do
         end
     end
 end
-assert(entry_count == 20, "expected 20 registered building doors, got " .. entry_count)
+assert(entry_count == 29, "expected 29 registered building doors, got " .. entry_count)
 
 -- ROM 0x1D6290 -> 0x20990 -> 0x20C78: Scene 16 (Frag Grenade) corner booth event_30.
 local s16_booth = Building.resolve_field_location_route(make_ctx(16, 30, {}, true))
