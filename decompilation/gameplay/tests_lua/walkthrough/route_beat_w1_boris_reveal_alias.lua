@@ -5,10 +5,7 @@ local kGreenhouseRecord87Y = 1792
 local kInformationFeeNuyen = 500
 
 local kStreetInteractionMode = 0 -- FFDF40 street value (0x03168 edge / 0x136DE taxi) [C]
-local function tap(host, button)
-    local ok, problem = host.press(button)
-    assert(ok, problem or ("pad input failed: " .. button))
-end
+local tap = require("support.walkthrough_input").tap
 
 local function wait_panel(host, text)
     for _ = 1, 900 do

@@ -39,10 +39,7 @@ local function wait_panel_any(host, texts)
     error("security guard result panel did not open")
 end
 
-local function tap(host, button)
-    local ok, problem = host.press(button)
-    assert(ok, problem or ("pad input failed: " .. button))
-end
+local tap = require("support.walkthrough_input").tap
 
 local function advance(host, frames)
     local ok, problem = host.advance(frames)

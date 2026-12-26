@@ -63,6 +63,17 @@ function M.modal_palette(duration, remaining)
     if duration == E.DialogueTransitionFrames.MODAL_RETURN then
         return M.dialogue_palette(duration - remaining)
     end
+    -- Leaving a shop fades out the whole shop screen (ROM 0x131C, 0x2BD2).
+    -- GPGX: black by frame 13, field fades in from frame 99.
+    if duration == 130 then
+        local elapsed = duration - remaining
+        if elapsed <= 16 then
+            return M.dialogue_palette(elapsed)
+        elseif elapsed < 99 then
+            return {9}
+        end
+        return M.dialogue_palette(elapsed - 9)
+    end
     -- Other modal returns retain their existing fade-in.
     return {(remaining * 9 + duration // 2) // duration}
 end

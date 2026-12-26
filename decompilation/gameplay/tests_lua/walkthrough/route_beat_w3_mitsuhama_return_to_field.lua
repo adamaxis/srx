@@ -5,10 +5,7 @@ local kMitsuhamaEntranceY = 3072
 local kMitsuhamaExitX = 7936
 local kMitsuhamaExitY = 19712
 
-local function tap(host, button)
-    local ok, problem = host.press(button)
-    assert(ok, problem or ("pad input failed: " .. button))
-end
+local tap = require("support.walkthrough_input").tap
 
 local function wait_panel(host, text)
     for _ = 1, 900 do

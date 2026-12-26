@@ -15472,6 +15472,7 @@ void FieldSceneRuntime::advance_frame() {
             field_shop_notice_text_key_.clear();
             state_.display_service_word = 0U;
             field_runtime_state_.display_service_word = 0U;
+            begin_field_modal_return_transition(130U);
         }
         return;
     }
@@ -15974,6 +15975,7 @@ void FieldSceneRuntime::advance_frame() {
                     FieldLocationMusicReturnPolicy::resume_scene_profile) {
                 scene_music_latch_ = true;
             }
+            begin_field_modal_return_transition(130U);
             shop_boundary("returned_to_field");
         };
         const auto service_wire_upgrade =
@@ -21500,7 +21502,7 @@ void FieldSceneRuntime::paint(QPainter& target_painter) const {
         }
 
         scene_painter.end();
-        if (hotel_menu_.open()) {
+        if (hotel_menu_.open() || field_shop_menu_.is_open() || field_shop_notice_active_) {
             field_door_return_modal_frame_ = scene;
         } else if (field_door_return_active_ &&
                    field_door_return_frame_ < checkout_fade_in_start_frame_ &&
@@ -21524,11 +21526,17 @@ void FieldSceneRuntime::paint(QPainter& target_painter) const {
         if (field_modal_return_transition_frames_remaining_ != 0U &&
             field_palette_fade_steps_ >= 16U) {
             scene.fill(Qt::black);
-            QPainter hud_painter(&scene);
-            hud_painter.setClipRect(QRect(272, 0, 48, 224));
-            hud_painter.drawImage(0, 0, field_hud_);
-            paint_field_hud_overlays(hud_painter);
-            hud_painter.end();
+            if (field_modal_return_transition_duration_frames_ == 130U) {
+                if (!field_door_return_modal_frame_.isNull()) {
+                    scene = field_door_return_modal_frame_;
+                }
+            } else {
+                QPainter hud_painter(&scene);
+                hud_painter.setClipRect(QRect(272, 0, 48, 224));
+                hud_painter.drawImage(0, 0, field_hud_);
+                paint_field_hud_overlays(hud_painter);
+                hud_painter.end();
+            }
             palette_passes = static_cast<std::uint8_t>(field_palette_fade_steps_ - 16U);
             toward_black = true;
         }

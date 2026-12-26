@@ -39,6 +39,14 @@ std::string_view group_id(const ShopActionGroup group) {
     return {};
 }
 
+template <typename Groups>
+std::size_t find_shop_group(
+    const Groups& groups, const std::size_t count, const ShopActionGroup group) {
+    const auto end = groups.begin() + static_cast<std::ptrdiff_t>(count);
+    const auto found = std::find(groups.begin(), end, group_id(group));
+    return static_cast<std::size_t>(std::distance(groups.begin(), found));
+}
+
 } // namespace
 
 bool ShopMenuController::open(
@@ -543,17 +551,10 @@ std::size_t ShopMenuController::offer_count(
     if (!open_) {
         return 0U;
     }
-    const auto id = group_id(group);
-    const auto found = std::find(
-        group_ids_.begin(), group_ids_.begin() +
-                                static_cast<std::ptrdiff_t>(group_count_),
-        id);
-    if (found == group_ids_.begin() +
-                     static_cast<std::ptrdiff_t>(group_count_)) {
+    const auto index = find_shop_group(group_ids_, group_count_, group);
+    if (index == group_count_) {
         return 0U;
     }
-    const auto index = static_cast<std::size_t>(
-        std::distance(group_ids_.begin(), found));
     return offer_groups_[index].size();
 }
 
@@ -562,17 +563,10 @@ std::optional<FieldActionCostRecord> ShopMenuController::offer(
     if (index >= offer_count(group)) {
         return std::nullopt;
     }
-    const auto id = group_id(group);
-    const auto found = std::find(
-        group_ids_.begin(), group_ids_.begin() +
-                                static_cast<std::ptrdiff_t>(group_count_),
-        id);
-    if (found == group_ids_.begin() +
-                     static_cast<std::ptrdiff_t>(group_count_)) {
+    const auto group_slot = find_shop_group(group_ids_, group_count_, group);
+    if (group_slot == group_count_) {
         return std::nullopt;
     }
-    const auto group_slot = static_cast<std::size_t>(
-        std::distance(group_ids_.begin(), found));
     return offer_groups_[group_slot][index];
 }
 
@@ -581,17 +575,10 @@ std::size_t ShopMenuController::progression_offer_count(
     if (!open_) {
         return 0U;
     }
-    const auto id = group_id(group);
-    const auto found = std::find(
-        group_ids_.begin(), group_ids_.begin() +
-                                static_cast<std::ptrdiff_t>(group_count_),
-        id);
-    if (found == group_ids_.begin() +
-                     static_cast<std::ptrdiff_t>(group_count_)) {
+    const auto index = find_shop_group(group_ids_, group_count_, group);
+    if (index == group_count_) {
         return 0U;
     }
-    const auto index = static_cast<std::size_t>(
-        std::distance(group_ids_.begin(), found));
     return progression_offer_groups_[index].size();
 }
 
@@ -601,17 +588,10 @@ ShopMenuController::progression_offer(
     if (index >= progression_offer_count(group)) {
         return std::nullopt;
     }
-    const auto id = group_id(group);
-    const auto found = std::find(
-        group_ids_.begin(), group_ids_.begin() +
-                                static_cast<std::ptrdiff_t>(group_count_),
-        id);
-    if (found == group_ids_.begin() +
-                     static_cast<std::ptrdiff_t>(group_count_)) {
+    const auto group_slot = find_shop_group(group_ids_, group_count_, group);
+    if (group_slot == group_count_) {
         return std::nullopt;
     }
-    const auto group_slot = static_cast<std::size_t>(
-        std::distance(group_ids_.begin(), found));
     return progression_offer_groups_[group_slot][index];
 }
 
@@ -620,17 +600,10 @@ std::size_t ShopMenuController::equipment_upgrade_offer_count(
     if (!open_) {
         return 0U;
     }
-    const auto id = group_id(group);
-    const auto found = std::find(
-        group_ids_.begin(), group_ids_.begin() +
-                                static_cast<std::ptrdiff_t>(group_count_),
-        id);
-    if (found == group_ids_.begin() +
-                     static_cast<std::ptrdiff_t>(group_count_)) {
+    const auto group_slot = find_shop_group(group_ids_, group_count_, group);
+    if (group_slot == group_count_) {
         return 0U;
     }
-    const auto group_slot = static_cast<std::size_t>(
-        std::distance(group_ids_.begin(), found));
     return equipment_upgrade_offer_groups_[group_slot].size();
 }
 
@@ -640,17 +613,10 @@ ShopMenuController::equipment_upgrade_offer(
     if (index >= equipment_upgrade_offer_count(group)) {
         return std::nullopt;
     }
-    const auto id = group_id(group);
-    const auto found = std::find(
-        group_ids_.begin(), group_ids_.begin() +
-                                static_cast<std::ptrdiff_t>(group_count_),
-        id);
-    if (found == group_ids_.begin() +
-                     static_cast<std::ptrdiff_t>(group_count_)) {
+    const auto group_slot = find_shop_group(group_ids_, group_count_, group);
+    if (group_slot == group_count_) {
         return std::nullopt;
     }
-    const auto group_slot = static_cast<std::size_t>(
-        std::distance(group_ids_.begin(), found));
     return equipment_upgrade_offer_groups_[group_slot][index];
 }
 
@@ -659,17 +625,10 @@ std::size_t ShopMenuController::cyberdeck_model_offer_count(
     if (!open_) {
         return 0U;
     }
-    const auto id = group_id(group);
-    const auto found = std::find(
-        group_ids_.begin(), group_ids_.begin() +
-                                static_cast<std::ptrdiff_t>(group_count_),
-        id);
-    if (found == group_ids_.begin() +
-                     static_cast<std::ptrdiff_t>(group_count_)) {
+    const auto group_slot = find_shop_group(group_ids_, group_count_, group);
+    if (group_slot == group_count_) {
         return 0U;
     }
-    const auto group_slot = static_cast<std::size_t>(
-        std::distance(group_ids_.begin(), found));
     return cyberdeck_model_offer_groups_[group_slot].size();
 }
 
@@ -679,17 +638,10 @@ ShopMenuController::cyberdeck_model_offer(
     if (index >= cyberdeck_model_offer_count(group)) {
         return std::nullopt;
     }
-    const auto id = group_id(group);
-    const auto found = std::find(
-        group_ids_.begin(), group_ids_.begin() +
-                                static_cast<std::ptrdiff_t>(group_count_),
-        id);
-    if (found == group_ids_.begin() +
-                     static_cast<std::ptrdiff_t>(group_count_)) {
+    const auto group_slot = find_shop_group(group_ids_, group_count_, group);
+    if (group_slot == group_count_) {
         return std::nullopt;
     }
-    const auto group_slot = static_cast<std::size_t>(
-        std::distance(group_ids_.begin(), found));
     return cyberdeck_model_offer_groups_[group_slot][index];
 }
 
@@ -698,17 +650,10 @@ std::size_t ShopMenuController::cyberdeck_stat_upgrade_offer_count(
     if (!open_) {
         return 0U;
     }
-    const auto id = group_id(group);
-    const auto found = std::find(
-        group_ids_.begin(), group_ids_.begin() +
-                                static_cast<std::ptrdiff_t>(group_count_),
-        id);
-    if (found == group_ids_.begin() +
-                     static_cast<std::ptrdiff_t>(group_count_)) {
+    const auto group_slot = find_shop_group(group_ids_, group_count_, group);
+    if (group_slot == group_count_) {
         return 0U;
     }
-    const auto group_slot = static_cast<std::size_t>(
-        std::distance(group_ids_.begin(), found));
     return cyberdeck_stat_upgrade_offer_groups_[group_slot].size();
 }
 
@@ -718,17 +663,10 @@ ShopMenuController::cyberdeck_stat_upgrade_offer(
     if (index >= cyberdeck_stat_upgrade_offer_count(group)) {
         return std::nullopt;
     }
-    const auto id = group_id(group);
-    const auto found = std::find(
-        group_ids_.begin(), group_ids_.begin() +
-                                static_cast<std::ptrdiff_t>(group_count_),
-        id);
-    if (found == group_ids_.begin() +
-                     static_cast<std::ptrdiff_t>(group_count_)) {
+    const auto group_slot = find_shop_group(group_ids_, group_count_, group);
+    if (group_slot == group_count_) {
         return std::nullopt;
     }
-    const auto group_slot = static_cast<std::size_t>(
-        std::distance(group_ids_.begin(), found));
     return cyberdeck_stat_upgrade_offer_groups_[group_slot][index];
 }
 
@@ -737,17 +675,10 @@ std::size_t ShopMenuController::cyberdeck_rating_upgrade_offer_count(
     if (!open_) {
         return 0U;
     }
-    const auto id = group_id(group);
-    const auto found = std::find(
-        group_ids_.begin(), group_ids_.begin() +
-                                static_cast<std::ptrdiff_t>(group_count_),
-        id);
-    if (found == group_ids_.begin() +
-                     static_cast<std::ptrdiff_t>(group_count_)) {
+    const auto group_slot = find_shop_group(group_ids_, group_count_, group);
+    if (group_slot == group_count_) {
         return 0U;
     }
-    const auto group_slot = static_cast<std::size_t>(
-        std::distance(group_ids_.begin(), found));
     return cyberdeck_rating_upgrade_offer_groups_[group_slot].size();
 }
 
@@ -757,17 +688,10 @@ ShopMenuController::cyberdeck_rating_upgrade_offer(
     if (index >= cyberdeck_rating_upgrade_offer_count(group)) {
         return std::nullopt;
     }
-    const auto id = group_id(group);
-    const auto found = std::find(
-        group_ids_.begin(), group_ids_.begin() +
-                                static_cast<std::ptrdiff_t>(group_count_),
-        id);
-    if (found == group_ids_.begin() +
-                     static_cast<std::ptrdiff_t>(group_count_)) {
+    const auto group_slot = find_shop_group(group_ids_, group_count_, group);
+    if (group_slot == group_count_) {
         return std::nullopt;
     }
-    const auto group_slot = static_cast<std::size_t>(
-        std::distance(group_ids_.begin(), found));
     return cyberdeck_rating_upgrade_offer_groups_[group_slot][index];
 }
 

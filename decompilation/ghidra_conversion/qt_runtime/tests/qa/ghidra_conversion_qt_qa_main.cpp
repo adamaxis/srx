@@ -6393,6 +6393,15 @@ int run_field_company_man_toothpick_qa(
     return 0;
 }
 
+const auto qa_panel_contains_text = [](const auto& panel, const std::string_view text) {
+    for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
+        if (panel.text_segments[index].find(text) != std::string_view::npos) {
+            return true;
+        }
+    }
+    return false;
+};
+
 int run_field_phantasmal_watcher_refusal_qa(
     FieldSceneRuntime& field_scene,
     const std::filesystem::path& output) {
@@ -6434,16 +6443,7 @@ int run_field_phantasmal_watcher_refusal_qa(
         return 3;
     }
 
-    const auto contains_text = [](const auto& panel,
-                                  const std::string_view text) {
-        for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
-            if (panel.text_segments[index].find(text) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
-    };
+    const auto contains_text = qa_panel_contains_text;
     const auto& prompt = field_scene.dialogue_panel();
     const auto opening_image = render_qa_field(field_scene);
     const bool opening_saved = opening_image.size() ==
@@ -6578,16 +6578,7 @@ int run_field_phantasmal_watcher_accept_qa(
         return 3;
     }
 
-    const auto contains_text = [](const auto& panel,
-                                  const std::string_view text) {
-        for (std::size_t index = 0U; index < panel.text_segment_count; ++index) {
-            if (panel.text_segments[index].find(text) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
-    };
+    const auto contains_text = qa_panel_contains_text;
     const auto save_panel = [&field_scene, &output](
                                 const std::string_view name) {
         const auto image = render_qa_field(field_scene);
@@ -6931,14 +6922,7 @@ int run_field_company_man_confrontation_qa(
         }
     }
     const auto contains = [&prompt](const std::string_view text) {
-        for (std::size_t index = 0U;
-             index < prompt.text_segment_count; ++index) {
-            if (prompt.text_segments[index].find(text) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_panel_contains_text(prompt, text);
     };
     const bool choices_match = prompt.option_count == 3U &&
         prompt.options[0].source_label == "<Attack!!>" &&
@@ -7114,14 +7098,7 @@ int run_field_lone_star_patrol_stop_qa(
     const auto& prompt = field_scene.dialogue_panel();
     const auto prompt_image = render_qa_field(field_scene);
     const auto contains = [&prompt](const std::string_view text) {
-        for (std::size_t index = 0U;
-             index < prompt.text_segment_count; ++index) {
-            if (prompt.text_segments[index].find(text) !=
-                std::string_view::npos) {
-                return true;
-            }
-        }
-        return false;
+        return qa_panel_contains_text(prompt, text);
     };
     const bool choices_match = prompt.option_count == 3U &&
         prompt.options[0].source_label == "<Attack!!>" &&
@@ -13779,6 +13756,9 @@ int run_field_ares_collision_shop_qa(
     field_scene.set_controller_port_byte(0U);
     field_scene.advance_frame();
     ++frame;
+    for (int wait = 0; wait < 129; ++wait, ++frame) {
+        field_scene.advance_frame();
+    }
     const auto returned_field = render();
     const auto repeated_return = render();
     const auto boundary_was_seen = [&](const std::string_view expected) {
@@ -14016,6 +13996,9 @@ int run_field_scene5_store_service_entry_qa(
     }
     for (const auto& store : kStores) {
         const auto service = std::string(store.service_id);
+        while (field_scene.field_modal_return_transition_frames_for_dump() != 0U) {
+            field_scene.advance_frame();
+        }
         if (wire_only && service != "wire_masters") {
             continue;
         }
@@ -15138,9 +15121,11 @@ int run_field_scene5_store_service_entry_qa(
             }
 
             tap_qa_controller_button(field_scene, 0x02U);
+            const bool closed_notice_fading = field_scene.field_modal_return_transition_frames_for_dump() == 129U;
+            advance_qa_frames<int>(field_scene, 130);
             const auto returned = render_qa_field(field_scene);
             const auto returned_saved = save_actual("field-return", returned);
-            if (field_scene.field_shop_notice_open_for_dump() ||
+            if (!closed_notice_fading || field_scene.field_shop_notice_open_for_dump() ||
                 field_scene.shop_menu_open() || !returned_saved ||
                 !boundary_seen_since_prompt(
                     "field.shop.microtronics.store_closed_dismissed")) {
@@ -67065,7 +67050,10 @@ int main(int argc, char** argv) {
                 }
                 field_audio_events.clear();
                 tap_qa_controller_button(field_scene, 0x80U); // Start return.
-                if (field_scene.shop_menu_open()) {
+                const bool shop_return_fading = field_scene.field_modal_return_transition_frames_for_dump() == 129U;
+                advance_qa_frames<int>(field_scene, 130);
+                if (field_scene.shop_menu_open() || !shop_return_fading ||
+                    field_scene.field_modal_return_transition_frames_for_dump() != 0U) {
                     std::cerr << "field Ares shop QA: Start did not return "
                                  "to the field\n";
                     return 3;
@@ -67155,6 +67143,7 @@ int main(int argc, char** argv) {
                     return 3;
                 }
                 tap_qa_controller_button(field_scene, 0x80U); // Start return.
+                advance_qa_frames<int>(field_scene, 130);
                 const auto clips_returned = render_shop_scene();
                 if (field_scene.shop_menu_open() ||
                     clips_returned == universal_clips ||

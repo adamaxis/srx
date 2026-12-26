@@ -6,10 +6,7 @@ local kFloorSelectionCount = 4
 local kNavigationFeedbackFrames = 10
 local kAnimationFramesPerFloor = 17 * 8
 
-local function tap(host, button)
-    local ok, problem = host.press(button)
-    assert(ok, problem or ("pad input failed: " .. button))
-end
+local tap = require("support.walkthrough_input").tap
 
 local function advance(host, frames)
     local ok, problem = host.advance(frames)

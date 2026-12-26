@@ -28,10 +28,7 @@ local DEBT_TEXT = "You pay up the 250$ he owes"
 local LEAVE_TEXT = "I'll be seeing you, chum." -- 0xF4134
 local REFERRAL_TEXT = "head up the street to the Jump House" -- 0xF41A1
 
-local function tap(host, button)
-    local ok, problem = host.press(button)
-    assert(ok, problem or ("pad input failed: " .. button))
-end
+local tap = require("support.walkthrough_input").tap
 
 local function advance(host, frames)
     local ok, problem = host.advance(frames)

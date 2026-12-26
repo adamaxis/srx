@@ -1250,7 +1250,7 @@ void FieldSceneRuntime::begin_field_modal_return_transition(
                               : duration_frames;
     field_modal_return_transition_frames_remaining_ =
         field_modal_return_transition_duration_frames_;
-    field_palette_fade_steps_ = duration_frames == 121U ? 16U : 9U;
+    field_palette_fade_steps_ = (duration_frames == 121U || duration_frames == 130U) ? 16U : 9U;
     suppress_field_modal_close_input();
     field_entity_animation_.redraw_requested = true;
     source_boundary("field.modal_return.transition_started");

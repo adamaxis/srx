@@ -3,10 +3,7 @@ local E = require("enums")
 local kInnRecord68X = 21760
 local kInnRecord68Y = 3328
 
-local function tap(host, button)
-    local ok, problem = host.press(button)
-    assert(ok, problem or ("pad input failed: " .. button))
-end
+local tap = require("support.walkthrough_input").tap
 
 local function advance(host, frames)
     local ok, problem = host.advance(frames)
