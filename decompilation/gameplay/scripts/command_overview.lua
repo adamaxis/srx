@@ -2,13 +2,7 @@
 -- FieldSceneRuntime owns page state, selection cadence, drawing, and actions.
 local CommandOverview = {}
 
-local function label_keys(ids, prefix)
-    local keys = {}
-    for index, id in ipairs(ids) do
-        keys[index] = prefix .. id
-    end
-    return keys
-end
+local label_keys = require("items").label_keys
 
 function CommandOverview.root()
     return {

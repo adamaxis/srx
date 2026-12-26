@@ -105,16 +105,8 @@ local function set_matrix_run_state(offer, state)
     return true
 end
 
-function Registry.current_matrix_run_state()
-    return matrix_run_state_for(Registry.current_offer)
-end
-
 function Registry.active_matrix_run_state()
     return matrix_run_state_for(Registry.active_offer)
-end
-
-function Registry.commit_current_matrix_run_state(state)
-    return set_matrix_run_state(Registry.current_offer, state)
 end
 
 function Registry.commit_active_matrix_run_state(state)
@@ -212,11 +204,6 @@ function Registry.prepare_new_game_offer()
     Registry.current_offer = nil
     Registry._last_offer_result = nil
     return run.prepare_offer(contact_id, extension.payment)
-end
-
-function Registry.present_new_game_offer()
-    local run_id = Registry.prepare_new_game_offer()
-    return game.runs[run_id].present_offer()
 end
 
 function Registry.resolve_current_offer(choice)

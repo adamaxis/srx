@@ -68,6 +68,7 @@ end
 -- ROM FFE076's attack animation branches after the projectile: a hit runs
 -- the damage and persona-pose phases; a miss runs the shorter return phase.
 function M.begin_attack_animation(state)
+    state.reflecting = nil
     state.action_phase = E.MatrixIcActionPhase.IC_FLASH
     state.action_frames_remaining = E.MatrixIcPhaseFrames.IC_FLASH
     state.action_phase_frame = 0
@@ -113,6 +114,19 @@ function M.advance_attack_animation(state, resolve_attack)
     end
     return state.action_phase ~= E.MatrixIcActionPhase.IDLE,
            state.action_phase, true
+end
+
+function M.for_state(state)
+    local scheduler = state.ic_scheduler
+    if type(scheduler) ~= "table" or
+       scheduler.node_id ~= state.current_node then
+        local previous = scheduler
+        scheduler = M.new()
+        scheduler.shield = type(previous) == "table" and previous.shield or nil
+        scheduler.node_id = state.current_node
+        state.ic_scheduler = scheduler
+    end
+    return scheduler
 end
 
 return M

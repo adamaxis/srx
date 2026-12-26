@@ -1,12 +1,7 @@
-dofile("decompilation/gameplay/tests_lua/dialogue_test_env.lua")
+local DialogueTestEnv = dofile("decompilation/gameplay/tests_lua/dialogue_test_env.lua")
 
 local Json = require("json")
-local function load_json(path)
-    local file = assert(io.open("decompilation/gameplay/" .. path .. ".json", "rb"))
-    local value = Json.decode(file:read("*a"))
-    file:close()
-    return value
-end
+local load_json = DialogueTestEnv.load_json
 
 local Gate = require("salish_sinsearach_gate")
 local RedBuffalo = require("salish_red_buffalo")

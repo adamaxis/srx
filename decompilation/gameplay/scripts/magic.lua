@@ -102,13 +102,7 @@ local untargeted_effect_kind_by_id = {
     barrier = E.SpellEffectKind.FIELD_BARRIER,
 }
 
-local function text_keys(ids, prefix)
-    local keys = {}
-    for index, id in ipairs(ids) do
-        keys[index] = prefix .. id
-    end
-    return keys
-end
+local text_keys = require("items").label_keys
 
 function Magic.spells()
     return spell_ids, nil, text_keys(spell_ids, "magic.spells.option.")

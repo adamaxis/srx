@@ -162,31 +162,16 @@ local function commit_deck(st, ctx, record, slots)   -- store, refresh the foote
     return true
 end
 
-local function ic_scheduler_for(state)
-    local scheduler = state.ic_scheduler
-    if type(scheduler) ~= "table" or
-       scheduler.node_id ~= state.current_node then
-        local previous = scheduler
-        scheduler = MatrixIcScheduler.new()
-        scheduler.shield = type(previous) == "table" and previous.shield or nil
-        scheduler.node_id = state.current_node
-        state.ic_scheduler = scheduler
-    end
-    return scheduler
-end
+local ic_scheduler_for = MatrixIcScheduler.for_state
+
 local function arm_encounter(state)
     if MatrixIcScheduler.start_encounter(ic_scheduler_for(state)) and state.ic_visual then
         state.ic_visual.armed_at = state.realtime_frame or 0
     end
 end
 
-local function play_alert_sound(ctx, alert, previous)
-    if ctx and ctx.sound and alert ~= previous then
-        ctx.sound(alert < 0 and E.SoundId.MATRIX_NO_ALERT or
-                  alert == 0 and E.SoundId.MATRIX_PASSIVE_ALERT or
-                  E.SoundId.MATRIX_ACTIVE_ALERT)
-    end
-end
+local play_alert_sound = MatrixRules.play_alert_sound
+
 local function apply_failed_program_path(state, node, record, program_id, result_state, ctx)
     local result = MatrixCombat.failed_program_path(node, program_id, result_state)
     if not result then return end
@@ -284,9 +269,15 @@ local function start_combat_program(st, events, ctx)
         local state = st.matrix_state
         ic_scheduler_for(state)
         state.mode = MatrixSession.program_mode_from_buttons(events)
-        MatrixPrograms.start_defense(state, program, record.ratings[program] or 0)
+        local started = MatrixPrograms.start_defense(state, program, record.ratings[program] or 0,
+            ctx, record, slots, slot_index)
         ProgramAnimation.begin(state, program)
-        visual.phase = E.MatrixProgramStatus.RUNNING
+        visual.phase = started == false and E.MatrixProgramStatus.FAILURE or E.MatrixProgramStatus.RUNNING
+        if program == MatrixPrograms.P.REBOUND then
+            arm_encounter(state)
+            apply_failed_program_path(state, MatrixSession.current_node(state), record, program,
+                visual.phase, ctx)
+        end
         return commit_deck(st, ctx, record, slots)
     end
     if program ~= MatrixCombat.PROGRAM.ATTACK and program ~= MatrixCombat.PROGRAM.SLOW and program ~= MatrixCombat.PROGRAM.DEGRADE and program ~= E.MatrixProgramId.MEDIC then return false end
@@ -501,6 +492,10 @@ local function advance_ic_turn(st, ctx)
     if not node or state.phase ~= "node" then return false end
 
     if scheduler.pending_attack then
+        if (scheduler.reflecting or scheduler.pending_attack.rebound_armed)
+            and MatrixPrograms.advance_rebound(state, scheduler, ctx) then
+            return true, scheduler.pending_attack ~= nil
+        end
         local active, _, phase_changed =
             MatrixIcScheduler.advance_attack_animation(
                 scheduler, function()
@@ -575,6 +570,7 @@ local function advance_ic_turn(st, ctx)
             game = game, record = record, slots = slots, party = party,
             runner = runner, deck = deck, decker = decker, node = node,
             action_state = action_state, world = world, hits = hits,
+            rebound_armed = (state.rebound or 0) > 0,
         } or nil
         if hits > 0 then MatrixIcScheduler.begin_attack_animation(scheduler) end
     elseif kind == "trace" then

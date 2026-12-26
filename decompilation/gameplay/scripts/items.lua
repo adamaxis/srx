@@ -33,6 +33,8 @@ local function label_keys(ids, prefix)
     return keys
 end
 
+Items.label_keys = label_keys
+
 local function define_item(id, asset_index)
     local definition = ItemDefinitions.by_id[id]
     assert(definition ~= nil and definition.id == id,

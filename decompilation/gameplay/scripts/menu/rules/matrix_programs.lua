@@ -11,7 +11,7 @@ local function itype(node, st) return MX.ic_type(node, st.alert, true, true) end
 function M.rebound(deck, decker, node, st, roll)
     local s = C.decker_test(deck, decker, node, st, P.REBOUND, roll)
     if s <= 0 then return { state = 7, unload = true } end
-    st.rebound = s; return { active = true }
+    st.rebound = s; return { active = true, charges = s }
 end
 -- 0x56658 on an incoming IC attack (hits FFF0A4): charges > hits -> -1 charge, reflect; == -> reflect + unload;
 -- < -> unload, attack lands. Reflect = 0x5668C: attack(IC, hits >> 1).
@@ -115,9 +115,28 @@ M.DEFENSES = {
     [P.SHIELD] = "shield",
     [P.SMOKE] = "smoke",
     [P.MIRRORS] = "mirrors",
+    [P.REBOUND] = "rebound",
 }
-function M.start_defense(state, program, rating)
+function M.start_defense(state, program, rating, ctx, record, slots, slot)
     local defense = M.DEFENSES[program]
+    if program == P.REBOUND then
+        local game = ctx.game
+        local runner = game.party()[game.active_slot()]
+        local node = state.nodes[state.current_node]
+        local result = {}
+        if runner and node then
+            result = M.rebound(C.opposed_deck(record), C.decker_of(runner), node,
+                { alert = state.alert, mode = state.mode, smoke = state.smoke or 0 },
+                function(dice, target) return game.roll_successes(dice, target) end)
+        end
+        if not result.active then
+            state.rebound = 0
+            require("menu.rules.deck").unload(record, slots, slot)
+            if ctx.sound then ctx.sound(0x20) end
+            return false
+        end
+        rating = result.charges
+    end
     state.defenses = state.defenses or {}
     state.defenses[program] = C.SHROUD_PERIOD
     if defense == "shield" then
@@ -136,6 +155,8 @@ function M.advance_defenses(state, record, slots)
         local expired = slot == nil
         if defense == "shield" then
             expired = expired or (state.ic_scheduler.shield or 0) <= 0
+        elseif defense == "rebound" then
+            expired = expired or (state.rebound or 0) <= 0
         elseif not expired then
             state[defense], state.defenses[program], expired =
                 C.tick_shroud(state[defense], timer)
@@ -153,4 +174,76 @@ function M.advance_defenses(state, record, slots)
     end
     return changed
 end
+-- Rebound intercepts an incoming attack before impact and sends it back
+-- (ROM 0x1A3E4, 0x1B986-0x1BA42, 0x1A770, 0x56658).
+function M.advance_rebound(state, scheduler, ctx)
+    local pending = scheduler.pending_attack
+    local E = require("enums")
+    local Phase = E.MatrixIcActionPhase
+    local game = ctx.game
+    if scheduler.reflecting then
+        scheduler.action_frames_remaining = scheduler.action_frames_remaining - 1
+        scheduler.action_phase_frame = scheduler.action_phase_frame + 1
+        if scheduler.action_frames_remaining <= 0 then
+            local Session = require("menu.matrix_session")
+            local world = Session.world_state(game)
+            local party = game.party()
+            local before = {}
+            for i = 0, 2 do
+                if party[i] then before[i] = party[i].karma end
+            end
+            local combat = {
+                karma_counter = world.karma_counter or 0,
+                passive = world.passive_ic_counter or 0,
+            }
+            local defeated = C.attack(pending.node, combat, pending.hits >> 1, party)
+            world.karma_counter = combat.karma_counter
+            world.passive_ic_counter = combat.passive
+            for i = 0, 2 do
+                if party[i] and before[i] ~= party[i].karma then
+                    if type(game.commit_party) == "function" then game.commit_party(party) end
+                    break
+                end
+            end
+            Session.commit_world_state(game, world)
+            scheduler.reflecting = nil
+            scheduler.pending_attack = nil
+            scheduler.action_phase = Phase.IDLE
+            scheduler.action_frames_remaining = 0
+            scheduler.action_phase_frame = 0
+            if defeated then Session.begin_ic_exit(state, false) end
+        end
+        return true
+    end
+    if not pending.rebound_armed or scheduler.action_phase ~= Phase.PROJECTILE
+        or scheduler.action_phase_frame < 23 then
+        return false
+    end
+    pending.rebound_armed = nil
+    local D = require("menu.rules.deck")
+    local record, slots = game.deck_record(), game.deck_slots()
+    local slot = D.loaded_slot(record, P.REBOUND)
+    local charges = state.rebound or 0
+    if not slot or charges <= 0 then return false end
+    if charges > pending.hits then
+        state.rebound = charges - 1
+    else
+        state.rebound = 0
+        D.unload(record, slots, slot)
+        state.defenses[P.REBOUND] = nil
+        game.deck_commit(record, slots)
+        -- Keep the in-flight attack from restoring the unloaded program.
+        if pending.record ~= record then
+            local previous = D.loaded_slot(pending.record, P.REBOUND)
+            if previous then D.unload(pending.record, pending.slots, previous) end
+        end
+        if ctx.sound then ctx.sound(0x2D) end
+        if charges < pending.hits then return false end
+    end
+    scheduler.reflecting = true
+    scheduler.action_frames_remaining = 31
+    scheduler.action_phase_frame = 0
+    return true
+end
+
 return M

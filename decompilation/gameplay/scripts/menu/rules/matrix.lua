@@ -300,4 +300,11 @@ function M.world_effect_gate_negative(game)
     if type(game.world_effect_gate_negative) ~= "function" then return nil end
     return game.world_effect_gate_negative() == true
 end
+function M.play_alert_sound(ctx, alert, previous)
+    if ctx and ctx.sound and alert ~= previous then
+        ctx.sound(alert < 0 and E.SoundId.MATRIX_NO_ALERT or
+                  alert == 0 and E.SoundId.MATRIX_PASSIVE_ALERT or
+                  E.SoundId.MATRIX_ACTIVE_ALERT)
+    end
+end
 return M

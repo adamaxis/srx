@@ -143,27 +143,4 @@ function EffectSpawn.spawn(parent, target)
     return record
 end
 
--- Compatibility helper for the test/runtime boundary that passes flat values.
-function EffectSpawn.spawn_flat(x, y, heading, f87, linked,
-                                target_heading, target_distance, marker)
-    local target
-    if linked ~= nil and linked ~= 0 then
-        target = {
-            heading = target_heading,
-            distance = target_distance,
-            source_marker = marker,
-        }
-    end
-    local record = EffectSpawn.spawn({
-        world_x = x, world_y = y, heading = heading, field_0x87 = f87,
-    }, target)
-    if record == nil then return nil end
-    return {
-        record.world_x, record.world_y,
-        record.directional_probe_x, record.directional_probe_y,
-        record.heading, record.source_marker, record.effect_distance_steps,
-        record.movement_offset, record.heading_offset_x, record.heading_offset_y,
-    }
-end
-
 return EffectSpawn

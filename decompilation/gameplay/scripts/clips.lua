@@ -2,13 +2,7 @@
 -- FieldClipsMenuRuntime owns focus, input cadence, and item/party changes.
 local Clips = {}
 
-local function label_keys(ids, prefix)
-    local keys = {}
-    for index, id in ipairs(ids) do
-        keys[index] = prefix .. id
-    end
-    return keys
-end
+local label_keys = require("items").label_keys
 
 function Clips.commands()
     local ids = { "reload", "trade", "distribute", "cancel" }

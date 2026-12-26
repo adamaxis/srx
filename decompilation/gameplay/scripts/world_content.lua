@@ -60,23 +60,6 @@ function World.triggers_in_scene(scene_id)
     return records_in_scene("map_triggers", scene_id)
 end
 
--- Runtime map-event rules are also authored with the area's other map data.
--- Their exact coordinate scope, trigger type, state gates, and repeat policy
--- are read directly from the viewer TSV records into the runtime data table.
-function World.events_in_scene(scene_id)
-    if type(scene_id) ~= "number" or scene_id % 1 ~= 0 then
-        return {}
-    end
-    local events = content().map_events or {}
-    local result = {}
-    for _, event in ipairs(events) do
-        if event.scene == scene_id then
-            result[#result + 1] = event
-        end
-    end
-    return result
-end
-
 local interaction_task_fields = {
     routePreparation = "route_preparation",
     indexedTitleService = "indexed_title_service",
@@ -220,14 +203,6 @@ function World.location_links_for_event(scene_id, event_code)
     return result
 end
 
--- Keep the unique-link convenience API for callers that do not need
--- conditional variants. Ambiguous bindings remain unresolved here.
-function World.location_link_for_event(scene_id, event_code)
-    local links = World.location_links_for_event(scene_id, event_code)
-    if #links == 1 then return links[1] end
-    return nil
-end
-
 function World.actor_spawns_in_scene(scene_id)
     return records_in_scene("actor_spawns", scene_id)
 end
@@ -267,27 +242,7 @@ local function world_activity_actor_descriptors(activity_id, scene_id)
                 actor_facts = row.actor_facts,
                 physical_meter = row.physical_meter,
                 action_delay_modifier = row.action_delay_modifier,
-                combatant = {
-                    actor_facts = {
-                        interaction = row.actor_facts.interaction,
-                    },
-                    physical_meter = row.physical_meter,
-                    mental_meter = row.combat_mental_meter,
-                    cyberware = row.combat_cyberware,
-                    posture_reduction_percent = row.posture_reduction_percent,
-                    attributes = require("field_encounters").combat_stats(row).attributes,
-                    skills = require("field_encounters").combat_stats(row).skills,
-                    equipped_armor_id = row.equipped_armor_id,
-                    combat_traits = row.combat_traits,
-                    action_profile_options = {
-                        primary = row.primary_action_profile_enabled,
-                        secondary = row.secondary_action_profile_enabled,
-                    },
-                    force = row.force,
-                    spell_trial_cap = row.spell_trial_cap,
-                    weapon_action_policies = row.weapon_action_policies,
-                    inventory = row.inventory,
-                },
+                combatant = require("field_encounters").combatant_from_row(row),
             }
         end
     end
@@ -687,40 +642,6 @@ function World.collision_at(scene_id, x, y)
                         mode = region.mode,
                         evidence = region.evidence,
                         review_status = region.review_status,
-                    }
-                end
-            end
-        end
-    end
-    return nil
-end
-
--- Resolve a manually authored interaction at map-pixel coordinates. ROM
--- event records remain the authority for existing interactions; authored
--- rectangles provide the reusable extension point for new world content.
-function World.interaction_at(scene_id, x, y, source_event)
-    if type(scene_id) ~= "number" or type(x) ~= "number" or
-       type(y) ~= "number" then
-        return nil
-    end
-    for _, instance in ipairs(World.instances_in_scene(scene_id)) do
-        local entity = World.entity(instance.entity_id)
-        if entity then
-            for _, interaction in ipairs(entity.interactables or {}) do
-                local event_matches = source_event == nil or
-                    interaction.source_event == "" or
-                    interaction.source_event == source_event
-                local x0 = instance.origin_x + interaction.local_x
-                local y0 = instance.origin_y + interaction.local_y
-                if event_matches and x >= x0 and y >= y0 and
-                   x < x0 + interaction.width and
-                   y < y0 + interaction.height then
-                    return {
-                        instance_id = instance.instance_id,
-                        entity_id = entity.id,
-                        lua_handler = interaction.lua_handler,
-                        source_event = interaction.source_event,
-                        interaction_id = interaction.id,
                     }
                 end
             end

@@ -182,19 +182,66 @@ assert(not MatrixSession.current_node_has_live_ic(no_ic) and no_ic_screen.matrix
 MatrixSession.finish(no_ic)
 -- Defensive programs activate at their rating (ROM 0x19C6C/0x1C1C0/0x1B7EC).
 for program, defense in pairs(MatrixPrograms.DEFENSES) do
-    screen, state, ctx, slots, calls = fixture(program, {})
-    MatrixNodeAction.input(screen, E.Pad.A, ctx)
-    local owner = defense == "shield" and state.ic_scheduler or state
-    assert(owner[defense] == 5 and slots[0].phase == E.MatrixProgramStatus.RUNNING,
-        defense .. " did not activate")
-    if defense == "shield" then
-        ctx.game.deck_record().active[0] = -1
-        MatrixNodeAction.input(screen, 0, ctx)
-    else
-        for _ = 1, 241 * 5 do MatrixNodeAction.input(screen, 0, ctx) end
+    if program ~= MatrixPrograms.P.REBOUND then
+        -- Rebound rolls for its charges and is tested separately below.
+        screen, state, ctx, slots, calls = fixture(program, {})
+        MatrixNodeAction.input(screen, E.Pad.A, ctx)
+        local owner = defense == "shield" and state.ic_scheduler or state
+        assert(owner[defense] == 5 and slots[0].phase == E.MatrixProgramStatus.RUNNING,
+            defense .. " did not activate")
+        if defense == "shield" then
+            ctx.game.deck_record().active[0] = -1
+            MatrixNodeAction.input(screen, 0, ctx)
+        else
+            for _ = 1, 241 * 5 do MatrixNodeAction.input(screen, 0, ctx) end
+        end
+        assert(owner[defense] == 0 and ctx.game.deck_record().active[0] == -1,
+            defense .. " did not clear")
     end
-    assert(owner[defense] == 0 and ctx.game.deck_record().active[0] == -1,
-        defense .. " did not clear")
 end
+
+-- Rebound 0x1B8BC / 0x56658: charges are the activation successes.
+for _, case in ipairs({
+    { charges = 4, hits = 3, remaining = 3, reflected = true },
+    { charges = 3, hits = 3, remaining = 0, reflected = true },
+    { charges = 2, hits = 3, remaining = 0, reflected = false },
+}) do
+    screen, state, ctx, slots, calls = fixture(MatrixPrograms.P.REBOUND, { case.charges, case.hits, 0 })
+    local node = MatrixSession.current_node(state)
+    local condition = node.ic_condition
+    MatrixNodeAction.input(screen, E.Pad.A, ctx)
+    assert(state.rebound == case.charges and slots[0].phase == E.MatrixProgramStatus.RUNNING
+        and state.ic_scheduler.combat_started, "Rebound activates with its rolled charges and engages the IC")
+    local reflected = false
+    local resolved = false
+    for _ = 1, 600 do
+        MatrixNodeAction.input(screen, 0, ctx)
+        if state.ic_scheduler.reflecting then
+            reflected = true
+            local view = MatrixSession.traversal_view(state)
+            assert(view.ic_attack_effect_frame ~= nil and view.ic_attack_effect_frame >= 0,
+                "reflected projectile is visible")
+        end
+        if #calls >= 2 and not state.ic_scheduler.pending_attack then
+            resolved = true
+            break
+        end
+    end
+    assert(resolved and reflected == case.reflected, "Rebound interception result")
+    assert(state.rebound == case.remaining, "Rebound charges after interception")
+    local loaded = ctx.game.deck_record().active[0] == MatrixPrograms.P.REBOUND
+    assert(loaded == (case.remaining > 0), "exhausted Rebound unloads")
+    if case.reflected then
+        assert(ctx.game.deck_record().persona_condition == 10, "reflected attack does not damage the decker")
+        assert(node.ic_condition == math.max(0, condition - (case.hits >> 1)), "IC takes half the reflected hits")
+    else
+        assert(ctx.game.deck_record().persona_condition == 9, "overwhelmed Rebound lets the IC attack land")
+        assert(node.ic_condition == condition, "failed reflection does not damage the IC")
+    end
+end
+screen, state, ctx, slots, calls = fixture(MatrixPrograms.P.REBOUND, { 0 })
+MatrixNodeAction.input(screen, E.Pad.A, ctx)
+assert((state.rebound or 0) == 0 and ctx.game.deck_record().active[0] == -1
+    and state.ic_scheduler.combat_started, "failed Rebound activation unloads the program and engages the IC")
 
 print("matrix_bypass_program_tests: Deception/Relocate, Attack crash, no-IC entry, and knowledge rules pass")

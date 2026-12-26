@@ -105,6 +105,30 @@ function Encounters.combat_stats(row)
     }
 end
 
+function Encounters.combatant_from_row(row)
+    return {
+        actor_facts = {
+            interaction = row.actor_facts.interaction,
+        },
+        cyberware = row.combat_cyberware,
+        physical_meter = row.physical_meter,
+        mental_meter = row.combat_mental_meter,
+        posture_reduction_percent = row.posture_reduction_percent,
+        attributes = Encounters.combat_stats(row).attributes,
+        skills = Encounters.combat_stats(row).skills,
+        equipped_armor_id = row.equipped_armor_id,
+        combat_traits = row.combat_traits,
+        action_profile_options = {
+            primary = row.primary_action_profile_enabled,
+            secondary = row.secondary_action_profile_enabled,
+        },
+        force = row.force,
+        spell_trial_cap = row.spell_trial_cap,
+        weapon_action_policies = row.weapon_action_policies,
+        inventory = row.inventory,
+    }
+end
+
 local function actor_from_row(row)
     local actor = {
         sequence_order = row.sequence_order,
@@ -121,29 +145,9 @@ local function actor_from_row(row)
         sprite_stem = row.sprite_stem,
         activity_probe_enabled = row.activity_probe_enabled,
         action_delay_modifier = row.action_delay_modifier,
-        combatant = {
-            actor_facts = {
-                interaction = row.actor_facts.interaction,
-            },
-            cyberware = row.combat_cyberware,
-            physical_meter = row.physical_meter,
-            mental_meter = row.combat_mental_meter,
-            posture_reduction_percent = row.posture_reduction_percent,
-            attributes = Encounters.combat_stats(row).attributes,
-            skills = Encounters.combat_stats(row).skills,
-            equipped_armor_id = row.equipped_armor_id,
-            combat_traits = row.combat_traits,
-            last_action_successes = 0,
-            action_profile_options = {
-                primary = row.primary_action_profile_enabled,
-                secondary = row.secondary_action_profile_enabled,
-            },
-            force = row.force,
-            spell_trial_cap = row.spell_trial_cap,
-            weapon_action_policies = row.weapon_action_policies,
-            inventory = row.inventory,
-        },
+        combatant = Encounters.combatant_from_row(row),
     }
+    actor.combatant.last_action_successes = 0
     if row.run_target_group_id ~= nil and
        row.run_target_group_id ~= "none" then
         actor.spawn_x = row.run_target_x
