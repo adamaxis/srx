@@ -637,6 +637,8 @@ for scene_id, scene_entries in pairs(BuildingEntries) do
         game.field = { package_run_status = E.PackageRunStatus.NONE }
         if spec.mode == "exit_prompt" then
             assert(BuildingEntry.present_exit_prompt() == "field_return" and #spoken >= 1)
+        elseif spec.mode == "greeter" then
+            assert(BuildingEntry.present_entry() == "enter_scene" and spoken[1][1] == spec.pages[1])
         elseif spec.gate and spec.gate.kind == "frag_bouncer" then
             -- ROM 0x205B6: 20% fight roll (>=8), bouncer 25$ paid/insufficient/no.
             svc["random.bounded_10"], svc["story.place_world_effect_5_3_frag_grenade_bar_fight"] = "roll_8", "spawned"
@@ -688,7 +690,7 @@ for scene_id, scene_entries in pairs(BuildingEntries) do
         end
     end
 end
-assert(entry_count == 15, "expected 15 registered building doors, got " .. entry_count)
+assert(entry_count == 20, "expected 20 registered building doors, got " .. entry_count)
 
 -- ROM 0x1D6290 -> 0x20990 -> 0x20C78: Scene 16 (Frag Grenade) corner booth event_30.
 local s16_booth = Building.resolve_field_location_route(make_ctx(16, 30, {}, true))

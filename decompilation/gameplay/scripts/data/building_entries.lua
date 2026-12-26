@@ -46,8 +46,18 @@ return {
             "<The guard gives a bored look and throws a company pamphlet at you.||You read it quickly and learn Fuchi is a leader in cybertechnology.||Fuchi has marketed three versions of cyberdecks and just completed a prototype of a new cybernetic heart.>",
             "<The guard yawns as you leave.>",
         }), -- ROM 0x1FF62
+        event_6 = door("downtown_site_03_space_needle", "greeter", "field_narrator", "field.world_event", {
+            "<You enter Seattle's famous landmark, the Space Needle.||It's a popular tourist attraction, but if you've seen one steel and glass structure, you've seen them all.||After riding the elevator, you enter the bar at the top of the tower.>",
+        },
+            "<The bartender leans forward.>||You must be here for the package.||Take it, I don't wanna' be responsible for it no more!",
+            "<The bartender drops a rag and waves you over.>||That's for me.||Here's your nuyen.||Don't spend it all in one place!"), -- ROM 0x1FFBE
     },
     [1] = { -- Puyallup Barrens
+        event_0 = door("puyallup_site_08_the_wanderer", "greeter", "field_narrator", "field.world_event", {
+            "<This is the Wanderer.||This fairly quiet bar averages about one fight every three hours.>",
+        },
+            "<You enter and approach the bartender.>||Here's the package.||You'll be paid when it makes it to it's destination safely.",
+            "<The bartender sees the package and waves you over.>||Is that it?||Sure took your sweet time.||Here's your payment and I hope ya' don't expect a tip!"), -- ROM 0x2035E
         event_2 = door("puyallup_site_06_ares_macrotechnology", "exit_prompt", "field_narrator", "field.world_event", {
             "<Ares Macrotechnology is a megacorp that specializes in both military and consumer weaponry.>",
             "<The receptionist tells you to visit their store in the Redmond Barrens and goes back to her work.>",
@@ -68,6 +78,11 @@ return {
         },
             "You the runner?||Here, catch!||<The guard throws the package at you and goes back to his job.>",
             "<A guard grabs the package, waves a geiger counter over it, nods, and drops your payment as he retreats.>"), -- ROM 0x20446
+        event_5 = door("jackals_lantern_frontage", "greeter", "field_narrator", "field.world_event", {
+            "<The Jackal's Lantern serves as a hangout for the Halloweener street gang.||It is a disgusting bar and many think twice before entering for fear of gang harrassment.>",
+        },
+            "<A Halloweener struts up.>||So, you're the mule they sent for us.||Here's the stuff.||Now git, mule!",
+            "<A Halloweener walks up and pushes you.>||What the frag took you so long?||I'm not used to waiting!||<You think he may attack, but instead he grabs the package and tosses you your payment.>"), -- ROM 0x204AE
         event_7 = door("rats_nest_shelter", "exit_prompt", "lone_star_station_narrator", "penumbra.lone_star", {
             "<Lone Star has this area cordoned off.||Badges swarm the area with serious intensity.||You decide it would be wise to leave until the heat dies down.>",
         },
@@ -104,8 +119,18 @@ return {
         },
             "<The punk tosses you a package.>||Here's your stuff, chummer.  Now split!",
             "<The punk snatches the package and hands over your nuyen.>||Later, chump."), -- ROM 0x201E8
+        event_5 = door("penumbra_site_06_big_rhino", "greeter", "field_narrator", "field.world_event", {
+            "<This restaurant is called The Big Rhino.||It specializes in ork gourmet dishes and is actually quite popular with those who can stomach dishes like live worms and sprouts.>",
+        },
+            "<An ork politely approaches you.||Once told why you're here, he hands over the package.>",
+            "<An ork maitre d' asks if he can seat you.||You give him the package and he pays you for your efforts.>"), -- ROM 0x2021C
     },
     [4] = { -- Council Island
+        event_1 = door("council_friendship_restaurant", "greeter", "field_narrator", "field.world_event", {
+            "<The Friendship Restaurant is the island's tourist trap.||The prices are a bit steep, but the food is very fresh and quite good.>",
+        },
+            "<A pretty elven waitress slips away from her customers long enough to pass you the package.||She gives you a wink and a smile and goes back to work...|which is what you should be doing!>",
+            "<The owner greets you at the door.||You exchange the package for your payment, and she throws in a small bag of take-out for your troubles.>"), -- ROM 0x2009E
         event_5 = door("council_ork_embassy", "exit_prompt", "field_narrator", "field.world_event", {
             "<This is the Ork Embassy Building.||A well-groomed ork (his hair is combed) greets you.>||Welcome, my friend.  I am Ambassador Crumbley.||Would you like for me to show you around?",
         },

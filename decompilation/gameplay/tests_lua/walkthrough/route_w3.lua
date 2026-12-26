@@ -196,6 +196,8 @@ return {
                     "UP", 600, scene_big_rhino)
                 assert(entered, movement_error or
                     "Penumbra record 98 did not enter Big Rhino")
+                assert(host.wait_for_dialogue(120), "Big Rhino greeter did not open")
+                tap(host, "A")
                 assert(host.wait_for_scene(scene_big_rhino, 180),
                     "Big Rhino event-table row 5 did not enter Scene 11")
                 place_and_enter(host, scene_big_rhino, 4608, 1536,

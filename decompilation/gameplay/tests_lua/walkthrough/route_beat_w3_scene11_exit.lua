@@ -57,6 +57,8 @@ return {
                     "UP", kInputFrames, E.Scene.BIG_RHINO)
                 assert(entered, movement_error or
                     "real UP did not select Scene-3 record 98")
+                assert(host.wait_for_dialogue(120), "Big Rhino greeter did not open")
+                assert(host.press("A"))
                 assert(host.wait_for_scene(E.Scene.BIG_RHINO,
                     kSceneTransitionFrames),
                     "Big Rhino event-table row 5 did not load Scene 11")
