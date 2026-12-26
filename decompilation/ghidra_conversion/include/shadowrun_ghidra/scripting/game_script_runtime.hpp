@@ -1586,6 +1586,7 @@ struct ScriptFieldModeContext {
     // Entity JSON chooses the named host service; Lua uses this ID to select
     // its matching field-mode narrative profile.
     std::string service_id;
+    bool entered_cave_northward = false; // ROM 0x53F32: last exit was north
     // A named modal variant lets a shared field-mode presenter resolve
     // service-specific notices without encoding content keys in C++.
     std::string prompt_variant;

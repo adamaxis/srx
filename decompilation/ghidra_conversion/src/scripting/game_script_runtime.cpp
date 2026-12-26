@@ -6223,10 +6223,10 @@ struct GameScriptRuntime::Impl {
                          *self->field_mode_context.source_alternate_profile !=
                              0U);
         } else if (field == "has_encounter_profile_context") {
-            // ROM 0x53F1A/0x53F32 selects the Licourtrix conversation only
-            // in its encounter profile context (source mode 8) [C].
+            // ROM 0x53F32 selects the Licourtrix conversation only after
+            // entering the lair through its northern cave exit [C].
             lua_pushboolean(
-                lua, self->field_mode_context.source_mode == 8U);
+                lua, self->field_mode_context.entered_cave_northward);
         } else if (field == "serpent_lair_transition_active") {
             // Source transition selector 19 gates the Scene-47 serpent-lair
             // continuation at ROM 0x53EFA/0x1D54B0 and the neighboring mode

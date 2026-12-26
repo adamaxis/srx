@@ -29,30 +29,31 @@ return {
                 group_items = { clear = { item } },
             },
             run = function(host)
-                -- Event 25 at 0x1D54B0 reaches 0x53EFA only with FFFC10=0x13.
-                -- Seed that ROM transition context plus b7; leave b8/item clear.
-                local pelt, pelt_error = host.set_story_fact_for_setup(
-                    E.StoryFlagBit.SHAMAN_PELT_GIVEN, true)
-                assert(pelt, pelt_error or "b7 prerequisite setup failed")
-                local scale, scale_error = host.set_story_fact_for_setup(
-                    E.StoryFlagBit.SERPENT_SCALE_TAKEN, false)
-                assert(scale, scale_error or "b8 clear-state setup failed")
-                local context, context_error =
-                    host.set_field_transition_context_for_setup(
-                        E.FieldTransitionContext.SERPENT_LAIR_ENCOUNTER)
-                assert(context, context_error or
-                    "ROM lair transition-context setup failed")
-                local field_mode, field_mode_error =
-                    host.set_field_interaction_mode_for_setup(
-                        E.FieldMode.SERPENT_LAIR_ENCOUNTER)
-                assert(field_mode, field_mode_error or
-                    "ROM lair field-mode setup failed")
-                local resource_mode, resource_mode_error =
-                    host.set_field_resource_mode_for_setup(
-                        E.FieldMode.SERPENT_LAIR_ENCOUNTER)
-                assert(resource_mode, resource_mode_error or
-                    "ROM lair resource-mode setup failed")
-                return "seeded b7, FFFBF8=8, and FFFC10=0x13; b8/item remain clear"
+                assert(host.set_story_fact_for_setup(
+                    E.StoryFlagBit.SHAMAN_PELT_GIVEN, true))
+                assert(host.set_story_fact_for_setup(
+                    E.StoryFlagBit.SERPENT_SCALE_TAKEN, false))
+                -- Enter room 19 northward from room 20. Outside room 19,
+                -- the same cell is the northern cave exit (ROM 0xB9C4).
+                assert(host.set_field_transition_context_for_setup(20))
+                assert(host.place_within_scene(E.Scene.FEATHERED_SERPENT_LAIR,
+                    kLairEventCenterX, kLairEventCenterY))
+                assert(host.hold_until_modal("UP", kInteractionFrames),
+                    "walking north from room 20 did not start the Renraku ambush")
+                local ambush = host.snapshot()
+                assert(tostring(ambush.panel_text):find("Renraku Strike Team", 1, true),
+                    "Renraku ambush text did not open: " .. tostring(ambush.panel_text))
+                assert(ambush.script_actor_count == 5,
+                    "Renraku ambush did not spawn five actors")
+                for _ = 1, 8 do
+                    if not host.snapshot().dialogue_open then break end
+                    assert(host.advance(35))
+                    tap(host, "A")
+                end
+                assert(not host.snapshot().dialogue_open,
+                    "Renraku ambush text did not close")
+                assert(host.advance(120))
+                return "entered room 19 northward and dismissed the Renraku ambush"
             end,
         },
         {

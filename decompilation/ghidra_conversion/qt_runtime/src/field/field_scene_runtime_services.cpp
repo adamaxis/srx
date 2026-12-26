@@ -1169,12 +1169,15 @@ bool FieldSceneRuntime::open_field_location_dialogue(
         route.entry_location_type, route.entry_location_id,
         route.entry_text_profile, route.entry_speaker_id,
         route.entry_event_id);
-    game_scripts_.set_field_mode_context(scripting::ScriptFieldModeContext{
+    scripting::ScriptFieldModeContext location_context{
         state_.field_scene_buffers.field_resource_mode,
         route.event_code,
         field_exit_alternate_result_,
         state_.field_scene_buffers.scene_mode,
-        field_movement_transition_state_.field_transition_context});
+        field_movement_transition_state_.field_transition_context};
+    location_context.entered_cave_northward =
+        field_movement_transition_state_.mode_event_code == 8U;
+    game_scripts_.set_field_mode_context(std::move(location_context));
 
     if (route.entry_dialogue_module == "johnson") {
         const auto contact_id = game_scripts_.johnson_interaction_contact_id(

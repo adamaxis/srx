@@ -46995,6 +46995,11 @@ int run_field_mode_13_entry_qa(
     // mode-table callback, and scene-entry path.
     field_scene.seed_field_mode_transition_for_dump(8U, 0x14, 0U);
     field_scene.advance_frame();
+    for (int frame = 0; frame < 120 &&
+         (field_scene.field_scene_reference_for_dump() != 47U ||
+          field_scene.building_scene_transition_active_for_dump()); ++frame) {
+        field_scene.advance_frame();
+    }
 
     constexpr std::array<SceneRunnerPosition, 5U> kExpectedActors{{
         {0x5980U, 0x0E80U}, {0x5F00U, 0x1B80U}, {0x6000U, 0x1E80U},
@@ -47015,15 +47020,12 @@ int run_field_mode_13_entry_qa(
                        *profile == "eye5r_1_k07_item01";
     }
     const auto runner = field_scene.field_entity_world_position();
-    const auto selected = std::find(
-        source_boundaries.begin(), source_boundaries.end(),
-        "field.mode_transition.destination_selected");
-    const auto cave_exit_resolved = std::find(
-        source_boundaries.begin(), source_boundaries.end(),
-        "field.mode_transition.cave_exit_resolved");
-    const auto queued = std::find(
-        source_boundaries.begin(), source_boundaries.end(),
-        "field.world_activity.pending_activity_group_queued");
+    const auto boundary = [&](const char* name) {
+        return std::find(source_boundaries.begin(), source_boundaries.end(), name);
+    };
+    const auto selected = boundary("field.mode_transition.destination_selected");
+    const auto cave_exit_resolved = boundary("field.mode_transition.cave_exit_resolved");
+    const auto queued = boundary("field.world_activity.pending_activity_group_queued");
     const auto entry_image = render_qa_field(field_scene);
     const auto entry_image_path = output / "entry.bmp";
     if (field_scene.field_scene_reference_for_dump() != 47U ||
