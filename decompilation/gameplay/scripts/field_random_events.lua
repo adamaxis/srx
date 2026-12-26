@@ -1159,66 +1159,72 @@ function RandomEvents.present_faction_disturbance()
     -- 0x23876 checks FF018F bit 1 first, then bit 2. The no-flag branch at
     -- 0x238C2 is a text-only result and does not start combat.
     game.ui.say_text(opening, true)
-    local mafia_route = game.services.call(
-        "story", "faction_disturbance_mafia_route_enabled")
-    if mafia_route ~= "enabled" and mafia_route ~= "disabled" then
-        return source_boundary(
-            "ROM 0x23876 faction route flags are unavailable")
-    end
-    if mafia_route == "enabled" then
-        local scene = StoryState.scene()
-        local sequence_id = E.WorldEffectSequence.FACTION_MAFIA_EYE_FIVERS
-        local outcome = scene ~= nil and
-            Encounters.resolve_sequence(scene, sequence_id) or nil
-        if outcome == nil or #outcome.actors ~= 4 then
-            return faction_actor_sequence_failed(
-                "ROM 0x23876 four-actor Mafia sequence is unavailable")
+    -- ROM 0x23876: the Mafia route takes precedence over the Halloweeners.
+    -- Both place four actors through 0x1E1FC before showing their result.
+    for _, faction in ipairs({
+        {
+            route = "faction_disturbance_mafia_route_enabled",
+            sequence = E.WorldEffectSequence.FACTION_MAFIA_EYE_FIVERS,
+            name = "Mafia",
+            text = FACTION_MAFIA_RESULT,
+        },
+        {
+            route = "faction_disturbance_halloweener_route_enabled",
+            sequence = E.WorldEffectSequence.FACTION_HALLOWEENERS,
+            name = "Halloweener",
+            text = FACTION_HALLOWEENER_RESULT,
+        },
+    }) do
+        local route = game.services.call("story", faction.route)
+        if route ~= "enabled" and route ~= "disabled" then
+            return source_boundary(
+                "ROM 0x23876 faction route flags are unavailable")
         end
-        if not StoryState.queue_world_effect(scene, {
-               sequence_id = outcome.sequence_id,
-               actors = #outcome.actors,
-           }) then
-            return faction_actor_sequence_failed(
-                "ROM 0x23876 Mafia actor sequence could not be queued")
+        if route == "enabled" then
+            local scene = StoryState.scene()
+            local outcome = scene ~= nil and
+                Encounters.resolve_sequence(scene, faction.sequence) or nil
+            if outcome == nil or #outcome.actors ~= 4 then
+                return faction_actor_sequence_failed(
+                    "ROM 0x23876 four-actor " .. faction.name ..
+                    " sequence is unavailable")
+            end
+            if not StoryState.queue_world_effect(scene, {
+                   sequence_id = outcome.sequence_id,
+                   actors = #outcome.actors,
+               }) then
+                return faction_actor_sequence_failed(
+                    "ROM 0x23876 " .. faction.name ..
+                    " actor sequence could not be queued")
+            end
+            game.ui.say_text(faction.text, false)
+            return "resolved"
         end
-        -- 0x23876 chooses the Eye-Fiver record only after attempting the
-        -- ordered four-actor map placement through 0x1E1FC.
-        game.ui.say_text(FACTION_MAFIA_RESULT, false)
-        return "resolved"
-    end
-
-    local halloweener_route = game.services.call(
-        "story", "faction_disturbance_halloweener_route_enabled")
-    if halloweener_route ~= "enabled" and
-       halloweener_route ~= "disabled" then
-        return source_boundary(
-            "ROM 0x23876 faction route flags are unavailable")
-    end
-    if halloweener_route == "enabled" then
-        local scene = StoryState.scene()
-        local sequence_id = E.WorldEffectSequence.FACTION_HALLOWEENERS
-        local outcome = scene ~= nil and
-            Encounters.resolve_sequence(scene, sequence_id) or nil
-        if outcome == nil or #outcome.actors ~= 4 then
-            return faction_actor_sequence_failed(
-                "ROM 0x23876 four-actor Halloweener sequence is unavailable")
-        end
-        if not StoryState.queue_world_effect(scene, {
-               sequence_id = outcome.sequence_id,
-               actors = #outcome.actors,
-           }) then
-            return faction_actor_sequence_failed(
-                "ROM 0x23876 Halloweener actor sequence could not be queued")
-        end
-        -- Bit 2 is reached only when bit 1 is clear. The matching four-entry
-        -- actor list and result record are selected at 0x1D7038/0x11D019.
-        game.ui.say_text(FACTION_HALLOWEENER_RESULT, false)
-        return "resolved"
     end
 
     game.ui.say_text(FACTION_NEUTRAL_RESULT, true)
     game.ui.say_text(FACTION_NEUTRAL_CONTINUATION, false)
     return "resolved"
+end
+
+-- ROM 0x12115C: the doctor calls Lone Star; the same patrol choices as
+-- commands 0x95, 0x96 and 0x99 follow.
+local HAGGARD_PATROL_CHOICES = {
+    { id = "attack", label = "<Attack!!>" },
+    { id = "talk", label = "<Comply with his orders.>" },
+    { id = "run_away", label = "<Run away!>" },
+}
+local function haggard_patrol()
+    local choice = game.ui.prompt_text(
+        "haggard_man_patrol",
+        "<The doctor calls over a Lone Star patrol.>||" ..
+        "On their arrival you find out that he is the director of a mental " ..
+        "ward and this was one of his patients.||" ..
+        "Lone Star takes a sudden interest in you.>||" ..
+        "C'mere son.  We wanna' talk at ya'.",
+        HAGGARD_PATROL_CHOICES, HAGGARD_SPEAKER, HAGGARD_TEXT_PROFILE)
+    if choice == nil then return nil end
+    return unresolved_lone_star_patrol_choice(choice)
 end
 
 function RandomEvents.present_haggard_man()
@@ -1276,8 +1282,7 @@ function RandomEvents.present_haggard_man()
                     "ROM 0x23C38 needs a valid 0-99 random result")
             end
             if roll >= 50 then
-                return source_boundary(
-                    "ROM 0x23C38 patrol prompt at 0x12115C is not implemented")
+                return haggard_patrol()
             end
             return haggard_reward(
                 50, HAGGARD_CREDENTIALS_RESULT,
@@ -1326,16 +1331,14 @@ function RandomEvents.present_haggard_man()
             "ROM 0x23C74 reward needs the current nuyen value")
     elseif choice == "threaten" then
         -- Command 0xAB reaches 0x23CB4. Its 0-49 result adds 0x64 to
-        -- FFFBFE and displays 0x1211A0; 50-99 enters the patrol prompt
-        -- at 0x12115C, which remains an explicit boundary.
+        -- FFFBFE and displays 0x1211A0; 50-99 enters the patrol prompt.
         local roll = random_die(100)
         if roll == nil then
             return source_boundary(
                 "ROM 0x23CB4 needs a valid 0-99 random result")
         end
         if roll >= 50 then
-            return source_boundary(
-                "ROM 0x23CB4 patrol prompt at 0x12115C is not implemented")
+            return haggard_patrol()
         end
 
         return haggard_reward(

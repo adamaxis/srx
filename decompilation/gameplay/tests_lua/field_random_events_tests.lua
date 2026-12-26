@@ -832,6 +832,8 @@ local function run_company_man_confrontation(choice, configuration)
             prompt_text = function(menu_id, prompt, options,
                                    speaker_id, text_profile)
                 assert(menu_id == "company_man_confrontation" or
+                       menu_id == "haggard_man_action" or
+                       menu_id == "haggard_man_patrol" or
                        menu_id == "lone_star_patrol_stop" or
                        menu_id == "lone_star_suspect_id" or
                        menu_id == "lone_star_illegal_weapon",
@@ -906,6 +908,12 @@ end
 -- ROM entry 0x20F5A is a distinct Company Man encounter from the 0x210B4
 -- toothpick event. Cover each choice's no-actor outcome and explicit unresolved
 -- actor/patrol handoffs at the source branch conditions.
+local function run_lone_star(choice, configuration)
+    configuration.event_id = "lone_star_patrol_stop"
+    configuration.task_name = "present_lone_star_patrol_stop"
+    return run_company_man_confrontation(choice, configuration)
+end
+
 do
 local route = DialogueFramework.describe(
     E.DialogueSource.RANDOM_ENCOUNTER,
@@ -937,9 +945,7 @@ eq(patrol_route.input_lock,
 
 local patrol_attack, patrol_attack_pages, _, _, patrol_titles, patrol_options,
       _, patrol_story_calls, patrol_heat =
-    run_company_man_confrontation("attack", {
-        event_id = "lone_star_patrol_stop",
-        task_name = "present_lone_star_patrol_stop",
+    run_lone_star("attack", {
         prompt_choices = { "attack" },
         heat_level = 7,
     })
@@ -979,9 +985,7 @@ eq(patrol_attack_sequence.actors[3].profile_id,
 
 do
 local function run_patrol_run(party, heat, dice, placement_result)
-    return run_company_man_confrontation("run_away", {
-        event_id = "lone_star_patrol_stop",
-        task_name = "present_lone_star_patrol_stop",
+    return run_lone_star("run_away", {
         prompt_choices = { "run_away" },
         party = party,
         heat_level = heat,
@@ -1200,9 +1204,7 @@ end
 
 local patrol_failed, patrol_failed_pages, _, _, _, _, _, patrol_failed_calls,
       patrol_failed_heat =
-    run_company_man_confrontation("attack", {
-        event_id = "lone_star_patrol_stop",
-        task_name = "present_lone_star_patrol_stop",
+    run_lone_star("attack", {
         prompt_choices = { "attack" },
         placement_result = "no_placement",
         heat_level = 8,
@@ -1374,9 +1376,7 @@ local comply_party = {
 }
 local comply_general, comply_general_pages, _, comply_general_random,
       _, _, _, comply_general_story, comply_general_heat =
-    run_company_man_confrontation("talk", {
-        event_id = "lone_star_patrol_stop",
-        task_name = "present_lone_star_patrol_stop",
+    run_lone_star("talk", {
         prompt_choices = { "talk" },
         random_values = { [12] = { 4 } },
         heat_level = 3,
@@ -1398,9 +1398,7 @@ eq(comply_general_heat, 2,
 
 local comply_unarmed, comply_unarmed_pages, _, comply_unarmed_random,
       _, _, _, comply_unarmed_story, comply_unarmed_heat =
-    run_company_man_confrontation("talk", {
-        event_id = "lone_star_patrol_stop",
-        task_name = "present_lone_star_patrol_stop",
+    run_lone_star("talk", {
         prompt_choices = { "talk" },
         random_values = { [12] = { 11 } },
         heat_level = 0,
@@ -1429,9 +1427,7 @@ for heat = 0, 8 do
         [2] = member(false, 0, 0),
     }
     local special_result, special_pages, _, special_random =
-        run_company_man_confrontation("talk", {
-            event_id = "lone_star_patrol_stop",
-            task_name = "present_lone_star_patrol_stop",
+        run_lone_star("talk", {
             prompt_choices = { "talk" },
             random_values = {
                 [special_bound] = { 0 },
@@ -1452,6 +1448,80 @@ for heat = 0, 8 do
        "ROM 0x2345E source draw order at heat " .. heat)
 end
 
+do
+local runner = member(true, 4, 2)
+runner.attributes.intelligence = 0
+for _, selector in ipairs({ 0, 50 }) do
+    for _, patrol_choice in ipairs({ "run_away", "talk", "attack" }) do
+        local original_open = DialogueFramework.open
+        DialogueFramework.open = function(...)
+            local data = game.modules.world_content_data
+            table.insert(data.world_activity_event_content, {
+                event_id = "haggard_man_collapse",
+                opening_text = "doctor-opening",
+            })
+            table.insert(data.world_activity_event_choices, {
+                event_id = "haggard_man_collapse",
+                choice_order = 1,
+                choice_id = "continue",
+            })
+            return original_open(...)
+        end
+        local ok, result, pages, exits, _, titles, options, _, _, heat, funds =
+            pcall(run_company_man_confrontation, patrol_choice, {
+                event_id = "haggard_man_collapse",
+                task_name = "present_haggard_man",
+                prompt_choices = { "threaten", patrol_choice },
+                party = { [0] = runner },
+                heat_level = 1,
+                random_values = {
+                    [6] = { 0, 3, 3, 3, 3 },
+                    [100] = { selector, 50 },
+                    [12] = { 0 },
+                },
+            })
+        DialogueFramework.open = original_open
+        assert(ok, result)
+        eq(result, "resolved", "doctor's Lone Star patrol resolves")
+        eq(#titles, 2, "threatening the doctor opens the patrol prompt")
+        eq(titles[2],
+           "<The doctor calls over a Lone Star patrol.>||" ..
+           "On their arrival you find out that he is the director of a mental " ..
+           "ward and this was one of his patients.||" ..
+           "Lone Star takes a sudden interest in you.>||" ..
+           "C'mere son.  We wanna' talk at ya'.",
+           "ROM 0x12115C doctor calls Lone Star")
+        local labels = {}
+        for _, option in ipairs(options[2]) do
+            labels[#labels + 1] = option.label
+        end
+        eq(table.concat(labels, "|"),
+           "<Attack!!>|<Comply with his orders.>|<Run away!>",
+           "ROM 0x12115C patrol choices")
+        eq(funds, 1000, "patrol branch does not award threat money")
+        eq(#pages, 2, "patrol choice shows its result")
+        eq(table.concat(exits, ","), "restore_field_context_stay",
+           "patrol result returns to the field")
+        local expected = {
+            run_away = {
+                "<You easily outrun the slothfull patrol.>", 2,
+            },
+            talk = {
+                "<Keeping your cool, you answer all of their questions convincingly.||" ..
+                "Finally, Lone Star continues on its way.>", 0,
+            },
+            attack = {
+                "<The Lone Star forces draw their weapons with well-trained efficiency.>", 3,
+            },
+        }
+        eq(pages[2].text, expected[patrol_choice][1],
+           "doctor's patrol uses the Lone Star result for " .. patrol_choice)
+        eq(heat, expected[patrol_choice][2],
+           "doctor's patrol changes heat for " .. patrol_choice)
+    end
+end
+end
+
 local illegal_party = {
     [0] = member(true, 2, 2),
     [1] = member(false, 0, 0),
@@ -1459,9 +1529,7 @@ local illegal_party = {
 }
 illegal_party[0].equipment = { { id = "ak_97" } }
 local permit_result, permit_pages, _, permit_random,
-      permit_titles = run_company_man_confrontation("talk", {
-    event_id = "lone_star_patrol_stop",
-    task_name = "present_lone_star_patrol_stop",
+      permit_titles = run_lone_star("talk", {
     prompt_choices = { "talk", "talk" },
     random_values = { [12] = { 7 } },
     party = illegal_party,
@@ -1491,9 +1559,7 @@ for _, item_id in ipairs({
         }
         party[target_slot].equipment = { { id = item_id } }
         local result, pages, _, random_calls, titles =
-            run_company_man_confrontation("talk", {
-                event_id = "lone_star_patrol_stop",
-                task_name = "present_lone_star_patrol_stop",
+            run_lone_star("talk", {
                 prompt_choices = { "talk", "talk" },
                 random_values = { [12] = { 11 } },
                 party = party,
@@ -1521,9 +1587,7 @@ local gap_party = {
 }
 gap_party[1].equipment = { { id = "frag" } }
 local gap_result, gap_pages, _, gap_random, _, _, _, gap_story =
-    run_company_man_confrontation("talk", {
-        event_id = "lone_star_patrol_stop",
-        task_name = "present_lone_star_patrol_stop",
+    run_lone_star("talk", {
         prompt_choices = { "talk" },
         random_values = { [12] = { 11 } },
         party = gap_party,
@@ -1545,9 +1609,7 @@ local bribe_party = {
 }
 bribe_party[0].equipment = { { id = "hk227_s" } }
 local bribe_result, bribe_pages, _, bribe_random, _, _, _, bribe_story,
-      bribe_heat, bribe_funds = run_company_man_confrontation("talk", {
-    event_id = "lone_star_patrol_stop",
-    task_name = "present_lone_star_patrol_stop",
+      bribe_heat, bribe_funds = run_lone_star("talk", {
     prompt_choices = { "talk", "talk" },
     random_values = { [12] = { 11 }, [10] = { 8 } },
     heat_level = 1,
@@ -1576,9 +1638,7 @@ local suspect_party = {
 }
 local suspect_result, suspect_pages, _, suspect_random, suspect_titles,
       _, _, suspect_story, suspect_heat =
-    run_company_man_confrontation("talk", {
-        event_id = "lone_star_patrol_stop",
-        task_name = "present_lone_star_patrol_stop",
+    run_lone_star("talk", {
         prompt_choices = { "talk", "talk" },
         random_values = { [12] = { 6 }, [20] = { 2 } },
         heat_level = 3,
@@ -1600,9 +1660,7 @@ eq(table.concat(suspect_story, ","),
    "successful ID check lowers heat once")
 eq(suspect_heat, 2, "successful ID check lowers heat from three to two")
 
-local suspect_failure = run_company_man_confrontation("talk", {
-    event_id = "lone_star_patrol_stop",
-    task_name = "present_lone_star_patrol_stop",
+local suspect_failure = run_lone_star("talk", {
     prompt_choices = { "talk", "talk" },
     random_values = { [12] = { 11 }, [20] = { 3 } },
     heat_level = 3,
@@ -1617,9 +1675,7 @@ eq(suspect_failure.reason:find("0x235AA", 1, true) ~= nil, true,
 
 local bribe_failure, _, _, bribe_failure_random, _, _, _, bribe_failure_story,
       bribe_failure_heat, bribe_failure_funds =
-    run_company_man_confrontation("talk", {
-        event_id = "lone_star_patrol_stop",
-        task_name = "present_lone_star_patrol_stop",
+    run_lone_star("talk", {
         prompt_choices = { "talk", "talk" },
         random_values = { [12] = { 11 }, [10] = { 9 } },
         heat_level = 0,
@@ -1644,9 +1700,7 @@ eq(bribe_failure_heat, 0,
 local insufficient_bribe, _, _, insufficient_bribe_random,
       _, _, _, insufficient_bribe_story, insufficient_bribe_heat,
       insufficient_bribe_funds =
-    run_company_man_confrontation("talk", {
-        event_id = "lone_star_patrol_stop",
-        task_name = "present_lone_star_patrol_stop",
+    run_lone_star("talk", {
         prompt_choices = { "talk", "talk" },
         random_values = { [12] = { 11 }, [10] = { 8 } },
         heat_level = 1,
@@ -1752,66 +1806,45 @@ eq(#attack_zero_random, 3,
 eq(table.concat(attack_zero_exit, ","), "restore_field_context_stay",
    "Company Man returns through the shared same-map dialogue exit")
 
-local attack_one, attack_one_pages, _, attack_one_alarms, attack_one_karma,
-      attack_one_random = run_company_man_toothpick("attack", {
+local function check_toothpick_outcome(name, choice, configuration,
+                                       text, alarms, karma, draws)
+    local result, pages, exits, actual_alarms, actual_karma, random,
+          _, _, speakers = run_company_man_toothpick(choice, configuration)
+    eq(result, "resolved", name .. ": resolves")
+    eq(pages[1].text, text, name .. ": result text")
+    eq(actual_alarms, alarms, name .. ": alarms")
+    eq(actual_karma, karma, name .. ": Karma")
+    eq(#random, draws, name .. ": random draws")
+    return exits, speakers
+end
+
+check_toothpick_outcome("Company Man Attack one-success", "attack", {
     random_values = { [6] = { 5, 0, 4, 4 } },
-})
-eq(attack_one, "resolved", "Company Man Attack one-success result")
-eq(attack_one_pages[1].text,
-   "<You wound him as he escapes down the hall.  " ..
-   "The alarm soon comes to life..>", "one-success Attack result text")
-eq(attack_one_alarms, 1, "one-success Attack raises the alarm")
-eq(attack_one_karma, 0, "one-success Attack awards no Karma")
-eq(#attack_one_random, 4,
-   "one-success Attack uses a fixed target of seven")
+}, "<You wound him as he escapes down the hall.  " ..
+   "The alarm soon comes to life..>", 1, 0, 4)
 
-local attack_kill, attack_kill_pages, _, attack_kill_alarms,
-      attack_kill_karma, attack_kill_random =
-    run_company_man_toothpick("attack", {
-        random_values = { [6] = { 5, 0, 5, 0, 4 } },
-    })
-eq(attack_kill, "resolved", "Company Man Attack kill result")
-eq(attack_kill_pages[1].text,
-   "<He does the staccato death-dance to the beat of your gun.||" ..
-   "He'll not mock you again!>", "two-success Attack result text")
-eq(attack_kill_alarms, 0, "successful Attack does not raise the alarm")
-eq(attack_kill_karma, 1,
-   "successful Attack awards one Karma to the full party")
-eq(#attack_kill_random, 5, "successful Attack rolls the active average pool")
+check_toothpick_outcome("Company Man Attack kill", "attack", {
+    random_values = { [6] = { 5, 0, 5, 0, 4 } },
+}, "<He does the staccato death-dance to the beat of your gun.||" ..
+   "He'll not mock you again!>", 0, 1, 5)
 
-local insult_zero, insult_zero_pages, _, insult_zero_alarms,
-      insult_zero_karma, insult_zero_random, _, _, insult_zero_speakers =
-    run_company_man_toothpick("insult", {
+local _, insult_zero_speakers = check_toothpick_outcome(
+    "Company Man Insult zero-success", "insult", {
         party = { [0] = member(true, 2, 2),
                  [1] = member(true, 4, 9) },
         random_values = { [6] = { 4, 4 } },
-    })
-eq(insult_zero, "resolved", "Company Man Insult zero-success result")
-eq(insult_zero_pages[1].text,
-   "<He stops and looks you over carefully.  " ..
-   "He then calls security.>", "zero-success Insult result text")
-eq(insult_zero_alarms, 1, "zero-success Insult raises the alarm")
-eq(insult_zero_karma, 0, "zero-success Insult awards no Karma")
-eq(#insult_zero_random, 2,
-   "zero-success Insult uses slot 0 Charisma only")
+    }, "<He stops and looks you over carefully.  " ..
+       "He then calls security.>", 1, 0, 2)
 eq(insult_zero_speakers[1].speaker_id, "company_man_random_event",
    "Insult uses the Company Man portrait binding")
 
-local insult_one, insult_one_pages, _, insult_one_alarms,
-      insult_one_karma, insult_one_random =
-    run_company_man_toothpick("insult", {
-        -- Slot 0 has one die; the active partner's six Charisma dice do not
-        -- enter the ROM 0x2489A check.
-        party = { [0] = member(true, 2, 1),
-                 [1] = member(true, 4, 6) },
-        random_values = { [6] = { 5, 0 } },
-    })
-eq(insult_one, "resolved", "Company Man Insult one-success result")
-eq(insult_one_pages[1].text, "<He laughs as he walks away.>",
-   "one-success Insult result text")
-eq(insult_one_alarms, 0, "one-success Insult does not raise the alarm")
-eq(insult_one_karma, 0, "one-success Insult awards no Karma")
-eq(#insult_one_random, 2, "one-success Insult rolls first-runner Charisma")
+check_toothpick_outcome("Company Man Insult one-success", "insult", {
+    -- Slot 0 has one die; the active partner's six Charisma dice do not
+    -- enter the ROM 0x2489A check.
+    party = { [0] = member(true, 2, 1),
+             [1] = member(true, 4, 6) },
+    random_values = { [6] = { 5, 0 } },
+}, "<He laughs as he walks away.>", 0, 0, 2)
 
 local floor_clues = {
     { "first", "first" }, { "second", "second" },
@@ -1861,15 +1894,8 @@ eq(insult_missing_variant.type, "source_boundary",
 eq(#insult_missing_pages, 0,
    "missing resource variant does not invent a floor clue")
 
-local company_leave, company_leave_pages, company_leave_exit,
-      company_leave_alarms, company_leave_karma, company_leave_random =
-    run_company_man_toothpick("leave")
-eq(company_leave, "resolved", "Company Man Walk away result")
-eq(company_leave_pages[1].text, "<He saunters away.>",
-   "Walk away result matches ROM record 0x121538")
-eq(company_leave_alarms, 0, "Walk away does not raise the alarm")
-eq(company_leave_karma, 0, "Walk away awards no Karma")
-eq(#company_leave_random, 0, "Walk away does not roll dice")
+local company_leave_exit = check_toothpick_outcome(
+    "Company Man Walk away", "leave", nil, "<He saunters away.>", 0, 0, 0)
 eq(table.concat(company_leave_exit, ","), "restore_field_context_stay",
    "Walk away restores the original field context")
 end
@@ -2169,22 +2195,6 @@ for _, roll in ipairs({ 0, 49 }) do
        "Threaten success uses the source same-map exit")
 end
 
-local patrol_result, patrol_pages, patrol_exit, patrol_funds,
-      patrol_random = run_haggard("threaten", nil, {
-    intelligence = 0,
-    random_values = { [6] = { 0 }, [100] = { 0, 50 } },
-})
-eq(type(patrol_result), "table", "patrol branch is an explicit boundary")
-eq(patrol_result.type, "source_boundary",
-   "ROM 0x23CB4 roll 50 enters the patrol boundary")
-eq(#patrol_pages, 1,
-   "patrol boundary does not invent an unconverted police prompt")
-eq(#patrol_exit, 0, "patrol boundary does not apply the help exit")
-eq(patrol_funds, 125, "patrol branch does not award threat money")
-eq(table.concat(patrol_random, ","),
-   "bounded_6,bounded_100,bounded_100",
-   "patrol branch rolls after the Intelligence and prompt checks")
-
 local invalid_roll_result, _, _, invalid_roll_funds =
     run_haggard("threaten", nil, {
         intelligence = 0,
@@ -2196,18 +2206,6 @@ eq(invalid_roll_result.type, "source_boundary",
    "out-of-range random service value remains an explicit boundary")
 eq(invalid_roll_funds, 125,
    "invalid random result cannot award nuyen")
-
-local standard_patrol_result, _, _, standard_patrol_funds =
-    run_haggard("threaten", nil, {
-        intelligence = 0,
-        random_values = { [6] = { 0 }, [100] = { 50, 50 } },
-    })
-eq(type(standard_patrol_result), "table",
-   "standard patrol branch remains an explicit boundary")
-eq(standard_patrol_result.type, "source_boundary",
-   "ROM 0x23C38 roll 50 enters the police prompt boundary")
-eq(standard_patrol_funds, 125,
-   "standard patrol branch does not award the 50 nuyen payout")
 
 local attack_reward_result, attack_reward_pages, attack_reward_exit,
       attack_reward_funds, attack_reward_random = run_haggard("attack", nil, {
