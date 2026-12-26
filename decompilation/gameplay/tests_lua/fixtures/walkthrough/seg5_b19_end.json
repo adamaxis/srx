@@ -285,7 +285,7 @@
             "camera_y": 0,
             "direction": 4,
             "heading": 32768,
-            "mode": 1,
+            "mode": 0,
             "player_x": 3712,
             "player_y": 1792,
             "reference": 20,
