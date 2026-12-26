@@ -21502,7 +21502,8 @@ void FieldSceneRuntime::paint(QPainter& target_painter) const {
         }
 
         scene_painter.end();
-        if (hotel_menu_.open() || field_shop_menu_.is_open() || field_shop_notice_active_) {
+        if (hotel_menu_.open() || field_shop_menu_.is_open() || field_shop_notice_active_ ||
+            (field_dialogue_.open() && field_dialogue_.uses_field_console_menu_layout())) {
             field_door_return_modal_frame_ = scene;
         } else if (field_door_return_active_ &&
                    field_door_return_frame_ < checkout_fade_in_start_frame_ &&
@@ -21526,7 +21527,8 @@ void FieldSceneRuntime::paint(QPainter& target_painter) const {
         if (field_modal_return_transition_frames_remaining_ != 0U &&
             field_palette_fade_steps_ >= 16U) {
             scene.fill(Qt::black);
-            if (field_modal_return_transition_duration_frames_ == 130U) {
+            if (field_modal_return_transition_duration_frames_ == 130U ||
+                field_modal_return_transition_duration_frames_ == 136U) {
                 if (!field_door_return_modal_frame_.isNull()) {
                     scene = field_door_return_modal_frame_;
                 }

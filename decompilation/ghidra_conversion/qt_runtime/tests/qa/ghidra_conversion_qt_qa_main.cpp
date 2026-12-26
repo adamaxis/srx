@@ -48448,15 +48448,17 @@ int run_field_vid_phone_physical_entry_qa(
     }
     tap_qa_controller_buttons(
         field_scene, {0x02U, 0x02U, 0x02U, 0x40U}); // Exit terminal.
+    const bool terminal_return_fading =
+        field_scene.field_modal_return_transition_frames_for_dump() == 135U;
     for (std::uint8_t frame = 0U;
-         frame < 120U &&
+         frame < 136U &&
          field_scene.field_modal_return_transition_frames_for_dump() != 0U;
          ++frame) {
         field_scene.set_controller_port_byte(0U);
         field_scene.advance_frame();
     }
     const auto returned_field_image = render_qa_field(field_scene);
-    if (field_scene.dialogue_open() ||
+    if (!terminal_return_fading || field_scene.dialogue_open() ||
         field_scene.field_scene_reference_for_dump() != 0U ||
         field_scene.field_modal_return_transition_frames_for_dump() != 0U ||
         !field_hud_chrome_survives(returned_field_image, asset_root) ||

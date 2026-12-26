@@ -24,17 +24,7 @@ local function is_identifier(value)
         value:match("^[%w_%-%.]+$") ~= nil
 end
 
-local function is_array(value)
-    if type(value) ~= "table" then return false end
-    local count = 0
-    for key in pairs(value) do
-        if type(key) ~= "number" or key < 1 or key % 1 ~= 0 then
-            return false
-        end
-        count = count + 1
-    end
-    return count == #value
-end
+local is_array = ConditionEvaluator.is_array
 
 local function require_node_reference(nodes, node_id, owner)
     assert(is_identifier(node_id) and nodes[node_id] ~= nil,

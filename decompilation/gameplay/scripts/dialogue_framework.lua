@@ -103,6 +103,9 @@ local SOURCE_DEFAULTS = {
 -- Route differences are data. Keep source behavior inherited unless a route
 -- has a traced same-scene, scene-change, fade, music, or lock contract.
 local ROUTE_OVERRIDES = {
+    ["field_activities.ordinary_field_terminal"] = {
+        transition_frames = 136,
+    }, -- GPGX: terminal fades out; field fades in from frame 105.
     ["field_generic_contacts.present"] = {
         scene_outcome = E.FieldLocationSceneOutcome.SAME_SCENE,
         exit_behavior = E.DialogueExitBehavior.STAY,

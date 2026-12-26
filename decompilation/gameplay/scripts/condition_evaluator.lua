@@ -351,5 +351,6 @@ function ConditionEvaluator.validate(expression)
     return validate_expression(expression, 1)
 end
 
+ConditionEvaluator.is_array = is_array
 ConditionEvaluator.FactProvider = FactProvider
 return ConditionEvaluator
