@@ -57,7 +57,15 @@ local Entries = {
             "<This is the Wanderer.||This fairly quiet bar averages about one fight every three hours.>",
         },
             "<You enter and approach the bartender.>||Here's the package.||You'll be paid when it makes it to it's destination safely.",
-            "<The bartender sees the package and waves you over.>||Is that it?||Sure took your sweet time.||Here's your payment and I hope ya' don't expect a tip!"), -- ROM 0x2035E
+            "<The bartender sees the package and waves you over.>||Is that it?||Sure took your sweet time.||Here's your payment and I hope ya' don't expect a tip!",
+            nil, {
+                kind = "random_bar_fight",
+                threshold = 75,
+                fight_scene = 1,
+                fight_seq = "frag_grenade_bar_fight",
+                fight_actors = 3,
+                fight_text = "<It appears one of those fights is happening now.||You are swept up in a wild melee that moves outside the bar.>",
+            }), -- ROM 0x2034C-0x20386
         event_2 = door("puyallup_site_06_ares_macrotechnology", "exit_prompt", "field_narrator", "field.world_event", {
             "<Ares Macrotechnology is a megacorp that specializes in both military and consumer weaponry.>",
             "<The receptionist tells you to visit their store in the Redmond Barrens and goes back to her work.>",
@@ -229,4 +237,7 @@ for _, slot in ipairs({ {0,8}, {0,9}, {1,8}, {1,10}, {2,8}, {2,10}, {3,7}, {3,8}
         "abandoned_s" .. slot[1] .. "_e" .. slot[2], "greeter",
         "field_narrator", "field.world_event", ABANDONED_PAGES)
 end
+-- ROM 0x110CCE and 0x110CE2: describe the restaurant before package dialogue.
+Entries[3].event_5.introduce_package_dialogue = true
+
 return Entries

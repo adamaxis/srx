@@ -1,10 +1,10 @@
 {
  "areas": {
   "shipping_cpp": 136491,
-  "shipping_lua_data": 19038,
-  "shipping_lua_logic": 33985,
+  "shipping_lua_data": 19040,
+  "shipping_lua_logic": 34016,
   "shipping_data": 17322,
-  "tests": 239578,
+  "tests": 239694,
   "build": 5115
  },
  "oversize_files": {
@@ -35,7 +35,7 @@
   "decompilation/gameplay/tests_lua/a3_emulator_combat_capture_tests.lua": 471,
   "decompilation/gameplay/tests_lua/ai_think_tests.lua": 2173,
   "decompilation/gameplay/tests_lua/boris_greenhouse_tests.lua": 584,
-  "decompilation/gameplay/tests_lua/building_route_tests.lua": 764,
+  "decompilation/gameplay/tests_lua/building_route_tests.lua": 851,
   "decompilation/gameplay/tests_lua/caleb_brightmore_tests.lua": 544,
   "decompilation/gameplay/tests_lua/combat_engine_tests.lua": 1036,
   "decompilation/gameplay/tests_lua/dialogue_framework_tests.lua": 707,

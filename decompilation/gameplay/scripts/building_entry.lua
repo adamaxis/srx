@@ -54,16 +54,36 @@ local function roll_bounded(bound)
     return value
 end
 
+local function spawn_bar_fight(g)
+    local placement = StoryState.place_world_effect(g.fight_scene, {
+        actors = g.fight_actors, sequence_id = g.fight_seq,
+    })
+    if placement == "spawned" then
+        game.state.pending_world_effect = false
+        return true
+    end
+    return false
+end
+
+local function run_random_bar_fight(entry, g)
+    -- ROM 0x2034C-0x20386: a quarter of ordinary visits start a street fight.
+    local roll = roll_bounded(100)
+    if roll ~= nil and roll >= g.threshold then
+        spawn_bar_fight(g)
+        say(entry, entry.pages[1], true)
+        say(entry, g.fight_text, false)
+        return true
+    end
+    say(entry, entry.pages[1], false)
+    return false
+end
+
 local function run_frag_bouncer(entry, g)
     -- ROM 0x205B6 -> 0x110E96 (MORE) -> cmd 0x53 (0x2223E) -> cmd 0x54 (0x22276).
     say(entry, entry.pages[1], true)
     local roll = roll_bounded(10)
     if roll ~= nil and roll >= 8 then
-        local placement = StoryState.place_world_effect(g.fight_scene, {
-            actors = g.fight_actors, sequence_id = g.fight_seq,
-        })
-        if placement == "spawned" then
-            game.state.pending_world_effect = false
+        if spawn_bar_fight(g) then
             say(entry, g.fight_text, false)
             return true
         end
@@ -178,14 +198,25 @@ end
 
 local function run_dialogue(entry)
     local status = game.field and game.field.package_run_status or nil
+    local package_text = nil
     if status == E.PackageRunStatus.HANDOFF_DUE and entry.pickup ~= nil then
-        say(entry, entry.pickup, false)
-        return true
+        package_text = entry.pickup
     elseif status == E.PackageRunStatus.PAYMENT_DUE and entry.dropoff ~= nil then
-        say(entry, entry.dropoff, false)
+        package_text = entry.dropoff
+    end
+    if package_text ~= nil then
+        if entry.introduce_package_dialogue then
+            for _, page in ipairs(entry.pages) do
+                say(entry, page, true)
+            end
+        end
+        say(entry, package_text, false)
         return true
     end
     if entry.gate ~= nil then
+        if entry.gate.kind == "random_bar_fight" then
+            return run_random_bar_fight(entry, entry.gate)
+        end
         if entry.gate.kind == "frag_bouncer" then return run_frag_bouncer(entry, entry.gate) end
         if entry.gate.kind == "icarus_bouncer" then return run_icarus_bouncer(entry, entry.gate) end
         if entry.gate.kind == "underground_bouncer" then return run_underground_bouncer(entry, entry.gate) end

@@ -714,17 +714,133 @@ for scene_id, scene_entries in pairs(BuildingEntries) do
             assert(BuildingEntry.present_entry() == "field_return" and spoken[2][1] == spec.gate.leave)
         end
         local run_fn = spec.mode == "exit_prompt" and BuildingEntry.present_exit_prompt or BuildingEntry.present_entry
+        local is_big_rhino = scene_id == 3 and ev_code == "event_5"
         if spec.pickup ~= nil then
             spoken, game.field.package_run_status = {}, E.PackageRunStatus.HANDOFF_DUE
-            assert(run_fn() == "field_return" and spoken[1][1] == spec.pickup)
+            if is_big_rhino then
+                assert(run_fn() == "field_return" and #spoken == 2 and
+                    spoken[1][1] == spec.pages[1] and spoken[1][2] == true and
+                    spoken[2][1] == spec.pickup and spoken[2][2] == false)
+            else
+                assert(run_fn() == "field_return" and spoken[1][1] == spec.pickup)
+            end
         end
         if spec.dropoff ~= nil then
             spoken, game.field.package_run_status = {}, E.PackageRunStatus.PAYMENT_DUE
-            assert(run_fn() == "field_return" and spoken[1][1] == spec.dropoff)
+            if is_big_rhino then
+                assert(run_fn() == "field_return" and #spoken == 2 and
+                    spoken[1][1] == spec.pages[1] and spoken[1][2] == true and
+                    spoken[2][1] == spec.dropoff and spoken[2][2] == false)
+            else
+                assert(run_fn() == "field_return" and spoken[1][1] == spec.dropoff)
+            end
         end
     end
 end
 assert(entry_count == 33, "expected 33 registered building doors, got " .. entry_count)
+
+-- ROM 0x2034C-0x20386 and 0x110CCE / 0x110CE2.
+do
+    local wanderer = BuildingEntries[1].event_0
+    local rhino = BuildingEntries[3].event_5
+    local wanderer_text = "<This is the Wanderer.||This fairly quiet bar averages about one fight every three hours.>"
+    local fight_text = "<It appears one of those fights is happening now.||You are swept up in a wild melee that moves outside the bar.>"
+    local rhino_text = "<This restaurant is called The Big Rhino.||It specializes in ork gourmet dishes and is actually quite popular with those who can stomach dishes like live worms and sprouts.>"
+    local fight_spawn = "story.place_world_effect_1_3_frag_grenade_bar_fight"
+    local events, current_roll
+
+    game.services = {
+        call = function(ns, op)
+            local service = ns .. "." .. op
+            events[#events + 1] = { service = service }
+            if service == "random.bounded_100" then
+                return "roll_" .. current_roll
+            elseif service == fight_spawn then
+                return "spawned"
+            end
+            error("unexpected building entry service: " .. service)
+        end,
+    }
+    game.ui = {
+        say_text = function(text, more, speaker, profile)
+            events[#events + 1] = {
+                text = text, more = more, speaker = speaker, profile = profile,
+            }
+            return true
+        end,
+    }
+
+    local function visit(spec, status, roll, expected)
+        events = {}
+        current_roll = roll
+        game.location = { type = "building", id = spec.id }
+        game.field = { package_run_status = status }
+        game.state = { pending_world_effect = true }
+        local result = BuildingEntry.present_entry()
+        local expected_result = status == E.PackageRunStatus.NONE and
+            (spec ~= wanderer or roll < 75) and "enter_scene" or "field_return"
+        assert(result == expected_result, spec.id .. ": unexpected result " .. tostring(result))
+        assert(#events == #expected, spec.id .. ": unexpected number of events " .. #events)
+        for i, want in ipairs(expected) do
+            local got = events[i]
+            if type(want) == "string" then
+                assert(got.service == want, spec.id .. ": unexpected service at event " .. i)
+            else
+                assert(got.text == want[1], spec.id .. ": unexpected dialogue at event " .. i)
+                assert(got.more == want[2], spec.id .. ": unexpected MORE at event " .. i)
+                assert(got.speaker == spec.speaker_id and got.profile == spec.text_profile)
+            end
+        end
+    end
+
+    for _, roll in ipairs({ 0, 74 }) do
+        visit(wanderer, E.PackageRunStatus.NONE, roll, {
+            "random.bounded_100",
+            { wanderer_text, false },
+        })
+        assert(game.state.pending_world_effect == true)
+    end
+
+    for _, roll in ipairs({ 75, 99 }) do
+        visit(wanderer, E.PackageRunStatus.NONE, roll, {
+            "random.bounded_100",
+            fight_spawn,
+            { wanderer_text, true },
+            { fight_text, false },
+        })
+        assert(game.state.pending_world_effect == false)
+    end
+
+    local packages = {
+        { status = E.PackageRunStatus.HANDOFF_DUE, key = "pickup" },
+        { status = E.PackageRunStatus.PAYMENT_DUE, key = "dropoff" },
+    }
+    for _, package in ipairs(packages) do
+        visit(wanderer, package.status, 75, {
+            { wanderer[package.key], false },
+        })
+        assert(game.state.pending_world_effect == true)
+    end
+
+    visit(rhino, E.PackageRunStatus.HANDOFF_DUE, 75, {
+        { rhino_text, true },
+        { "<An ork politely approaches you.||Once told why you're here, he hands over the package.>", false },
+    })
+    visit(rhino, E.PackageRunStatus.PAYMENT_DUE, 75, {
+        { rhino_text, true },
+        { "<An ork maitre d' asks if he can seat you.||You give him the package and he pays you for your efforts.>", false },
+    })
+    visit(rhino, E.PackageRunStatus.NONE, 75, {
+        { rhino_text, false },
+    })
+
+    local other = BuildingEntries[0].event_6
+    for _, package in ipairs(packages) do
+        visit(other, package.status, 75, {
+            { other[package.key], false },
+        })
+    end
+end
 
 -- ROM 0x1D6290 -> 0x20990 -> 0x20C78: Scene 16 (Frag Grenade) corner booth event_30.
 local s16_booth = Building.resolve_field_location_route(make_ctx(16, 30, {}, true))
