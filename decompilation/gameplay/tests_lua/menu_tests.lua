@@ -323,6 +323,7 @@ end
 -- attributes return rebuilds and resets page to 6; window OFF while open
 local r6, l6 = mk(); for _ = 1, 3 do r6:frame(P.LEFT) end; check(st(r6).section == Section.ATTRIBUTES_SKILLS, "attributes section")
 r6:frame(P.A); check(l6.windows[#l6.windows] == E.WindowPlane.OFF, "attr hides sidebar")
+check(l6.hold and l6.hold[1] == 15 and l6.hold[2] == 142, "attr build blank hold (0xD01C: 15 black, line 142)")
 r6:frame(P.START); check(r6:top().screen == S.COMMAND and st(r6).section == Section.POCKET_SECRETARY and #l6.blanks == 6, "attr rebuild (0xD01C display off/on + 0x10F50 rebuild)")
 -- pocket secretary exit flag (FFF0CD) leaves menu; otherwise rebuild
 -- (Save/Load is a Lua screen now: screens/save_load.lua; Start = rts, no flags -> PS rebuild) [C 0xEFB4]

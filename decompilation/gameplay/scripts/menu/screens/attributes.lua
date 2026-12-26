@@ -100,7 +100,10 @@ local function selected_message(st, ctx)
 end
 function M.enter(st, ctx)
     st.message = selected_message(st, ctx)
-    ctx.host.blank(E.DisplayBlank.OFF); ctx.redraw(R.FULL); ctx.host.blank(E.DisplayBlank.ON)   -- 0xD01C build [C]
+    ctx.host.blank(E.DisplayBlank.OFF)
+    ctx.redraw(R.FULL)
+    -- 0xD01C build: 15 black frames, then display returns at line 142 [C emulator].
+    ctx.host.blank(E.DisplayBlank.ON, 15, 142)
 end
 local function moved(st, ctx)
     st.message = selected_message(st, ctx)
