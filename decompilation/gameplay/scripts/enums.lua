@@ -77,7 +77,7 @@ E.DialogueTransition = {
 }
 E.DialogueTransitionFrames = {
     NONE = 0,
-    MODAL_RETURN = 60,
+    MODAL_RETURN = 121,
     HAGGARD_BLACK_INTERVAL = 83,
 } -- Haggard 0x20FA2, forced GPGX state r95.state.
 E.DialogueExitBehavior = {

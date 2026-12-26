@@ -407,11 +407,11 @@
             ],
             "runner_feature_flags": 1,
             "runner_information_flags": 0,
-            "source_random_seed": 38492,
+            "source_random_seed": 60545,
             "strike_team_counter": 0,
             "walk_fast": false,
             "world_encounter_sequence": 0,
-            "world_frame_counter": 2637
+            "world_frame_counter": 2619
         }
     }
 }

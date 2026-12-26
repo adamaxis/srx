@@ -152,38 +152,6 @@ local ROUTE_OVERRIDES = {
         input_lock = E.DialogueInputLock.WORLD_ACTIVITY_FFE11C,
         input_lock_frames = E.DialogueInputLockFrames.WORLD_ACTIVITY,
     }, -- Same-map return is visible at longplay frames 1224-1290 [C].
-    ["field_random_events.present_phantasmal_watcher"] = {
-        scene_outcome = E.FieldLocationSceneOutcome.SAME_SCENE,
-        exit_behavior = E.DialogueExitBehavior.STAY,
-        transition = E.DialogueTransition.FADE,
-        transition_frames = E.DialogueTransitionFrames.HAGGARD_BLACK_INTERVAL,
-        input_lock = E.DialogueInputLock.WORLD_ACTIVITY_FFE11C,
-        input_lock_frames = E.DialogueInputLockFrames.WORLD_ACTIVITY,
-    }, -- 0x20F2A returns to the same field after the watcher prompt [C].
-    ["field_random_events.present_company_man_toothpick"] = {
-        scene_outcome = E.FieldLocationSceneOutcome.SAME_SCENE,
-        exit_behavior = E.DialogueExitBehavior.STAY,
-        transition = E.DialogueTransition.FADE,
-        transition_frames = E.DialogueTransitionFrames.HAGGARD_BLACK_INTERVAL,
-        input_lock = E.DialogueInputLock.WORLD_ACTIVITY_FFE11C,
-        input_lock_frames = E.DialogueInputLockFrames.WORLD_ACTIVITY,
-    }, -- 0x210B4 returns to its resource scene through the shared event exit.
-    ["field_random_events.present_company_man_confrontation"] = {
-        scene_outcome = E.FieldLocationSceneOutcome.SAME_SCENE,
-        exit_behavior = E.DialogueExitBehavior.STAY,
-        transition = E.DialogueTransition.FADE,
-        transition_frames = E.DialogueTransitionFrames.HAGGARD_BLACK_INTERVAL,
-        input_lock = E.DialogueInputLock.WORLD_ACTIVITY_FFE11C,
-        input_lock_frames = E.DialogueInputLockFrames.WORLD_ACTIVITY,
-    }, -- 0x20F5A returns to its source field through the shared event exit.
-    ["field_random_events.present_lone_star_patrol_stop"] = {
-        scene_outcome = E.FieldLocationSceneOutcome.SAME_SCENE,
-        exit_behavior = E.DialogueExitBehavior.STAY,
-        transition = E.DialogueTransition.FADE,
-        transition_frames = E.DialogueTransitionFrames.HAGGARD_BLACK_INTERVAL,
-        input_lock = E.DialogueInputLock.WORLD_ACTIVITY_FFE11C,
-        input_lock_frames = E.DialogueInputLockFrames.WORLD_ACTIVITY,
-    }, -- 0x20F12 returns to its source field through the shared event exit.
     ["salish_spirit_eyes.present"] = {
         transition = E.DialogueTransition.FADE,
     }, -- Preserve the native modal close around the typed source-context result.
@@ -226,6 +194,10 @@ local ROUTE_OVERRIDES = {
         transition = E.DialogueTransition.NONE,
     }, -- The title return owns this closed credits page separately.
 }
+ROUTE_OVERRIDES["field_random_events.present_phantasmal_watcher"] = ROUTE_OVERRIDES["field_random_events.present_haggard_man"] -- 0x20F2A returns to the same field after the watcher prompt [C].
+ROUTE_OVERRIDES["field_random_events.present_company_man_toothpick"] = ROUTE_OVERRIDES["field_random_events.present_haggard_man"] -- 0x210B4 returns to its resource scene through the shared event exit.
+ROUTE_OVERRIDES["field_random_events.present_company_man_confrontation"] = ROUTE_OVERRIDES["field_random_events.present_haggard_man"] -- 0x20F5A returns to its source field through the shared event exit.
+ROUTE_OVERRIDES["field_random_events.present_lone_star_patrol_stop"] = ROUTE_OVERRIDES["field_random_events.present_haggard_man"] -- 0x20F12 returns to its source field through the shared event exit.
 
 local NON_EXIT_TASK_RESULTS = {
     ["hotel-options"] = true,

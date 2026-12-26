@@ -44,4 +44,27 @@ function M.advance(state)
     return state
 end
 
+-- Closing ordinary dialogue reloads the field (ROM 0xB34 -> 0x2BD2 -> 0x8C0).
+-- GPGX: the HUD fades out through frame 16, the field is black until 90,
+-- and control returns after the 17 fade-in passes at frame 121.
+-- Palette values 0..9 are field fade-in darkness; 16..23 are HUD fade-out.
+function M.dialogue_palette(elapsed)
+    if elapsed <= 16 then
+        return {16 + math.min(7, math.max(0, (elapsed - 2) // 2))}
+    elseif elapsed < 90 then
+        return {9}
+    elseif elapsed < E.DialogueTransitionFrames.MODAL_RETURN then
+        return {9 - math.min(7, 1 + (elapsed - 89) // 2)}
+    end
+    return {0}
+end
+
+function M.modal_palette(duration, remaining)
+    if duration == E.DialogueTransitionFrames.MODAL_RETURN then
+        return M.dialogue_palette(duration - remaining)
+    end
+    -- Other modal returns retain their existing fade-in.
+    return {(remaining * 9 + duration // 2) // duration}
+end
+
 return M

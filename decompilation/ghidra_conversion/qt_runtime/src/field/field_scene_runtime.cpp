@@ -15393,12 +15393,14 @@ void FieldSceneRuntime::advance_frame() {
         --field_modal_return_transition_frames_remaining_;
         const auto transition_duration = std::max<unsigned>(
             1U, field_modal_return_transition_duration_frames_);
-        field_palette_fade_steps_ = static_cast<std::uint8_t>(
-            (static_cast<unsigned>(
-                 field_modal_return_transition_frames_remaining_) *
-                 9U +
-             (transition_duration / 2U)) /
-            transition_duration);
+        const auto palette = game_scripts_.call_integers(
+            "menu.rules.field_return_transition", "modal_palette",
+            {transition_duration, field_modal_return_transition_frames_remaining_});
+        if (!palette || palette->size() != 1U) {
+            failure_ = "Lua modal return palette is unavailable";
+            return;
+        }
+        field_palette_fade_steps_ = static_cast<std::uint8_t>(palette->front());
         field_combat_input_suppressed_until_release_ =
             (field_modal_return_blocked_inputs_ & 0x40U) != 0U;
         if (field_modal_return_transition_frames_remaining_ == 0U) {
@@ -21518,6 +21520,17 @@ void FieldSceneRuntime::paint(QPainter& target_painter) const {
                 FieldSceneTransitionPhase::fading_to_black &&
             !field_building_transition_source_image_.isNull()) {
             scene = field_building_transition_source_image_;
+        }
+        if (field_modal_return_transition_frames_remaining_ != 0U &&
+            field_palette_fade_steps_ >= 16U) {
+            scene.fill(Qt::black);
+            QPainter hud_painter(&scene);
+            hud_painter.setClipRect(QRect(272, 0, 48, 224));
+            hud_painter.drawImage(0, 0, field_hud_);
+            paint_field_hud_overlays(hud_painter);
+            hud_painter.end();
+            palette_passes = static_cast<std::uint8_t>(field_palette_fade_steps_ - 16U);
+            toward_black = true;
         }
         if (transition_active) {
             scene = transition_genesis_cram_image(

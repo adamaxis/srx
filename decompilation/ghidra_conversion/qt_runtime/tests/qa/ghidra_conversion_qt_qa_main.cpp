@@ -28109,7 +28109,7 @@ int run_field_stoker_collision_to_dialogue_qa(
     auto remaining_stoker_fade = stoker_fade_frames;
     auto remaining_stoker_lock = stoker_lock_frames;
     while ((remaining_stoker_fade != 0U || remaining_stoker_lock != 0U) &&
-           elapsed_stoker_exit_frames < 150U) {
+           elapsed_stoker_exit_frames < 211U) {
         if (remaining_stoker_fade != 0U) {
             ++observed_stoker_fade_frames;
         }
@@ -28140,8 +28140,8 @@ int run_field_stoker_collision_to_dialogue_qa(
         field_scene.field_transition_pending_for_dump() ||
         field_scene.field_scene_reference_for_dump() != 2U ||
         field_scene.field_palette_fade_steps_for_dump() != 0U ||
-        stoker_lock_frames != 60U || stoker_fade_frames != 60U ||
-        observed_stoker_fade_frames != 60U ||
+        stoker_lock_frames != 60U || stoker_fade_frames != 121U ||
+        observed_stoker_fade_frames != 121U ||
         stoker_lock_countdown_delta != 60U ||
         remaining_stoker_lock != 0U || stoker_music_delta != 1U ||
         stoker_returned_music_id != 0x000FU) {
@@ -63754,7 +63754,7 @@ int main(int argc, char** argv) {
                     // continue_in_place starts the ordinary modal-return
                     // fade; the field menu cannot open until it finishes.
                     for (std::size_t frame = 0U;
-                         returned_to_map && frame < 120U &&
+                         returned_to_map && frame < 121U &&
                          field_scene
                                  .field_modal_return_transition_frames_for_dump() !=
                              0U;
@@ -63949,7 +63949,7 @@ int main(int argc, char** argv) {
                     if (!modal_returned ||
                         modal_return_scene
                                 .field_modal_return_transition_frames_for_dump() !=
-                            60U ||
+                            121U ||
                         modal_return_scene
                                 .field_modal_return_blocked_inputs_for_dump() !=
                             0x40U ||
@@ -63960,7 +63960,7 @@ int main(int argc, char** argv) {
                         std::cerr << "field dialogue dump: A dismissal did not start the visible, input-blocked field return\n";
                         return 3;
                     }
-                    for (std::uint8_t frame = 0U; frame < 60U; ++frame) {
+                    for (std::uint8_t frame = 0U; frame < 121U; ++frame) {
                         modal_return_scene.set_controller_port_byte(0x40U);
                         modal_return_scene.advance_frame();
                         if (modal_runner.ammo_rounds != 6U ||
@@ -63969,7 +63969,7 @@ int main(int argc, char** argv) {
                             std::cerr << "field dialogue dump: the dialogue A input leaked into field gameplay during the transition\n";
                             return 3;
                         }
-                        if (frame == 29U || frame == 59U) {
+                        if (frame == 29U || frame == 120U) {
                             const auto transition_frame =
                                 render_modal_return();
                             const auto name = frame == 29U
