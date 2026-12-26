@@ -386,13 +386,14 @@ local function haggard_reward(amount, result_text, missing_funds_reason)
     return "resolved"
 end
 
-function RandomEvents.present_hidden_camera()
+local function at_random_event(event_id)
     local location = game.location
-    if type(location) ~= "table" or location.type ~= "field_map" or
-       location.id ~= "random_field_event" or
-       location.event_id ~= "hidden_camera" then
-        return nil
-    end
+    return type(location) == "table" and location.type == "field_map" and
+        location.id == "random_field_event" and location.event_id == event_id
+end
+
+function RandomEvents.present_hidden_camera()
+    if not at_random_event("hidden_camera") then return nil end
 
     local opening = event_opening("hidden_camera")
     local dice_pool, target = party_check()
@@ -438,12 +439,7 @@ local function watcher_reward()
 end
 
 function RandomEvents.present_phantasmal_watcher()
-    local location = game.location
-    if type(location) ~= "table" or location.type ~= "field_map" or
-       location.id ~= "random_field_event" or
-       location.event_id ~= "phantasmal_watcher" then
-        return nil
-    end
+    if not at_random_event("phantasmal_watcher") then return nil end
 
     local opening, choices = event_prompt_data(
         "phantasmal_watcher",
@@ -925,24 +921,14 @@ local function unresolved_lone_star_patrol_choice(choice)
 end
 
 function RandomEvents.present_lone_star_patrol_stop()
-    local location = game.location
-    if type(location) ~= "table" or location.type ~= "field_map" or
-       location.id ~= "random_field_event" or
-       location.event_id ~= "lone_star_patrol_stop" then
-        return nil
-    end
+    if not at_random_event("lone_star_patrol_stop") then return nil end
     local choice, failure = present_lone_star_patrol_stop_prompt()
     if choice == nil then return failure end
     return unresolved_lone_star_patrol_choice(choice)
 end
 
 function RandomEvents.present_company_man_confrontation()
-    local location = game.location
-    if type(location) ~= "table" or location.type ~= "field_map" or
-       location.id ~= "random_field_event" or
-       location.event_id ~= "company_man_confrontation" then
-        return nil
-    end
+    if not at_random_event("company_man_confrontation") then return nil end
 
     local opening, choices = event_prompt_data(
         "company_man_confrontation", { "attack", "talk", "leave" })
@@ -1032,12 +1018,7 @@ function RandomEvents.present_company_man_confrontation()
 end
 
 function RandomEvents.present_company_man_toothpick()
-    local location = game.location
-    if type(location) ~= "table" or location.type ~= "field_map" or
-       location.id ~= "random_field_event" or
-       location.event_id ~= "company_man_toothpick" then
-        return nil
-    end
+    if not at_random_event("company_man_toothpick") then return nil end
 
     local opening, choices = event_prompt_data(
         "company_man_toothpick", { "attack", "insult", "leave" })
@@ -1173,12 +1154,7 @@ local function security_guard_dispatch_result()
 end
 
 function RandomEvents.present_faction_disturbance()
-    local location = game.location
-    if type(location) ~= "table" or location.type ~= "field_map" or
-       location.id ~= "random_field_event" or
-       location.event_id ~= "faction_disturbance" then
-        return nil
-    end
+    if not at_random_event("faction_disturbance") then return nil end
 
     local opening = event_opening("faction_disturbance")
     if opening == nil then
@@ -1253,12 +1229,7 @@ function RandomEvents.present_faction_disturbance()
 end
 
 function RandomEvents.present_haggard_man()
-    local location = game.location
-    if type(location) ~= "table" or location.type ~= "field_map" or
-       location.id ~= "random_field_event" or
-       location.event_id ~= "haggard_man_collapse" then
-        return nil
-    end
+    if not at_random_event("haggard_man_collapse") then return nil end
 
     local opening = event_opening("haggard_man_collapse")
     if opening == nil then
@@ -1387,12 +1358,7 @@ function RandomEvents.present_haggard_man()
 end
 
 function RandomEvents.present_security_guard_stop()
-    local location = game.location
-    if type(location) ~= "table" or location.type ~= "field_map" or
-       location.id ~= "random_field_event" or
-       location.event_id ~= "security_guard_stop" then
-        return nil
-    end
+    if not at_random_event("security_guard_stop") then return nil end
 
     -- ROM 0x20FEC supplies the guard message and its MORE command to the
     -- common 0x1F246 text service. The event content table owns the text;

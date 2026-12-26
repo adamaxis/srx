@@ -64,6 +64,53 @@ local Entries = {
         },
             "<The receptionist hands a package to you.>||Please sign for it and it's all yours.||<You scrawl a fake name and move on.>",
             "<The receptionist takes the package and looks it over.||Happy, she transfers nuyen to your credstick account and wishes you a good day.>"), -- ROM 0x202DA
+        event_3 = door("puyallup_site_07_riannons_magic_shop", "exit_prompt", "field_narrator", "field.world_event", {
+            "<You enter Riannon's magic shoppe.||A withered old crone with only three teeth in her mouth stands behind the counter.>||I've magic like you've never seen, boy-o.||Come closer, and look at my wares...",
+        },
+            "You here to deliver my package?||If so, step up!||<She hands you a wrapped package.>||Now git!||Go on, git!",
+            "Is that my package I see you pawing!||Give it to me this instant!||<The warty hag claws at the package.||She seems crazed, until she peeks inside.||Now, strangely tranquil, she pays your fee.>"), -- ROM 0x1FB54
+        event_4 = door("puyallup_site_05_underground_93", "entry_gated", "field_narrator", "field.world_event", {
+            "<Underground 93 is known as the wildest bar in the sprawl.||A troll bouncer screens the clientele and tosses anyone who gives him lip.>",
+        },
+            "<You tell him you're here to pick up the package.>||Here package.||Now go!",
+            "<You give the bouncer the package.||He nonchalantly places it under a counter and gives you your pay.>",
+            nil, {
+                kind = "underground_bouncer",
+                menu = "underground_93_entry",
+                cover_menu = "underground_93_cover",
+                leave = "Bye.",
+                rep_ok = "I know you.||You Joshua!||You got good rep.||Step inside.",
+                ask = "Want in?||Don't know you.||Gimme 100 creds and then you get in.||You gonna pay?",
+                pay_label = "Easy money, chummer.  I'll pay.",
+                fee = 100,
+                paid = "Step inside.",
+                no_money = "You no got 'nuff creds!||Bye.",
+                refuse = "Leave now, before it get rough for you.||Come back when have good rep.",
+            }), -- ROM 0x2038A, cmds 0x55 (0x22296) & 0x56 (0x222BA)
+        event_5 = door("puyallup_site_04_crime_mall", "exit_prompt", "field_narrator", "field.world_event", {
+            "<This abandoned mall was looted into desolation long ago.||Now criminals have set up shop in the vacant store fronts to fence their wares.||Lone Star regularly raids the place, but it's usually only the customers who get nabbed!>",
+        },
+            "<The thug looks you over with disgust and begrudgingly hands you a package.>||Do this right or you're dead drek!!",
+            "It's about fraggin' time that got here!!||<He speedballs a credstick at you in an attempt to put out an eye.||You catch it with a grin and stroll off.>",
+            nil, {
+                kind = "crime_mall",
+                menu = "crime_mall_browse",
+                weapons = '<You head toward the weapon stalls.||The "proprietor\'s" lumpy overcoat seems to be concealing more arms than are displayed!>',
+                software = "<You approach a sickly pale elf with an old sim-sense unit strapped to the base of his skull.||Eventually, his eyes focus at some point close to where you are standing.||He drones out a monotone sales pitch as he shows you his collection.>",
+                raided = "<This area has been raided recently as evidenced by the newer scorch marks and bullet holes.||Maybe you should try back later.>",
+                leave = "<Discretion wins the judgement battle as you slip back out into the Barren night.>",
+            }), -- ROM 0x1FAE2, cmds 0x23 (0x219DA) & 0x24 (0x219EA)
+        event_6 = door("puyallup_site_09_dr_bobs_quickstitch", "exit_prompt", "field_narrator", "field.world_event", {
+            '<This is one of those "Dr. Bob\'s Quickstitch Clinics."||Also known as "Ripper Clinics", these places are good for quick patch ups.||You walk up to the attending nurse.>',
+        },
+            "<A nurse comes over.>||You're the one sent to deliver the package, right?||Here, take it, and be careful out there.",
+            "<An orderly appears.>||Oh, there's the package I've been waiting for!||What took so long!||I could have gotten it myself!||<He pays you and leaves.>",
+            nil, {
+                kind = "dr_bobs",
+                menu = "dr_bobs_services",
+                services = "Please step this way.",
+                leave = "As you wish.||Be careful out there.",
+            }), -- ROM 0x1F9BC, cmd 0x3D (0x21EE8)
         event_9 = door("puyallup_site_11_orc_gang_hideout", "exit_prompt", "field_narrator", "field.world_event", {
             "<Entering a deserted store, you see an ork gang member playing with a switchblade.>||You're on dangerous ground, chummer!||This is the ork's home turf!",
             "Get your pathetic carcass outta here, before I lose my self-control.",

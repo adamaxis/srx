@@ -144,6 +144,38 @@ local function run_icarus_bouncer(entry, g)
     return true
 end
 
+local function run_underground_bouncer(entry, g)
+    -- ROM 0x2038A -> cmd 0x55 (0x22296: active runner rep >= 6) -> cmd 0x56 (0x222BA: 100 nuyen).
+    local picked = game.ui.prompt_text(g.menu, entry.pages[1], {
+        { id = "enter", label = "I'd like to go in." },
+        { id = "leave", label = "I'll talk to you later, chum." },
+    }, entry.speaker_id, entry.text_profile)
+    if picked ~= "enter" then
+        say(entry, g.leave, false)
+        return true
+    end
+    local party = type(game.party) == "function" and game.party() or nil
+    local slot = type(game.active_slot) == "function" and game.active_slot() or 0
+    local runner = type(party) == "table" and (party[slot] or party[0]) or nil
+    local rep = type(runner) == "table" and type(runner.skills) == "table" and tonumber(runner.skills.reputation) or 0
+    if rep >= 6 then
+        say(entry, g.rep_ok, false)
+        return false
+    end
+    local pay = game.ui.prompt_text(g.cover_menu, g.ask, {
+        { id = "yes", label = g.pay_label }, { id = "no", label = "No." },
+    }, entry.speaker_id, entry.text_profile)
+    if pay ~= "yes" then
+        say(entry, g.refuse, false)
+    elseif game.services.call("building", "charge_" .. g.fee) == "paid" then
+        say(entry, g.paid, false)
+        return false
+    else
+        say(entry, g.no_money, false)
+    end
+    return true
+end
+
 local function run_dialogue(entry)
     local status = game.field and game.field.package_run_status or nil
     if status == E.PackageRunStatus.HANDOFF_DUE and entry.pickup ~= nil then
@@ -156,6 +188,7 @@ local function run_dialogue(entry)
     if entry.gate ~= nil then
         if entry.gate.kind == "frag_bouncer" then return run_frag_bouncer(entry, entry.gate) end
         if entry.gate.kind == "icarus_bouncer" then return run_icarus_bouncer(entry, entry.gate) end
+        if entry.gate.kind == "underground_bouncer" then return run_underground_bouncer(entry, entry.gate) end
     end
     local choice = entry.choice
     if choice ~= nil then

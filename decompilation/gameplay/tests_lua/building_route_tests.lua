@@ -651,6 +651,40 @@ for scene_id, scene_entries in pairs(BuildingEntries) do
             assert(BuildingEntry.present_entry() == "field_return" and spoken[3][1] == spec.gate.no_money)
             spoken, svc.pick = {}, "no"
             assert(BuildingEntry.present_entry() == "field_return" and spoken[3][1] == spec.gate.refuse)
+        elseif spec.gate and spec.gate.kind == "underground_bouncer" then
+            -- ROM 0x2038A / 0x22296 / 0x222BA: rep>=6 enters; else 100 nuyen cover charge.
+            local party = { [0] = { skills = { reputation = 2 } } }
+            game.party = function() return party end
+            game.active_slot = function() return 0 end
+            game.ui.prompt_text = function(m, t)
+                spoken[#spoken + 1] = { t, false, spec.speaker_id }
+                if svc.pick ~= nil then return svc.pick end
+                return m == spec.gate.cover_menu and "yes" or "enter"
+            end
+            spoken = {}
+            svc["building.charge_100"] = "paid"
+            assert(BuildingEntry.present_entry() == "enter_scene" and spoken[2][1] == spec.gate.ask and
+                spoken[3][1] == spec.gate.paid)
+            spoken = {}
+            svc["building.charge_100"] = "insufficient"
+            assert(BuildingEntry.present_entry() == "field_return" and spoken[3][1] == spec.gate.no_money)
+            spoken = {}
+            svc.pick = "no"
+            game.ui.prompt_text = function(m, t)
+                spoken[#spoken + 1] = { t, false, spec.speaker_id }
+                return m == spec.gate.cover_menu and "no" or "enter"
+            end
+            assert(BuildingEntry.present_entry() == "field_return" and spoken[3][1] == spec.gate.refuse)
+            spoken = {}
+            party[0].skills.reputation = 6
+            assert(BuildingEntry.present_entry() == "enter_scene" and spoken[2][1] == spec.gate.rep_ok)
+            spoken = {}
+            svc.pick = "leave"
+            game.ui.prompt_text = function(_, t)
+                spoken[#spoken + 1] = { t, false, spec.speaker_id }
+                return svc.pick
+            end
+            assert(BuildingEntry.present_entry() == "field_return" and spoken[2][1] == spec.gate.leave)
         elseif spec.gate and spec.gate.kind == "icarus_bouncer" then
             -- ROM 0x1FE98 / 0x222DA / 0x2235C: rep>=6 | bit10 | elf companion | refused | info | leave.
             local party = { [0] = { skills = { reputation = 2 } }, [1] = { race = E.RunnerRace.ELF, runner_facts = { lifecycle = { active = false } } } }
@@ -690,7 +724,7 @@ for scene_id, scene_entries in pairs(BuildingEntries) do
         end
     end
 end
-assert(entry_count == 29, "expected 29 registered building doors, got " .. entry_count)
+assert(entry_count == 33, "expected 33 registered building doors, got " .. entry_count)
 
 -- ROM 0x1D6290 -> 0x20990 -> 0x20C78: Scene 16 (Frag Grenade) corner booth event_30.
 local s16_booth = Building.resolve_field_location_route(make_ctx(16, 30, {}, true))

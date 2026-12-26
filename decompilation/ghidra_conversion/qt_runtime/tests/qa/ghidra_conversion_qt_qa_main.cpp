@@ -22176,6 +22176,16 @@ int run_scene1_underground93_story_gate_qa(
             return 3;
         }
         field_scene.set_field_funds_for_dump(0U);
+        // ROM 0x22296: the Underground 93 bouncer admits a runner whose
+        // reputation is at least 6 without the 100-nuyen cover charge.
+        if (field_scene.execute_console_lua(
+                "local party = game.party()\n"
+                "party[game.active_slot()].skills.reputation = 6\n"
+                "game.commit_party(party)\n"
+                "return game.party()[game.active_slot()].skills.reputation") != "6") {
+            std::cerr << "Underground 93 entry QA: console reputation setup failed\n";
+            return 3;
+        }
         // Scene 15's source list is suppressed only for compact marker 10.
         field_scene.set_compact_runner_markers_for_dump(1U, 0xFFU);
 
@@ -22315,11 +22325,38 @@ int run_scene1_underground93_story_gate_qa(
         }
 
         for (std::uint16_t tick = 1U;
+             tick <= 180U && !field_scene.dialogue_open() &&
+             field_scene.field_scene_reference_for_dump() == 1U;
+             ++tick) {
+            field_scene.advance_frame();
+            write_state("bouncer-dialogue", tick);
+        }
+        if (!field_scene.dialogue_open() ||
+            field_scene.field_scene_reference_for_dump() != 1U) {
+            std::cerr << "Underground 93 entry QA: event 4 did not open the "
+                         "ROM bouncer dialogue on the street\n";
+            return 3;
+        }
+        // "I'd like to go in." is the first bouncer choice.
+        tap_qa_controller_button(field_scene, 0x40U);
+        for (std::uint16_t tick = 1U;
+             tick <= 8U && field_scene.dialogue_open() &&
+             field_scene.field_scene_reference_for_dump() == 1U;
+             ++tick) {
+            tap_qa_controller_button(field_scene, 0x40U);
+            write_state("bouncer-admit", tick);
+        }
+        for (std::uint16_t tick = 1U;
              tick <= 180U &&
              field_scene.field_scene_reference_for_dump() == 1U;
              ++tick) {
             field_scene.advance_frame();
             write_state("entry-transition", tick);
+        }
+        if (!finish_field_building_scene_transition(field_scene)) {
+            std::cerr << "Underground 93 entry QA: the building transition "
+                         "did not finish\n";
+            return 3;
         }
 
         if (test_case.heart_delivered) {
@@ -22690,28 +22727,10 @@ int run_scene1_ilene_gated_entry_qa(
             return 3;
         }
 
-        for (std::uint16_t tick = 1U;
-             tick <= 180U &&
-             field_scene.field_scene_reference_for_dump() == 1U;
-             ++tick) {
+        const auto contact_position = field_scene.field_entity_world_position();
+        for (std::uint16_t tick = 1U; tick <= 180U; ++tick) {
             field_scene.advance_frame();
-            if (!write_state("entry-transition", tick)) return 3;
-        }
-        if (!finish_field_building_scene_transition(field_scene)) {
-            std::cerr << entrance.site_name
-                      << " entry QA: the building transition did not finish "
-                         "at its ROM-sized cadence\n";
-            return 3;
-        }
-        if (test_case.ilene_met) {
-            for (std::uint8_t service = 0U;
-                 service < 8U &&
-                 field_scene.world_activity_script_actor_count_for_dump() == 0U &&
-                 field_scene.field_scene_reference_for_dump() ==
-                     entrance.destination_scene;
-                 ++service) {
-                field_scene.advance_frame();
-            }
+            if (!write_state("entry-dialogue", tick)) return 3;
         }
 
         const auto& destination_metadata =
@@ -22746,26 +22765,28 @@ int run_scene1_ilene_gated_entry_qa(
                 destination_metadata.initial_field_records.front().x &&
             destination_position.y ==
                 destination_metadata.initial_field_records.front().y;
-        if (field_scene.field_scene_reference_for_dump() !=
-                entrance.destination_scene ||
-            !spawn_matches || field_scene.dialogue_open() ||
-            field_scene.field_interaction_open() ||
+        // ROM 0x1FA78/0x1F830: these shop and clinic doors show their
+        // dialogue on the street and cancel the event-table scene 13 load.
+        (void)spawn_matches;
+        (void)actor_state_matches;
+        if (field_scene.field_scene_reference_for_dump() != 1U ||
+            !field_scene.dialogue_open() ||
             field_scene.field_transition_pending_for_dump() ||
-            field_scene.field_mode_text_open_for_dump() ||
-            !field_scene.field_entity_visible_for_dump() ||
-            !route_boundary_observed || !actor_state_matches ||
+            !route_boundary_observed ||
+            destination_position.x != contact_position.x ||
+            destination_position.y != contact_position.y ||
             field_scene.field_funds_for_dump() != 0U ||
             field_scene.field_world_fact_flags_for_dump() !=
                 (test_case.ilene_met ? (std::uint32_t{1U} << 19U) : 0U) ||
-            !field_hud_chrome_survives(actual, asset_root) ||
             count_playfield_lit(actual) < 100U ||
-            !save("actual.bmp", actual)) {
+            !(actual.size() == QSize(kSceneWidth, kSceneHeight) &&
+              actual.save(QString::fromStdWString(
+                  (case_output / "actual.bmp").wstring())))) {
             std::cerr << entrance.site_name
                       << " entry QA: event "
                       << static_cast<unsigned>(entrance.event)
-                      << " did not load Scene "
-                      << entrance.destination_scene
-                      << " with the ILENE_MET script gate (ilene_met="
+                      << " did not stay on the street with its ROM "
+                         "entry dialogue (ilene_met="
                       << test_case.ilene_met << ", scene="
                       << field_scene.field_scene_reference_for_dump()
                       << ", script="
@@ -22799,8 +22820,8 @@ int run_scene1_ilene_gated_entry_qa(
     std::cout << entrance.site_name << " ilene_gate_qa=passed record="
               << entrance.collision_record_index << " event="
               << static_cast<unsigned>(entrance.event)
-              << " destination_scene=" << entrance.destination_scene
-              << " zero_funds=loaded ilene_met_controls_one_script_actor "
+              << " destination=stay_on_street"
+              << " zero_funds=dialogue_open "
                  "captures=320x224 artifacts="
               << output.string() << '\n';
     return 0;
