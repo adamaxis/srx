@@ -7,10 +7,7 @@ local MatrixRules = require("menu.rules.matrix")
 local M = { window = E.WindowPlane.OFF }
 local R, T = E.MenuRegion, E.MenuTransition
 
-local function world_effect_gate_negative(game)
-    if type(game.world_effect_gate_negative) ~= "function" then return nil end
-    return game.world_effect_gate_negative() == true
-end
+local world_effect_gate_negative = MatrixRules.world_effect_gate_negative
 
 function M.new(args)
     args = args or {}

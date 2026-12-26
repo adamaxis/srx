@@ -1,26 +1,5 @@
-dofile("decompilation/gameplay/tests_lua/dialogue_test_env.lua")
-
-local Json = require("json")
-local function load_json(path)
-    local file = assert(io.open("decompilation/gameplay/" .. path .. ".json", "rb"))
-    local value = Json.decode(file:read("*a"))
-    file:close()
-    return value
-end
-
-local content = {
-    speakers = load_json("dialogue/speakers"),
-    menus = load_json("dialogue/menus"),
-    contacts = load_json("dialogue/contacts"),
-    conditions = load_json("dialogue/conditions"),
-    cinematics = load_json("dialogue/cinematics"),
-    conversations = { vid_phone_services = load_json(
-        "dialogue/conversations/vid_phone_services") },
-}
-local text_file = assert(io.open(
-    "decompilation/assets/dialogue/script-text.json", "rb"))
-local texts = Json.decode(text_file:read("*a")).texts
-text_file:close()
+local Env = dofile("decompilation/gameplay/tests_lua/dialogue_test_env.lua")
+local content, texts = Env.load_vid_phone_content()
 
 local queued, shown_menus, shown_pages, calls, results = {}, {}, {}, {}, {}
 game = { content = content, state = {}, location = { type = "field" },

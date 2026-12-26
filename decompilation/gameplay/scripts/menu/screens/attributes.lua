@@ -20,28 +20,7 @@ local SKILL_FIELDS = {
 
 -- Race attribute maxima: ROM table 0xC22A6, six values for each +0x9A race [C].
 -- 0xD884..0xD8B8: next = attr(+0x77+i)+1, cmp > table -> "at limit" (0xD9DE); i >= 6 -> not raisable (0xD87A) [C]
-M.MAX = {
-    [E.RunnerRace.HUMAN] = {
-        body = 6, quickness = 6, strength = 6,
-        charisma = 6, intelligence = 6, willpower = 6,
-    },
-    [E.RunnerRace.ELF] = {
-        body = 6, quickness = 7, strength = 6,
-        charisma = 8, intelligence = 6, willpower = 6,
-    },
-    [E.RunnerRace.DWARF] = {
-        body = 7, quickness = 5, strength = 8,
-        charisma = 6, intelligence = 6, willpower = 7,
-    },
-    [E.RunnerRace.ORC] = {
-        body = 9, quickness = 6, strength = 8,
-        charisma = 5, intelligence = 5, willpower = 6,
-    },
-    [E.RunnerRace.TROLL] = {
-        body = 11, quickness = 5, strength = 10,
-        charisma = 4, intelligence = 4, willpower = 5,
-    },
-}
+M.MAX = require("karma").ATTRIBUTE_MAXIMA
 M.ROWS, M.COLUMNS = 10, 2
 
 -- cell -> (section, index): rows 0..3 attributes (col*4 + row), rows 4..9 skills ((row-4) + col*6)

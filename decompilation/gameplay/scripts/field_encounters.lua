@@ -85,6 +85,26 @@ local function selection_fraction(value)
            value >= 0 and value < 1
 end
 
+function Encounters.combat_stats(row)
+    return {
+        attributes = {
+            body = row.combat_body,
+            quickness = row.combat_quickness,
+            strength = row.combat_strength,
+            intelligence = row.combat_intelligence,
+            willpower = row.combat_willpower,
+        },
+        skills = {
+            sorcery = row.combat_sorcery,
+            firearms = row.combat_firearms,
+            pistols = row.combat_pistols,
+            smgs = row.combat_smgs,
+            shotguns = row.combat_shotguns,
+            melee_combat = row.combat_melee_combat,
+        },
+    }
+end
+
 local function actor_from_row(row)
     local actor = {
         sequence_order = row.sequence_order,
@@ -109,21 +129,8 @@ local function actor_from_row(row)
             physical_meter = row.physical_meter,
             mental_meter = row.combat_mental_meter,
             posture_reduction_percent = row.posture_reduction_percent,
-            attributes = {
-                body = row.combat_body,
-                quickness = row.combat_quickness,
-                strength = row.combat_strength,
-                intelligence = row.combat_intelligence,
-                willpower = row.combat_willpower,
-            },
-            skills = {
-                sorcery = row.combat_sorcery,
-                firearms = row.combat_firearms,
-                pistols = row.combat_pistols,
-                smgs = row.combat_smgs,
-                shotguns = row.combat_shotguns,
-                melee_combat = row.combat_melee_combat,
-            },
+            attributes = Encounters.combat_stats(row).attributes,
+            skills = Encounters.combat_stats(row).skills,
             equipped_armor_id = row.equipped_armor_id,
             combat_traits = row.combat_traits,
             last_action_successes = 0,

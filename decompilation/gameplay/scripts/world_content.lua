@@ -275,21 +275,8 @@ local function world_activity_actor_descriptors(activity_id, scene_id)
                     mental_meter = row.combat_mental_meter,
                     cyberware = row.combat_cyberware,
                     posture_reduction_percent = row.posture_reduction_percent,
-                    attributes = {
-                        body = row.combat_body,
-                        quickness = row.combat_quickness,
-                        strength = row.combat_strength,
-                        intelligence = row.combat_intelligence,
-                        willpower = row.combat_willpower,
-                    },
-                    skills = {
-                        sorcery = row.combat_sorcery,
-                        firearms = row.combat_firearms,
-                        pistols = row.combat_pistols,
-                        smgs = row.combat_smgs,
-                        shotguns = row.combat_shotguns,
-                        melee_combat = row.combat_melee_combat,
-                    },
+                    attributes = require("field_encounters").combat_stats(row).attributes,
+                    skills = require("field_encounters").combat_stats(row).skills,
                     equipped_armor_id = row.equipped_armor_id,
                     combat_traits = row.combat_traits,
                     action_profile_options = {

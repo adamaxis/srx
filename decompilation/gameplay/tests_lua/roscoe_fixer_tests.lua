@@ -347,19 +347,10 @@ assert(#prompts == 0)
 print("roscoe_fixer_tests=passed route=scene0/event7 pages=datafile-sale statuses=both")
 
 game = {
-    location = { type = "building", id = ENTITY_ID },
-    field = { package_run_status = E.PackageRunStatus.NONE },
-    modules = {
-        world_content_data = {
-            entities = { [ENTITY_ID] = { id = ENTITY_ID, links = {} } },
-            areas = { [0] = {
-                { instance_id = "roscoe", entity_id = ENTITY_ID },
-            } },
-        },
-    },
-    content = {
-        entities = { [ENTITY_ID] = { interactions = interaction_document } },
-    },
+    location = game.location,
+    field = game.field,
+    modules = game.modules,
+    content = { entities = game.content.entities },
 }
 
 local route = Building.resolve_field_location_route({

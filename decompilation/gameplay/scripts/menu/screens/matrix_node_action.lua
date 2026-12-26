@@ -21,10 +21,7 @@ local function roller(game) return function(dice, target) return game.roll_succe
 local GATED_ACTIONS = { enter_system = true, leave_node = true, go_to_node = true, cancel_alert = true,
     crash_system = true, turn_off_node = true, erase = true, lockout = true, transfer_data = true }
 
-local function world_effect_gate_negative(game)
-    if type(game.world_effect_gate_negative) ~= "function" then return nil end
-    return game.world_effect_gate_negative() == true
-end
+local world_effect_gate_negative = MatrixRules.world_effect_gate_negative
 local function set_window_text(st, segments)
     if not segments then return end
     local status = MatrixSession.node_status(st.matrix_state)
@@ -169,7 +166,9 @@ local function ic_scheduler_for(state)
     local scheduler = state.ic_scheduler
     if type(scheduler) ~= "table" or
        scheduler.node_id ~= state.current_node then
+        local previous = scheduler
         scheduler = MatrixIcScheduler.new()
+        scheduler.shield = type(previous) == "table" and previous.shield or nil
         scheduler.node_id = state.current_node
         state.ic_scheduler = scheduler
     end
@@ -275,21 +274,21 @@ local function ready_slot(st, events, ctx, program)
     end
     return record, slots, slot_index, visual
 end
-local function decker_of(runner)
-    local a, sk = runner.attributes or {}, runner.skills or {}
-    return { d81c = ((a.quickness or 0) + (a.intelligence or 0)) // 2,
-             computer = sk.computer or 0, physical = runner.physical or 0 }
-end
-
-local function opposed_deck(record)
-    return { mpcp = record.mpcp or 0, response = record.response or 0,
-             evasion = (record.persona or {})[1] or 0, ratings = record.ratings or {} }
-end
+local decker_of, opposed_deck = MatrixCombat.decker_of, MatrixCombat.opposed_deck
 
 local function start_combat_program(st, events, ctx)
     local record, slots, slot_index, visual = ready_slot(st, events, ctx)
     if not record then return false end
     local program = record.active[slot_index]
+    if program and MatrixPrograms.DEFENSES[program] then
+        local state = st.matrix_state
+        ic_scheduler_for(state)
+        state.mode = MatrixSession.program_mode_from_buttons(events)
+        MatrixPrograms.start_defense(state, program, record.ratings[program] or 0)
+        ProgramAnimation.begin(state, program)
+        visual.phase = E.MatrixProgramStatus.RUNNING
+        return commit_deck(st, ctx, record, slots)
+    end
     if program ~= MatrixCombat.PROGRAM.ATTACK and program ~= MatrixCombat.PROGRAM.SLOW and program ~= MatrixCombat.PROGRAM.DEGRADE and program ~= E.MatrixProgramId.MEDIC then return false end
     local state, game = st.matrix_state, ctx.game
     if state.program_refresh and not state.program_refresh.ready then return true end
@@ -431,6 +430,14 @@ local function advance_bypass(st, ctx)
     if result.arm then arm_encounter(st.matrix_state) end; MatrixSession.begin_ic_exit(st.matrix_state, true)
     commit_deck(st, ctx, pending.record, pending.slots)
 end
+local function publish_world_action(st, ctx, world, result)
+    MatrixSession.commit_world_state(ctx.game, world)
+    if result.stop_sfx then
+        ctx.host.stop_sound(result.stop_sfx)
+    end
+    st.matrix_message = MatrixText.resolve(result.message_id)
+end
+
 local function advance_analyze(st, ctx)
     local advanced, completed = MatrixSession.advance_analyze_transition(
         st.matrix_state)
@@ -448,6 +455,9 @@ end
 
 local function resolve_pending_ic_attack(st, scheduler)
     local pending = scheduler.pending_attack
+    if st.matrix_state.defenses and st.matrix_state.defenses[MatrixPrograms.P.SHIELD] then
+        pending.action_state.shield = scheduler.shield or 0
+    end
     local event = MatrixCombat.ic_attack(
         pending.deck, pending.decker, pending.node, pending.action_state,
         roller(pending.game), pending.hits)
@@ -589,6 +599,13 @@ local function advance_matrix_frame(st, ctx, allow_combat_actions)
     state.realtime_frame = (state.realtime_frame or 0) + 1
     local changed = MatrixRules.advance_program_refresh(state.program_refresh)
     local ic_changed = allow_combat_actions ~= false and advance_ic_turn(st, ctx) or false
+    if state.defenses then
+        local record, slots = ctx.game.deck_record(), ctx.game.deck_slots()
+        ic_scheduler_for(state)
+        if MatrixPrograms.advance_defenses(state, record, slots) then
+            changed = commit_deck(st, ctx, record, slots)
+        end
+    end
     if allow_combat_actions ~= false and st.pending_bypass then advance_bypass(st, ctx) end
     if allow_combat_actions ~= false and st.pending_combat_program then advance_combat_program(st, ctx) end
     local visuals_changed = MatrixSession.advance_ic_visuals(state)
@@ -1053,24 +1070,16 @@ function M.input(st, events, ctx)
                 if action_succeeds(st, ctx) then
                     local navigated = MatrixSession.select_node_action(
                         state, action.id)
-                    if not navigated and action.id == "cancel_alert" then
+                    if not navigated and (action.id == "cancel_alert" or action.id == "lockout") then
                         st.matrix_message = MatrixText.resolve(
-                            NodeActions.cancel_alert(state).message_id)
-                    elseif not navigated and action.id == "lockout" then
-                        st.matrix_message = MatrixText.resolve(
-                            NodeActions.lockout().message_id)
+                            NodeActions[action.id](state).message_id)
                     elseif not navigated and action.id == "crash_system" then
                         -- The host commits the rule's updated run and field facts.
                         local world = MatrixSession.world_state(game)
                         world.field = world.field or {}
                         local result = NodeActions.crash_system(
                             world.run, world.field, world.actors)
-                        MatrixSession.commit_world_state(game, world)
-                        if result.stop_sfx then
-                            ctx.host.stop_sound(result.stop_sfx)
-                        end
-                        st.matrix_message = MatrixText.resolve(
-                            result.message_id)
+                        publish_world_action(st, ctx, world, result)
                         st.shutdown = {
                             values = result.countdown,
                             step = result.step,
@@ -1085,20 +1094,13 @@ function M.input(st, events, ctx)
                         local result = NodeActions.turn_off_node(
                             MatrixSession.current_node(state), world.field,
                             world.actors)
-                        MatrixSession.commit_world_state(game, world)
-                        if result.stop_sfx then
-                            ctx.host.stop_sound(result.stop_sfx)
-                        end
-                        st.matrix_message = MatrixText.resolve(
-                            result.message_id)
+                        publish_world_action(st, ctx, world, result)
                     elseif not navigated and action.id == "erase" then
                         local world = MatrixSession.world_state(game)
                         local result = NodeActions.erase(
                             world.run, MatrixSession.current_node(state),
                             st.system_id)
-                        MatrixSession.commit_world_state(game, world)
-                        st.matrix_message = MatrixText.resolve(
-                            result.message_id)
+                        publish_world_action(st, ctx, world, result)
                     elseif not navigated and action.id == "transfer_data" then
                         start_transfer(st, ctx)
                     end

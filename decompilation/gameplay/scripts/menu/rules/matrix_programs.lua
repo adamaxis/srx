@@ -110,4 +110,47 @@ function M.burn(deck, node, st, roll)
     if deck.response > 0 then deck.response = deck.response - 1 end
     return b
 end
+-- Shield, Smoke and Mirrors activate at their rating (ROM 0x19C6C/0x1C1C0/0x1B7EC).
+M.DEFENSES = {
+    [P.SHIELD] = "shield",
+    [P.SMOKE] = "smoke",
+    [P.MIRRORS] = "mirrors",
+}
+function M.start_defense(state, program, rating)
+    local defense = M.DEFENSES[program]
+    state.defenses = state.defenses or {}
+    state.defenses[program] = C.SHROUD_PERIOD
+    if defense == "shield" then
+        state.ic_scheduler.shield = rating
+    else
+        state[defense] = rating
+    end
+end
+
+function M.advance_defenses(state, record, slots)
+    local changed = false
+    local D = require("menu.rules.deck")
+    for program, timer in pairs(state.defenses or {}) do
+        local defense = M.DEFENSES[program]
+        local slot = D.loaded_slot(record, program)
+        local expired = slot == nil
+        if defense == "shield" then
+            expired = expired or (state.ic_scheduler.shield or 0) <= 0
+        elseif not expired then
+            state[defense], state.defenses[program], expired =
+                C.tick_shroud(state[defense], timer)
+        end
+        if expired then
+            if defense == "shield" then
+                state.ic_scheduler.shield = 0
+            else
+                state[defense] = 0
+            end
+            if slot then D.unload(record, slots, slot) end
+            state.defenses[program] = nil
+            changed = true
+        end
+    end
+    return changed
+end
 return M

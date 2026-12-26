@@ -176,4 +176,15 @@ function M.ic_attack(deck, decker, node, st, roll, hits)
 end
 -- 0x1AF3E: persona 0 or leader physical 0 -> FFE084 dump sequence (0x1B302) then logout 0x1B1B8.
 function M.crashed(deck, decker) return deck.persona == 0 or decker.physical == 0 end
+function M.decker_of(runner)
+    local a, sk = runner.attributes or {}, runner.skills or {}
+    return { d81c = ((a.quickness or 0) + (a.intelligence or 0)) // 2,
+             computer = sk.computer or 0, physical = runner.physical or 0 }
+end
+
+function M.opposed_deck(record)
+    return { mpcp = record.mpcp or 0, response = record.response or 0,
+             evasion = (record.persona or {})[1] or 0, ratings = record.ratings or {} }
+end
+
 return M

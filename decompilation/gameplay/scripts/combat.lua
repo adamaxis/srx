@@ -930,13 +930,15 @@ end
 -- ROM 0x55B16: the default difficulty-four action roll grants a six-roll
 -- bonus, then enters 0x559BC with difficulty six, target +0x77 trials, and
 -- action value two. This is distinct from the peer reaction at 0x55C76.
+local function valid_combat_pair(context, target)
+    return type(context) == "table" and type(target) == "table" and
+        type(context.combatant) == "table" and
+        type(target.combatant) == "table" and
+        type(context.ai_random_bound) == "function"
+end
+
 function Combat.resolve_default_bonus_action(context, target)
-    if type(context) ~= "table" or type(target) ~= "table" or
-       type(context.combatant) ~= "table" or
-       type(target.combatant) ~= "table" or
-       type(context.ai_random_bound) ~= "function" then
-        return nil
-    end
+    if not valid_combat_pair(context, target) then return nil end
     local attacker = copy_combatant(context.combatant)
     local defender = copy_combatant(target.combatant)
     local difficulty = condition_modifier(
@@ -1017,12 +1019,7 @@ function Combat.resolve_default_bonus_action(context, target)
 end
 
 function Combat.resolve_reaction(context, target)
-    if type(context) ~= "table" or type(target) ~= "table" or
-       type(context.combatant) ~= "table" or
-       type(target.combatant) ~= "table" or
-       type(context.ai_random_bound) ~= "function" then
-        return nil
-    end
+    if not valid_combat_pair(context, target) then return nil end
     local attacker = copy_combatant(context.combatant)
     local defender = copy_combatant(target.combatant)
 

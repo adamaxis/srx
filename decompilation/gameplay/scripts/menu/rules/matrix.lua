@@ -296,4 +296,8 @@ function M.advance_program_refresh(refresh)
     end
     return true
 end
+function M.world_effect_gate_negative(game)
+    if type(game.world_effect_gate_negative) ~= "function" then return nil end
+    return game.world_effect_gate_negative() == true
+end
 return M

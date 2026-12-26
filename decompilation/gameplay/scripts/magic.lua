@@ -21,22 +21,7 @@ local spell_ids = {
     "barrier",
 }
 
-local focus_item_by_spell = {
-    flame_dart = "flame_dart_focus",
-    flame_bolt = "flame_bolt_focus",
-    hellblast = "hellblast_focus",
-    invisibility = "invisibility_focus",
-    sleep = "sleep_focus",
-    stink = "stink_focus",
-    super_barrier = "supr_barrier_focus",
-    mana_zap = "mana_zap_focus",
-    mana_blast = "mana_blast_focus",
-    mana_storm = "mana_storm_focus",
-    rockskin = "rockskin_focus",
-    heal_wounds = "heal_wounds_focus",
-    confusion = "confusion_focus",
-    barrier = "barrier_focus",
-}
+local focus_item_by_spell = require("menu.rules.magic").ITEM.SPELL_FOCUS
 
 -- Gameplay-facing spell rules use resolved effects and named attributes.
 -- Source action-profile attribute selection is decoded before Lua: 0x557C4

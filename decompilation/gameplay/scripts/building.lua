@@ -360,6 +360,20 @@ local function attach_building_service_exit_policy(route, link, context)
     return attach_scene_transition_policy(route, context, scene_outcome)
 end
 
+local function area_event_route(link, context, destination, mode)
+    local route, is_boundary = add_entry_dialogue({
+        kind = route_kind.area_event,
+        script = route_script.map_event_table,
+        event_code = context.event_code,
+        area_event_target = destination,
+        area_event_destination_mode = mode,
+    }, link, context)
+    if is_boundary then return route end
+    return attach_building_service_exit_policy(
+        attach_resource_scene_entry_placement(
+            add_location_script_tasks(route, link)), link, context)
+end
+
 function Building.resolve_field_location_route(context)
     if type(context) ~= "table" or
        type(context.building_interaction_mode) ~= "boolean" or
@@ -486,37 +500,15 @@ function Building.resolve_field_location_route(context)
                     "location.override_destination_invalid:" ..
                     link_identity)
             end
-            local mode = resolve_mode(
-                link.destination_mode, link.destination_scene)
-            local route, is_boundary = add_entry_dialogue({
-                kind = route_kind.area_event,
-                script = route_script.map_event_table,
-                event_code = context.event_code,
-                area_event_target = link.destination_scene,
-                area_event_destination_mode = mode,
-            }, link, context)
-            if is_boundary then return route end
-            return attach_building_service_exit_policy(
-                attach_resource_scene_entry_placement(
-                    add_location_script_tasks(route, link)), link, context)
+            return area_event_route(link, context, link.destination_scene,
+                resolve_mode(link.destination_mode, link.destination_scene))
         elseif (link.route_kind == route_kind.area_event or
                 link.route_kind == route_kind.area_event_override) and
                link.script == route_script.map_event_table and
                is_byte(link.destination_scene) and
                transition_matches_link(link, context) then
-            local mode = resolve_mode(
-                link.destination_mode, link.destination_scene)
-            local route, is_boundary = add_entry_dialogue({
-                kind = route_kind.area_event,
-                script = route_script.map_event_table,
-                event_code = context.event_code,
-                area_event_target = link.destination_scene,
-                area_event_destination_mode = mode,
-            }, link, context)
-            if is_boundary then return route end
-            return attach_building_service_exit_policy(
-                attach_resource_scene_entry_placement(
-                    add_location_script_tasks(route, link)), link, context)
+            return area_event_route(link, context, link.destination_scene,
+                resolve_mode(link.destination_mode, link.destination_scene))
         elseif link.route_kind == route_kind.source_activity_return and
                link.script == route_script.source_activity_return then
             -- Scene 13/14 have null event-table pointers. Their event-0 exit

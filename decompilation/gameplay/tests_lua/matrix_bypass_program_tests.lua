@@ -180,4 +180,21 @@ assert(no_ic_screen.world_entry_pending and not MatrixSession.current_node_has_l
 while no_ic_screen.world_entry_pending do MatrixNodeAction.input(no_ic_screen, 0, ctx) end
 assert(not MatrixSession.current_node_has_live_ic(no_ic) and no_ic_screen.matrix_traversal_view and no_ic.world_entry.phase == "settled" and not no_ic_screen.matrix_traversal_view.ic_visible, "no-IC entry settles to the node view without IC combat")
 MatrixSession.finish(no_ic)
+-- Defensive programs activate at their rating (ROM 0x19C6C/0x1C1C0/0x1B7EC).
+for program, defense in pairs(MatrixPrograms.DEFENSES) do
+    screen, state, ctx, slots, calls = fixture(program, {})
+    MatrixNodeAction.input(screen, E.Pad.A, ctx)
+    local owner = defense == "shield" and state.ic_scheduler or state
+    assert(owner[defense] == 5 and slots[0].phase == E.MatrixProgramStatus.RUNNING,
+        defense .. " did not activate")
+    if defense == "shield" then
+        ctx.game.deck_record().active[0] = -1
+        MatrixNodeAction.input(screen, 0, ctx)
+    else
+        for _ = 1, 241 * 5 do MatrixNodeAction.input(screen, 0, ctx) end
+    end
+    assert(owner[defense] == 0 and ctx.game.deck_record().active[0] == -1,
+        defense .. " did not clear")
+end
+
 print("matrix_bypass_program_tests: Deception/Relocate, Attack crash, no-IC entry, and knowledge rules pass")

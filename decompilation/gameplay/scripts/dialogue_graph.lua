@@ -120,6 +120,17 @@ local function validate_provenance(provenance)
     end
 end
 
+local function validate_node_speaker(node, owner)
+    if node.speakerId ~= nil then
+        assert(is_identifier(node.speakerId),
+            owner .. " has an invalid speaker")
+    end
+    if node.textProfile ~= nil then
+        assert(is_identifier(node.textProfile),
+            owner .. " has an invalid text profile")
+    end
+end
+
 local function validate_graph(graph_id, graph, conditions, cinematics)
     assert(is_identifier(graph_id) and type(graph) == "table" and
            type(graph.entryNode) == "string" and
@@ -172,14 +183,7 @@ local function validate_graph(graph_id, graph, conditions, cinematics)
                 assert((node.inputDelayFrames or 0) > 0,
                     owner .. " mode-text page needs an input delay")
             end
-            if node.speakerId ~= nil then
-                assert(is_identifier(node.speakerId),
-                    owner .. " has an invalid speaker")
-            end
-            if node.textProfile ~= nil then
-                assert(is_identifier(node.textProfile),
-                    owner .. " has an invalid text profile")
-            end
+            validate_node_speaker(node, owner)
         elseif node.type == "choice" then
             assert(is_identifier(node.menuId) and
                    (node.inputContract == "buttons_abc" or
@@ -193,14 +197,7 @@ local function validate_graph(graph_id, graph, conditions, cinematics)
                        node.inputContract ~= "cursor_list",
                     owner .. " has an invalid inline prompt text key")
             end
-            if node.speakerId ~= nil then
-                assert(is_identifier(node.speakerId),
-                    owner .. " has an invalid speaker")
-            end
-            if node.textProfile ~= nil then
-                assert(is_identifier(node.textProfile),
-                    owner .. " has an invalid text profile")
-            end
+            validate_node_speaker(node, owner)
             if node.noSelectionNext ~= nil then
                 assert(node.inputContract == "buttons_abc",
                     owner .. " noSelectionNext needs buttons_abc")
