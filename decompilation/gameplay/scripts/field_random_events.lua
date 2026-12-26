@@ -1266,10 +1266,13 @@ function RandomEvents.present_haggard_man()
 
     if prompt_variant == "standard" then
         if choice == "attack" then
-            -- The first command at 0x12111C returns data pointer 0x121180;
-            -- the record's next interaction is still an explicit boundary.
-            return source_boundary(
-                "ROM 0x12111C Attack returns through prompt data 0x121180")
+            -- ROM 0x12111C leads directly to the doctor's retreat, 0x121180.
+            game.ui.say_text(
+                "<You scare the doctor and his helpers off.>||" ..
+                "Suddenly, the collapsed man leaps to his feet, giggling " ..
+                "hysterically, and runs off down the street.>",
+                false, HAGGARD_SPEAKER, HAGGARD_TEXT_PROFILE)
+            return "resolved"
         end
         if choice == "threaten" then
             -- Command 0xA9 reaches 0x23C38. Its 0-49 result pays 50 via

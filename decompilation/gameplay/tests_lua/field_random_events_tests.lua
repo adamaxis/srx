@@ -399,6 +399,31 @@ eq(unknown_faction_result.type, "source_boundary",
 eq(#unknown_faction_pages, 1,
    "unknown faction flags do not display an unverified result")
 
+local function record_test_dialogue(pages)
+    return function(text, continuation, speaker_id, text_profile)
+        pages[#pages + 1] = {
+            text = text,
+            continuation = continuation,
+            speaker_id = speaker_id,
+            text_profile = text_profile,
+        }
+    end
+end
+
+local function next_test_random(action, random_calls, random_indices,
+                                random_values)
+    random_calls[#random_calls + 1] = action
+    local bound = type(action) == "string" and
+        tonumber(action:match("^bounded_(%d+)$")) or nil
+    if bound == nil then return "invalid_random_result" end
+    random_indices[bound] = (random_indices[bound] or 0) + 1
+    local values = random_values[bound]
+    local value = type(values) == "table" and
+        values[random_indices[bound]] or nil
+    if value == nil then return "invalid_random_result" end
+    return "roll_" .. tostring(value)
+end
+
 local function run_haggard(choice, event_id, configuration)
     configuration = configuration or {}
     local dialogue_pages = {}
@@ -449,14 +474,7 @@ local function run_haggard(choice, event_id, configuration)
         end,
         set_nuyen = function(value) funds = value end,
         ui = {
-            say_text = function(text, continuation, speaker_id, text_profile)
-                dialogue_pages[#dialogue_pages + 1] = {
-                    text = text,
-                    continuation = continuation,
-                    speaker_id = speaker_id,
-                    text_profile = text_profile,
-                }
-            end,
+            say_text = record_test_dialogue(dialogue_pages),
             prompt_text = function(menu_id, prompt, options,
                                    speaker_id, text_profile)
                 eq(menu_id, "haggard_man_action", "doctor menu id")
@@ -490,18 +508,8 @@ local function run_haggard(choice, event_id, configuration)
                     return configuration.queue_result or "queued"
                 end
                 if domain == "random" then
-                    random_calls[#random_calls + 1] = action
-                    local bound = type(action) == "string" and
-                        tonumber(action:match("^bounded_(%d+)$")) or nil
-                    if bound == nil then
-                        return "invalid_random_result"
-                    end
-                    random_indices[bound] = (random_indices[bound] or 0) + 1
-                    local values = random_values[bound]
-                    local value = type(values) == "table" and
-                        values[random_indices[bound]] or nil
-                    if value == nil then return "invalid_random_result" end
-                    return "roll_" .. tostring(value)
+                    return next_test_random(
+                        action, random_calls, random_indices, random_values)
                 end
                 eq(domain, "dialogue_exit",
                    "exit effects use the common executor service")
@@ -576,14 +584,7 @@ local function run_watcher(choice, configuration)
             nuyen_writes = nuyen_writes + 1
         end,
         ui = {
-            say_text = function(text, continuation, speaker_id, text_profile)
-                dialogue_pages[#dialogue_pages + 1] = {
-                    text = text,
-                    continuation = continuation,
-                    speaker_id = speaker_id,
-                    text_profile = text_profile,
-                }
-            end,
+            say_text = record_test_dialogue(dialogue_pages),
             prompt_text = function(menu_id, prompt, options,
                                    speaker_id, text_profile)
                 eq(menu_id, "phantasmal_watcher", "watcher menu id")
@@ -607,16 +608,8 @@ local function run_watcher(choice, configuration)
                     return configuration.placement_result or "spawned"
                 end
                 if domain == "random" then
-                    random_calls[#random_calls + 1] = action
-                    local bound = type(action) == "string" and
-                        tonumber(action:match("^bounded_(%d+)$")) or nil
-                    if bound == nil then return "invalid_random_result" end
-                    random_indices[bound] = (random_indices[bound] or 0) + 1
-                    local values = random_values[bound]
-                    local value = type(values) == "table" and
-                        values[random_indices[bound]] or nil
-                    if value == nil then return "invalid_random_result" end
-                    return "roll_" .. tostring(value)
+                    return next_test_random(
+                        action, random_calls, random_indices, random_values)
                 end
                 eq(domain, "dialogue_exit",
                    "watcher exit uses the common executor service")
@@ -682,14 +675,7 @@ local function run_company_man_toothpick(choice, configuration)
         },
         party = function() return party end,
         ui = {
-            say_text = function(text, continuation, speaker_id, text_profile)
-                pages[#pages + 1] = {
-                    text = text,
-                    continuation = continuation,
-                    speaker_id = speaker_id,
-                    text_profile = text_profile,
-                }
-            end,
+            say_text = record_test_dialogue(pages),
             prompt_text = function(menu_id, prompt, options,
                                    speaker_id, text_profile)
                 eq(menu_id, "company_man_toothpick",
@@ -842,14 +828,7 @@ local function run_company_man_confrontation(choice, configuration)
         },
         party = function() return party end,
         ui = {
-            say_text = function(text, continuation, speaker_id, text_profile)
-                pages[#pages + 1] = {
-                    text = text,
-                    continuation = continuation,
-                    speaker_id = speaker_id,
-                    text_profile = text_profile,
-                }
-            end,
+            say_text = record_test_dialogue(pages),
             prompt_text = function(menu_id, prompt, options,
                                    speaker_id, text_profile)
                 assert(menu_id == "company_man_confrontation" or
@@ -2137,17 +2116,23 @@ eq(table.concat(standard_threaten_random, ","),
    "bounded_6,bounded_6,bounded_100,bounded_100",
    "standard Threaten performs the prompt roll before its outcome roll")
 
-local standard_attack_result, _, standard_attack_exit,
+local standard_attack_result, standard_attack_pages, standard_attack_exit,
       standard_attack_funds = run_haggard("attack", nil, {
     intelligence = 0,
     random_values = { [6] = { 0 }, [100] = { 50 } },
 })
-eq(type(standard_attack_result), "table",
-   "ROM 0x12111C Attack return remains an explicit boundary")
-eq(standard_attack_result.type, "source_boundary",
+eq(standard_attack_result, "resolved",
+   "ROM 0x12111C Attack resolves")
+eq(#standard_attack_pages, 2, "standard Attack shows the retreat page")
+eq(standard_attack_pages[2].text,
+   "<You scare the doctor and his helpers off.>||" ..
+   "Suddenly, the collapsed man leaps to his feet, giggling " ..
+   "hysterically, and runs off down the street.>",
    "ROM 0x12111C Attack returns through 0x121180")
-eq(#standard_attack_exit, 0,
-   "standard Attack boundary does not complete the same-map exit")
+eq(standard_attack_pages[2].continuation, false,
+   "standard Attack retreat page is terminal")
+eq(table.concat(standard_attack_exit, ","), "restore_field_context_stay",
+   "standard Attack completes the same-map exit")
 eq(standard_attack_funds, 125,
    "standard Attack return pointer does not invent a reward")
 
