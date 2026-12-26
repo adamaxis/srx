@@ -2713,6 +2713,10 @@ inline int run_map_coverage_qa(
                 }
                 if (row.category == "cave" && status == "PASS") {
                     runtime.set_controller_port_byte(0U);
+                    for (int fade = 0; fade < 120 &&
+                         runtime.building_scene_transition_active_for_dump(); ++fade) {
+                        runtime.advance_frame();
+                    }
                     const auto& capture_camera =
                         runtime.field_camera_follow_for_dump();
                     const auto capture_position =

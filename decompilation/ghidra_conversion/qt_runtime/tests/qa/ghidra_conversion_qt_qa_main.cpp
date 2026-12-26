@@ -49513,6 +49513,13 @@ int run_field_tarislar_tomb_departure_qa(
     const auto capture = qa_field_capture_saver(
         field_scene, {}, output, "Tarislar tomb QA", std::nullopt, "full-frame capture failed for",
         std::nullopt, false);
+    const auto finish_tomb_transition = [&] {
+        for (int fade = 0; fade < 240 &&
+             (field_scene.field_modal_return_transition_frames_for_dump() != 0U ||
+              field_scene.building_scene_transition_active_for_dump()); ++fade) {
+            field_scene.advance_frame();
+        }
+    };
     const auto audio_before = field_audio_events.size();
     if (!capture("spawn")) return 3;
 
@@ -49640,12 +49647,7 @@ int run_field_tarislar_tomb_departure_qa(
              ++settle) {
             field_scene.advance_frame();
         }
-        for (std::uint8_t fade = 0U;
-             fade < 60U &&
-             field_scene.field_modal_return_transition_frames_for_dump() != 0U;
-             ++fade) {
-            field_scene.advance_frame();
-        }
+        finish_tomb_transition();
         const auto no_image = render_qa_field(field_scene);
         const auto no_scene_entered = std::count(
             source_boundaries.begin(), source_boundaries.end(),
@@ -49720,12 +49722,7 @@ int run_field_tarislar_tomb_departure_qa(
          ++settle) {
         field_scene.advance_frame();
     }
-    for (std::uint8_t fade = 0U;
-         fade < 60U &&
-         field_scene.field_modal_return_transition_frames_for_dump() != 0U;
-         ++fade) {
-        field_scene.advance_frame();
-    }
+    finish_tomb_transition();
     const auto image = render_qa_field(field_scene);
     const auto entered_scene = std::count(
         source_boundaries.begin(), source_boundaries.end(),

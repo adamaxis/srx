@@ -582,7 +582,15 @@ function Building.resolve_field_location_route(context)
     end
 
     if context.transition.kind ~= "enter_scene" then
-        return no_route(context.event_code)
+        local route = no_route(context.event_code)
+        -- Cave passages reload the field behind the same fade (ROM 0xA28/0x2BD2).
+        local event = tonumber(context.event_code:match("^event_(%d+)$"))
+        if WorldLinks.scene_mode(context.scene_id) == "cave" and
+           event and event >= 8 and event <= 11 then
+            route.scene_transition_policy = E.FieldSceneTransitionPolicy.BUILDING_FADE
+            route.scene_transition_vblanks = E.FieldSceneTransitionVBlanks.BUILDING_FADE
+        end
+        return route
     end
     local target_scene = selected_scene_destination(context)
     if target_scene == nil then return no_route(context.event_code) end

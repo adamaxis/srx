@@ -17,10 +17,8 @@ return {
             run = function(host)
                 -- ROM 0x1D4E4A requires FFFC10=5. Leave FFDF40 at its
                 -- natural zero: ROM 0x1651E rejects event 8 when nonzero.
-                local room, room_error =
-                    host.set_field_transition_context_for_setup(
-                        E.FieldTransitionContext.CAVE_ROOM_5)
-                assert(room, room_error or "ROM cave room setup failed")
+                assert(host.set_field_transition_context_for_setup(
+                    E.FieldTransitionContext.CAVE_ROOM_5))
                 return "seeded the ROM room context for Scene-45 room 5"
             end,
         },
