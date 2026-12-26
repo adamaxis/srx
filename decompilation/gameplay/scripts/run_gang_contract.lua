@@ -24,11 +24,10 @@ end
 function GangContract.present_offer()
     local offer = game.runs.registry.current_offer
     assert(offer ~= nil and offer.id == "gang_contract")
-    local target = offer.route.target
     local variant_text = game.modules.run_support.gang_contract_variant_text(
         offer.contract_variant_id)
     local details = game.modules.run_support.location_details(
-        target.location_id)
+        offer.route.target.location_id)
     assert(details ~= nil and variant_text ~= nil,
         "gang contract has invalid semantic identities")
     game.ui.say_text(
@@ -50,8 +49,7 @@ function GangContract.resolve_field_event(offer, location_id)
     -- ROM 0x1F086 selects a gang-specific actor list after the target place
     -- matches. The importer resolves its source pointers to actor records;
     -- Lua carries only this stable group identity.
-    local support = game.modules.run_support
-    local actor_group_id = support.gang_actor_group_id(target.location_id)
+    local actor_group_id = game.modules.run_support.gang_actor_group_id(target.location_id)
     if location_id == target.location_id and actor_group_id ~= nil then
         return {
             action = "entry_dialogue",
@@ -73,6 +71,10 @@ function GangContract.present_target_entry()
         "  Slot off, frag-face!!!\n\n" ..
         "<Guess what happens next.>", true)
     return "shown"
+end
+
+function GangContract.initial_combat_frames() -- Gang fights last longer initially (ROM 0x16A26, 0x1DBAA).
+    return {600}
 end
 
 return GangContract

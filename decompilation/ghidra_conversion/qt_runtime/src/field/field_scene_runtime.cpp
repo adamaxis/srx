@@ -4324,31 +4324,25 @@ void FieldSceneRuntime::initialize_default_field_actors(
                 case ScriptConditionalActorSelectionKind::none:
                     break;
                 case ScriptConditionalActorSelectionKind::story_contact:
-                case ScriptConditionalActorSelectionKind::pending_world_activity: {
+                case ScriptConditionalActorSelectionKind::pending_world_activity:
+                case ScriptConditionalActorSelectionKind::mode_one_world_activity: {
+                    using Kind = ScriptConditionalActorSelectionKind;
                     auto actors =
                         game_scripts_.world_activity_actors_for_activity_id(
                             scene_reference, selection->selection_id);
                     field_world_activity_transfer_actor_template_.reset();
-                    if (actors.has_value() && !actors->empty()) {
+                    const bool mode_one = selection->kind == Kind::mode_one_world_activity;
+                    if (!mode_one && actors.has_value() && !actors->empty()) {
                         field_world_activity_transfer_actor_template_ =
                             actors->front();
                     }
                     queue_pending_activity_group(
                         std::move(actors),
-                        selection->kind ==
-                                ScriptConditionalActorSelectionKind::story_contact
+                        mode_one
+                            ? "field.mode_one_activity.actor_list_unresolved"
+                            : selection->kind == Kind::story_contact
                             ? "field.conditional_actor.story_contact_activity_unresolved"
                             : "field.conditional_actor.activity_group_unresolved");
-                    break;
-                }
-                case ScriptConditionalActorSelectionKind::mode_one_world_activity: {
-                    auto actors =
-                        game_scripts_.world_activity_actors_for_activity_id(
-                            scene_reference, selection->selection_id);
-                    field_world_activity_transfer_actor_template_.reset();
-                    queue_pending_activity_group(
-                        std::move(actors),
-                        "field.mode_one_activity.actor_list_unresolved");
                     break;
                 }
                 case ScriptConditionalActorSelectionKind::random_pedestrian: {
@@ -7742,9 +7736,6 @@ FieldSceneRuntime::spawn_field_world_effect_sequence() {
             context.source_record_slot = static_cast<std::uint8_t>(
                 *actor.source_record_slot);
             context.has_live_actor_record = true;
-            context.actor_facts = actor_facts_from_field_record(
-                actor.source_record_flags, actor.source_interaction_flags,
-                actor.source_behavior_flags, actor.source_spawn_state_flags);
             context.physical_condition = actor.physical_meter;
         }
         context.action_profile_modifiers =
@@ -9316,6 +9307,17 @@ void FieldSceneRuntime::configure_runtime_coordinator_callbacks() {
                 pending_field_encounter_outcome_ =
                     std::move(run_target_actor_group_outcome);
                 spawn_field_world_effect_sequence();
+                // ROM 0x16A26, 0x1DBAA: gang-contract fights start with a longer timer.
+                const auto combat_frames = game_scripts_.call_integers(
+                    "run_gang_contract", "initial_combat_frames", {});
+                if (combat_frames && combat_frames->size() == 1U) {
+                    field_world_activity_timeout_state_.timeout_frames =
+                        static_cast<std::uint16_t>((*combat_frames)[0]);
+                    world_frame_logic_state_.cleanup_countdown =
+                        static_cast<std::int16_t>((*combat_frames)[0]);
+                } else {
+                    failure_ = "run_gang_contract.initial_combat_frames returned invalid timing";
+                }
                 if (field_default_actors_.size() - previous_actor_count !=
                     expected_actor_count) {
                     failure_ = "ROM run-target actor list was not fully published";

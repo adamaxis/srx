@@ -23085,6 +23085,14 @@ int run_gang_contract_target_entry_qa(
         }
 
         const auto& activity = field_scene.world_activity_state_for_dump();
+        const auto& combat = field_scene.world_activity_timeout_for_dump();
+        if (test_case.expect_entry_dialogue &&
+            (combat.timeout_marker != -1 || combat.timeout_frames != 600U)) {
+            std::cerr << "Gang-contract target route QA: fight did not start "
+                         "with the ROM 600-frame combat timer (frames="
+                      << combat.timeout_frames << ")" << std::endl;
+            return 3;
+        }
         const auto expected_actors =
             test_case.expect_entry_dialogue ? 4U : 0U;
         const auto entry_dialogue_boundary = std::find(
@@ -23180,19 +23188,16 @@ int run_gang_contract_target_entry_qa(
                           << ")\n";
                 return 3;
             }
-            const auto staged_runner_x = static_cast<std::uint16_t>(
-                actors.front().x - kEyeFiverStagingOffset);
-            field_scene.set_field_entity_world_position_for_dump(
-                staged_runner_x, actors.front().y);
-            field_scene.set_field_camera_world_position_for_dump(
-                staged_runner_x > kEyeFiverCameraCenterX
-                    ? static_cast<std::uint16_t>(
-                          staged_runner_x - kEyeFiverCameraCenterX)
-                    : 0U,
-                actors.front().y > kEyeFiverCameraCenterY
-                    ? static_cast<std::uint16_t>(
-                          actors.front().y - kEyeFiverCameraCenterY)
-                    : 0U);
+            const auto place_runner = [&](const std::uint16_t x, const std::uint16_t y) {
+                field_scene.set_field_entity_world_position_for_dump(x, y);
+                field_scene.set_field_camera_world_position_for_dump(
+                    x > kEyeFiverCameraCenterX
+                        ? static_cast<std::uint16_t>(x - kEyeFiverCameraCenterX) : 0U,
+                    y > kEyeFiverCameraCenterY
+                        ? static_cast<std::uint16_t>(y - kEyeFiverCameraCenterY) : 0U);
+            };
+            place_runner(static_cast<std::uint16_t>(
+                actors.front().x - kEyeFiverStagingOffset), actors.front().y);
             for (std::uint8_t tick = 0U; tick < 30U; ++tick) {
                 field_scene.set_controller_nibble(0U);
                 field_scene.set_controller_port_byte(0U);
@@ -23210,20 +23215,9 @@ int run_gang_contract_target_entry_qa(
                              "could not find actor 1\n";
                 return 3;
             }
-            const auto firing_lane_runner_x = static_cast<std::uint16_t>(
-                firing_lane_actors[1U].x + kEyeFiverStagingOffset);
-            const auto firing_lane_runner_y = firing_lane_actors[1U].y;
-            field_scene.set_field_entity_world_position_for_dump(
-                firing_lane_runner_x, firing_lane_runner_y);
-            field_scene.set_field_camera_world_position_for_dump(
-                firing_lane_runner_x > kEyeFiverCameraCenterX
-                    ? static_cast<std::uint16_t>(
-                          firing_lane_runner_x - kEyeFiverCameraCenterX)
-                    : 0U,
-                firing_lane_runner_y > kEyeFiverCameraCenterY
-                    ? static_cast<std::uint16_t>(
-                          firing_lane_runner_y - kEyeFiverCameraCenterY)
-                    : 0U);
+            place_runner(static_cast<std::uint16_t>(
+                firing_lane_actors[1U].x + kEyeFiverStagingOffset),
+                firing_lane_actors[1U].y);
             auto& player = field_scene.active_runner_record();
             player.flags = static_cast<std::uint16_t>(
                 player.flags | kEyeFiverPlayerActionFlags);
@@ -23652,25 +23646,21 @@ int run_gang_contract_target_entry_qa(
                                 "\tplayer_x\tplayer_y\ttarget_x\ttarget_y\n";
 
             std::array<std::string, 4U> eye_fiver_ids{};
-            for (std::uint16_t actor = 0U; actor < 4U; ++actor) {
+            std::array<std::uint8_t, 4U> initial_eye_meters{};
+            std::array<std::uint16_t, 4U> eye_shots{};
+            for (std::uint16_t actor = 0U; actor < eye_fiver_ids.size(); ++actor) {
                 eye_fiver_ids[actor] =
                     field_scene.default_actor_instance_id_for_dump(actor)
                         .value_or("");
+                initial_eye_meters[actor] =
+                    field_scene.default_actor_physical_meter_for_dump(actor)
+                        .value_or(0U);
             }
             if (std::any_of(eye_fiver_ids.begin(), eye_fiver_ids.end(),
                             [](const auto& id) { return id.empty(); })) {
                 std::cerr << "Eye-Fivers fight QA: could not map all four ROM "
                              "source orders to live actor IDs\n";
                 return 3;
-            }
-
-            std::array<std::uint8_t, 4U> initial_eye_meters{};
-            std::array<std::uint16_t, 4U> eye_shots{};
-            for (std::size_t actor = 0U; actor < initial_eye_meters.size();
-                 ++actor) {
-                initial_eye_meters[actor] =
-                    field_scene.default_actor_physical_meter_for_dump(
-                        static_cast<std::uint16_t>(actor)).value_or(0U);
             }
             const auto initial_player_meter = runner.delay_meter;
             const auto initial_player_ammo = runner.ammo_rounds;
