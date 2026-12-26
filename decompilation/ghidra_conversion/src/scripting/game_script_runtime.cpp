@@ -13372,7 +13372,7 @@ GameScriptRuntime::actor_heartbeat(
     lua_setfield(state, -2, "world_position");
     if (context.death_drop_facts.has_value()) {
         const auto& facts = *context.death_drop_facts;
-        lua_createtable(state, 0, 9);
+        lua_createtable(state, 0, 7);
         const auto drop_facts_index = lua_absindex(state, -1);
         std::string_view field_mode;
         switch (facts.field_mode) {
@@ -13412,12 +13412,6 @@ GameScriptRuntime::actor_heartbeat(
         lua_setfield(state, drop_facts_index, "field_mode");
         lua_pushlstring(state, actor_kind.data(), actor_kind.size());
         lua_setfield(state, drop_facts_index, "actor_kind");
-        if (facts.record_gate_nonzero.has_value()) {
-            lua_pushboolean(state, *facts.record_gate_nonzero);
-        } else {
-            lua_pushnil(state);
-        }
-        lua_setfield(state, drop_facts_index, "record_gate_nonzero");
         if (facts.region_index.has_value()) {
             lua_pushinteger(state, *facts.region_index);
         } else {
@@ -13434,13 +13428,6 @@ GameScriptRuntime::actor_heartbeat(
         lua_pushboolean(state, facts.hell_hound_pelt_enabled);
         lua_setfield(state, -2, "hell_hound_pelt");
         lua_setfield(state, drop_facts_index, "special_drop_flags");
-        if (facts.equipped_drop_item_id.has_value()) {
-            lua_pushlstring(state, facts.equipped_drop_item_id->data(),
-                            facts.equipped_drop_item_id->size());
-        } else {
-            lua_pushnil(state);
-        }
-        lua_setfield(state, drop_facts_index, "equipped_drop_item_id");
     } else {
         lua_pushnil(state);
     }

@@ -5438,12 +5438,6 @@ void FieldSceneRuntime::advance_default_field_actors(
                         scripting::ScriptActorDeathDropKind::other;
                     break;
                 }
-                // 0x44BC copies the actor's source template word at +0x2C;
-                // the current field adapter does not retain that word. Its
-                // value only selects kind-7's default versus region table.
-                if (actor.entity_kind != kActorKindDefaultDropTable) {
-                    drop_facts.record_gate_nonzero = false;
-                }
                 const auto source_region =
                     state_.field_scene_buffers.field_resource_mode;
                 if (source_region <= 9U) {
@@ -5460,9 +5454,8 @@ void FieldSceneRuntime::advance_default_field_actors(
                     (field_auxiliary_flags_ & kGargoyleHornSpawnFlag) != 0U;
                 drop_facts.hell_hound_pelt_enabled =
                     (field_auxiliary_flags_ & kHellHoundPeltSpawnFlag) != 0U;
-                // The source substitutes +0x57 only after checking both
-                // template bytes +0x56/+0x57; this adapter does not yet retain
-                // those bytes, so leave the conditional result unresolved.
+                // Lua keys the template rule (+0x0E/+0x2C) and the 0x5A own
+                // weapon (+0x56/+0x57) from the profile id and item action.
                 context.death_drop_facts = drop_facts;
                 // 0xAB2E rolls 0x16B98 for every C0B2 corpse (pedestrians too);
                 // without the RNG the Lua roll raised and the body was retired.
@@ -8655,6 +8648,8 @@ void FieldSceneRuntime::configure_callbacks() {
         source_boundary("field.world.clear_entity_effects");
     };
     world_frame_callbacks_.clear_scene_pending = [this] {
+        // 0x2962 -> 0x16DEE clears +0x10 bit 0 of all ten FF164C pickups.
+        for (auto& pickup : field_world_pickups_) pickup.active = false;
         source_boundary("field.world.clear_scene_pending");
     };
     world_frame_callbacks_.finalize_entity_templates = [this] {
@@ -10536,8 +10531,13 @@ void FieldSceneRuntime::resolve_nearby_world_pickups() {
             return;
         }
         if (!*collected) {
-            // ROM 0x1DF86 leaves a full-inventory item record active and keeps
-            // scanning the remaining pool entries.
+            // ROM 0x1DF86 leaves a refused record active and keeps scanning;
+            // 0x133CA still clamps an overflowing clip count to 20 first.
+            if (pickup.request.kind == scripting::ScriptWorldPickupKind::clips &&
+                read_integer(*result, "value") == std::optional<std::int64_t>{20}) {
+                active_runner_record().ammo_clips = 20U;
+                refresh_field_hud_runner_slot();
+            }
             continue;
         }
         switch (pickup.request.kind) {

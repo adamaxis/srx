@@ -2633,13 +2633,11 @@ struct ScriptActorDeathDropFacts {
     ScriptActorDeathDropMode field_mode =
         ScriptActorDeathDropMode::unsupported;
     ScriptActorDeathDropKind actor_kind = ScriptActorDeathDropKind::other;
-    std::optional<bool> record_gate_nonzero;
     std::optional<std::uint8_t> region_index;
     bool pending_scene_record = false;
     bool pickup_slot_available = false;
     bool gargoyle_horn_enabled = false;
     bool hell_hound_pelt_enabled = false;
-    std::optional<std::string_view> equipped_drop_item_id;
 };
 
 enum class ScriptWorldPickupKind : std::uint8_t {

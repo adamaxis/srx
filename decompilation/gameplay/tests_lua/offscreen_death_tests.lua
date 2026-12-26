@@ -124,10 +124,8 @@ local function context_for(actor_id, visual_profile_id)
         field_mode = "ordinary",
         region_index = 0,
         actor_kind = "weenr",
-        record_gate = 0,
         pending_scene_record = false,
         pickup_slot_available = true,
-        equipped_drop_item_id = "model_101t",
         special_drop_flags = {
             gargoyle_horn = false,
             hell_hound_pelt = false,
