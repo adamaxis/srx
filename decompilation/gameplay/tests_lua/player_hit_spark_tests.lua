@@ -179,5 +179,23 @@ check(strike_unchanged ~= nil and
       strike_unchanged.hit_spark_spawn_request == nil,
       "in-range strike without a resolved meter change does not request a spark")
 
+-- ROM 0xAD1A..0xAD4A: tapping A during cooldown fires once when ready.
+context.player_melee_available = false
+context.combat_confirm_held = false
+context.player_action_delay_reset = 3
+ActorAI.heartbeat(context)
+context.player_action_delay_reset = nil
+context.combat_confirm_held = true
+local tapped = ActorAI.heartbeat(context)
+context.combat_confirm_held = false
+local released = ActorAI.heartbeat(context)
+local queued_shot = ActorAI.heartbeat(context)
+local after_queued_shot = ActorAI.heartbeat(context)
+check(not tapped.combat_action_requested and
+      not released.combat_action_requested and
+      queued_shot.combat_action_requested and
+      not after_queued_shot.combat_action_requested,
+      "A tap during cooldown fires exactly once when the runner is ready")
+
 print(string.format("player_hit_spark_tests: %d/%d passed", passed, total))
 if passed ~= total then os.exit(1) end

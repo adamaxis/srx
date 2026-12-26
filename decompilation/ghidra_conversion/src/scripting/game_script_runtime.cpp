@@ -15155,7 +15155,6 @@ GameScriptRuntime::actor_heartbeat(
         (context.profile_id != "field_runner_k03_none00" ||
          context.phase != ScriptActorHeartbeatPhase::behavior ||
          !context.combat_action_available ||
-         !context.combat_confirm_held ||
          context.combat_input_blocked)) {
         return fail("actor_ai.heartbeat requested an unavailable player action");
     }

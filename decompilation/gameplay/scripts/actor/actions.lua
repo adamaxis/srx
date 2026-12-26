@@ -559,7 +559,7 @@ end
 function R.begin_player_spell_cast(state, context)
     if context.phase ~= "behavior" or
        context.player_spell_available ~= true or
-       context.combat_confirm_held ~= true or
+       state.player_attack_input ~= true or
        state.action_delay >= 0 or
        context.combat_input_blocked == true then
         return nil
@@ -658,7 +658,7 @@ end
 function R.begin_player_melee(state, context)
     if context.phase ~= "behavior" or
        context.player_melee_available ~= true or
-       context.combat_confirm_held ~= true or
+       state.player_attack_input ~= true or
        state.action_delay >= 0 or
        context.combat_input_blocked == true then
         return nil

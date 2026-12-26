@@ -17,6 +17,58 @@ local function deactivate_record(state)
     state.actor_facts.behavior.escort = false
     state.actor_facts.lifecycle.active = false
 end
+-- ROM 0xAD1A..0xAD4A: a new A press during cooldown queues one action,
+-- which runs when the runner is ready even if A was released.
+local function player_attack_input(state, context)
+    state.combat_action_requested = false
+    if context.phase ~= "behavior" then
+        return
+    end
+    local held = context.combat_confirm_held == true
+    local scene = context.scene_id or -1
+    local queued = context.combat_input_blocked ~= true and
+        (state.queued_attack_scene == scene or
+         (held and not state.attack_button_held))
+    state.attack_button_held = held
+    state.queued_attack_scene = nil
+    if queued and state.action_delay >= 0 then
+        state.queued_attack_scene = scene
+    end
+    state.player_attack_input = held or
+        (queued and state.action_delay < 0)
+    state.combat_action_requested =
+        context.combat_action_available == true and
+        state.player_attack_input and
+        state.action_delay < 0 and
+        context.combat_input_blocked ~= true
+    if state.combat_action_requested then
+        -- A new action resets the finite C042 pose on the next render pass.
+        state.player_weapon_animation_start_pending = true
+        if context.player_combat_action_will_execute == true then
+            R.begin_action_movement_lockout(
+                state, ActionMovementLockoutKind.WEAPON)
+        end
+    end
+end
+
+local function apply_movement_step(state, context, dynamic_direction)
+    state.movement_current_bearing_degrees = R.approach_bearing_degrees(
+        state.movement_current_bearing_degrees,
+        state.movement_bearing_degrees)
+    state.movement_step = R.finish_entity_movement(
+        context, R.advance_entity_movement(context, state))
+    if dynamic_direction ~= nil and state.movement_step ~= nil and
+       state.movement_step.state ~= nil then
+        local bearing = state.movement_step.state.animation_bearing_degrees
+        if dynamic_direction then
+            state.direction = R.movement_direction_from_bearing_degrees(
+                context, bearing)
+        else
+            state.direction = R.direction_from_bearing_degrees(bearing)
+        end
+    end
+end
+
 local ActorAI = {}
 local states = game.actors
 local ActionKind = R.ActionKind   -- from actor/tables.lua
@@ -71,31 +123,13 @@ function ActorAI.heartbeat(context)
             R.advance_source_action_delay(state, context)
         end
         if profile.controls_movement and not profile.dynamic_encounter_only then
-            state.combat_action_requested =
-                context.phase == "behavior" and
-                context.combat_action_available == true and
-                context.combat_confirm_held == true and
-                state.action_delay < 0 and
-                context.combat_input_blocked ~= true
-            if state.combat_action_requested then
-                -- Latch the successful-action start for the following render
-                -- heartbeat; the finite C042 pose has its own lifetime.
-                state.player_weapon_animation_start_pending = true
-                if context.player_combat_action_will_execute == true then
-                    R.begin_action_movement_lockout(
-                        state, ActionMovementLockoutKind.WEAPON)
-                end
-            end
+            player_attack_input(state, context)
             state.movement_step = nil
             if context.phase == "behavior" then
                 state.movement_bearing_degrees =
                     R.requested_movement_bearing_degrees(context, profile, state)
                 if state.movement_bearing_degrees ~= nil then
-                    state.movement_current_bearing_degrees = R.approach_bearing_degrees(
-                        state.movement_current_bearing_degrees,
-                        state.movement_bearing_degrees)
-                    state.movement_step = R.finish_entity_movement(
-                        context, R.advance_entity_movement(context, state))
+                    apply_movement_step(state, context, nil)
                 end
             else
                 R.advance_player_animation(state, context)
@@ -287,21 +321,7 @@ function ActorAI.heartbeat(context)
             -- ROM 0xACAE observes the held A bit and only dispatches a player
             -- action after the source +0xDC delay gate expires. The host
             -- supplies those typed facts; Lua owns the input policy.
-            state.combat_action_requested =
-                context.phase == "behavior" and
-                context.combat_action_available == true and
-                context.combat_confirm_held == true and
-                state.action_delay < 0 and
-                context.combat_input_blocked ~= true
-            if state.combat_action_requested then
-                -- A held-fire repeat is a new C042 action and resets its
-                -- animation in the next render pass, after the host action.
-                state.player_weapon_animation_start_pending = true
-                if context.player_combat_action_will_execute == true then
-                    R.begin_action_movement_lockout(
-                        state, ActionMovementLockoutKind.WEAPON)
-                end
-            end
+            player_attack_input(state, context)
         end
         if profile.controls_movement and not profile.dynamic_encounter_only then
             local cast_audio = R.begin_player_spell_cast(state, context)
@@ -553,34 +573,14 @@ function ActorAI.heartbeat(context)
                     if state.transition_complete and state.movement_active and
                        context.actor_motion_suppressed ~= true and
                        not R.action_movement_locked(state) then
-                        state.movement_current_bearing_degrees = R.approach_bearing_degrees(
-                            state.movement_current_bearing_degrees,
-                            state.movement_bearing_degrees)
-                        state.movement_step = R.finish_entity_movement(
-                            context,
-                            R.advance_entity_movement(context, state))
-                        if state.movement_step ~= nil and
-                           state.movement_step.state ~= nil then
-                            state.direction = R.movement_direction_from_bearing_degrees(
-                                context,
-                                state.movement_step.state.animation_bearing_degrees)
-                        end
+                        apply_movement_step(state, context, true)
                     end
                 end
             else
                 state.movement_bearing_degrees =
                     R.requested_movement_bearing_degrees(context, profile, state)
                 if state.movement_bearing_degrees ~= nil then
-                    state.movement_current_bearing_degrees = R.approach_bearing_degrees(
-                        state.movement_current_bearing_degrees,
-                        state.movement_bearing_degrees)
-                    state.movement_step = R.finish_entity_movement(
-                        context, R.advance_entity_movement(context, state))
-                    if state.movement_step ~= nil and
-                       state.movement_step.state ~= nil then
-                        state.direction = R.direction_from_bearing_degrees(
-                            state.movement_step.state.animation_bearing_degrees)
-                    end
+                    apply_movement_step(state, context, false)
                 end
             end
         end

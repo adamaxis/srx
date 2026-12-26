@@ -14049,8 +14049,7 @@ void FieldSceneRuntime::service_player_weapon_action(
     // so merely standing with an empty weapon must not reload it.
     if (!requested_by_lua || field_combat_input_suppressed_until_release_ ||
         runner.animation_action_gate >= 0 ||
-        (runner.flags & 0x0200U) == 0U ||
-        (field_controller_sample_state_.held & 0x0040U) == 0U) {
+        (runner.flags & 0x0200U) == 0U) {
         return;
     }
 
