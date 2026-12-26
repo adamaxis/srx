@@ -140,4 +140,18 @@ local hit_view = Session.traversal_view(dodge_state)
 assert(hit_view.persona_pose == E.MatrixPersonaPose.HIT_RECOIL and hit_view.persona_asset_frame == A.HIT_RECOIL,
        "IC hit feedback keeps the existing recoil pose")
 Session.finish(dodge_state)
+for _, program in ipairs({ P.ANALYZE, P.DECEPTION }) do
+    local s, st, c, r = fixture(program, Rules.NONE, { 0 })
+    local sounds = {}
+    c.sound = function(id) sounds[#sounds + 1] = id end
+    Session.current_node(st).ic_code = FailureData.minimum_ic_code + 1
+    press(s, c, E.Pad.A)
+    assert(st.alert == E.MatrixAlertState.ACTIVE,
+           "failed " .. program .. " raises active alert on Tar Pit")
+    assert(r.ratings[program] == 0,
+           "failed " .. program .. " wipes rating on Tar Pit")
+    assert(sounds[#sounds] == E.SoundId.MATRIX_ACTIVE_ALERT,
+           "failed " .. program .. " plays active alert sound")
+    Session.finish(st)
+end
 print("matrix_program_animation_tests: animation timelines and IC dodge pass")

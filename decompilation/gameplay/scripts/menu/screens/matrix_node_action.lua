@@ -182,7 +182,7 @@ local function arm_encounter(state)
 end
 
 local function play_alert_sound(ctx, alert, previous)
-    if ctx.sound and alert ~= previous then
+    if ctx and ctx.sound and alert ~= previous then
         ctx.sound(alert < 0 and E.SoundId.MATRIX_NO_ALERT or
                   alert == 0 and E.SoundId.MATRIX_PASSIVE_ALERT or
                   E.SoundId.MATRIX_ACTIVE_ALERT)
@@ -374,7 +374,7 @@ local function start_analyze(st, events, ctx)
         roller(game))
     if result.fail then
         apply_failed_program_path(state, node, record, MatrixPrograms.P.ANALYZE,
-                                  E.MatrixProgramStatus.FAILURE)
+                                  E.MatrixProgramStatus.FAILURE, ctx)
         visual.phase = E.MatrixProgramStatus.FAILURE
         DeckRules.unload(record, slots, slot_index)
         arm_encounter(state)
@@ -409,7 +409,7 @@ local function start_bypass(st, events, ctx)
         roller(game),
         scheduler.combat_started)
     apply_failed_program_path(state, node, record, record.active[slot_index],
-                              result.state)
+                              result.state, ctx)
     local immune = result.state == E.MatrixProgramStatus.SYNTAX_ERROR and result.arm
     ProgramAnimation.begin(state, record.active[slot_index])
     visual.phase = (result.net or immune) and E.MatrixProgramStatus.MASKING or result.state
