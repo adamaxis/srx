@@ -2000,6 +2000,13 @@ bool FieldSceneRuntime::run_field_exit_orchestrator(
     if (resolved_event_route.has_value()) {
         event_route = *resolved_event_route;
         if (event_route.kind == FieldScriptRouteKind::no_route &&
+            event_route.scene_outcome ==
+                FieldLocationSceneOutcome::same_scene) {
+            active_field_script_route_ = event_route;
+            orchestrator_state.caller_exit_status = 1;
+            return true;
+        }
+        if (event_route.kind == FieldScriptRouteKind::no_route &&
             event_route.scene_transition_policy ==
                 FieldSceneTransitionPolicy::building_fade &&
             world_activity_return_snapshot_.has_value() &&

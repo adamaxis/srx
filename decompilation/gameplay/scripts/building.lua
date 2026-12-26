@@ -460,18 +460,8 @@ function Building.resolve_field_location_route(context)
                 end
                 return no_route(context.event_code)
             end
-            local route, is_boundary = add_entry_dialogue({
-                kind = route_kind.area_event,
-                script = route_script.map_event_table,
-                event_code = context.event_code,
-                area_event_target = target_scene,
-                area_event_destination_mode =
-                    classify_area_event_destination(target_scene),
-            }, link, context)
-            if is_boundary then return route end
-            return attach_building_service_exit_policy(
-                attach_resource_scene_entry_placement(
-                    add_location_script_tasks(route, link)), link, context)
+            return area_event_route(link, context, target_scene,
+                classify_area_event_destination(target_scene))
         elseif link.route_kind == route_kind.area_event and
                link.script == route_script.map_event_table and
                link.source_route_policy ~= nil then
@@ -571,6 +561,14 @@ function Building.resolve_field_location_route(context)
             entry_text_profile = "jackals_lantern.old_man", entry_speaker_id = "jackals_lantern_old_man",
             entry_event_id = "opening",
         }, nil, context)
+    end
+
+    local scene = WorldLinks.data().scenes[context.scene_id]
+    if context.transition.kind == "no_destination" and scene and
+       scene.same_scene_events and
+       scene.same_scene_events[context.event_code] then
+        return attach_building_service_exit_policy(
+            no_route(context.event_code), nil, context)
     end
 
     if context.transition.kind ~= "enter_scene" then

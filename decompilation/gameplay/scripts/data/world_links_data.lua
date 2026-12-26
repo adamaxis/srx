@@ -243,6 +243,7 @@ M.scenes = {
         },
     },
     [20] = { mode = 'street', -- source profile 0x1D917A
+        same_scene_events = { event_1 = true }, -- cell gate at 0x1D96E8 has no scene destination [C]
         links = {
             { bounds = { left = 22528, right = 23039, top = 512, bottom = 1023 }, return_side = 'south', transition = { kind = 'contextual_transition' } }, -- source record 0x1D96DE
             { bounds = { left = 2560, right = 3071, top = 3584, bottom = 4095 }, return_side = 'north', transition = { kind = 'contextual_transition' } }, -- source record 0x1D96E8
