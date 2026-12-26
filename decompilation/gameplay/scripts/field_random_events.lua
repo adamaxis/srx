@@ -381,6 +381,15 @@ local function haggard_reward(amount, result_text, missing_funds_reason)
         return source_boundary(missing_funds_reason)
     end
     game.set_nuyen(funds + amount)
+    if result_text == HAGGARD_THREATEN_RESULT then
+        -- ROM 0x1211A0 continues to the rescued man's thanks at 0x1211B4.
+        game.ui.say_text(result_text, true, HAGGARD_SPEAKER,
+                         HAGGARD_TEXT_PROFILE)
+        result_text =
+            "<The man weakly approaches you.>||Thank you for your help.  " ..
+            "They wanted my blood!||Let me reward you for turning them away.||" ..
+            "Here's 100$.||<The man staggers off.>"
+    end
     game.ui.say_text(result_text, false, HAGGARD_SPEAKER,
                      HAGGARD_TEXT_PROFILE)
     return "resolved"
@@ -507,7 +516,7 @@ function RandomEvents.present_phantasmal_watcher()
     return "resolved"
 end
 
-local function company_man_roll(dice_pool, boundary_reason)
+local function company_man_roll(dice_pool, boundary_reason, target)
     local modules = type(game.modules) == "table" and game.modules or nil
     local combat = type(modules) == "table" and modules.combat or nil
     if type(combat) ~= "table" or
@@ -516,27 +525,10 @@ local function company_man_roll(dice_pool, boundary_reason)
                                    " needs the shared threshold-roll service")
     end
     local successes = combat.roll_thresholded_successes(
-        dice_pool, COMPANY_MAN_TARGET, random_die)
+        dice_pool, target or COMPANY_MAN_TARGET, random_die)
     if successes == nil then
         return nil, source_boundary(boundary_reason ..
                                    " threshold roll is unavailable")
-    end
-    return successes
-end
-
-local function company_man_confrontation_roll(dice_pool)
-    local modules = type(game.modules) == "table" and game.modules or nil
-    local combat = type(modules) == "table" and modules.combat or nil
-    if type(combat) ~= "table" or
-       type(combat.roll_thresholded_successes) ~= "function" then
-        return nil, source_boundary(
-            "Company Man Talk needs the shared threshold-roll service")
-    end
-    local successes = combat.roll_thresholded_successes(
-        dice_pool, COMPANY_MAN_CONFRONTATION_TARGET, random_die)
-    if successes == nil then
-        return nil, source_boundary(
-            "Company Man Talk threshold roll is unavailable")
     end
     return successes
 end
@@ -970,7 +962,8 @@ function RandomEvents.present_company_man_confrontation()
             return source_boundary(
                 "Company Man Talk needs the first runner's Charisma")
         end
-        local successes, failure = company_man_confrontation_roll(dice_pool)
+        local successes, failure = company_man_roll(
+            dice_pool, "Company Man Talk", COMPANY_MAN_CONFRONTATION_TARGET)
         if successes == nil then return failure end
         if successes == 0 then
             local patrol_choice, failure =

@@ -2097,6 +2097,19 @@ eq(alternate_help_titles[1],
 eq(table.concat(alternate_help_random, ","), "bounded_6,bounded_6,bounded_100",
    "ROM 0x23BB4 rolls the first runner's Intelligence before the prompt roll")
 
+local function check_rescued_man_thanks(pages)
+    eq(#pages, 3, "doctor's departure continues to the rescued man's thanks")
+    eq(pages[2].continuation, true, "ROM 0x1211A0 continues with MORE")
+    eq(pages[3].text,
+       "<The man weakly approaches you.>||Thank you for your help.  " ..
+       "They wanted my blood!||Let me reward you for turning them away.||" ..
+       "Here's 100$.||<The man staggers off.>",
+       "ROM 0x1211B4 rescued man's thanks")
+    eq(pages[3].continuation, false, "rescued man's thanks are terminal")
+    eq(pages[3].speaker_id, "haggard_man_event",
+       "rescued man's thanks keep the encounter speaker")
+end
+
 local standard_threaten_result, standard_threaten_pages, _,
       standard_threaten_funds, standard_threaten_random =
     run_haggard("threaten", nil, {
@@ -2148,8 +2161,7 @@ for _, roll in ipairs({ 0, 49 }) do
        "ROM 0x23CCE adds 100 nuyen for Threaten roll below 50")
     eq(threaten_pages[2].text:find("about dry", 1, true) ~= nil, true,
        "ROM 0x1211A0 Threaten success result text")
-    eq(threaten_pages[2].continuation, false,
-       "Threaten success result is terminal")
+    check_rescued_man_thanks(threaten_pages)
     eq(table.concat(threaten_random, ","),
        "bounded_6,bounded_100,bounded_100",
        "Threaten follows the Intelligence and prompt rolls with its 0-99 roll")
@@ -2209,6 +2221,7 @@ eq(attack_reward_funds, 225,
    "ROM 0x23C74 adds 100 nuyen after more than one Body success")
 eq(attack_reward_pages[2].text:find("about dry", 1, true) ~= nil, true,
    "ROM 0x1211A0 Attack success page")
+check_rescued_man_thanks(attack_reward_pages)
 eq(table.concat(attack_reward_random, ","),
    "bounded_6,bounded_100,bounded_6,bounded_6,bounded_6,bounded_6",
    "Attack uses first-runner Intelligence and Body dice pools in source order")
