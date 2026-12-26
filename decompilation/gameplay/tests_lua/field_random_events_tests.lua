@@ -2442,12 +2442,8 @@ end
 if type(RandomEvents.present_security_guard_stop) == "function" then
     local guard_result, guard_pages, guard_choices, guard_queued_sequence,
         guard_exit = run_security_guard("attack")
-    eq(type(guard_result), "table",
-       "no-ID Attack returns an explicit post-attack source boundary")
-    eq(guard_result.type, "source_boundary",
-       "partial combat handoff stays visible as a source boundary")
-    eq(guard_result.reason:find("0x121290", 1, true) ~= nil, true,
-       "Attack boundary cites the ROM weapon-draw record")
+    eq(guard_result, "resolved",
+       "ROM 0x24402 no-ID Attack resolves after showing the weapon-draw page")
     eq(#guard_pages, 2,
        "Attack returns to the shared source text service")
     eq(guard_pages[1].text,
@@ -2486,8 +2482,8 @@ if type(RandomEvents.present_security_guard_stop) == "function" then
     eq(guard_queued_sequence,
        "queue_world_effect_30_1_security_guard_stop_attack",
        "Attack queues the one-guard source sequence")
-    eq(#guard_exit, 0,
-       "guard response uses the shared task return lifecycle")
+    eq(table.concat(guard_exit, ","), "restore_field_context_stay",
+       "guard Attack returns to the field through the shared task lifecycle")
 
     local talk_result, talk_pages, talk_choices, talk_sequence, _,
         talk_random_calls = run_security_guard(

@@ -1482,11 +1482,9 @@ function RandomEvents.present_security_guard_stop()
             "ROM 0x24402 list 0x1D705C could not enter the shared actor queue")
     end
 
-    -- ROM 0x24402 returns 0x121290 after forwarding the single template.
-    -- Combat entry/exit remains a separate source boundary.
+    -- ROM 0x24402 returns to the field after the terminal page 0x121290.
     game.ui.say_text(SECURITY_GUARD_ATTACK_RESULT, false)
-    return source_boundary(
-        "ROM 0x24402 queued the 0x1D6A1C guard and returned 0x121290; combat handoff remains unresolved")
+    return "resolved"
 end
 
 return RandomEvents
