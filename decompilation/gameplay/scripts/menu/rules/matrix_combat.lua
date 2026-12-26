@@ -57,7 +57,9 @@ function M.failed_program_path(node, program_id, result_state)
     if result_state ~= E.MatrixProgramStatus.FAILURE or
         type(code) ~= "number" or code < FAILED_PROGRAM.minimum_ic_code then return nil end
     return { program_id = program_id, alert = FAILED_PROGRAM.alert_state,
-        permanent_loss = code % 2 == FAILED_PROGRAM.permanent_loss_parity }
+        permanent_loss = code % 2 == FAILED_PROGRAM.permanent_loss_parity,
+        world_effect_mode = code % 2 == E.MatrixCodeParity.ODD and
+            E.MatrixWorldEffectMode.MODE_04 or E.MatrixWorldEffectMode.MODE_05 }
 end
 local function ic_defeated(st, party)                 -- shared FFF0CE rollover
     st.karma_counter = s8(st.karma_counter - 2)

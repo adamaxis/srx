@@ -172,7 +172,21 @@ end
 
 local play_alert_sound = MatrixRules.play_alert_sound
 
-local function apply_failed_program_path(state, node, record, program_id, result_state, ctx)
+local function new_combat_state(state, world, scheduler, smoke)
+    return {
+        alert = state.alert,
+        mode = state.mode,
+        smoke = smoke == nil and (state.smoke or 0) or smoke,
+        mirrors = state.mirrors or 0,
+        shield = scheduler and scheduler.shield or 0,
+        karma_counter = world and world.karma_counter or 0,
+        passive = world and world.passive_ic_counter or 0,
+        overload_armed = state.overload_armed,
+        trace_on = scheduler and scheduler.trace_on == true or false,
+        trace_left = scheduler and scheduler.trace_left or 0,
+    }
+end
+local function apply_failed_program_path(state, node, record, program_id, result_state, ctx, slot)
     local result = MatrixCombat.failed_program_path(node, program_id, result_state)
     if not result then return end
     local previous = state.alert
@@ -181,6 +195,9 @@ local function apply_failed_program_path(state, node, record, program_id, result
     if result.permanent_loss and type(record.ratings) == "table" then
         record.ratings[program_id] = 0
     end
+    local effect = state.world_effect_animation
+    effect.mode, effect.phase, effect.frame_countdown = result.world_effect_mode, 0, 0
+    effect.failed_program_frame, effect.failed_program_slot = 0, slot or state.selected_program_slot
 end
 local function resolve_combat_program(st, pending, ctx)
     local game = pending.game
@@ -196,7 +213,7 @@ local function resolve_combat_program(st, pending, ctx)
         else DeckRules.load(pending.record, pending.slots, pending.slot, pending.program, true) end
     elseif animation.planned_net == nil then net, result_state = MatrixCombat.run_program(pending.deck, pending.decker, pending.node, combat_state, pending.program, roller(game)) end
     apply_failed_program_path(st.matrix_state, pending.node, pending.record,
-                              pending.program, result_state, ctx)
+                              pending.program, result_state, ctx, pending.slot)
     if net > 0 then
         if pending.program == MatrixCombat.PROGRAM.ATTACK then
             MatrixCombat.attack(pending.node, combat_state, net, party)
@@ -302,14 +319,7 @@ local function start_combat_program(st, events, ctx)
     state.mode = MatrixSession.program_mode_from_buttons(events)
     local decker, deck = decker_of(runner), opposed_deck(record)
     deck.persona = record.persona_condition or 0
-    local combat_state = {
-        alert = state.alert,
-        mode = state.mode,
-        smoke = state.smoke or 0,
-        mirrors = state.mirrors or 0,
-        karma_counter = world and world.karma_counter or 0,
-        passive = world and world.passive_ic_counter or 0,
-    }
+    local combat_state = new_combat_state(state, world)
     st.pending_combat_program = {
         frames = 0, slot = slot_index,
         game = game,
@@ -339,8 +349,7 @@ local function start_analyze(st, events, ctx)
         ready_slot(st, events, ctx, MatrixPrograms.P.ANALYZE)
     if not record then return false end
     local state, game = st.matrix_state, ctx.game
-    local mode = MatrixSession.program_mode_from_buttons(events)
-    state.mode = mode
+    state.mode = MatrixSession.program_mode_from_buttons(events)
     local party = game.party()
     local runner = party[game.active_slot()]
     local node = MatrixSession.current_node(state)
@@ -353,18 +362,13 @@ local function start_analyze(st, events, ctx)
         ratings = record.ratings or {},
     }
     local decker = decker_of(runner)
-    local action_state = {
-        alert = state.alert,
-        mode = mode,
-        smoke = 0,
-    }
     ProgramAnimation.begin(state, E.MatrixProgramId.ANALYZE)
     local result = MatrixPrograms.analyze(
-        deck, decker, node, action_state,
+        deck, decker, node, new_combat_state(state, nil, nil, 0),
         roller(game))
     if result.fail then
         apply_failed_program_path(state, node, record, MatrixPrograms.P.ANALYZE,
-                                  E.MatrixProgramStatus.FAILURE, ctx)
+                                  E.MatrixProgramStatus.FAILURE, ctx, slot_index)
         visual.phase = E.MatrixProgramStatus.FAILURE
         DeckRules.unload(record, slots, slot_index)
         arm_encounter(state)
@@ -395,11 +399,11 @@ local function start_bypass(st, events, ctx)
     state.mode = MatrixSession.program_mode_from_buttons(events)
     local scheduler = ic_scheduler_for(state)
     local result = run(opposed_deck(record), decker_of(runner), node,
-        { alert = state.alert, mode = state.mode, smoke = state.smoke or 0 },
+        new_combat_state(state),
         roller(game),
         scheduler.combat_started)
     apply_failed_program_path(state, node, record, record.active[slot_index],
-                              result.state, ctx)
+                              result.state, ctx, slot_index)
     local immune = result.state == E.MatrixProgramStatus.SYNTAX_ERROR and result.arm
     ProgramAnimation.begin(state, record.active[slot_index])
     visual.phase = (result.net or immune) and E.MatrixProgramStatus.MASKING or result.state
@@ -536,18 +540,7 @@ local function advance_ic_turn(st, ctx)
     local world = MatrixSession.world_state(game)
     world.karma_counter = world.karma_counter or 0
     world.passive_ic_counter = world.passive_ic_counter or 0
-    local action_state = {
-        alert = state.alert,
-        mode = state.mode,
-        smoke = state.smoke or 0,
-        mirrors = state.mirrors or 0,
-        shield = scheduler.shield or 0,
-        karma_counter = world.karma_counter,
-        passive = world.passive_ic_counter,
-        overload_armed = state.overload_armed,
-        trace_on = scheduler.trace_on == true,
-        trace_left = scheduler.trace_left or 0,
-    }
+    local action_state = new_combat_state(state, world, scheduler)
     local roll = roller(game)
     if kind == "passive" then
         local result = MatrixCombat.passive_step(
@@ -594,6 +587,15 @@ local function advance_matrix_frame(st, ctx, allow_combat_actions)
     local state = st.matrix_state
     state.realtime_frame = (state.realtime_frame or 0) + 1
     local changed = MatrixRules.advance_program_refresh(state.program_refresh)
+    if state.world_effect_animation and state.world_effect_animation.failed_program_frame then
+        local _, slot = MatrixSession.advance_world_effect_frame(state)
+        if slot ~= nil then
+            local record, slots = ctx.game.deck_record(), ctx.game.deck_slots()
+            DeckRules.unload(record, slots, slot)
+            return commit_deck(st, ctx, record, slots), true
+        end
+        return true, true
+    end
     local ic_changed = allow_combat_actions ~= false and advance_ic_turn(st, ctx) or false
     if state.defenses then
         local record, slots = ctx.game.deck_record(), ctx.game.deck_slots()
@@ -924,7 +926,9 @@ function M.input(st, events, ctx)
     if st.matrix_dump then
         return advance_persona_dump(st, ctx)
     end
-    if advance_matrix_frame(st, ctx) then repaint(st, ctx) end
+    local changed, failed_program = advance_matrix_frame(st, ctx)
+    if changed then repaint(st, ctx) end
+    if failed_program then return end
     if st.matrix_dump or state.ic_exit then return end
     if st.traversal_view and st.world_entry_pending then
         local entry_phase = state.world_entry and state.world_entry.phase

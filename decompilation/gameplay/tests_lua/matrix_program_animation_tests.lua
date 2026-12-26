@@ -140,6 +140,63 @@ local hit_view = Session.traversal_view(dodge_state)
 assert(hit_view.persona_pose == E.MatrixPersonaPose.HIT_RECOIL and hit_view.persona_asset_frame == A.HIT_RECOIL,
        "IC hit feedback keeps the existing recoil pose")
 Session.finish(dodge_state)
+for _, case in ipairs({
+    { code = FailureData.minimum_ic_code - 1, alert = Rules.NONE, rating = 4 },
+    { code = FailureData.minimum_ic_code, alert = Rules.ACTIVE, rating = 4,
+      effect_mode = E.MatrixWorldEffectMode.MODE_04 },
+    { code = FailureData.minimum_ic_code + 1, alert = Rules.ACTIVE, rating = 0,
+      effect_mode = E.MatrixWorldEffectMode.MODE_05 },
+}) do
+    local s, st, c, r = fixture(P.ATTACK, Rules.NONE, { 0 })
+    local sounds = {}
+    c.sound = function(id) sounds[#sounds + 1] = id end
+    local node = Session.current_node(st)
+    node.ic_code = case.code
+    local condition = node.ic_condition
+    press(s, c, E.Pad.A)
+    for _ = 1, 120 do
+        if not s.pending_combat_program then break end
+        press(s, c)
+    end
+    assert(not s.pending_combat_program,
+           "failed Attack resolves against IC code " .. case.code)
+    assert(st.alert == case.alert,
+           "failed Attack alert at IC code " .. case.code)
+    assert(r.ratings[P.ATTACK] == case.rating,
+           "failed Attack rating at IC code " .. case.code)
+    assert(s.active_program_status_label == Session.program_status_label(S.FAILURE) and
+           s.active_program_label == (case.rating == 0 and "" or "Attack-4"),
+           "failed Attack result is visible on screen at IC code " .. case.code)
+    assert(node.ic_condition == condition and st.persona_condition == 5,
+           "failed Attack applies no damage at IC code " .. case.code)
+    assert(#sounds == (case.alert == Rules.ACTIVE and 1 or 0),
+           "failed Attack alert sound at IC code " .. case.code)
+    local effect = st.world_effect_animation
+    assert((effect and effect.failed_program_frame ~= nil and effect.mode or nil) == case.effect_mode,
+           "failed Attack starts the ROM effect mode at IC code " .. case.code)
+    if case.effect_mode then
+        assert(s.matrix_traversal_view.world_effect_mode == case.effect_mode and
+               s.matrix_traversal_view.world_effect_sprite_record_count > 0,
+               "failed Attack publishes its ROM effect sprites")
+        assert(r.active[0] == P.ATTACK,
+               "failed Attack stays loaded during the ROM effect lead-in")
+        for frame = 1, E.MatrixProgramFailure.UNLOAD_FRAME do
+            press(s, c)
+            assert(s.matrix_traversal_view.world_effect_mode == case.effect_mode,
+                   "failed Attack keeps the ROM effect mode through +" .. frame)
+            assert((r.active[0] == -1) ==
+                   (frame == E.MatrixProgramFailure.UNLOAD_FRAME),
+                   "failed Attack clears its selected slot at +" .. frame)
+        end
+        for _ = E.MatrixProgramFailure.UNLOAD_FRAME + 1,
+                E.MatrixProgramFailure.FINISH_FRAME do
+            press(s, c)
+        end
+        assert(not st.world_effect_animation.failed_program_frame,
+               "failed Attack ends its ROM transition after 156 frames")
+    end
+    Session.finish(st)
+end
 for _, program in ipairs({ P.ANALYZE, P.DECEPTION }) do
     local s, st, c, r = fixture(program, Rules.NONE, { 0 })
     local sounds = {}

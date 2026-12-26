@@ -471,9 +471,8 @@ end
 
 world_effect_animation = function(state, node, node_discovered)
     -- Keep legacy entry-record selection stable until the next entry (ROM 0x1A908).
-    local mode = Rules.ic_type(
-        node, state.alert or Rules.NONE,
-        state.world_effect_gate_negative == true, node_discovered)
+    local mode = Rules.ic_type(node, state.alert or Rules.NONE,
+                               state.world_effect_gate_negative == true, node_discovered)
     local animation = state.world_effect_animation
     if type(animation) ~= "table" then
         local record = mode == Rules.UNSEEN and WORLD_EFFECT_MODES.default or
@@ -493,16 +492,26 @@ end
 
 -- Legacy entry-record phases advance only during the motion stream (ROM 0x1ADE6).
 function M.advance_world_effect_frame(state)
+    local animation = type(state) == "table" and state.world_effect_animation
+    local failure_frame = animation and animation.failed_program_frame
+    if failure_frame then
+        failure_frame = failure_frame + 1
+        animation.failed_program_frame = failure_frame
+        if failure_frame == E.MatrixProgramFailure.UNLOAD_FRAME then
+            return true, animation.failed_program_slot
+        elseif failure_frame >= E.MatrixProgramFailure.FINISH_FRAME then
+            state.world_effect_animation = nil
+            return true
+        end
+    end
     if type(state) ~= "table" or state.phase ~= "node" or
-       type(state.world_entry) ~= "table" or
-       state.world_entry.phase ~= "motion" then
+       not failure_frame and (type(state.world_entry) ~= "table" or state.world_entry.phase ~= "motion") then
         return false
     end
     local node = M.current_node(state)
-    if not node then return false end
-    local animation = world_effect_animation(
+    local animation = node and world_effect_animation(
         state, node, M.current_node_discovered(state))
-    if animation.cadence <= 0 or animation.phase_count <= 0 then
+    if not animation or animation.cadence <= 0 or animation.phase_count <= 0 then
         return false
     end
     local reaction_delta
@@ -888,20 +897,19 @@ function M.traversal_view(state, active_program_label,
     }
 end
 
+local function node_target(state)
+    local node = state.phase == "link_select" and M.current_node(state)
+    return node and node.links and node.links[state.link_cursor] or
+        state.phase == "goto" and state.goto_cursor
+end
+
 function M.node_cursor_text(state)
     if not state then return "" end
-    local target
-    if state.phase == "link_select" then
-        local node = M.current_node(state)
-        target = node and node.links and node.links[state.link_cursor]
-        return "Link " .. tostring(state.link_cursor + 1) .. "|" ..
-               "Destination: " .. M.node_name(state, target)
-    end
-    if state.phase == "goto" then
-        target = state.goto_cursor
-        return "Go To Node|Destination: " .. M.node_name(state, target)
-    end
-    return M.node_summary(state)
+    local label = state.phase == "link_select" and
+        "Link " .. tostring(state.link_cursor + 1) or
+        state.phase == "goto" and "Go To Node"
+    return label and label .. "|Destination: " ..
+        M.node_name(state, node_target(state)) or M.node_summary(state)
 end
 
 local function vram_to_xy(vram)
@@ -971,19 +979,11 @@ function M.map_sprite_cells(state)
         local node = index and index >= 0 and state.nodes[index]
         return node and { node.x, node.y } or nil
     end
-    local target
-    if state.phase == "link_select" then
-        local node = M.current_node(state)
-        target = node and node.links and node.links[state.link_cursor]
-    elseif state.phase == "goto" then
-        target = state.goto_cursor
-    end
-    return cell_of(state.current_node), cell_of(target)
+    return cell_of(state.current_node), cell_of(node_target(state))
 end
 
 function M.select_node_action(state, action_id)
-    local node = M.current_node(state)
-    if not node or state.phase ~= "node" then return false end
+    if not M.current_node(state) or state.phase ~= "node" then return false end
     local available = false
     for _, action in ipairs(M.node_actions(state)) do
         if action.id == action_id then available = true; break end
@@ -991,22 +991,20 @@ function M.select_node_action(state, action_id)
     if not available then return false end
     if action_id == "enter_system" or action_id == "leave_node" then
         state.phase = "link_select"
-        state.pending_action = action_id
         state.link_cursor = 0
-        return true
-    end
-    if action_id == "go_to_node" then
+    elseif action_id == "go_to_node" then
         state.phase = "goto"
         state.goto_cursor = 0
-        state.pending_action = action_id
-        return true
+    else
+        return false
     end
-    return false
+    state.pending_action = action_id
+    return true
 end
 
 function M.step_link(state, right)
-    if not state or state.phase ~= "link_select" then return false end
-    local node = M.current_node(state)
+    local node = state and state.phase == "link_select" and
+                 M.current_node(state)
     if not node then return false end
     state.link_cursor = right
                          and Movement.link_right(node.links, state.link_cursor)
@@ -1025,7 +1023,7 @@ function M.step_goto(state, right)
 end
 
 local function enter_node(state, target, previous)
-    local next_node = state.nodes[target]
+    local next_node = target and state.nodes[target]
     if not next_node then return false end
     state.current_node, state.previous_node = target, previous
     state.ic_visual = { arrived_at = state.realtime_frame or 0 }
@@ -1041,20 +1039,16 @@ end
 -- Confirm navigation separately from highlighting a destination (ROM 0x53704).
 function M.commit_node_selection(state)
     if not state then return false end
+    local target, previous
     if state.phase == "link_select" then
-        local node = M.current_node(state)
-        if not node then return false end
-        local target, previous = Movement.follow(
-            state.current_node, node.links, state.link_cursor)
-        if target == nil or target < 0 then return false end
-        return enter_node(state, target, previous)
+        target, previous = node_target(state), state.current_node
+    elseif state.phase == "goto" then
+        target, previous = Movement.goto_commit(
+            state.nodes, state.current_node, node_target(state))
+    else
+        return false
     end
-    if state.phase == "goto" then
-        local target, previous = Movement.goto_commit(
-            state.nodes, state.current_node, state.goto_cursor)
-        return enter_node(state, target, previous)
-    end
-    return false
+    return enter_node(state, target, previous)
 end
 
 function M.cancel_node_selection(state)
