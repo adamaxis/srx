@@ -600,10 +600,6 @@ public:
     }
     bool dispatch_dialogue_service_for_dump(
         std::string_view service_id, std::string_view return_policy);
-    // Start the source FFE166 party-wipe countdown for focused transition QA.
-    void arm_party_wipe_countdown_for_dump() noexcept {
-        field_party_wipe_countdown_ = 0x3CU; // 0xABB6 [C]
-    }
     void set_world_effect_player_spawn_pending_for_dump(
         const bool pending) noexcept {
         field_world_effect_player_spawn_qa_override_ = pending;

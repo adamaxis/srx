@@ -87,6 +87,13 @@ function PartyDown.enter_runner_down_state(context)
     }
 end
 
+-- Hold the field after a wipe, then fade out the music before recovery
+-- (ROM 0xABB6, 0x1DDC6, 0x53126).
+function PartyDown.wipe_timing()
+    local fade = E.AudioTuning.FADE_STEPS * E.AudioTuning.FADE_STEP_FRAMES
+    return {60 + fade, fade}
+end
+
 -- Recovery receives semantic roster and wallet state. The field host applies
 -- the returned lifecycle, meter, dismissal, and travel decisions to its
 -- native systems. ROM 0xC716 dismisses active companions, 0xC726 revives the

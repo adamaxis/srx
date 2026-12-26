@@ -139,8 +139,8 @@ def main() -> int:
         fail(f"leader meter reached zero at frame {zero_frame} but ROM +0x10.4 down state did not start on a later actor-service pass")
     down = down_rows[0]
     down_frame = int(down["app.source_frame"])
-    if int(down.get("field.party_wipe_countdown", 0)) != 59:
-        fail(f"lone leader down transition at frame {down_frame} did not expose the first serviced FFE166 value 0x003B")
+    if int(down.get("field.party_wipe_countdown", 0)) != 77:
+        fail(f"lone leader down transition at frame {down_frame} did not expose 77 remaining frames (60-frame delay plus 18-frame music fade)")
     countdown_rows = [row for row in rows if down_frame <= int(row["app.source_frame"]) <= down_frame + 2
                       and int(row.get("field.party_wipe_countdown", 0)) > 0]
     if not countdown_rows:
@@ -154,6 +154,8 @@ def main() -> int:
                       int(leader(row, "mental_meter") or 0) >= 8), None)
     if recovered is None:
         fail("party wipe did not restore the active leader to ROM meter floors 6/8")
+    if int(recovered["app.source_frame"]) != recovery_start + 77:
+        fail("party wipe recovery did not wait for the 60-frame delay and 18-frame music fade")
     if not actual_path.is_file():
         fail("headless combat route did not save actual.bmp")
 

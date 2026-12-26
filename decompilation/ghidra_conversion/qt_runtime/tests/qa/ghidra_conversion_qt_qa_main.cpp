@@ -2438,18 +2438,38 @@ int run_field_party_wipe_qa(
         if (!field_scene.set_story_flag_for_dump(0U, motel_bill_paid)) {
             return false;
         }
-        if (!field_scene.seed_current_run_for_dump(
-                "bodyguard_escort")) {
+        if (!field_scene.seed_current_run_for_dump("bodyguard_escort")) {
             return false;
         }
         field_scene.set_world_effect_player_spawn_pending_for_dump(true);
-        field_scene.arm_party_wipe_countdown_for_dump();
-        for (std::uint8_t frame = 0U; frame < 0x3CU; ++frame) {
+        const auto setup = field_scene.execute_console_lua(R"lua(
+local party = game.party()
+for slot = 0, 2 do
+    if party[slot] then
+        party[slot].physical = 0
+        if slot > 0 then party[slot].runner_facts.lifecycle.dead = true end
+    end
+end
+game.commit_party(party)
+return 'ok'
+)lua");
+        if (setup != "ok") {
+            std::cerr << "field party-wipe QA: console setup failed: " << setup << '\n';
+            return false;
+        }
+        const auto fades_before = field_scene.field_fade_requests();
+        for (unsigned frame = 1U; frame <= 78U; ++frame) {
             field_scene.set_controller_port_byte(0U);
             field_scene.advance_frame();
-        }
-        if (!field_scene.dialogue_open()) {
-            return false;
+            const auto expected_fades = fades_before + (frame >= 60U ? 1U : 0U);
+            if (field_scene.dialogue_open() != (frame == 78U) ||
+                field_scene.field_fade_requests() != expected_fades) {
+                std::cerr << "field party-wipe QA: unexpected transition at frame "
+                          << frame << " dialogue=" << field_scene.dialogue_open()
+                          << " fades=" << field_scene.field_fade_requests() - fades_before
+                          << '\n';
+                return false;
+            }
         }
         bool wake_page_saved = false;
         for (std::uint8_t page = 0U;
@@ -2488,6 +2508,10 @@ int run_field_party_wipe_qa(
             field_scene.field_interaction_mode_for_dump() == 0U &&
             field_scene.capture_field_door_contact_for_dump();
         const auto image = render_qa_field(field_scene);
+        if (!field_scene.field_current_music_id_for_dump().has_value()) {
+            std::cerr << "field party-wipe QA: destination music did not restart\n";
+            return false;
+        }
         return !field_scene.dialogue_open() &&
                field_scene.elevator_scene_transition_phase_for_dump() ==
                    FieldSceneTransitionPhase::idle &&
@@ -2497,12 +2521,9 @@ int run_field_party_wipe_qa(
                save_qa_image(output, image_name, image);
     };
 
-    if (!exercise_wipe(
-            true, 0U, 0x6900U, 0x3A80U, "docwagon.bmp",
-            "docwagon-wake.bmp", "field.mode.entry.docwagon.sprite")) {
-        std::cerr << "field party-wipe QA: paid-bill wipe did not arrive at "
-                     "DocWagon scene 0 actor-0 position 0x6900,0x3A80; scene="
-                  << field_scene.field_scene_reference_for_dump()
+    const auto report_arrival_failure = [&field_scene](const std::string_view destination) {
+        std::cerr << "field party-wipe QA: wipe did not arrive at " << destination
+                  << "; scene=" << field_scene.field_scene_reference_for_dump()
                   << " position=" << field_scene.field_entity_world_position().x
                   << ',' << field_scene.field_entity_world_position().y
                   << " dialogue=" << field_scene.dialogue_open()
@@ -2510,21 +2531,17 @@ int run_field_party_wipe_qa(
                          field_scene.elevator_scene_transition_phase_for_dump())
                   << " failure=" << field_scene.failure() << '\n';
         return 3;
+    };
+    if (!exercise_wipe(
+            true, 0U, 0x6900U, 0x3A80U, "docwagon.bmp",
+            "docwagon-wake.bmp", "field.mode.entry.docwagon.sprite")) {
+        return report_arrival_failure("DocWagon scene 0 actor-0 position 0x6900,0x3A80");
     }
     if (!exercise_wipe(
             false, 2U, 0x6F00U, 0x2780U, "actual.bmp",
             "little-chiba-wake.bmp",
             "field.mode.entry.little.chiba.sprite")) {
-        std::cerr << "field party-wipe QA: unpaid-bill wipe did not arrive at "
-                     "Little Chiba scene 2 actor-0 position 0x6F00,0x2780; scene="
-                  << field_scene.field_scene_reference_for_dump()
-                  << " position=" << field_scene.field_entity_world_position().x
-                  << ',' << field_scene.field_entity_world_position().y
-                  << " dialogue=" << field_scene.dialogue_open()
-                  << " phase=" << static_cast<unsigned>(
-                         field_scene.elevator_scene_transition_phase_for_dump())
-                  << " failure=" << field_scene.failure() << '\n';
-        return 3;
+        return report_arrival_failure("Little Chiba scene 2 actor-0 position 0x6F00,0x2780");
     }
     // ROM 0xC778 selects Little Chiba's wake page and profile when the motel
     // bill is unpaid. Compare the full text/portrait composition against the

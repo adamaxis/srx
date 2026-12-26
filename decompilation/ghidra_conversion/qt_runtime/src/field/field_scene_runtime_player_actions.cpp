@@ -664,10 +664,13 @@ bool FieldSceneRuntime::service_party_runner_zero_meter_transitions() {
             source_audio_event_callback_(*down_audio);
         }
         if (down->party_wipe_imminent) {
-            // ROM 0xABF2 arms 60 passes; the following 0x1DDC6 service in
-            // this host iteration consumes the first pass (GPGX frame 21104:
-            // FFE166=0x003B) [C].
-            field_party_wipe_countdown_ = 60U;
+            const auto timing = game_scripts_.call_integers(
+                "party_down", "wipe_timing", {});
+            if (!timing || timing->size() != 2U) {
+                failure_ = "party_down.wipe_timing returned invalid timing";
+                return false;
+            }
+            field_party_wipe_countdown_ = static_cast<std::uint8_t>((*timing)[0]);
             source_boundary(
                 "field.actor.combat.party_wipe_countdown_started");
         }
@@ -693,9 +696,17 @@ void FieldSceneRuntime::advance_field_movement() {
         // The actor's action timer still receives this source service pass;
         // only movement/combat policy is suppressed during the wipe delay.
         service_player_action_delay_only();
-        // ROM 0xAF4 blocks the player service while FFE166 is nonzero;
-        // 0x1DDC6 decrements it and enters 0xC64C at zero.
-        if (--field_party_wipe_countdown_ == 0U) {
+        // ROM 0x1DDC6: fade out the music before recovering the party.
+        const auto timing = game_scripts_.call_integers(
+            "party_down", "wipe_timing", {});
+        if (!timing || timing->size() != 2U) {
+            failure_ = "party_down.wipe_timing returned invalid timing";
+            return;
+        }
+        --field_party_wipe_countdown_;
+        if (field_party_wipe_countdown_ == (*timing)[1]) {
+            request_audio_fade();
+        } else if (field_party_wipe_countdown_ == 0U) {
             resolve_field_party_wipe();
         }
         return;
