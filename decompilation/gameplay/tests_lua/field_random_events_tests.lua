@@ -6,6 +6,9 @@ local E = require("enums")
 local Encounters = require("field_encounters")
 local RandomEvents = require("field_random_events")
 
+local LONE_STAR_RELEASE_TEXT =
+    "<Keeping your cool, you answer all of their questions convincingly.||" ..
+    "Finally, Lone Star continues on its way.>"
 local checks = 0
 local function eq(actual, expected, label)
     assert(actual == expected,
@@ -23,6 +26,17 @@ local function member(active, quickness, charisma, equipped_armor_id)
         attributes = { quickness = quickness, charisma = charisma },
         equipped_armor_id = equipped_armor_id,
         equipment = {},
+    }
+end
+
+local LONE_STAR_PARTIAL_CHASE_TEXT =
+    "<You outrun some of them, but the others appear to be in better shape.||" ..
+    "They overtake you and open fire.>"
+local function single_runner_party()
+    return {
+        [0] = member(true, 2, 2),
+        [1] = member(false, 0, 0),
+        [2] = member(false, 0, 0),
     }
 end
 
@@ -856,7 +870,7 @@ local function run_company_man_confrontation(choice, configuration)
                             action:match("^bounded_(%d+)$") or "")
                     assert(bound == 0 or bound == 2 or bound == 6 or
                            bound == 8 or bound == 10 or bound == 12 or
-                           bound == 20 or bound == 100,
+                           (bound >= 20 and bound <= 100 and bound % 10 == 0),
                            "Company Man confrontation random bound")
                     random_calls[#random_calls + 1] = action
                     random_indices[bound] = (random_indices[bound] or 0) + 1
@@ -1030,8 +1044,7 @@ local partial_run, partial_pages, _, partial_random, _, _, _, partial_story,
     7, { 4, 4, 0, 0 })
 eq(partial_run, "resolved", "patrol Run resolves the partial chase band")
 eq(partial_pages[1].text,
-   "<You outrun some of them, but the others appear to be in better shape.||" ..
-   "They overtake you and open fire.>",
+   LONE_STAR_PARTIAL_CHASE_TEXT,
    "2-3 successes at lined-duster target 5 return ROM text 0x11D3F8")
 eq(table.concat(partial_random, ","),
    "bounded_6,bounded_6,bounded_6,bounded_6",
@@ -1125,8 +1138,7 @@ local two_runner_run, two_runner_pages, _, two_runner_random = run_patrol_run(
     0, { 3, 3, 0 })
 eq(two_runner_run, "resolved", "two-runner chase resolves")
 eq(two_runner_pages[1].text,
-   "<You outrun some of them, but the others appear to be in better shape.||" ..
-   "They overtake you and open fire.>",
+   LONE_STAR_PARTIAL_CHASE_TEXT,
    "two-runner Quickness average floors 3.5 to 3 trials")
 eq(#two_runner_random, 3, "two-runner average drives three dice")
 
@@ -1137,8 +1149,7 @@ local three_runner_run, three_runner_pages, _, three_runner_random =
         0, { 3, 3, 3, 0 })
 eq(three_runner_run, "resolved", "three-runner chase resolves")
 eq(three_runner_pages[1].text,
-   "<You outrun some of them, but the others appear to be in better shape.||" ..
-   "They overtake you and open fire.>",
+   LONE_STAR_PARTIAL_CHASE_TEXT,
    "three-runner average Quickness 4 controls the dice pool")
 eq(#three_runner_random, 4, "three-runner average drives four dice")
 
@@ -1172,8 +1183,7 @@ local exploding_armor_run, exploding_armor_pages, _, exploding_armor_random =
 eq(exploding_armor_run, "resolved",
    "light-combat armor chase accepts exploding sixes")
 eq(exploding_armor_pages[1].text,
-   "<You outrun some of them, but the others appear to be in better shape.||" ..
-   "They overtake you and open fire.>",
+   LONE_STAR_PARTIAL_CHASE_TEXT,
    "two target-6 successes select the partial pursuit")
 eq(#exploding_armor_random, 4,
    "each six retries the same source trial before the next die")
@@ -1280,8 +1290,7 @@ eq(#talk_zero_titles, 2,
 eq(talk_zero_options[2][3].id, "run_away",
    "Talk zero-success exposes the patrol Run choice")
 eq(talk_zero_pages[1].text,
-   "<You outrun some of them, but the others appear to be in better shape.||" ..
-   "They overtake you and open fire.>",
+   LONE_STAR_PARTIAL_CHASE_TEXT,
    "nested Company Man Run reaches the shared partial chase result")
 eq(#talk_zero_random, 4,
    "nested Run continues after the two Company Man Talk dice")
@@ -1358,8 +1367,7 @@ eq(#leave_patrol_titles, 2,
 eq(leave_patrol_options[2][2].id, "talk",
    "Walk Away 80 exposes the patrol Talk choice")
 eq(leave_patrol_pages[1].text,
-   "<Keeping your cool, you answer all of their questions convincingly.||" ..
-   "Finally, Lone Star continues on its way.>",
+   LONE_STAR_RELEASE_TEXT,
    "Walk Away 80 patrol Talk uses ROM text 0x11D637")
 eq(table.concat(leave_patrol_random, ","), "bounded_100,bounded_12",
    "Walk Away 80 patrol Talk samples its general 0-11 check")
@@ -1369,11 +1377,7 @@ eq(table.concat(leave_patrol_story, ","),
 eq(leave_patrol_heat, 0,
    "successful compliance preserves zero heat")
 
-local comply_party = {
-    [0] = member(true, 2, 2),
-    [1] = member(false, 0, 0),
-    [2] = member(false, 0, 0),
-}
+local comply_party = single_runner_party()
 local comply_general, comply_general_pages, _, comply_general_random,
       _, _, _, comply_general_story, comply_general_heat =
     run_lone_star("talk", {
@@ -1385,8 +1389,7 @@ local comply_general, comply_general_pages, _, comply_general_random,
 eq(comply_general, "resolved",
    "ROM 0x23482 adjusted roll at or below Charisma releases the party")
 eq(comply_general_pages[1].text,
-   "<Keeping your cool, you answer all of their questions convincingly.||" ..
-   "Finally, Lone Star continues on its way.>",
+   LONE_STAR_RELEASE_TEXT,
    "successful compliance uses the extracted release record")
 eq(table.concat(comply_general_random, ","), "bounded_12",
    "general compliance uses one source-bounded 0-11 roll")
@@ -1407,8 +1410,7 @@ local comply_unarmed, comply_unarmed_pages, _, comply_unarmed_random,
 eq(comply_unarmed, "resolved",
    "failed low-heat check releases a party with no listed illegal items")
 eq(comply_unarmed_pages[1].text,
-   "<Keeping your cool, you answer all of their questions convincingly.||" ..
-   "Finally, Lone Star continues on its way.>",
+   LONE_STAR_RELEASE_TEXT,
    "ROM 0x234C8 no-match branch returns the release page")
 eq(table.concat(comply_unarmed_random, ","), "bounded_12",
    "low-heat item scan follows the general check without another draw")
@@ -1418,9 +1420,8 @@ eq(table.concat(comply_unarmed_story, ","),
 eq(comply_unarmed_heat, 0,
    "no-illegal-item release preserves zero heat")
 
-local special_pass_bounds = { 10, 8, 8, 2, 2, 0, 0, 2, 2 }
 for heat = 0, 8 do
-    local special_bound = special_pass_bounds[heat + 1]
+    local special_bound = (10 - heat) * 10
     local special_party = {
         [0] = member(true, 2, 255),
         [1] = member(false, 0, 0),
@@ -1440,12 +1441,29 @@ for heat = 0, 8 do
     eq(special_result, "resolved",
        "Mafia affiliation remains a live Comply input at heat " .. heat)
     eq(special_pages[1].text,
-       "<Keeping your cool, you answer all of their questions convincingly.||" ..
-       "Finally, Lone Star continues on its way.>",
+       LONE_STAR_RELEASE_TEXT,
        "special-pass roll below its ROM threshold takes the general check")
     eq(table.concat(special_random, ","),
        "bounded_" .. special_bound .. ",bounded_12",
        "ROM 0x2345E source draw order at heat " .. heat)
+end
+
+for _, roll in ipairs({ 20, 21 }) do
+    local result, pages, _, random, _, _, _, _, heat =
+        run_lone_star("talk", {
+            prompt_choices = { "talk" },
+            random_values = { [50] = { roll }, [12] = { 0 } },
+            heat_level = 5,
+            mafia_affiliation = true,
+            party = { [0] = member(true, 2, 255) },
+        })
+    eq(result, "resolved", "Mafia special-pass check resolves")
+    eq(pages[1].text:find("give my regards to Mr. Faradouchi.", 1, true) ~= nil,
+       roll >= 21, "ROM 0x23472 special pass starts at roll 21")
+    eq(heat, roll >= 21 and 5 or 4, "special pass leaves heat unchanged")
+    eq(table.concat(random, ","),
+       roll >= 21 and "bounded_50" or "bounded_50,bounded_12",
+       "special pass skips the general compliance roll")
 end
 
 do
@@ -1507,8 +1525,7 @@ for _, selector in ipairs({ 0, 50 }) do
                 "<You easily outrun the slothfull patrol.>", 2,
             },
             talk = {
-                "<Keeping your cool, you answer all of their questions convincingly.||" ..
-                "Finally, Lone Star continues on its way.>", 0,
+                LONE_STAR_RELEASE_TEXT, 0,
             },
             attack = {
                 "<The Lone Star forces draw their weapons with well-trained efficiency.>", 3,
@@ -1522,11 +1539,7 @@ for _, selector in ipairs({ 0, 50 }) do
 end
 end
 
-local illegal_party = {
-    [0] = member(true, 2, 2),
-    [1] = member(false, 0, 0),
-    [2] = member(false, 0, 0),
-}
+local illegal_party = single_runner_party()
 illegal_party[0].equipment = { { id = "ak_97" } }
 local permit_result, permit_pages, _, permit_random,
       permit_titles = run_lone_star("talk", {
@@ -1580,11 +1593,7 @@ for _, item_id in ipairs({
     end
 end
 
-local gap_party = {
-    [0] = member(true, 2, 2),
-    [1] = member(false, 0, 0),
-    [2] = member(false, 0, 0),
-}
+local gap_party = single_runner_party()
 gap_party[1].equipment = { { id = "frag" } }
 local gap_result, gap_pages, _, gap_random, _, _, _, gap_story =
     run_lone_star("talk", {
@@ -1631,11 +1640,7 @@ eq(table.concat(bribe_story, ","),
    "get_heat_level,set_heat_level_0",
    "paid permitless route updates heat after the fine")
 
-local suspect_party = {
-    [0] = member(true, 2, 2),
-    [1] = member(false, 0, 0),
-    [2] = member(false, 0, 0),
-}
+local suspect_party = single_runner_party()
 local suspect_result, suspect_pages, _, suspect_random, suspect_titles,
       _, _, suspect_story, suspect_heat =
     run_lone_star("talk", {
@@ -1650,8 +1655,7 @@ eq(suspect_titles[2],
    "Goes by the name of Joshua.  Got any ID?",
    "ROM 0x234B4 opens the suspect-ID prompt at heat three")
 eq(suspect_pages[1].text,
-   "<Keeping your cool, you answer all of their questions convincingly.||" ..
-   "Finally, Lone Star continues on its way.>",
+   LONE_STAR_RELEASE_TEXT,
    "successful suspect-ID roll returns to the release record")
 eq(table.concat(suspect_random, ","), "bounded_12,bounded_20",
    "suspect-ID Talk uses a 0-19 roll after the general check")

@@ -7230,8 +7230,8 @@ int run_field_lone_star_patrol_stop_qa(
     }
 
     // At heat 5, affiliation bit 2 makes 0x2345E call the random service with
-    // bound zero. The source routine still advances the seed before the
-    // ordinary bound-12 check; prove both calls against the live C++ service.
+    // bound 50. Seed zero rolls below 21, so the ordinary bound-12 check
+    // follows; prove both calls against the live C++ service.
     if (field_scene.resolve_and_spawn_field_encounter_for_dump(
             1U, 3U, 0x4000U) != 0U ||
         !field_scene.dialogue_panel().open ||
@@ -7276,7 +7276,7 @@ int run_field_lone_star_patrol_stop_qa(
                       zero_bound_image);
     const bool zero_bound_draws_match = comply_random_draws.size() == 2U &&
         comply_random_draws[0U] ==
-            std::pair<std::uint16_t, std::int32_t>{0U, 0} &&
+            std::pair<std::uint16_t, std::int32_t>{50U, 0} &&
         comply_random_draws[1U] ==
             std::pair<std::uint16_t, std::int32_t>{12U, 1};
     if (!zero_bound_result.open || zero_bound_result.option_count != 0U ||

@@ -846,11 +846,9 @@ local function resolve_lone_star_patrol_comply()
             "ROM 0x23452 needs the Lone Star special-pass affiliation fact")
     end
     if mafia_affiliation then
-        -- ROM 0x2345E computes (10 - heat) & 0x0A before sampling. For the
-        -- legal 0..8 heat range this is at most 10, so the following >= 21
-        -- branch at 0x23472 cannot be reached; retain the draw for its PRNG
-        -- side effect, including the source's zero-bound cases.
-        local special_bound = (10 - heat) & 0x0A
+        -- ROM 0x2345E multiplies (10 - heat) by 10. A roll of 21 or more
+        -- lets the Mafia-affiliated runner pass without further checks.
+        local special_bound = (10 - heat) * 10
         local special_roll = random_die(special_bound)
         if special_roll == nil then
             return source_boundary(
