@@ -41855,7 +41855,8 @@ int run_field_penumbra_mako_qa(
         return count;
     };
     for (std::uint16_t frame = 0U;
-         frame < 240U && mako_actor_count() < 4U;
+         frame < 240U && (mako_actor_count() < 4U ||
+                          field_scene.building_scene_transition_active_for_dump());
          ++frame) {
         field_scene.advance_frame();
     }

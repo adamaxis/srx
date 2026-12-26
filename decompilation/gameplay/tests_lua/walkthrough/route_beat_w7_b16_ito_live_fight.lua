@@ -48,6 +48,7 @@ steps[#steps + 1] = {
     milestone = 16,
     expected = { scene = E.Scene.MATCHSTICK },
     setup = function(host)
+        assert(host.wait_for_scene(E.Scene.MATCHSTICK, 180))
         -- Template 0x1E5D6 uses the bodyguard at (0x1280,0x0480); place in
         -- this room's firing lane at x-0x0100 before live pad combat.
         local placed, placement_error = host.place_within_scene(

@@ -55,6 +55,13 @@ for scene_id = 0, 55 do
                           "scene %d link %d building entry fades for %d VBlanks",
                           scene_id, link_index,
                           E.FieldSceneTransitionVBlanks.BUILDING_FADE))
+            elseif destination_scene ~= scene_id then
+                -- ROM 0x9FA -> 0x2BD2: 17 fade-out passes, two VBlanks each.
+                check(policy == E.FieldSceneTransitionPolicy.BUILDING_FADE and
+                      vblanks == 34,
+                      string.format(
+                          "scene %d link %d nonbuilding scene change fades",
+                          scene_id, link_index))
             else
                 check(policy == E.FieldSceneTransitionPolicy.NONE and
                       vblanks == 0,
@@ -217,29 +224,22 @@ local exceptions_by_id = {}
 for _, exception in ipairs(exit_exceptions) do
     exceptions_by_id[exception.exit_id] = exception
 end
-local medicine_lodge_exception =
-    exceptions_by_id["council_medicine_lodge.rom_event_06"]
-check(medicine_lodge_exception ~= nil and
-      medicine_lodge_exception.rom_address == "0x15BDB0" and
-      medicine_lodge_exception.return_anchor ==
-          E.FieldLocationReturnAnchor.NONE and
-      medicine_lodge_exception.return_facing ==
-          E.FieldLocationReturnFacing.PRESERVE_ENTRY and
-      medicine_lodge_exception.return_music_policy ==
-          E.FieldLocationMusicReturnPolicy.NONE,
-      "Scene 4/event 6 stays outside the doorway return policy [0x15BDB0]")
--- [C] Scene-18 record 9 at 0x1D5E38 dispatches Julius's same-map dialogue;
--- closing that route preserves its live field position and field music.
-local julius_exception =
-    exceptions_by_id["julius_strouther_booth.rom_event_30"]
-check(julius_exception ~= nil and
-      julius_exception.rom_address == "0x1D5E38" and
-      julius_exception.return_anchor == E.FieldLocationReturnAnchor.NONE and
-      julius_exception.return_facing ==
-          E.FieldLocationReturnFacing.PRESERVE_ENTRY and
-      julius_exception.return_music_policy ==
-          E.FieldLocationMusicReturnPolicy.NONE,
-      "Julius's same-map dialogue keeps its live field position [0x1D5E38]")
+for id, expected in pairs({
+    ["council_medicine_lodge.rom_event_06"] = {
+        "0x15BDB0", "Scene 4/event 6 stays outside the doorway return policy"},
+    -- [C] Scene-18 record 9 dispatches Julius's same-map dialogue;
+    -- closing that route preserves its live field position and field music.
+    ["julius_strouther_booth.rom_event_30"] = {
+        "0x1D5E38", "Julius's same-map dialogue keeps its live field position"},
+}) do
+    local exception = exceptions_by_id[id]
+    check(exception ~= nil and
+          exception.rom_address == expected[1] and
+          exception.return_anchor == E.FieldLocationReturnAnchor.NONE and
+          exception.return_facing == E.FieldLocationReturnFacing.PRESERVE_ENTRY and
+          exception.return_music_policy == E.FieldLocationMusicReturnPolicy.NONE,
+          expected[2] .. " [" .. expected[1] .. "]")
+end
 local same_scene_policy = W.building_service_exit_policy{
     exit_id = "jackals_lantern_old_man_contact.rom_event_30",
     scene_outcome = E.FieldLocationSceneOutcome.SAME_SCENE,

@@ -900,8 +900,15 @@ inline int wait_for_scene(lua_State* state) {
             break;
         }
     }
-    const bool reached = host->runtime->field_scene_reference_for_dump() ==
-                         static_cast<std::uint16_t>(scene);
+    bool reached = host->runtime->field_scene_reference_for_dump() ==
+                   static_cast<std::uint16_t>(scene);
+    for (lua_Integer frame = 0;
+         reached && host->runtime->building_scene_transition_active_for_dump();
+         ++frame) {
+        if (frame >= limit || !advance_one(*host, 0U)) {
+            reached = false;
+        }
+    }
     lua_pushboolean(state, reached);
     return 1;
 }

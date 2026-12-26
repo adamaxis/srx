@@ -282,25 +282,23 @@ local function selected_scene_destination(context)
     return destination
 end
 
-local function is_building_activity_scene(scene_id)
-    return scene_id == E.Scene.JUMP_HOUSE or
-        scene_id == E.Scene.WANDERER or
-        (scene_id >= E.Scene.RESOURCE_ACTIVITY_FIRST and
-         scene_id <= E.Scene.RESOURCE_ACTIVITY_LAST)
+local function is_fading_building(scene_id)
+    return scene_id ~= nil and
+        (WorldLinks.scene_mode(scene_id) == "building" or
+         scene_id == E.Scene.JUMP_HOUSE or
+         scene_id == E.Scene.WANDERER or
+         (scene_id >= E.Scene.RESOURCE_ACTIVITY_FIRST and
+          scene_id <= E.Scene.RESOURCE_ACTIVITY_LAST))
 end
 
 function Building.scene_transition_policy_for_route(
     source_scene_id, destination_scene_id, scene_outcome)
-    if scene_outcome ~= E.FieldLocationSceneOutcome.SCENE_CHANGE then
-        return E.FieldSceneTransitionPolicy.NONE, 0
-    end
-    local source_is_building =
-        WorldLinks.scene_mode(source_scene_id) == "building" or
-        is_building_activity_scene(source_scene_id)
-    local destination_is_building = destination_scene_id ~= nil and
-        (WorldLinks.scene_mode(destination_scene_id) == "building" or
-         is_building_activity_scene(destination_scene_id))
-    if source_is_building or destination_is_building then
+    -- Every exit zone fades out and reloads the field (ROM 0x9FA -> 0x2BD2).
+    if scene_outcome == E.FieldLocationSceneOutcome.SCENE_CHANGE and
+       ((destination_scene_id ~= nil and
+         destination_scene_id ~= source_scene_id) or
+        is_fading_building(source_scene_id) or
+        is_fading_building(destination_scene_id)) then
         return E.FieldSceneTransitionPolicy.BUILDING_FADE,
             E.FieldSceneTransitionVBlanks.BUILDING_FADE
     end
@@ -600,7 +598,11 @@ function Building.resolve_field_location_route(context)
     if WorldLinks.scene_mode(target_scene) == "building" then
         return attach_building_service_exit_policy(route, nil, context)
     end
-    return BuildingEntry.attach_default(route, context)
+    local outcome = target_scene ~= context.scene_id and
+        E.FieldLocationSceneOutcome.SCENE_CHANGE or
+        E.FieldLocationSceneOutcome.SAME_SCENE
+    return attach_scene_transition_policy(
+        BuildingEntry.attach_default(route, context), context, outcome)
 end
 
 -- Location text, speaker properties, and conditional building content are
