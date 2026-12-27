@@ -1,5 +1,9 @@
 find_package(Qt6 REQUIRED COMPONENTS Widgets Multimedia Network)
 
+if(NOT DEFINED SHADOWRUN_ASSET_DIR)
+    set(SHADOWRUN_ASSET_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../assets")
+endif()
+
 # Decode imported actor BMPs and query the Lua-owned Animator.list counts.
 # This is a headless asset QA target; it does not construct the game window or
 # start audio.
@@ -275,7 +279,7 @@ foreach(_srx_mc_shard IN ITEMS field bexit_early bexit_middle bexit_core
             --rows "${SRX_MAP_COVERAGE_FIXTURES}/rows.tsv"
             --baseline "${SRX_MAP_COVERAGE_FIXTURES}/baseline_results.tsv"
             --run-qa "$<TARGET_FILE:shadowrun_ghidra_conversion_qt_qa>"
-            --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+            --assets "${SHADOWRUN_ASSET_DIR}"
             --out-dir "${CMAKE_CURRENT_BINARY_DIR}/map-coverage-pass-qa-${_srx_mc_shard}"
             --categories "${_srx_mc_categories}"
             ${_srx_mc_filter_args}
@@ -294,7 +298,7 @@ add_test(NAME shadowrun_ghidra_conversion_qt_map_coverage_cave_seed_qa
         --rows "${SRX_MAP_COVERAGE_FIXTURES}/rows.tsv"
         --baseline "${SRX_MAP_COVERAGE_FIXTURES}/baseline_results.tsv"
         --run-qa "$<TARGET_FILE:shadowrun_ghidra_conversion_qt_qa>"
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --out-dir "${CMAKE_CURRENT_BINARY_DIR}/map-coverage-cave-seed-qa"
         --categories cave
         --match "^cave-room0[0-3]-")
@@ -311,7 +315,7 @@ add_test(NAME shadowrun_ghidra_conversion_qt_cave_room7_south_qa
         --rows "${SRX_MAP_COVERAGE_FIXTURES}/rows.tsv"
         --baseline "${SRX_MAP_COVERAGE_FIXTURES}/baseline_results.tsv"
         --run-qa "$<TARGET_FILE:shadowrun_ghidra_conversion_qt_qa>"
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --out-dir "${CMAKE_CURRENT_BINARY_DIR}/cave-room7-south-qa"
         --categories cave
         --match "^cave-room07-south-r1d4e5e$"
@@ -329,7 +333,7 @@ add_test(NAME shadowrun_ghidra_conversion_qt_cave_room0_south_qa
         --rows "${SRX_MAP_COVERAGE_FIXTURES}/rows.tsv"
         --baseline "${SRX_MAP_COVERAGE_FIXTURES}/baseline_results.tsv"
         --run-qa "$<TARGET_FILE:shadowrun_ghidra_conversion_qt_qa>"
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --out-dir "${CMAKE_CURRENT_BINARY_DIR}/cave-room0-south-qa"
         --categories cave
         --match "^cave-room00-south-r14c0fe$"
@@ -347,7 +351,7 @@ add_test(NAME shadowrun_ghidra_conversion_qt_cave_room1_east_qa
         --rows "${SRX_MAP_COVERAGE_FIXTURES}/rows.tsv"
         --baseline "${SRX_MAP_COVERAGE_FIXTURES}/baseline_results.tsv"
         --run-qa "$<TARGET_FILE:shadowrun_ghidra_conversion_qt_qa>"
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --out-dir "${CMAKE_CURRENT_BINARY_DIR}/cave-room1-east-qa"
         --categories cave
         --match "^cave-room01-east-r1b45a6$"
@@ -368,7 +372,7 @@ if(SRX_MAP_COVERAGE_FULL)
             --rows "${SRX_MAP_COVERAGE_FIXTURES}/rows.tsv"
             --baseline "${SRX_MAP_COVERAGE_FIXTURES}/baseline_results.tsv"
             --run-qa "$<TARGET_FILE:shadowrun_ghidra_conversion_qt_qa>"
-            --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+            --assets "${SHADOWRUN_ASSET_DIR}"
             --out-dir "${CMAKE_CURRENT_BINARY_DIR}/map-coverage-qa")
     set_tests_properties(shadowrun_ghidra_conversion_qt_map_coverage_qa
         PROPERTIES LABELS "map_coverage;map_coverage_full" TIMEOUT 3600
@@ -700,7 +704,7 @@ add_dependencies(shadowrun_gameplay_script_menu_route_test
     shadowrun_matrix_attack_beam_test_assets)
 target_compile_definitions(shadowrun_gameplay_script_menu_route_test PRIVATE
     SHADOWRUN_GAMEPLAY_SCRIPT_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/scripts"
-    SHADOWRUN_MATRIX_MAP_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    SHADOWRUN_MATRIX_MAP_ASSET_ROOT="${SHADOWRUN_ASSET_DIR}"
     SHADOWRUN_MATRIX_ATTACK_BEAM_ASSET_ROOT="${SHADOWRUN_MATRIX_ATTACK_BEAM_TEST_ASSET_DIR}/cyberspace/matrix"
     SHADOWRUN_MATRIX_MAP_ARTIFACT_DIR="${CMAKE_CURRENT_BINARY_DIR}/matrix-map-route-qa"
     SHADOWRUN_MATRIX_NODE_ACTION_ARTIFACT_DIR="${CMAKE_CURRENT_BINARY_DIR}/matrix-node-action-route-qa"
@@ -760,12 +764,12 @@ endfunction()
 
 add_test(NAME shadowrun_walkthrough_seg1
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough seg1
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-seg1-gate")
 add_test(NAME shadowrun_walkthrough_reach
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough seg1
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-seg1-reach"
         --reach)
@@ -773,7 +777,7 @@ set(_shadowrun_seg1_end_fixture
     "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg1_end.json")
 add_test(NAME shadowrun_walkthrough_seg1_fixture_determinism
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough seg1
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-seg1-fixture-generation"
         --write-fixture
@@ -781,7 +785,7 @@ add_test(NAME shadowrun_walkthrough_seg1_fixture_determinism
         --compare-fixture "${_shadowrun_seg1_end_fixture}")
 add_test(NAME shadowrun_walkthrough_seg1_fixture_restore
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough fixture_restore
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-seg1-fixture-restore"
         --from-fixture "${_shadowrun_seg1_end_fixture}")
@@ -797,13 +801,13 @@ set(_shadowrun_seg2_end_fixture
     "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg2_end.json")
 add_test(NAME shadowrun_walkthrough_w3
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w3
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w3-gate"
         --from-fixture "${_shadowrun_seg2_start_fixture}")
 add_test(NAME shadowrun_walkthrough_w3_fixture_determinism
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w3
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w3-fixture-generation"
         --from-fixture "${_shadowrun_seg2_start_fixture}"
@@ -812,7 +816,7 @@ add_test(NAME shadowrun_walkthrough_w3_fixture_determinism
         --compare-fixture "${_shadowrun_seg2_end_fixture}")
 add_test(NAME shadowrun_walkthrough_seg2_fixture_restore
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough fixture_restore
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-seg2-fixture-restore"
         --from-fixture "${_shadowrun_seg2_end_fixture}")
@@ -834,7 +838,7 @@ function(add_shadowrun_walkthrough_beat beat)
     endif()
     add_test(NAME shadowrun_${beat}
         COMMAND shadowrun_ghidra_conversion_qt_qa
-            --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+            --assets "${SHADOWRUN_ASSET_DIR}"
             --walkthrough ${beat}
             "${CMAKE_CURRENT_BINARY_DIR}/${beat_dir}" ${scene_args})
     set_tests_properties(shadowrun_${beat}
@@ -881,13 +885,13 @@ set(_shadowrun_seg2_b2_end_fixture
     "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg2_b2_end.json")
 add_test(NAME shadowrun_walkthrough_w3_b2
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w3_b2
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w3-b2-gate"
         --from-fixture "${_shadowrun_seg2_start_fixture}")
 add_test(NAME shadowrun_walkthrough_w3_b2_fixture_determinism
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w3_b2
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w3-b2-fixture-generation"
         --from-fixture "${_shadowrun_seg2_start_fixture}"
@@ -896,7 +900,7 @@ add_test(NAME shadowrun_walkthrough_w3_b2_fixture_determinism
         --compare-fixture "${_shadowrun_seg2_b2_end_fixture}")
 add_test(NAME shadowrun_walkthrough_seg2_b2_fixture_restore
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough fixture_restore
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-seg2-b2-fixture-restore"
         --from-fixture "${_shadowrun_seg2_b2_end_fixture}")
@@ -912,13 +916,13 @@ set(_shadowrun_seg3_b5_end_fixture
     "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg3_b5_end.json")
 add_test(NAME shadowrun_walkthrough_w4
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w4
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w4-gate"
         --from-fixture "${_shadowrun_seg2_b2_start_fixture}")
 add_test(NAME shadowrun_walkthrough_w4_fixture_determinism
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w4
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w4-fixture-generation"
         --from-fixture "${_shadowrun_seg2_b2_start_fixture}"
@@ -927,7 +931,7 @@ add_test(NAME shadowrun_walkthrough_w4_fixture_determinism
         --compare-fixture "${_shadowrun_seg3_b5_end_fixture}")
 add_test(NAME shadowrun_walkthrough_seg3_fixture_restore
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough fixture_restore
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-seg3-fixture-restore"
         --from-fixture "${_shadowrun_seg3_b5_end_fixture}")
@@ -943,13 +947,13 @@ set(_shadowrun_seg3_b6_end_fixture
     "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg3_b6_end.json")
 add_test(NAME shadowrun_walkthrough_w4_b6_open_gate
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w4_b6
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w4-b6-open-gate"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg3_b5_end.json")
 add_test(NAME shadowrun_walkthrough_w4_b6_fixture_determinism
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w4_b6
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w4-b6-fixture-generation"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg3_b5_end.json"
@@ -965,13 +969,13 @@ set(_shadowrun_seg3_b7_end_fixture
     "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg3_b7_end.json")
 add_test(NAME shadowrun_walkthrough_w4_b7_open_gate
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w4_b7
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w4-b7-open-gate"
         --from-fixture "${_shadowrun_seg3_b6_end_fixture}")
 add_test(NAME shadowrun_walkthrough_w4_b7_fixture_determinism
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w4_b7
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w4-b7-fixture-generation"
         --from-fixture "${_shadowrun_seg3_b6_end_fixture}"
@@ -987,13 +991,13 @@ set(_shadowrun_seg4_downtown_arrival_fixture
     "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_downtown_arrival_end.json")
 add_test(NAME shadowrun_walkthrough_w5_downtown_arrival
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b13
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w5-b13-gate"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg2_b2_end.json")
 add_test(NAME shadowrun_walkthrough_w5_downtown_arrival_fixture_determinism
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b13
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w5-b13-fixture-generation"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg2_b2_end.json"
@@ -1002,7 +1006,7 @@ add_test(NAME shadowrun_walkthrough_w5_downtown_arrival_fixture_determinism
         --compare-fixture "${_shadowrun_seg4_downtown_arrival_fixture}")
 add_test(NAME shadowrun_walkthrough_seg4_downtown_arrival_fixture_restore
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough fixture_restore
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-seg4-b13-fixture-restore"
         --from-fixture "${_shadowrun_seg4_downtown_arrival_fixture}")
@@ -1016,13 +1020,13 @@ set(_shadowrun_seg4_icarus_entry_fixture
     "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_icarus_entry_end.json")
 add_test(NAME shadowrun_walkthrough_w5_b13_icarus_entry
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b13_icarus_entry
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w5-b13-icarus-entry"
         --from-fixture "${_shadowrun_seg4_downtown_arrival_fixture}")
 add_test(NAME shadowrun_beat_w5_icarus_entry
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b13_icarus_entry
         "${CMAKE_CURRENT_BINARY_DIR}/beat-w5-icarus-entry"
         --from-fixture "${_shadowrun_seg4_downtown_arrival_fixture}")
@@ -1033,7 +1037,7 @@ add_shadowrun_walkthrough_beat(beat_w5_caleb_b13 12)
 add_shadowrun_walkthrough_beat(beat_w5_fuchi_entry 3)
 add_test(NAME shadowrun_beat_w5_fuchi_safe_reward
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough beat_w5_fuchi_safe_reward
         "${CMAKE_CURRENT_BINARY_DIR}/beat-w5-fuchi-safe-reward"
         --initial-scene 3)
@@ -1045,7 +1049,7 @@ add_shadowrun_walkthrough_beat(beat_w5_b24_salish_taxi 0)
 add_shadowrun_walkthrough_beat(beat_w5_salish_to_downtown_taxi 6)
 add_test(NAME shadowrun_walkthrough_w5_b13_icarus_entry_fixture_determinism
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b13_icarus_entry
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w5-b13-icarus-entry-fixture-generation"
         --from-fixture "${_shadowrun_seg4_downtown_arrival_fixture}"
@@ -1054,7 +1058,7 @@ add_test(NAME shadowrun_walkthrough_w5_b13_icarus_entry_fixture_determinism
         --compare-fixture "${_shadowrun_seg4_icarus_entry_fixture}")
 add_test(NAME shadowrun_walkthrough_seg4_icarus_entry_fixture_restore
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough fixture_restore
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-seg4-icarus-entry-fixture-restore"
         --from-fixture "${_shadowrun_seg4_icarus_entry_fixture}")
@@ -1068,13 +1072,13 @@ set(_shadowrun_seg4_b13_fixture
     "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b13_end.json")
 add_test(NAME shadowrun_walkthrough_w5_b13_caleb
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b13_caleb
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w5-b13-caleb"
         --from-fixture "${_shadowrun_seg4_icarus_entry_fixture}")
 add_test(NAME shadowrun_walkthrough_w5_b13_caleb_fixture_determinism
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b13_caleb
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w5-b13-caleb-fixture-generation"
         --from-fixture "${_shadowrun_seg4_icarus_entry_fixture}"
@@ -1083,7 +1087,7 @@ add_test(NAME shadowrun_walkthrough_w5_b13_caleb_fixture_determinism
         --compare-fixture "${_shadowrun_seg4_b13_fixture}")
 add_test(NAME shadowrun_walkthrough_seg4_b13_fixture_restore
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough fixture_restore
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-seg4-b13-fixture-restore"
         --from-fixture "${_shadowrun_seg4_b13_fixture}")
@@ -1097,13 +1101,13 @@ set(_shadowrun_seg4_b23_fixture
     "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b23_end.json")
 add_test(NAME shadowrun_walkthrough_w5_b23
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b23
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w5-b23-gate"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_downtown_arrival_end.json")
 add_test(NAME shadowrun_walkthrough_w5_b23_fixture_determinism
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b23
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w5-b23-fixture-generation"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_downtown_arrival_end.json"
@@ -1112,7 +1116,7 @@ add_test(NAME shadowrun_walkthrough_w5_b23_fixture_determinism
         --compare-fixture "${_shadowrun_seg4_b23_fixture}")
 add_test(NAME shadowrun_walkthrough_seg4_b23_fixture_restore
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough fixture_restore
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-seg4-b23-fixture-restore"
         --from-fixture "${_shadowrun_seg4_b23_fixture}")
@@ -1126,13 +1130,13 @@ set(_shadowrun_seg4_b24_salish_fixture
     "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b24_salish_end.json")
 add_test(NAME shadowrun_walkthrough_w5_b24_salish_travel
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b24
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w5-b24-salish"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b23_end.json")
 add_test(NAME shadowrun_walkthrough_w5_b24_fixture_determinism
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b24
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w5-b24-fixture-generation"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b23_end.json"
@@ -1141,7 +1145,7 @@ add_test(NAME shadowrun_walkthrough_w5_b24_fixture_determinism
         --compare-fixture "${_shadowrun_seg4_b24_salish_fixture}")
 add_test(NAME shadowrun_walkthrough_seg4_b24_salish_fixture_restore
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough fixture_restore
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-seg4-b24-salish-fixture-restore"
         --from-fixture "${_shadowrun_seg4_b24_salish_fixture}")
@@ -1157,13 +1161,13 @@ set(_shadowrun_seg4_b25_gate_fixture
     "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b25_gate_end.json")
 add_test(NAME shadowrun_walkthrough_w5_b25_prerequisite_gate
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b25_gate
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w5-b25-prerequisite-gate"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b23_end.json")
 add_test(NAME shadowrun_walkthrough_w5_b25_gate_fixture_determinism
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b25_gate
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w5-b25-gate-fixture-generation"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b23_end.json"
@@ -1179,13 +1183,13 @@ set(_shadowrun_seg4_b25_cave_entry_fixture
     "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b25_cave_entry_end.json")
 add_test(NAME shadowrun_walkthrough_w5_b25_cave_entry
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b25_cave_entry
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w5-b25-cave-entry"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b24_salish_end.json")
 add_test(NAME shadowrun_beat_w5_b25_cave_entry
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b25_cave_entry
         "${CMAKE_CURRENT_BINARY_DIR}/beat-w5-b25-cave-entry"
         --initial-scene 6)
@@ -1209,7 +1213,7 @@ add_shadowrun_walkthrough_beat(beat_w7_tarislar_renraku_map_briefing 1)
 add_shadowrun_walkthrough_beat(beat_w7_b16_ito_producer 0)
 add_test(NAME shadowrun_beat_w7_b16_ito_live_fight
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough beat_w7_b16_ito_live_fight
         "${CMAKE_CURRENT_BINARY_DIR}/beat-w7-b16-ito-live-fight"
         --initial-scene 0)
@@ -1225,7 +1229,7 @@ add_shadowrun_walkthrough_beat(beat_w8_tomb_live_outro 54)
 foreach(_srx_playthrough_mode playthrough playthrough_bridge)
     add_test(NAME shadowrun_${_srx_playthrough_mode}_continuous
         COMMAND shadowrun_ghidra_conversion_qt_qa
-            --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+            --assets "${SHADOWRUN_ASSET_DIR}"
             --walkthrough ${_srx_playthrough_mode}
             "${CMAKE_CURRENT_BINARY_DIR}/${_srx_playthrough_mode}-continuous")
     set_tests_properties(shadowrun_${_srx_playthrough_mode}_continuous
@@ -1236,7 +1240,7 @@ endforeach()
 add_shadowrun_walkthrough_beat(beat_w5_b25_stark_admission 0)
 add_test(NAME shadowrun_walkthrough_w5_b25_cave_entry_fixture_determinism
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b25_cave_entry
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w5-b25-cave-entry-fixture-generation"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b24_salish_end.json"
@@ -1245,7 +1249,7 @@ add_test(NAME shadowrun_walkthrough_w5_b25_cave_entry_fixture_determinism
         --compare-fixture "${_shadowrun_seg4_b25_cave_entry_fixture}")
 add_test(NAME shadowrun_walkthrough_seg4_b25_cave_entry_fixture_restore
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough fixture_restore
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-seg4-b25-cave-entry-fixture-restore"
         --from-fixture "${_shadowrun_seg4_b25_cave_entry_fixture}")
@@ -1266,13 +1270,13 @@ set(_shadowrun_seg4_b29_fixture
     "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b29_end.json")
 add_test(NAME shadowrun_walkthrough_w5_b29
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b29
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w5-b29-gate"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b25_end.json")
 add_test(NAME shadowrun_walkthrough_w5_b29_fixture_determinism
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b29
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w5-b29-fixture-generation"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b25_end.json"
@@ -1281,7 +1285,7 @@ add_test(NAME shadowrun_walkthrough_w5_b29_fixture_determinism
         --compare-fixture "${_shadowrun_seg4_b29_fixture}")
 add_test(NAME shadowrun_walkthrough_seg4_b29_fixture_restore
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough fixture_restore
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-seg4-b29-fixture-restore"
         --from-fixture "${_shadowrun_seg4_b29_fixture}")
@@ -1295,13 +1299,13 @@ set(_shadowrun_seg4_b14_entry_fixture
     "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b14_entry_end.json")
 add_test(NAME shadowrun_walkthrough_w5_b14_entry
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b14_entry
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w5-b14-entry-gate"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b29_end.json")
 add_test(NAME shadowrun_walkthrough_w5_b14_entry_fixture_determinism
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w5_b14_entry
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w5-b14-entry-fixture-generation"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b29_end.json"
@@ -1317,13 +1321,13 @@ set(_shadowrun_seg5_b17_fixture
     "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg5_b17_end.json")
 add_test(NAME shadowrun_walkthrough_w6_b17
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w6_b17
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w6-b17-gate"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b29_end.json")
 add_test(NAME shadowrun_walkthrough_w6_b17_fixture_determinism
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w6_b17
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w6-b17-fixture-generation"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b29_end.json"
@@ -1339,13 +1343,13 @@ set(_shadowrun_seg5_b19_fixture
     "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg5_b19_end.json")
 add_test(NAME shadowrun_walkthrough_w6_b19
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w6_b19
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w6-b19"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b29_end.json")
 add_test(NAME shadowrun_walkthrough_w6_b19_fixture_determinism
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --walkthrough w6_b19
         "${CMAKE_CURRENT_BINARY_DIR}/walkthrough-w6-b19-fixture-generation"
         --from-fixture "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/walkthrough/seg4_b29_end.json"
@@ -1365,20 +1369,20 @@ endif()
 # Scene 21's ROM rectangles exercise the real field-tick alarm bridge [C].
 # The test writes an actual.bmp checkpoint as a headless QA artifact [H].
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_alarm_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-alarm-qa "${CMAKE_CURRENT_BINARY_DIR}/field-alarm-qa")
 
 # One end-to-end startup/field QA walk. The executable writes its visual
 # checkpoints outside the asset tree so this remains a verification artifact,
 # not a runtime resource or another generated asset pile.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_startup_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --startup-qa "${CMAKE_CURRENT_BINARY_DIR}/startup-qa")
 
 # Source no-input timeout returns to the ordinary boot/title cycle instead of
 # remaining on the fully faded black title frame.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_title_idle_restart_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --title-idle-restart-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/title-idle-restart-qa")
 
@@ -1407,14 +1411,14 @@ endif()
 # all six whole screens plus the 36-frame repeat and check the animated strip
 # against the horizontally translated, otherwise stable aircraft body.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_opening_rotor_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --opening-rotor-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/opening-rotor-qa")
 
 # The separate Plane-A tail fan cycles three palette overlays every eight
 # source VBlanks. Check the rendered pixels and the 24-frame repeat.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_opening_tail_rotor_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --opening-tail-rotor-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/opening-tail-rotor-qa")
 
@@ -1423,32 +1427,32 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_opening_tail_rotor_qa
 # landing event and across entry/exit from that window; the landed sprite's
 # top-rotor pixels also follow the shared 0x5B08E palette cycle.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_opening_landing_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --opening-landing-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/opening-landing-qa")
 
 # The source Start edge is sampled and latched during the opening sequence,
 # then returns through the New Game field setup without running A/B as skips.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_opening_start_skip_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --opening-start-skip-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/opening-start-skip-qa"
                  60 schedule)
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_opening_start_skip_middle_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --opening-start-skip-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/opening-start-skip-middle-qa"
                  900 stage2_first_loop)
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_opening_start_skip_late_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --opening-start-skip-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/opening-start-skip-late-qa"
                  1600 orchestrator_loop)
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_opening_start_skip_chopper_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --opening-start-skip-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/opening-start-skip-chopper-qa"
                  2400 stage_loop)
@@ -1458,7 +1462,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_opening_start_skip_chopp
 # and capture complete start/midpoint/settled screens from the Gator Shaman
 # route.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_opening_wilderness_pan_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --opening-wilderness-pan-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/opening-wilderness-pan-qa")
 
@@ -1466,14 +1470,14 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_opening_wilderness_pan_q
 # 0x5A328 steps them once every nine frames. The head SAT and right actor plate
 # share this palette while the six timed body/smoke frames continue separately.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_opening_ambush_flash_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --opening-ambush-flash-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/opening-ambush-flash-qa")
 
 # The orc's four source map patches, delayed white hit palette, nine-update
 # fade, timed body records, and center clear must stay aligned with 0x5A0B2.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_opening_orc_timeline_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --opening-orc-timeline-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/opening-orc-timeline-qa")
 
@@ -1481,7 +1485,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_opening_orc_timeline_qa
 # terminal event, ROM fills that region with the blank tile before drawing the
 # death pose. Verify the full-screen lifetime and the cockpit handoff.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_opening_death_layer_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --opening-death-layer-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/opening-death-layer-qa")
 
@@ -1489,7 +1493,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_opening_death_layer_qa
 # (0xC000/0xE000) while the moving trivid-right list is low priority (0x6000).
 # Whole-screen QA checks these layers across the full 0x115-frame scene loop.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_opening_trivid_layer_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --opening-trivid-layer-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/opening-trivid-layer-qa")
 
@@ -1498,27 +1502,27 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_opening_trivid_layer_qa
 # VBlanks, fades back out, then holds title on black for 0x5A updates before
 # revealing the first Shadowrun logo column.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_boot_fasa_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --boot-fasa-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/boot-fasa-qa")
 
 # Capture the ROM-timed Sega lightning phases as composed Qt frames, including
 # the palette colors and the strobe handoff that clears the effect.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_sega_shock_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --sega-shock-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/sega-shock-qa")
 
 # Compare the Lua-driven SEGA reveal against independent GPGX screenshots,
 # paired with the 30-fps longplay checkpoints documented in the visual audit.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_sega_logo_reveal_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --sega-logo-reveal-qa
                  "${CMAKE_CURRENT_SOURCE_DIR}/../../../research/docs/ghidra/visual-audits/references/boot-sega-logo"
                  "${CMAKE_CURRENT_BINARY_DIR}/sega-logo-reveal-qa")
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_action_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-action-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-action-qa")
 
@@ -1526,7 +1530,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_action_qa
 # throwable inputs run through live FieldSceneRuntime inputs. These dumps are
 # internal route evidence, not an independent Genesis visual reference.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_player_action_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-player-action-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-player-action-qa")
 
@@ -1534,7 +1538,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_player_action_qa
 # collision-accepted motion, walk-frame cadence, release-to-idle, and the
 # replacement actor draw all have visible checkpoints in this scene.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_movement_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-movement-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-movement-qa")
 
@@ -1543,7 +1547,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_movement_qa
 # movement census so this field interaction has a focused route test.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_scene17_unidentified_contact_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-scene17-unidentified-contact-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-scene17-unidentified-contact-qa")
 
@@ -1551,7 +1555,7 @@ add_shadowrun_qt_qa_case(
 # dialogue profile, but has its own collision record and source map.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_scene10_northwest_contact_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-scene10-northwest-contact-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-scene10-northwest-contact-qa")
 
@@ -1560,7 +1564,7 @@ add_shadowrun_qt_qa_case(
 # the measured first-visible update and decrements the shared 60-frame lock.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_scene10_generic_contact_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-scene10-generic-contact-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-scene10-generic-contact-qa")
 
@@ -1569,7 +1573,7 @@ add_shadowrun_qt_qa_case(
 # addition to the focused first-visible timing fixture above.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_scene10_generic_contact_input_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-scene10-generic-contact-input-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-scene10-generic-contact-input-qa")
 
@@ -1578,28 +1582,28 @@ add_shadowrun_qt_qa_case(
 # resulting dialogue frame per scene.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_bulk_generic_contacts_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-bulk-generic-contacts-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-bulk-generic-contacts-qa")
 
 # Verify the physical Crime Mall route and the post-load ILENE_MET actor gate.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_crime_mall_ilene_gate_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-crime-mall-ilene-gate-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-crime-mall-ilene-gate-qa")
 
 # Reuse the same route probe for Riannon's event-3 entrance to shared Scene 13.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_riannons_magic_shop_entry_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-riannons-magic-shop-entry-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-riannons-magic-shop-entry-qa")
 
 # The clinic's event-6 doorway is another source-routed entrance to Scene 13.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_dr_bobs_clinic_entry_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-dr-bobs-clinic-entry-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-dr-bobs-clinic-entry-qa")
 
@@ -1619,33 +1623,33 @@ add_test(NAME shadowrun_ghidra_conversion_qt_field_map_event_system_qa
 # zero; keep several full-frame captures so timer and screen clearing stay in
 # sync.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_transition_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-transition-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-transition-qa")
 
 # Walk into every ROM event-16 map edge using controller input, then require
 # the field runtime to select the ROM scene variant for that exit.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_edge_exit_scene0_west_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-edge-exit-qa scene0_west
                  "${CMAKE_CURRENT_BINARY_DIR}/field-edge-exit-qa/scene0-west")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_edge_exit_scene0_east_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-edge-exit-qa scene0_east
                  "${CMAKE_CURRENT_BINARY_DIR}/field-edge-exit-qa/scene0-east")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_edge_exit_scene3_east_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-edge-exit-qa scene3_east
                  "${CMAKE_CURRENT_BINARY_DIR}/field-edge-exit-qa/scene3-east")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_edge_exit_scene5_west_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-edge-exit-qa scene5_west
                  "${CMAKE_CURRENT_BINARY_DIR}/field-edge-exit-qa/scene5-west")
 
 # Exercise both ROM event-16 transitions in one live controller route so the
 # destination collision map is active before the runner walks back to Scene 5.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_edge_exit_scene5_downtown_roundtrip_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-edge-exit-qa scene5_downtown_roundtrip
                  "${CMAKE_CURRENT_BINARY_DIR}/field-edge-exit-qa/scene5-downtown-roundtrip")
 
@@ -1654,24 +1658,24 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_edge_exit_scene5_d
 # Security Terminal result prompt. Captures also verify full-scene replacement
 # and clearing the modal before returning to the field.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_terrain_mark_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-terrain-mark-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-terrain-mark-qa")
 # World-effect FF2700/FF4700 writes repaint the changed 32x32 cell from a
 # donor cell with the same word pair (same rule as the terrain mark).
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_world_effect_repaint_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-world-effect-repaint-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-world-effect-repaint-qa")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_vdp_mirror_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-vdp-mirror-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-vdp-mirror-qa")
 set_tests_properties(shadowrun_ghidra_conversion_qt_field_vdp_mirror_qa
     PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;SRX_VDP_MODEL=0")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_vdp_compose_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-vdp-compose-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-vdp-compose-qa")
 set_tests_properties(shadowrun_ghidra_conversion_qt_field_vdp_compose_qa
@@ -1680,43 +1684,43 @@ set_tests_properties(shadowrun_ghidra_conversion_qt_field_vdp_compose_qa
 # Field audio rules: scene-init music (profile +0x40 via audio.lua), the
 # Start-menu op-0x20 duck and its restore, music on a scene change.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_audio_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-audio-qa)
 # New-game starter handgun profiles exercise 0x55640 during spawn service.
 # Seed 0xDF65 yields distinct source counts for the Samurai, Decker, and
 # Gator Shaman presets after their different Firearms and command pools.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_pistol_attack_seed_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-archetype samurai
                  --field-pistol-attack-seed-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-pistol-attack-seed-qa")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_pistol_attack_seed_decker_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-archetype decker
                  --field-pistol-attack-seed-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-pistol-attack-seed-decker-qa")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_pistol_attack_seed_gator_shaman_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-archetype gator_shaman
                  --field-pistol-attack-seed-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-pistol-attack-seed-gator-shaman-qa")
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_world_activity_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-world-activity-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-world-activity-qa")
 
 # Party wipe runs the 0xC64C failure modal before the wake passage, then follows
 # the 0x136DE scene route to the ROM's DocWagon or Little Chiba arrival record [C].
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_party_wipe_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-party-wipe-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-party-wipe-qa")
 
 # Seed the traced 0x2CE0 inputs, then exercise the normal Qt coordinator,
 # Scene-47 preparation, ROM spawn override, and Lua-selected actor list.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_mode_13_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-mode-13-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-mode-13-entry-qa")
 
@@ -1725,7 +1729,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_mode_13_entry_qa
 # live field renderer. The selector rolls are injected so this QA isolates the
 # spawn path; it does not claim to cover the random chance/frame gate.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_random_encounter_spawn_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-random-encounter-spawn-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-random-encounter-spawn-qa")
 
@@ -1734,7 +1738,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_random_encounter_s
 # C0B2 corpse DEAD and 0xA91C keeps it an active, drawn record on its final
 # frame; only spell-death (0xA9A6) and Wendigo (0xA9DE) lists reach 0x1E514.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_corpse_persistence_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-corpse-persistence-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-corpse-persistence-qa")
 
@@ -1742,14 +1746,14 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_corpse_persistence
 # building collision record, let scene 52 reach a natural 0x1E166 clock
 # opportunity, and capture deterministic actor dispatch in scenes 50-53.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_abandoned_building_encounter_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --abandoned-building-encounter-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/abandoned-building-encounter-qa")
 
 # Scene 26's selector pair 0+0 opens the Hidden Camera prompt; continue
 # through its Quickness check, failed-check alarm, and result-page capture.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_hidden_camera_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-hidden-camera-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-hidden-camera-qa")
 
@@ -1757,7 +1761,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_hidden_camera_qa
 # at 0x20FEC and verifies the weighted outcome reaches its Lua dialogue task.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_security_guard_weighted_event_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-security-guard-weighted-event-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-security-guard-weighted-event-qa")
 
@@ -1765,14 +1769,14 @@ add_shadowrun_qt_qa_case(
 # 0x20F5A. Check its Lua-owned prompt, source labels, and frame dump.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_company_man_confrontation_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-company-man-confrontation-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-company-man-confrontation-qa")
 
 # Scene 3's sum-4 selector opens the shared Lone Star patrol prompt at 0x20F12.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_lone_star_patrol_stop_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-lone-star-patrol-stop-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-lone-star-patrol-stop-qa")
 
@@ -1780,19 +1784,19 @@ add_shadowrun_qt_qa_case(
 # their actor lists and no-actor escape path cannot inherit prior sequences.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_lone_star_patrol_run_partial_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-lone-star-patrol-run-partial-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-lone-star-patrol-run-partial-qa")
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_lone_star_patrol_run_escape_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-lone-star-patrol-run-escape-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-lone-star-patrol-run-escape-qa")
 
 # Scene 26's sum-1 selector opens the Company Man event. Confirm the Insult
 # reply displays the resource-variant clue and returns through the saved scene.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_company_man_toothpick_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-company-man-toothpick-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-company-man-toothpick-qa")
 
@@ -1800,7 +1804,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_company_man_toothp
 # terminal text, and the common same-map field return.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_phantasmal_watcher_refusal_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-phantasmal-watcher-refusal-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-phantasmal-watcher-refusal-qa")
 
@@ -1808,19 +1812,19 @@ add_shadowrun_qt_qa_case(
 # reward result through ordinary A input and the same-map return.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_phantasmal_watcher_accept_zero_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-phantasmal-watcher-accept-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-phantasmal-watcher-accept-zero-qa"
     0)
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_phantasmal_watcher_accept_one_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-phantasmal-watcher-accept-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-phantasmal-watcher-accept-one-qa"
     1)
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_phantasmal_watcher_accept_reward_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-phantasmal-watcher-accept-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-phantasmal-watcher-accept-reward-qa"
     2)
@@ -1834,12 +1838,12 @@ set_tests_properties(
 # Run each mutually exclusive faction list in a fresh runtime so the first
 # encounter's active actors do not consume slots in the second source branch.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_faction_mafia_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-hidden-camera-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-faction-mafia-qa"
                  --field-faction-route mafia_eye_fivers)
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_faction_halloweeners_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-hidden-camera-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-faction-halloweeners-qa"
                  --field-faction-route halloweeners)
@@ -1848,25 +1852,25 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_faction_halloweene
 # cases use each scene's weighted-selector ticket and retain separate
 # runtimes for the mutually exclusive faction lists.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_faction_scene1_mafia_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-hidden-camera-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-faction-scene1-mafia-qa"
                  --field-faction-route mafia_eye_fivers
                  --field-faction-scene 1)
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_faction_scene1_halloweeners_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-hidden-camera-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-faction-scene1-halloweeners-qa"
                  --field-faction-route halloweeners
                  --field-faction-scene 1)
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_faction_scene3_mafia_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-hidden-camera-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-faction-scene3-mafia-qa"
                  --field-faction-route mafia_eye_fivers
                  --field-faction-scene 3)
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_faction_scene3_halloweeners_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-hidden-camera-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-faction-scene3-halloweeners-qa"
                  --field-faction-route halloweeners
@@ -1876,21 +1880,21 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_faction_scene3_hal
 # runner, and observe the connected 0x1514E spawn, ammo, sound, and 0xB39A/C042
 # presentation in full-screen captures.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_npc_item_action_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-npc-item-action-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-npc-item-action-qa")
 
 # Exercise the matched default-list corp-guard template through the shared
 # item spawn, ammo, audio, C042 pose, and full-screen renderer paths.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_default_guard_item_action_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-default-guard-item-action-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-default-guard-item-action-qa")
 
 # Force Scene 0's ROM sum-0 encounter list, place its source Hell Hound inside
 # the close-target band, and review the complete screen through phase 4 release.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_hound_close_effect_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-hound-close-effect-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-hound-close-effect-qa")
 
@@ -1898,14 +1902,14 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_hound_close_effect
 # runner, and ROM-selected Lone Star mage. Lua timing and target effect ownership
 # are asserted separately by shadowrun_gameplay_script_runtime_qa.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_spell_effect_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-spell-effect-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-spell-effect-qa")
 
 # Follow the live Gator Shaman Mana Zap input through B target selection,
 # delayed impact, E0 spell death, and retirement of Scene 20's static slot-5 guard.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_player_spell_static_guard_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-player-spell-static-guard-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-player-spell-static-guard-qa"
                  --field-archetype gator)
@@ -1913,13 +1917,13 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_player_spell_stati
 # Cast both source Barrier action codes with the normal Lua player-action path,
 # then verify the five-cell collision overlay, recast, expiry, and scene reset.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_barrier_collision_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-barrier-collision-qa)
 
 # Draw the 0x4ADC barrier sprite: four-frame loop, two of five segments per
 # frame rotating with the lifetime; writes an eight-frame contact sheet.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_barrier_sprite_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-barrier-sprite-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-barrier-sprite-qa")
 
@@ -1929,13 +1933,13 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_barrier_sprite_qa
 # transition and confirm the source-selected scene-0 destination.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_building_exit_timing_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-building-exit-timing-qa
     "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/map_coverage/rows.tsv"
     "${CMAKE_CURRENT_BINARY_DIR}/building-exit-timing-qa.tsv")
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_jump_house_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-jump-house-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-jump-house-entry-qa")
 
@@ -1944,11 +1948,11 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_jump_house_entry_q
 # flags and runner inventory survive save restore.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_building_service_exit_sweep_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-building-service-exit-sweep-qa)
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_boris_greenhouse_dialogue_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-boris-greenhouse-dialogue-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-boris-greenhouse-dialogue-qa")
 
@@ -1956,11 +1960,11 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_boris_greenhouse_d
 # starts verify the ROM's slot-before-wallet rejection order and both failure
 # messages, with a clean return to Scene 2.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_boris_greenhouse_passkey_full_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-boris-greenhouse-passkey-full-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-boris-greenhouse-passkey-full-qa")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_boris_greenhouse_passkey_funds_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-boris-greenhouse-passkey-funds-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-boris-greenhouse-passkey-funds-qa")
 
@@ -1968,7 +1972,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_boris_greenhouse_p
 # free runner slot, and verify the wallet, cleared phase byte, and save restore.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_boris_greenhouse_mach22_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-boris-greenhouse-mach22-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-boris-greenhouse-mach22-qa")
 
@@ -1976,7 +1980,7 @@ add_shadowrun_qt_qa_case(
 # both map-placed Strike Team actors, capture the response page, and return to
 # Scene 2 with the encounter active.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_boris_greenhouse_strike_team_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-boris-greenhouse-strike-team-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-boris-greenhouse-strike-team-qa")
 
@@ -1984,39 +1988,39 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_boris_greenhouse_s
 # event-0 rectangle independently with ordinary Down input. The null-table
 # route restores the saved Scene-1 doorway anchor and outward heading.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_wanderer_south_exit_record_7_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-wanderer-south-exit-record-7-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-wanderer-south-exit-record-7-qa")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_wanderer_south_exit_record_8_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-wanderer-south-exit-record-8-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-wanderer-south-exit-record-8-qa")
 
 # Enter the Big Rhino booth with ordinary movement and verify the ROM-selected
 # Mortimer Reed first-visit page, portrait, and three-choice root.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_big_rhino_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-big-rhino-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-big-rhino-entry-qa")
 
 # Enter the Wanderer after FFFC1E bit 16 and verify its blank-profile,
 # no-choice booth-vacated page using ordinary movement into event 30.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_wanderer_vacated_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-wanderer-vacated-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-wanderer-vacated-entry-qa")
 
 # Enter Icarus Descending through its scene-12/event-30 rectangle with normal
 # Up input and the ROM access flag, then capture Caleb's first meeting.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_icarus_caleb_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-icarus-caleb-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-icarus-caleb-entry-qa")
 
 # Use the same physical event record with FFFC1E bit 10 clear. The Lua link
 # must show the ROM bodyguard rejection and leave the quest state untouched.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_icarus_blocked_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-icarus-blocked-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-icarus-blocked-entry-qa")
 
@@ -2024,38 +2028,38 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_icarus_blocked_ent
 # fixture, then verify service 21's first-entry conversation and field return.
 # Scene 54 is selected only by the later, quest-gated tomb-departure choice.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_first_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-tarislar-first-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-tarislar-first-entry-qa")
 
 # Seed the completed Ito briefing and Renraku map item, then enter record 67
 # by normal movement to defend the ROM-gated repeat-service page and map path.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_repeat_service_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-tarislar-repeat-service-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-tarislar-repeat-service-qa")
 
 # Seed the pre-Frosty story state and verify service 21's guarded passage
 # returns Joshua to scene 1 without applying the first-entry transition.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_guarded_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-tarislar-guarded-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-tarislar-guarded-entry-qa")
 
 # Exercise the ROM's guarded More edge into Harlequin from a fresh field start.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_guarded_more_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-tarislar-guarded-more-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-tarislar-guarded-more-qa")
 
 # Exercise both signed FFF0D5 result pages by reaching record 67 with ordinary
 # field movement. Each path must remain on scene 1 after its one-page prompt.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_positive_alternate_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-tarislar-positive-alternate-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-tarislar-positive-alternate-qa")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_negative_alternate_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-tarislar-negative-alternate-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-tarislar-negative-alternate-qa")
 
@@ -2063,7 +2067,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_negative_
 # source flags, then confirm its Lua-owned intro, choices, same-map leave, and
 # clean return without taking the table's numeric scene-53 route.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_city_inn_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-tarislar-city-inn-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-tarislar-city-inn-qa")
 
@@ -2071,17 +2075,17 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_city_inn_
 # ordinary input from the same ROM record: 30 pays, 29 is insufficient, and
 # declining keeps the exact-funds wallet unchanged.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_city_inn_paid_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-tarislar-city-inn-payment-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-tarislar-city-inn-paid-qa"
                  paid)
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_city_inn_insufficient_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-tarislar-city-inn-payment-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-tarislar-city-inn-insufficient-qa"
                  insufficient)
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_city_inn_declined_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-tarislar-city-inn-payment-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-tarislar-city-inn-declined-qa"
                  declined)
@@ -2090,22 +2094,22 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_city_inn_
 # Recruit and Thanks outcomes, then follow each source profile/page transition
 # through David's timed Holopix and the same-map return.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_city_inn_tabatha_caleb_recruit_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-tarislar-city-inn-tabatha-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-tarislar-city-inn-tabatha-caleb-recruit-qa"
                  tabatha_caleb_recruit)
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_city_inn_tabatha_caleb_thanks_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-tarislar-city-inn-tabatha-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-tarislar-city-inn-tabatha-caleb-thanks-qa"
                  tabatha_caleb_thanks)
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_city_inn_tabatha_errascoe_recruit_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-tarislar-city-inn-tabatha-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-tarislar-city-inn-tabatha-errascoe-recruit-qa"
                  tabatha_errascoe_recruit)
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_city_inn_tabatha_errascoe_thanks_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-tarislar-city-inn-tabatha-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-tarislar-city-inn-tabatha-errascoe-thanks-qa"
                  tabatha_errascoe_thanks)
@@ -2114,7 +2118,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_city_inn_
 # ROM event-table value is scene 13, but the dialog consumes that destination
 # and opens Hotel Options on the same map after the 50-nuyen payment.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_wylie_gala_inn_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-wylie-gala-inn-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-wylie-gala-inn-qa")
 
@@ -2128,7 +2132,7 @@ foreach(_council_inn_route IN ITEMS
            "${_council_inn_route}")
     add_shadowrun_qt_qa_case(
         shadowrun_ghidra_conversion_qt_field_council_island_inn_${_council_inn_route_id}_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --field-council-island-inn-qa
         "${CMAKE_CURRENT_BINARY_DIR}/field-council-island-inn-qa/${_council_inn_route}"
         "${_council_inn_route}")
@@ -2137,16 +2141,16 @@ endforeach()
 # Walk into Club Penumbra and follow the qualifying Mako activity through
 # Scene 17's four actor transitions and delayed result callback.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_penumbra_mako_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-penumbra-mako-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-penumbra-mako-qa")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_penumbra_mako_pointblank_probe_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-penumbra-mako-pointblank-probe-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-penumbra-mako-pointblank-probe-qa")
 add_test(NAME shadowrun_beat_w7_b11_mako_defeat
     COMMAND shadowrun_ghidra_conversion_qt_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --field-penumbra-mako-live-combat-qa
         "${CMAKE_CURRENT_BINARY_DIR}/beat-w7-b11-mako-defeat")
 set_tests_properties(shadowrun_beat_w7_b11_mako_defeat PROPERTIES
@@ -2156,77 +2160,77 @@ set_tests_properties(shadowrun_beat_w7_b11_mako_defeat PROPERTIES
 # Cover the entry choices, reputation and wallet rejections, and the known
 # Mako story-gate outcomes, including both lead sources.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_penumbra_reputation_rejection_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-penumbra-reputation-rejection-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-penumbra-reputation-rejection-qa")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_penumbra_insufficient_funds_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-penumbra-insufficient-funds-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-penumbra-insufficient-funds-qa")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_penumbra_story_gate_closed_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-penumbra-story-gate-closed-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-penumbra-story-gate-closed-qa")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_penumbra_doorman_later_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-penumbra-doorman-later-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-penumbra-doorman-later-qa")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_penumbra_fee_later_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-penumbra-fee-later-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-penumbra-fee-later-qa")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_penumbra_mako_defeated_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-penumbra-mako-defeated-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-penumbra-mako-defeated-qa")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_penumbra_mako_lead_missing_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-penumbra-mako-lead-missing-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-penumbra-mako-lead-missing-qa")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_penumbra_mako_mode_flag_lead_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-penumbra-mako-mode-flag-lead-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-penumbra-mako-mode-flag-lead-qa")
 
 # Reach Gates Undersound's source event-3 frontage, exercise gated title
 # service 15, and verify the one-page Ogami departure result returns to scene 0.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_gates_undersound_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-gates-undersound-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-gates-undersound-qa")
 
 # Enter Renraku's scene-5/event-6 record through ordinary movement and verify
 # the ROM-gated entry page resumes the event table's resource activity 35.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_renraku_offices_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-renraku-offices-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-renraku-offices-qa")
 
 # Exercise Fuchi's conditional maglock frontage and title-service-14 entry to
 # resource activity 21 using ordinary field movement.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_fuchi_offices_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-fuchi-offices-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-fuchi-offices-qa")
 
 # Enter the gated Fuchi office, then physically reach its event-31 Main Menu
 # and check the ROM-seeded Matrix target for resource scene 21.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_fuchi_matrix_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-fuchi-matrix-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-fuchi-matrix-entry-qa")
 
 # Enter resource scene 26, reach its event-31 menu through ordinary movement,
 # and verify the ROM-seeded Matrix system/node survive the Lua handoff.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_resource_matrix_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene26-event31-matrix-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-resource-matrix-entry-qa")
 
 # Contact Penumbra Lone Star through ordinary event 6, verify its desk pages,
 # then confirm the site handler cancels the generic scene-41 destination.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_penumbra_lone_star_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-penumbra-lone-star-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-penumbra-lone-star-entry-qa")
 
@@ -2234,7 +2238,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_penumbra_lone_star
 # target, contact its Scene-3 doorway, and verify the target page and A800 actor.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_employee_recruitment_target_pedestrian_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-employee-recruitment-target-pedestrian-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-employee-recruitment-target-pedestrian-qa")
 
@@ -2242,7 +2246,7 @@ add_shadowrun_qt_qa_case(
 # and into the Scene-26 A800 candidate list.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_employee_recruitment_ares_pedestrian_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-employee-recruitment-ares-pedestrian-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-employee-recruitment-ares-pedestrian-qa")
 
@@ -2250,7 +2254,7 @@ add_shadowrun_qt_qa_case(
 # and assert the selected Scene-35 A800 outcome against its live ROM gates.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_employee_recruitment_renraku_pedestrian_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-employee-recruitment-renraku-pedestrian-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-employee-recruitment-renraku-pedestrian-qa")
 
@@ -2258,7 +2262,7 @@ add_shadowrun_qt_qa_case(
 # and resolve the Scene-30 pedestrian from the live A800 source gates.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_employee_recruitment_initializer5_mitsuhama_pedestrian_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-employee-recruitment-initializer5-mitsuhama-pedestrian-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-employee-recruitment-initializer5-mitsuhama-pedestrian-qa")
 
@@ -2266,7 +2270,7 @@ add_shadowrun_qt_qa_case(
 # retaining the Scene-21 choice-1 candidate through its late index rejection.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_employee_recruitment_initializer5_fuchi_scene0_pedestrian_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-employee-recruitment-initializer5-fuchi-scene0-pedestrian-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-employee-recruitment-initializer5-fuchi-scene0-pedestrian-qa")
 
@@ -2274,7 +2278,7 @@ add_shadowrun_qt_qa_case(
 # retaining the Scene-21 choice-2 candidate through its late index rejection.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_employee_recruitment_initializer5_fuchi_scene3_pedestrian_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-employee-recruitment-initializer5-fuchi-scene3-pedestrian-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-employee-recruitment-initializer5-fuchi-scene3-pedestrian-qa")
 
@@ -2282,7 +2286,7 @@ add_shadowrun_qt_qa_case(
 # retaining the Scene-30 choice-1 candidate through its late index rejection.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_employee_recruitment_initializer5_mitsuhama_scene3_pedestrian_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-employee-recruitment-initializer5-mitsuhama-scene3-pedestrian-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-employee-recruitment-initializer5-mitsuhama-scene3-pedestrian-qa")
 
@@ -2290,14 +2294,14 @@ add_shadowrun_qt_qa_case(
 # ordinary Up input, accept the Yes prompt, and verify the three travel pages
 # before the route enters scene 54.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_tomb_departure_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-tarislar-tomb-departure-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-tarislar-tomb-departure-qa")
 
 # Select No on the same ROM gate set and prove the task-result guard keeps the
 # retained scene-1 route instead of loading scene 54.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_tomb_decline_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-tarislar-tomb-decline-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-tarislar-tomb-decline-qa")
 
@@ -2308,7 +2312,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_tomb_decl
 # B opens the Jump House referral, and A returns to a freshly drawn field.
 # Every checkpoint is a complete 320x224 screen dump for visual review.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_stoker_collision_to_dialogue_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-stoker-collision-to-dialogue-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-stoker-collision-to-dialogue-qa")
 
@@ -2339,7 +2343,7 @@ add_test(NAME shadowrun_ghidra_conversion_qt_startup_menu_conversion
 # fade and generic prompt, enters the shop with A, then verifies a clean field
 # redraw after Start. No mode/event tuple is injected.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_ares_collision_shop_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-ares-collision-shop-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-ares-collision-shop-qa")
 
@@ -2347,21 +2351,21 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_ares_collision_sho
 # entry text/profile sprites, Lua service IDs, mode-0 Weapon's World and
 # mode-5 Merlin's Lore menus, plus boundaries for the two catalogs still open.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene5_store_service_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene5-store-service-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene5-store-service-entry-qa")
 
 # Wire-Masters mode 7 uses a direct eight-item cyberware selector and its own
 # ROM cost, Essence, tier replacement, and transaction-message paths.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_wire_masters_upgrade_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-wire-masters-upgrade-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-wire-masters-upgrade-qa")
 
 # MicroTronics' deck-present mode-6 result-2 path buys the three ROM model
 # rows at 0x1AB196, applying their typed hardware fields and wallet costs.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_microtronics_deck_upgrade_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-microtronics-deck-upgrade-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-microtronics-deck-upgrade-qa")
 
@@ -2370,7 +2374,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_microtronics_deck_
 # choice panel. C/Walk Away returns to a clean field-only redraw. The QA writes
 # actual.bmp and clears its dedicated directory before every run.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_physical_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene20-physical-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene20-physical-entry-qa")
 
@@ -2378,7 +2382,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_physical_e
 # ordinary Scene-2 doorway, and verify the host consumes bit 26 and schedules
 # the same 0x78-frame timeout as ROM 0x1689A/0x1DBAA.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_entry_gate_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene20-entry-gate-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene20-entry-gate-qa")
 
@@ -2386,7 +2390,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_entry_gate
 # doorway with ordinary movement, and check that Lua arms transient FFE182
 # while the existing route still enters Scene 20.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_ilene_prerequisite_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene20-ilene-prerequisite-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene20-ilene-prerequisite-qa")
 
@@ -2395,7 +2399,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_ilene_prer
 # 0x7F rectangle with ordinary Left and Up input. Keep Up held through the
 # following service update, then verify source-context return and retry latch.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_c0_exit_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene20-c0-exit-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene20-c0-exit-qa")
 
@@ -2404,7 +2408,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_c0_exit_qa
 # prompt and Hospital Options on the same map; Exit -> Yes returns the lead
 # outward (heading 0x8000).
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_little_chiba_hospital_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-little-chiba-hospital-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-little-chiba-hospital-qa")
 
@@ -2412,7 +2416,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_little_chiba_hospi
 # (resource scene 0x1A); this captures the complete destination scene after
 # the typed world-activity resource selection and scene re-entry.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene26_event1_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene26-event1-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene26-event1-entry-qa")
 
@@ -2420,14 +2424,14 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene26_event1_ent
 # static profile checkpoint to open its two source maglock gates and walk to
 # the candidate through the live collision/contact path.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene26_a800_contact_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene26-a800-contact-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene26-a800-contact-qa")
 
 # Exercise the other reachable 0x0D3A bound-2 result from the same physical
 # Scene-2 event-1 route, then follow its Scene-26 candidate contact path.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene26_a800_choice2_contact_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene26-a800-contact-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene26-a800-choice2-contact-qa"
                  --field-scene26-a800-choice 2)
@@ -2435,13 +2439,13 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene26_a800_choic
 # A ROM-valid type-5 run targeting Little Chiba shows its diversion passage
 # before resuming the same event-table transition into resource scene 26.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene26_johnson_run_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene26-johnson-run-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene26-johnson-run-entry-qa")
 
 # The type-4 package-recovery passage uses the same matched-target ordering.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene26_package_recovery_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene26-package-recovery-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene26-package-recovery-entry-qa")
 
@@ -2449,7 +2453,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene26_package_re
 # movement must publish event 9, show the ROM response passage, then resume the
 # event-table route into resource scene 26.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene2_gang_contract_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene2-gang-contract-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene2-gang-contract-entry-qa")
 
@@ -2458,7 +2462,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene2_gang_contra
 # tuple. Wrong-target/no-run states use each map's ordinary event-table route.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_gang_contract_target_entry_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-gang-contract-target-entry-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-gang-contract-target-entry-qa")
 
@@ -2466,19 +2470,19 @@ add_shadowrun_qt_qa_case(
 # player/NPC firearm services with each distinct New Game starter profile.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_eye_fivers_fight_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-archetype samurai
     --field-eye-fivers-fight-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-eye-fivers-fight-qa")
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_eye_fivers_fight_decker_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-archetype decker
     --field-eye-fivers-fight-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-eye-fivers-fight-decker-qa")
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_eye_fivers_fight_gator_shaman_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-archetype gator_shaman
     --field-eye-fivers-fight-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-eye-fivers-fight-gator-shaman-qa")
@@ -2489,7 +2493,7 @@ add_shadowrun_qt_qa_case(
 # extracted profile group. Captures cover the full selector, animation, and
 # clean destination field with its HUD.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_elevator_physical_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-elevator-physical-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-elevator-physical-entry-qa")
 
@@ -2497,58 +2501,58 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_elevator_physical_
 # 21/22/23/24. Walk from its descriptor spawn into event 29, visit all four
 # floor selections, then ride to scene 22 and inspect every captured frame.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_elevator_scene25_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-elevator-scene25-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-elevator-scene25-entry-qa")
 
 # Start from the Scene-25 descriptor checkpoint and cross its event-31 record
 # 124 from the adjacent cell to verify the Lua-seeded Matrix target.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene25_matrix_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene25-matrix-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene25-matrix-entry-qa")
 
 # Start from the Scene-28 descriptor checkpoint and cross its event-31 record
 # 135 from the adjacent cell to verify the Lua-seeded Matrix target.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene28_matrix_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene28-matrix-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene28-matrix-entry-qa")
 
 # Start from the Scene-29 descriptor checkpoint and cross its event-31 record
 # 135 from the adjacent cell to verify the Lua-seeded Matrix target.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene29_matrix_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene29-matrix-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene29-matrix-entry-qa")
 
 # Exercise the event-31 Main Menu and Lua Matrix targets from fixed ROM
 # descriptor checkpoints in resource scenes 30-34.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene30_matrix_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene30-matrix-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene30-matrix-entry-qa")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene31_matrix_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene31-matrix-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene31-matrix-entry-qa")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene32_matrix_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene32-matrix-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene32-matrix-entry-qa")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene33_matrix_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene33-matrix-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene33-matrix-entry-qa")
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene34_matrix_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene34-matrix-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene34-matrix-entry-qa")
 
 function(add_resource_scene_matrix_entry_qa scene_id)
     add_shadowrun_qt_qa_case(
         shadowrun_ghidra_conversion_qt_field_scene${scene_id}_matrix_entry_qa
-        --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+        --assets "${SHADOWRUN_ASSET_DIR}"
         --field-resource-scene-matrix-entry-qa
         "${scene_id}"
         "${CMAKE_CURRENT_BINARY_DIR}/field-scene${scene_id}-matrix-entry-qa")
@@ -2562,21 +2566,21 @@ endforeach()
 # through each member-scene event-29 trigger, then test scene 22's event-31
 # Matrix route from its adjacent cell.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_elevator_scene25_group_roundtrip_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-elevator-scene25-group-roundtrip-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-elevator-scene25-group-roundtrip-qa")
 
 # Continue the same elevator chain from Scene 22 to Scene 24, then verify its
 # separate ROM-seeded Matrix node through Scene 24 record 136.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_elevator_scene24_matrix_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-elevator-scene25-matrix24-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-elevator-scene24-matrix-entry-qa")
 
 # Continue the Fuchi elevator route to Scene 23 and verify its separate
 # event-31 Matrix node from ROM record 159.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_elevator_scene23_matrix_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-elevator-scene25-matrix23-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-elevator-scene23-matrix-entry-qa")
 
@@ -2585,7 +2589,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_elevator_scene23_m
 # verify the group starts at floor index 0, then ride to scene 27 and inspect
 # every frame through the clean scene replacement.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_elevator_scene29_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-elevator-scene29-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-elevator-scene29-entry-qa")
 
@@ -2593,35 +2597,35 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_elevator_scene29_e
 # 30/31/32/33. Walk from its descriptor spawn into event 29, visit all four
 # floor selections, then ride to scene 31 and inspect every captured frame.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_elevator_scene34_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-elevator-scene34-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-elevator-scene34-entry-qa")
 
 # Enter the 30/31/32/33 group from scene 34, then follow source selector
 # handoffs through each member-scene event-29 trigger and back to scene 31.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_elevator_scene34_group_roundtrip_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-elevator-scene34-group-roundtrip-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-elevator-scene34-group-roundtrip-qa")
 
 # Scene 40 is the non-member entry scene for the source child-scene group
 # 35/36/37/38/39. Walk north into event 29, visit every floor, then ride to 36.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_elevator_scene40_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-elevator-scene40-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-elevator-scene40-entry-qa")
 
 # Enter the 35/36/37/38/39 group from scene 40, then follow native selector
 # handoffs through each member-scene event-29 trigger and back to scene 36.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_elevator_scene40_group_roundtrip_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-elevator-scene40-group-roundtrip-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-elevator-scene40-group-roundtrip-qa")
 
 # Scene 43 enters the 41/42 group; continue through both member-scene triggers
 # to verify the source current-floor index and the complete group round trip.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_elevator_scene43_group_roundtrip_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-elevator-scene43-group-roundtrip-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-elevator-scene43-group-roundtrip-qa")
 
@@ -2630,7 +2634,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_elevator_scene43_g
 # Game party inventory is checked before the choice; this is not a synthetic
 # prompt or injected world event.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_grenade_no_item_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene20-grenade-no-item-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene20-grenade-no-item-qa")
 # Follow the same physical map route with one QA-only passkey in the active
@@ -2638,7 +2642,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_grenade_no
 # sound 0x4B, preserve the item, update the map counter, and return without a
 # leftover modal or HUD layer drawn over the field.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_passkey_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene20-passkey-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene20-passkey-qa")
 # Follow the same physical route with a QA-only quality-1 passkey. ROM 0x21628
@@ -2646,7 +2650,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_passkey_qa
 # retain the generic three-choice prompt, leave the key and map untouched, and
 # request no unlock sound before Walk Away returns to the field.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_insufficient_passkey_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene20-insufficient-passkey-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene20-insufficient-passkey-qa")
 # The US ROM's Samurai template at 0x7291A has Electronics 0 at +0x8A. Follow
@@ -2654,7 +2658,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_insufficie
 # without running the random trial, changing the map/inventory, or adding a
 # sound.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_electronics_no_skill_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-archetype samurai
                  --field-scene20-electronics-no-skill-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene20-electronics-no-skill-qa")
@@ -2662,7 +2666,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_electronic
 # below-target no-kit trial; ROM 0x21692 must show the klaxon text and arm the
 # scene-0x14 timeout without changing selection, inventory, map, or audio.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_electronics_alert_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-archetype decker
                  --field-scene20-electronics-alert-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene20-electronics-alert-qa")
@@ -2671,7 +2675,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_electronic
 # from event 2, then a QA-seeded Electronics Kit trial that opens the lock.
 # Pin source PRNG state only at tested action boundaries.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_electronics_trials_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-archetype decker
                  --field-scene20-electronics-trials-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene20-electronics-trials-qa")
@@ -2680,7 +2684,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene20_electronic
 # identity or event code; this QA checks the ROM's side-step fallback, its
 # neutral release, and the record's event-0/no-dialogue result.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_stoker_collision_candidate_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-stoker-collision-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-stoker-collision-qa")
 
@@ -2688,7 +2692,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_stoker_collision_c
 # pedestrian spawns, movement, and rendered actual.bmp checkpoint.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_scene2_pedestrians_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-archetype samurai
     --field-scene2-pedestrians-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-scene2-pedestrians-qa")
@@ -2697,7 +2701,7 @@ add_shadowrun_qt_qa_case(
 # then verify the source action facts, record allocation, target path, and BMP.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_default_yakuza_actors_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-default-yakuza-actors-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-default-yakuza-actors-qa")
 
@@ -2705,7 +2709,7 @@ add_shadowrun_qt_qa_case(
 # target selection and directional C082 spell pose.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_scene55_thon_actor_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-scene55-thon-actor-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-scene55-thon-actor-qa")
 
@@ -2713,7 +2717,7 @@ add_shadowrun_qt_qa_case(
 # every regional map, using a fresh field runtime separate from other QA paths.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_region_map_pedestrians_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-region-map-pedestrians-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-region-map-pedestrians-qa")
 
@@ -2753,7 +2757,7 @@ set_tests_properties(
 # input without adding these conditional rows to the regional map population.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_pedestrian_scenes_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-pedestrian-scenes-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-pedestrian-scenes-qa")
 
@@ -2762,7 +2766,7 @@ add_shadowrun_qt_qa_case(
 # claiming automatic FFDF42/0x1E43C continuation.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_scene22_a800_initializer11_contact_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-pedestrian-contact-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-scene22-a800-initializer11-contact-qa")
 
@@ -2770,7 +2774,7 @@ add_shadowrun_qt_qa_case(
 # facts, inspect the 0xF4BB4 entry page, then resume event-table row 3 to Scene 30.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_mitsuhama_after_hours_entry_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-mitsuhama-after-hours-entry-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-mitsuhama-after-hours-entry-qa")
 # Exercise the production Scene-30 guard prompt through its ordinary MORE,
@@ -2778,7 +2782,7 @@ add_shadowrun_qt_qa_case(
 # their original input and outcome expectations.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_security_guard_no_id_attack_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-security-guard-no-id-attack-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-security-guard-no-id-attack-qa")
 
@@ -2786,7 +2790,7 @@ add_shadowrun_qt_qa_case(
 # shared modal return, and ordinary movement resumption.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_security_guard_no_id_talk_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-security-guard-no-id-talk-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-security-guard-no-id-talk-qa")
 
@@ -2795,7 +2799,7 @@ add_shadowrun_qt_qa_case(
 # and leave the locked map cell, inventory, and action audio unchanged.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_mitsuhama_after_hours_insufficient_passkey_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-mitsuhama-after-hours-insufficient-passkey-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-mitsuhama-after-hours-insufficient-passkey-qa")
 # The ordinary New Game Samurai has Electronics 0 in ROM template 0x7291A.
@@ -2803,7 +2807,7 @@ add_shadowrun_qt_qa_case(
 # before rolling, leaving the locked cell and active-party inventory unchanged.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_mitsuhama_after_hours_electronics_no_skill_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-archetype samurai
     --field-mitsuhama-after-hours-electronics-no-skill-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-mitsuhama-after-hours-electronics-no-skill-qa")
@@ -2811,7 +2815,7 @@ add_shadowrun_qt_qa_case(
 # seed 6 yields one face-5 success against target 5, reducing selection 2->1.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_mitsuhama_after_hours_electronics_partial_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-archetype decker
     --field-mitsuhama-after-hours-electronics-partial-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-mitsuhama-after-hours-electronics-partial-qa")
@@ -2820,7 +2824,7 @@ add_shadowrun_qt_qa_case(
 # The success sound plays on selection, while record 90 opens only after A.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_mitsuhama_after_hours_electronics_kit_success_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-archetype decker
     --field-mitsuhama-after-hours-electronics-kit-success-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-mitsuhama-after-hours-electronics-kit-success-qa")
@@ -2830,7 +2834,7 @@ add_shadowrun_qt_qa_case(
 # guards.
 add_shadowrun_qt_qa_case(
     shadowrun_ghidra_conversion_qt_field_mitsuhama_after_hours_electronics_alert_qa
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-archetype decker
     --field-mitsuhama-after-hours-electronics-alert-qa
     "${CMAKE_CURRENT_BINARY_DIR}/field-mitsuhama-after-hours-electronics-alert-qa")
@@ -2840,7 +2844,7 @@ add_shadowrun_qt_qa_case(
 # and retreat. Whole-screen checkpoints and a per-frame coordinate log keep
 # the player away from scene-2's C2 doorway event while testing collision.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene2_motel_street_collision_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene2-motel-street-collision-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-scene2-motel-street-collision-qa")
 
@@ -2848,7 +2852,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_scene2_motel_stree
 # party list, CANCEL row, RNG-backed medkit effect, result wait, and inventory
 # return against directly extracted source text and HUD assets.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_first_aid_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-archetype samurai
                  --field-first-aid-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-first-aid-qa")
@@ -2856,19 +2860,19 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_first_aid_qa
 # Automatic-use utility items share the real inventory selector/action loop,
 # then wait for a fresh controller edge without changing item/equipment state.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_automatic_use_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-automatic-use-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-automatic-use-qa")
 
 # Item Trade scans the typed active party roster, tests recipient capacity,
 # lets the player cycle the source Yes/No choice, then mutates both records.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_inventory_trade_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-inventory-trade-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-inventory-trade-qa")
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_clips_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-clips-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-clips-qa")
 
@@ -2876,14 +2880,14 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_clips_qa
 # consumed by the inventory, posture, clips, cyberware, and status pages. A
 # test that only enters a nested action can miss a broken base layer.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_command_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-command-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-command-qa.bmp")
 
 # Reproduce the captured Puyallup fare page and no-charge decline, check the
 # source cab portrait, then complete the paid Downtown travel route.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_taxi_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-taxi-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-taxi-qa.bmp")
 
@@ -2893,7 +2897,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_taxi_qa
 # exercise the production item callback for Smart Goggles success and full
 # inventory, including clean terminal redraws.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_vid_phone_passage_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-vid-phone-passage-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-vid-phone-passage-qa")
 
@@ -2904,12 +2908,12 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_vid_phone_passage_
 # The full framebuffer checks include the bottom scanline so a text-only or
 # cropped artifact cannot be mistaken for a screen capture.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_matrix_cyber_info_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-matrix-cyber-info-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-matrix-cyber-info-qa")
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_cyberdeck_gate_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-cyberdeck-gate-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-cyberdeck-gate-qa")
 
@@ -2918,7 +2922,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_cyberdeck_gate_qa
 # source-foreground masks against independent headless GPGX captures. Full RGB
 # diffs remain available to show remaining palette-phase/footer differences.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_matrix_gpgx_test_deck_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-matrix-gpgx-test-deck-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-matrix-gpgx-test-deck-qa"
                  "${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/tests_lua/fixtures/gpgx_test_deck")
@@ -2983,7 +2987,7 @@ add_dependencies(shadowrun_ghidra_conversion_qt_qa shadowrun_matrix_approach_ass
 
 # ROM-timed Matrix entry capture checkpoints use deterministic System 2 SPU state.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_matrix_traversal_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-matrix-traversal-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-matrix-traversal-entry-qa")
 set_tests_properties(shadowrun_ghidra_conversion_qt_field_matrix_traversal_entry_qa
@@ -2992,13 +2996,13 @@ set_tests_properties(shadowrun_ghidra_conversion_qt_field_matrix_traversal_entry
 # Exercise the second active IC family selected by ROM combo 6 (system 3/node
 # 3) through the same VBlank-3/120/239 traversal sprite checkpoints.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_matrix_traversal_entry_mode07_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-matrix-traversal-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-matrix-traversal-entry-mode07-qa"
                  --field-matrix-active-ic-mode-07-qa)
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_matrix_persistence_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-matrix-persistence-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-matrix-persistence-qa")
 
@@ -3006,12 +3010,12 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_matrix_persistence
 # its ROM-indexed damage and power rows. Keep that shared menu panel covered by
 # a full-frame artifact with the default equipped Model 101T fixture.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_runner_summary_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-command-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-runner-summary-qa.bmp"
                  --field-command-page 2)
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_runner_summary_gator_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-command-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-runner-summary-gator-qa.bmp"
                  --field-command-page 2
@@ -3023,14 +3027,14 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_runner_companions_
                  "${CMAKE_CURRENT_BINARY_DIR}/field-runner-companions-qa.bmp")
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_ricky_contact_state_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-ricky-contact-state-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-ricky-contact-state-qa.bmp")
 
 # Compare the bare-hand command status panel to an independent headless GPGX
 # capture made from the Decker ROM template at +0x56/+0x57/+0x76 = 0.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_barehand_status_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-command-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-barehand-status-qa.bmp"
                  --field-command-page 2
@@ -3045,12 +3049,12 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_barehand_status_qa
 # Hotel route exposes the upgrade preview and spending prompt; keep the
 # captures and verification for those distinct screen variants separate.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_attributes_skills_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-attributes-skills-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-attributes-skills-view-only-qa")
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_inventory_selector_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-command-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-inventory-selector-qa.bmp"
                  --field-archetype gator
@@ -3060,7 +3064,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_inventory_selector_qa
 # extracted face/bar/item families. A single-default dump cannot prove that
 # Decker or Gator/Shaman propagation works.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_hud_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-hud-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-hud-qa")
 
@@ -3071,14 +3075,14 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_hud_qa
 # field return. The route does not inject dialogue, payment results, or menu
 # state.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_hotel_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-hotel-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-hotel-qa")
 
 # Reproduce the Stoker room-choice cancellation through ordinary field and
 # dialogue input, then check that the same Scene-2 field context resumes.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_motel_cancel_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-motel-cancel-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-motel-cancel-qa")
 
@@ -3087,7 +3091,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_motel_cancel_qa
 # The base Hotel route continues after this audit with its ordinary checkout
 # permutation.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_hotel_profile_permutation_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-hotel-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-hotel-profile-route"
                  --field-hotel-profile-permutation-qa
@@ -3123,53 +3127,53 @@ set_tests_properties(
 # The Pocket Secretary route must open from the command overview's sixth
 # tab and render its own full-screen composition.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_secretary_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-secretary-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-secretary-qa")
 
 # Dump the source-backed Stoker package prompt as the dialogue hill's named
 # actual image. The focused runtime test checks its panel pixels and branches.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_dialogue_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-dialogue-dump manager-package
                  "${CMAKE_CURRENT_BINARY_DIR}/field-dialogue-qa/manager-package/actual.bmp")
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_dialogue_arrival_manager_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-dialogue-dump arrival-manager
                  "${CMAKE_CURRENT_BINARY_DIR}/field-dialogue-qa/arrival-manager/actual.bmp")
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_dialogue_arrival_ambush_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-dialogue-dump arrival-ambush
                  "${CMAKE_CURRENT_BINARY_DIR}/field-dialogue-qa/arrival-ambush/actual.bmp")
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_dialogue_room_paid_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-dialogue-dump room-paid
                  "${CMAKE_CURRENT_BINARY_DIR}/field-dialogue-qa/room-paid/actual.bmp")
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_dialogue_room_insufficient_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-dialogue-dump room-insufficient
                  "${CMAKE_CURRENT_BINARY_DIR}/field-dialogue-qa/room-insufficient/actual.bmp")
 
 # Exercise the Lua Michael quest choice through its native debt/referral
 # services and verify those mutations feed the dynamic Notebook row gates.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_dialogue_debt_followup_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-dialogue-dump debt-followup
                  "${CMAKE_CURRENT_BINARY_DIR}/field-dialogue-qa/debt-followup/actual.bmp")
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_dialogue_referral_followup_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-dialogue-dump referral-followup
                  "${CMAKE_CURRENT_BINARY_DIR}/field-dialogue-qa/referral-followup/actual.bmp")
 
 # Run command 0x05 from the debt question with the New Game wallet. The source
 # 20-nuyen balance takes the insufficient-funds branch to the Jump House page.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_dialogue_debt_payment_insufficient_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-dialogue-dump debt-payment-insufficient
                  "${CMAKE_CURRENT_BINARY_DIR}/field-dialogue-qa/debt-payment-insufficient/actual.bmp")
 
@@ -3177,45 +3181,45 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_dialogue_debt_paym
 # Save both the three-row menu and its No-default leave confirmation as named
 # full-frame artifacts after checking the content and selected-row state.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_hospital_options_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-hospital-menu-dump options
                  "${CMAKE_CURRENT_BINARY_DIR}/field-hospital-qa/options/actual.bmp")
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_hospital_leave_confirmation_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-hospital-menu-dump leave-confirmation
                  "${CMAKE_CURRENT_BINARY_DIR}/field-hospital-qa/leave-confirmation/actual.bmp")
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_hospital_medical_attention_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-hospital-menu-dump medical-attention
                  "${CMAKE_CURRENT_BINARY_DIR}/field-hospital-qa/medical-attention/actual.bmp")
 
 # Exercise the scene-4 hospital location link through a real collision, then
 # select Services and verify the Lua-owned Hospital Options screen opens.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_hospital_physical_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-hospital-physical-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-hospital-physical-entry-qa")
 
 # Enter scene-4 record 88 with ordinary Up and verify the ROM-gated Medicine
 # Lodge offer and its Lua-owned Running Stream response on the same field map.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_medicine_lodge_physical_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-medicine-lodge-physical-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-medicine-lodge-physical-entry-qa")
 
 # Follow the quest-gated Wise One choice and verify command 0x1F queues its
 # ROM-derived scene-entry placement while returning to the same field map.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_medicine_lodge_wise_one_physical_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-medicine-lodge-wise-one-physical-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-medicine-lodge-wise-one-physical-entry-qa")
 
 # Walk into the Spirit Eyes site through scene-4 record 96/event 27 and check
 # the first-contact Lua dialogue against the physical ROM collision route.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_spirit_eyes_physical_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-spirit-eyes-physical-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-spirit-eyes-physical-entry-qa")
 
@@ -3223,12 +3227,12 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_spirit_eyes_physic
 # verify that the typed title-return outcome reaches the host restart path.
 # The fight trigger and timed closing presentation remain incomplete.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_tarislar_tomb_credits_presenter_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-tarislar-tomb-credits-presenter-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-tarislar-tomb-credits-presenter-qa")
 
 add_shadowrun_qt_qa_case(shadowrun_beat_w8_tomb_ending_presentation
-    --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    --assets "${SHADOWRUN_ASSET_DIR}"
     --field-tarislar-tomb-ending-boundary-qa
     "${CMAKE_CURRENT_BINARY_DIR}/beat-w8-tomb-ending-presentation")
 set_tests_properties(shadowrun_beat_w8_tomb_ending_presentation
@@ -3238,14 +3242,14 @@ set_tests_properties(shadowrun_beat_w8_tomb_ending_presentation
 # Walk into the Sinsearach village gate through Scene-9 record 230/event 0,
 # follow the Lady Gillian/Frosty route, and capture its source-backed pages.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_sinsearach_gate_physical_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-sinsearach-gate-physical-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-sinsearach-gate-physical-entry-qa")
 
 # Sweep the physical question/answer choices, including question-loop return,
 # the two source question topics, the Elders fallback, and command 0x39 return.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_sinsearach_gate_questions_physical_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-sinsearach-gate-choice-permutation-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-sinsearach-gate-questions-physical-qa"
                  questions)
@@ -3254,21 +3258,21 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_sinsearach_gate_qu
 # A/B/C choices share the question/Elders/Later continuations, while the root
 # text and source branch remain distinct from the friendly questions route.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_sinsearach_gate_hostile_root_physical_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-sinsearach-gate-choice-permutation-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-sinsearach-gate-hostile-root-physical-qa"
                  hostile-questions)
 
 # Exercise Frosty's unavailable-state self-loop and its separate Elders exit.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_sinsearach_gate_frosty_elders_physical_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-sinsearach-gate-choice-permutation-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-sinsearach-gate-frosty-elders-physical-qa"
                  frosty-elders)
 
 # Exercise Frosty-left's Later edge, fare refusal, guard reply, and same-map return.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_sinsearach_gate_frosty_later_physical_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-sinsearach-gate-choice-permutation-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-sinsearach-gate-frosty-later-physical-qa"
                  frosty-later)
@@ -3276,68 +3280,68 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_sinsearach_gate_fr
 # Start a fresh Scene-9 checkpoint, walk into record 230, and follow the Later
 # and Yes choices through the 1,000-nuyen short-wallet result.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_sinsearach_gate_fare_physical_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-sinsearach-gate-fare-physical-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-sinsearach-gate-fare-physical-entry-qa")
 
 # Follow the same gate collision route with exact 1,000-nuyen funds and verify
 # the paid flight's typed fade and Scene-6 default-profile arrival.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_sinsearach_gate_paid_physical_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-sinsearach-gate-paid-physical-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-sinsearach-gate-paid-physical-entry-qa")
 
 # Walk into the quest-gated Owlfeather lodge through Scene-6 record 193 and
 # verify the ROM title service opens its Lua dialogue and portrait.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_owlfeather_physical_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-owlfeather-physical-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-owlfeather-physical-entry-qa")
 
 # Walk into Owlfeather's lodge after Aragorn is found, verify trigger 4's
 # returned-brother dialogue graph, and confirm its same-map trigger tail.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_owlfeather_return_followup_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-owlfeather-return-followup-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-owlfeather-return-followup-qa")
 
 # Exercise Owlfeather's search follow-up after trigger 2, then take the
 # ROM's Later choice and verify the two farewell pages return to Scene 6.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_owlfeather_search_followup_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-owlfeather-search-followup-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-owlfeather-search-followup-qa")
 
 # With the Inn clue absent, record 193 must skip Owlfeather's indexed dialogue
 # service and follow the ROM event-table destination into scene 13.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_owlfeather_closed_gate_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-owlfeather-closed-gate-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-owlfeather-closed-gate-qa")
 
 # Set Ilene's story flag with no runner marker 7; the Scene-13 selector must
 # select its conditional actor-list entry after the field event-table route.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_owlfeather_ilene_gate_script_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-owlfeather-ilene-gate-script-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-owlfeather-ilene-gate-script-qa")
 
 # Check the two information-only choices on Owlfeather's first prompt, including
 # their source farewell pages and same-map return without setting story bit 2.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_owlfeather_opening_land_choice_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-owlfeather-opening-land-choice-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-owlfeather-opening-land-choice-qa")
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_owlfeather_opening_council_choice_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-owlfeather-opening-council-choice-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-owlfeather-opening-council-choice-qa")
 
 # Walk into Red Buffalo Woman's lodge through Scene-6 record 194 and verify
 # title service 18 gates the gift on story bit 17, then updates its source flags.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_red_buffalo_physical_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-red-buffalo-physical-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-red-buffalo-physical-entry-qa")
 
@@ -3345,21 +3349,21 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_red_buffalo_physic
 # Binding gate clear, select More with ordinary B, follow the ROM's first
 # Harlequin topic chain, and verify the no-Ito return to the source map.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_red_buffalo_no_gift_more_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-red-buffalo-no-gift-more-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-red-buffalo-no-gift-more-qa")
 
 # Enter the ordinary field terminal through Scene-0 record 62/event 31,
 # choose Vid-Phone and Captain Quinton, then verify return to the menu.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_vid_phone_physical_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-vid-phone-physical-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-vid-phone-physical-entry-qa")
 
 # Run Agira Tetsumi's actual repeat-call Lua graph through the production
 # FieldSceneRuntime building purchase service for ROM commands 0xEB/0xEC.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_agira_purchase_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-agira-purchase-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-agira-purchase-qa")
 
@@ -3368,19 +3372,19 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_agira_purchase_qa
 # shared text wells, and no-button composition without fabricating a live
 # field-event trigger.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_mode_text_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-mode-text-dump introduction
                  "${CMAKE_CURRENT_BINARY_DIR}/field-mode-text-qa/introduction/actual.bmp")
 
 # Door and Security Terminal object prompts use the shared dialogue frame and
 # the same source-timed A/B/C prompt controller as NPC and mode text.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_interaction_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-interaction-dump maglock-choices
                  "${CMAKE_CURRENT_BINARY_DIR}/field-interaction-qa/maglock-choices/actual.bmp")
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_security_terminal_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-interaction-dump security-terminal
                  "${CMAKE_CURRENT_BINARY_DIR}/field-interaction-qa/security-terminal/actual.bmp")
 
@@ -3391,7 +3395,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_security_terminal_qa
 # the A2/event-2 electromagnetic-lock introduction; its action result and the
 # path from there to the D8 terminal remain unverified.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_security_terminal_physical_entry_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-security-terminal-physical-entry-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-security-terminal-physical-entry-qa")
 
@@ -3399,7 +3403,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_security_terminal_physic
 # back to the current floor, use an active-party passkey at both maglocks, and
 # follow the collision map with ordinary input to the D8 Security Terminal.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_scene26_maglock_descriptor_route_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene26-maglock-descriptor-route-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/scene26-maglock-descriptor-route-qa")
 
@@ -3408,7 +3412,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_scene26_maglock_descript
 # that the floor selected at 0x167AE survives traversal into 0x20EC2. Only the
 # passkey, Electronics skill, and PRNG result are QA fixtures.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_scene26_event1_terminal_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-scene26-event1-terminal-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/scene26-event1-terminal-qa")
 
@@ -3418,19 +3422,19 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_scene26_event1_terminal_
 # purchases, sale/refund (including equipped-weapon ammo cleanup and a 30-frame
 # unarmed HUD hold), protected-item feedback, and full-screen return.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_shop_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-shop-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-shop-ares-template-qa")
 
 # Exercise both ROM 0x11950 branches. The normal field smoke record has bit 0
 # set; the explicit empty fixture drives the zero-word branch and NONE text.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_cyberware_populated_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-cyberware-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-cyberware-populated/actual.bmp")
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_cyberware_empty_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-cyberware-empty-qa
                  --field-cyberware-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-cyberware-empty/actual.bmp")
@@ -3438,14 +3442,14 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_cyberware_empty_qa
 # ROM 0x119CE posture focus: Up/Down on every command row, Left/Right and
 # clamping, 0x25 audio requests, static hold, exact redraw, and field return.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_posture_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-posture-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-posture-qa.bmp")
 
 # Emulator routes e3/e4: root Start keeps the menu through P+2, fades it to
 # black at P+15, holds black through P+99, and restores the field at P+112.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_command_overview_close_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-command-overview-close-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-command-overview-close-qa")
 
@@ -3453,7 +3457,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_command_overview_c
 # path and the C8AE0/D4540 totem modifier. Keep its pixels checked separately
 # from the default Samurai posture path.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_spell_combat_bar_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-archetype gator
                  --field-spell-action-bars-qa
                  --field-posture-dump
@@ -3463,7 +3467,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_spell_combat_bar_q
 # posture and Equip inputs. The QA checks formula-backed Atk/Def pixels before
 # and after equipping a source weapon, then writes complete host frames.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_profile_combat_bar_permutation_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-profile-combat-bar-permutation-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-profile-combat-bars")
 
@@ -3471,7 +3475,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_profile_combat_bar
 # sweeping every cursor cell; compare visible numeric glyphs with the raw
 # source record and ensure the command route cannot spend Karma.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_profile_attributes_skills_permutation_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-profile-attributes-skills-permutation-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-profile-attributes-skills")
 
@@ -3480,7 +3484,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_profile_attributes
 # test uses Gator Shaman's source record. These are runtime regression
 # artifacts, not independent Genesis goldens.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_magic_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-archetype samurai
                  --field-magic-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-magic-nonmagic-qa")
@@ -3489,7 +3493,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_magic_qa
 # supplied emulator crop and a headless GPGX frame. The posture row is an
 # approved port deviation and is asserted separately by this QA route.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_magic_reference_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-archetype decker
                  --field-magic-reference-qa
                  "${CMAKE_CURRENT_SOURCE_DIR}/tests/qa/fixtures"
@@ -3501,7 +3505,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_magic_reference_qa
 # separate raw-ROM expectation. These are Qt regression captures, not Genesis
 # visual goldens.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_magic_defense_profile_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-archetype samurai
                  --field-magic-defense-profile-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-magic-defense-profiles")
@@ -3510,7 +3514,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_magic_defense_prof
 # and walks the spell panel, live selection, four cursor phases, and return.
 # Its snapshots are Qt regression artifacts, not independent Genesis goldens.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_magic_spell_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-archetype gator
                  --field-magic-spell-dump
                  "${CMAKE_CURRENT_BINARY_DIR}/field-magic-spell-qa")
@@ -4041,6 +4045,6 @@ add_test(NAME shadowrun_ghidra_live_audio_sink
 # the downstream service; it does not exercise the still-unwired E7 dialogue
 # route. Capture each modal page, idle hold, one-shot award and clean return.
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_redmond_vigore_search_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-redmond-vigore-search-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-redmond-vigore-search-qa")
