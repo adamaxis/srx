@@ -3018,7 +3018,7 @@ add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_runner_summary_gat
                  --field-archetype gator)
 
 add_shadowrun_qt_qa_case(shadowrun_ghidra_conversion_qt_field_runner_companions_qa
-                 --assets "${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+                 --assets "${SHADOWRUN_ASSET_DIR}"
                  --field-runner-companions-qa
                  "${CMAKE_CURRENT_BINARY_DIR}/field-runner-companions-qa.bmp")
 
