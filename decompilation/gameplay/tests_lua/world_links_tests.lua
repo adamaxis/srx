@@ -404,5 +404,81 @@ local reached = 0
 for _ in pairs(seen) do reached = reached + 1 end
 check(reached == 24, "all 24 cave rooms are connected")
 
+-- Scene 20 collision records (ROM 0x1D96DE-0x1D97B0): event 0 exits;
+-- events 2, 4 and 5 are internal gates. No record uses event 1.
+do
+    local previous_game = game
+    game = {
+        state = {},
+        active_run = "none",
+        current_run = "none",
+        runs = {
+            registry = {
+                active_run_id = function() return game.active_run end,
+                current_offer_id = function() return game.current_run end,
+            },
+        },
+        modules = { world_content_data = { entities = {}, areas = {} } },
+        content = {
+            location_conditions = { schemaVersion = 1, conditions = {} },
+        },
+    }
+    local Events = require("field_events")
+    local function route(scene_id, event, kind)
+        return Building.resolve_field_location_route({
+            scene_id = scene_id,
+            building_interaction_mode = false,
+            event_code = "event_" .. event,
+            transition = { kind = kind },
+            saved_source_scene_return_pending = true,
+            package_run_status = "none",
+        })
+    end
+    for _, event in ipairs({ 2, 4, 5 }) do
+        local gate = {
+            collision_kind = "lockable_door",
+            correctional_facility = true,
+            resource_site = false,
+            special_activity_context = false,
+            field_mode_exit_requested = false,
+            interaction_gate_active = false,
+            activity_sequence_active = false,
+            terrain_event_suppressed = false,
+            raw_terrain_collision_byte = 0x80 + event,
+            world_effect_control_bit = false,
+            maglocks_disabled = false,
+        }
+        local locked = Events.resolve_collision(gate)
+        check(locked ~= nil and locked.action == "begin_maglock_interaction",
+              "scene 20 event " .. event .. " keeps its maglock prompt")
+        gate.maglocks_disabled = true
+        local unlocked = Events.resolve_collision(gate)
+        check(unlocked ~= nil and unlocked.action == "project_world_interaction" and
+              unlocked.publishes_world_interaction,
+              "scene 20 event " .. event .. " continues when maglocks are disabled")
+        local result = route(20, event, "no_destination")
+        check(result.kind == "no_route" and
+              result.event_code == "event_" .. event and
+              result.scene_outcome == E.FieldLocationSceneOutcome.SAME_SCENE and
+              result.area_event_target == nil and
+              result.scene_transition_policy == nil,
+              "scene 20 gate event " .. event .. " resumes in scene 20")
+    end
+    for _, event in ipairs({ 1, 3 }) do
+        local result = route(20, event, "no_destination")
+        check(result.kind == "no_route" and result.scene_outcome == nil,
+              "scene 20 has no internal gate for event " .. event)
+    end
+    local exit = route(20, 0, "return_to_field")
+    check(exit.kind == "no_route" and
+          exit.scene_outcome == E.FieldLocationSceneOutcome.SCENE_CHANGE and
+          exit.scene_transition_policy == E.FieldSceneTransitionPolicy.BUILDING_FADE,
+          "scene 20 event 0 remains the exit")
+    local other = route(19, 2, "no_destination")
+    check(other.kind == "no_route" and other.scene_outcome == nil,
+          "scene 20 gate routing does not affect other scenes")
+    game = previous_game
+end
+
 print(string.format("world_links: %d/%d", pass, total))
 os.exit(pass == total and 0 or 1)
