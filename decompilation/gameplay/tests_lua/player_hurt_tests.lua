@@ -72,7 +72,6 @@ end
 local function hit(target)
     return Combat.resolve_reaction({
         combatant = attacker,
-        combat_meter_service_blocked = false,
         ai_random_bound = random_sixes_then_ones,
     }, target)
 end

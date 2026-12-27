@@ -4619,7 +4619,7 @@ void FieldSceneRuntime::initialize_default_field_actors(
             context, actor.animation_id, actor.animation_complete);
         if (actor.source_default_dynamic_profile ||
             actor.source_default_item_action_profile) {
-            context.world_scene_state = world_frame_logic_state_.scene_state;
+            context.world_scene_state = field_runtime_state_.scene_runtime_state;
             context.source_projection_active = caster_projection_active(
                 actor.world_position.x, actor.world_position.y,
                 static_cast<std::uint16_t>(state_.field_scene_buffers.camera_x),
@@ -5024,7 +5024,7 @@ void FieldSceneRuntime::publish_pending_world_activity_script_actors(
         context.has_live_actor_record = true;
         context.world_activity_active =
             world_frame_logic_state_.world_active != 0U;
-        context.world_scene_state = world_frame_logic_state_.scene_state;
+        context.world_scene_state = field_runtime_state_.scene_runtime_state;
         context.movement_scene_id = scene_reference;
         context.action_timing = {
             actor.combatant.attributes.quickness,
@@ -5459,7 +5459,7 @@ void FieldSceneRuntime::advance_default_field_actors(
                     field_movement_transition_state_.world_mode);
             context.world_activity_active =
                 world_frame_logic_state_.world_active != 0U;
-            context.world_scene_state = world_frame_logic_state_.scene_state;
+            context.world_scene_state = field_runtime_state_.scene_runtime_state;
             context.movement_scene_id = current_scene;
             context.source_projection_active = caster_projection_active(
                 actor.world_position.x, actor.world_position.y,
@@ -5503,7 +5503,7 @@ void FieldSceneRuntime::advance_default_field_actors(
             context.world_activity_active =
                 world_frame_logic_state_.world_active != 0U;
             context.world_scene_state =
-                world_frame_logic_state_.scene_state;
+                field_runtime_state_.scene_runtime_state;
             context.movement_scene_id = current_scene;
             context.ai_animation_frame = actor.animation_frame;
             context.target_heading_audio_alternate =
@@ -5843,7 +5843,7 @@ void FieldSceneRuntime::advance_default_field_actors(
                 actor.action_delay_modifier};
             context.world_activity_active =
                 world_frame_logic_state_.world_active != 0U;
-            context.world_scene_state = world_frame_logic_state_.scene_state;
+            context.world_scene_state = field_runtime_state_.scene_runtime_state;
             context.movement_scene_id = current_scene;
             context.source_projection_active = caster_projection_active(
                 actor.world_position.x, actor.world_position.y,
@@ -7730,7 +7730,7 @@ FieldSceneRuntime::spawn_field_world_effect_sequence() {
             context, actor.animation_id, actor.animation_complete);
         context.world_activity_active =
             world_frame_logic_state_.world_active != 0U;
-        context.world_scene_state = world_frame_logic_state_.scene_state;
+        context.world_scene_state = field_runtime_state_.scene_runtime_state;
         context.ai_animation_frame = actor.animation_frame;
         context.initial_action_delay = actor.action_delay;
         context.action_timing = {
@@ -13827,7 +13827,7 @@ FieldSceneRuntime::heartbeat_field_player(
         actor_context.world_activity_active =
             field_world_activity_timeout_state_.timeout_marker != 0;
         actor_context.world_scene_state =
-            world_frame_logic_state_.scene_state;
+            field_runtime_state_.scene_runtime_state;
         actor_context.source_projection_active = caster_projection_active(
             field_entity_.world_position.x, field_entity_.world_position.y,
             static_cast<std::uint16_t>(
@@ -15023,7 +15023,7 @@ void FieldSceneRuntime::advance_default_field_actor_animations() {
                 context.world_activity_active =
                     world_frame_logic_state_.world_active != 0U;
                 context.world_scene_state =
-                    world_frame_logic_state_.scene_state;
+                    field_runtime_state_.scene_runtime_state;
                 context.source_projection_active = caster_projection_active(
                     actor.world_position.x, actor.world_position.y,
                     static_cast<std::uint16_t>(
@@ -15066,7 +15066,7 @@ void FieldSceneRuntime::advance_default_field_actor_animations() {
             context.world_activity_active =
                 world_frame_logic_state_.world_active != 0U;
             context.world_scene_state =
-                world_frame_logic_state_.scene_state;
+                field_runtime_state_.scene_runtime_state;
             context.ai_animation_frame = actor.animation_frame;
             context.initial_action_delay = actor.action_delay;
             context.action_timing = {

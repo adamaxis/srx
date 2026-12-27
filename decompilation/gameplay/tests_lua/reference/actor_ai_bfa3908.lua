@@ -1849,8 +1849,6 @@ local function advance_spell_effect(state, context)
                     ai_random_bound = context.ai_random_bound,
                     ai_target_candidates =
                         pending.ai_target_candidates,
-                    combat_meter_service_blocked =
-                        context.combat_meter_service_blocked,
                 }
                 local target = {
                     id = context.actor_id,

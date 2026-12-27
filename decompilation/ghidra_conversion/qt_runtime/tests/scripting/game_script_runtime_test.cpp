@@ -10267,7 +10267,7 @@ int main() {
          &spell_target](const std::string_view actor_id,
                         const bool line_clear,
                         const bool force_success,
-                        const bool combat_meter_service_blocked = false) {
+                        const bool final_battle_active = false) {
         ThonSpellTrace trace;
         auto caster = make_static_default_actor_context(
             actor_id, "thon_k0f_spell01", 15U,
@@ -10282,8 +10282,9 @@ int main() {
         caster.can_start_item_action = true;
         caster.source_think_suppressed = false;
         caster.movement_scene_id = 55U;
-        caster.combat_meter_service_blocked =
-            combat_meter_service_blocked;
+        if (final_battle_active) {
+            caster.world_scene_state = 3U; // ROM 0xAE6E: ending state
+        }
         caster.action_line_clear = [&trace, line_clear](
                                        const std::uint16_t,
                                        const std::uint16_t) {

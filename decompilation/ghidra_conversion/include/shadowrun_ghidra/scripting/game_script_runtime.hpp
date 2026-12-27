@@ -2825,7 +2825,6 @@ struct ScriptActorBehaviorContext {
     // Resolved attribute names for the two +0xDF dynamic-profile branches.
     // The host interprets the source row's signed selector before Lua sees it.
     std::array<std::string_view, 2> action_profile_attributes{};
-    bool combat_meter_service_blocked = false;
     // Semantic weapon identity copied into projectile +0x57 by the source.
     // Lua receives the item ID after the host resolves the source code.
     std::optional<ScriptWeaponActionId> projectile_action;

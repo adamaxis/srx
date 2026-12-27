@@ -807,7 +807,6 @@ for item_id, source in pairs(ROM_THROWABLES) do
         and 10 - expected_damage or 10
     local update = Combat.resolve_throwable_hit({
         ai_random_bound = port_random,
-        combat_meter_service_blocked = false,
     }, {
         item_id = item_id,
         throwing_modifier = throwing_modifier,
@@ -851,7 +850,6 @@ for item_id, source in pairs(ROM_THROWABLES) do
         ai_random_bound = function(bound)
             return bound > 0 and 0 or nil
         end,
-        combat_meter_service_blocked = false,
     }, { item_id = item_id, throwing_modifier = 0 }, center, targets)
     check(updates ~= nil and #updates == 2 and
           updates[1].target_id == "lower-x-friendly" and

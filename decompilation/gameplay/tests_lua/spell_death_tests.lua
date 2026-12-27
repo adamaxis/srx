@@ -168,7 +168,6 @@ local function spell_death_lifecycle(variant)
     context.movement_services_available = false
     context.ai_target_candidates = {}
     context.world_target_selection_candidates = {}
-    context.combat_meter_service_blocked = false
     context.ai_random_bound = function() return 0 end
 
     local spawned = ActorAI.heartbeat(context)

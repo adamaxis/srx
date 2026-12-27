@@ -119,7 +119,6 @@ local function context_for(actor_id, visual_profile_id)
     context.movement_services_available = false
     context.ai_target_candidates = {}
     context.world_target_selection_candidates = {}
-    context.combat_meter_service_blocked = false
     context.death_drop = {
         field_mode = "ordinary",
         region_index = 0,
@@ -445,7 +444,6 @@ local function prepare_held_actor(case, lifecycle_dead, phase_name)
         ai_target_candidates = held_context.ai_target_candidates,
         ai_random_bound = held_context.ai_random_bound,
         action_line_clear = held_context.action_line_clear,
-        combat_meter_service_blocked = false,
     }
     local selected_path = R.think_gate(gate_state, gate_context)
     check(selected_path == case.expected,

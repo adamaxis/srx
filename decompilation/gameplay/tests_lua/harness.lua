@@ -339,7 +339,7 @@ local function context(actor)
     source_item_spawn_result = pick({ "spawned", "failed" }), source_interaction_flags = num(),
     actor_behavior_profile = actor_behavior_profile(),
     projectile_combat_targets_n = nil, movement_transition_active = bool(), movement_services_available = bool(),
-    movement_collision_mode = R(0, 3), initial_action_delay = R(0, 15), combat_meter_service_blocked = bool(),
+    movement_collision_mode = R(0, 3), initial_action_delay = R(0, 15),
     action_line_clear = bool(),
   }
 end

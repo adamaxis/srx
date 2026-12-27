@@ -13744,8 +13744,6 @@ GameScriptRuntime::actor_heartbeat(
         lua_pushnil(state);
     }
     lua_setfield(state, -2, "combatant");
-    lua_pushboolean(state, context.combat_meter_service_blocked);
-    lua_setfield(state, -2, "combat_meter_service_blocked");
     lua_pushboolean(state, context.target_selection_latched);
     lua_setfield(state, -2, "target_selection_latched");
     lua_pushboolean(state, context.target_marker_reads_stun_meter);
