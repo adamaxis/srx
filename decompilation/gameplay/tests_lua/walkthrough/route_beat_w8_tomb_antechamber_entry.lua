@@ -63,6 +63,12 @@ return {
                     E.FieldSceneRuntimeState.TOMB_ANTECHAMBER,
                     "Scene-54 exit did not promote FFE186 to state 2")
                 tap(host, "A")
+                -- ROM 0xFDD1A chains four more arrival pages.
+                for _ = 2, 5 do
+                    assert(host.snapshot().dialogue_open,
+                        "Scene-55 chained arrival page did not open")
+                    tap(host, "A")
+                end
                 return "real Scene-54 UP reached Scene 55, promoted FFE186 to state 2, and dismissed the arrival page"
             end,
         },

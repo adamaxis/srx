@@ -70,7 +70,7 @@ local ORDER = {
     { route = "beat_w7_tarislar_paired_map_briefing", from = "puyallup_barrens" },
     { route = "beat_w7_tarislar_tomb_departure", from = "puyallup_barrens" },
     { route = "beat_w8_tomb_antechamber_entry" },
-    { route = "beat_w8_tomb_live_outro", steps = { 3, 3 }, known = "WALK-015" }, -- its steps 1-2 repeat the antechamber entry
+    { route = "beat_w8_tomb_live_outro", steps = { 3, 3 } }, -- its steps 1-2 repeat the antechamber entry
 }
 
 -- Outdoor cab terminals the routes already use: scene -> region, stand x, y.

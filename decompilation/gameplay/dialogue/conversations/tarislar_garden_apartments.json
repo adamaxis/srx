@@ -249,9 +249,13 @@
           "type": "page",
           "eventId": "antechamber_arrival",
           "inputDelayFrames": 10,
-          "next": "return_to_scene",
-          "evidence": "Scene 55 queues 0x20938, which submits title 0xFD2FE and the sole MORE option 0xFE5BF. Selecting A exits the prompt and resumes the field loop."
+          "next": "arrival_2",
+          "evidence": "Scene 55 queues 0x20938, which submits title 0xFD2FE and the sole MORE option 0xFE5BF. Selecting A advances to the next page of the chain."
         },
+        "arrival_2": {"type": "page", "eventId": "antechamber_arrival_2", "inputDelayFrames": 10, "next": "arrival_3", "evidence": "ROM chained arrival page 0xFDD2E."},
+        "arrival_3": {"type": "page", "eventId": "antechamber_arrival_3", "inputDelayFrames": 10, "next": "arrival_4", "evidence": "ROM chained arrival page 0xFDD42."},
+        "arrival_4": {"type": "page", "eventId": "antechamber_arrival_4", "inputDelayFrames": 10, "next": "arrival_5", "evidence": "ROM chained arrival page 0xFDD56."},
+        "arrival_5": {"type": "page", "eventId": "antechamber_arrival_5", "inputDelayFrames": 10, "next": "return_to_scene", "evidence": "ROM chained arrival page 0xFDD6A."},
         "return_to_scene": {
           "type": "terminal",
           "outcome": { "type": "continue_in_place" },

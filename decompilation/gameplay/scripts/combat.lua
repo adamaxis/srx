@@ -362,7 +362,8 @@ local function adjusted_meters(record, physical, damage, context)
     end
 
     if record.is_party_member then
-        if context.final_battle_active then
+        local debug = _G.Debug
+        if context.final_battle_active or (debug and debug.is_invincible()) then
             return physical_meter, mental_meter
         end
         local function advance_delay(amount)

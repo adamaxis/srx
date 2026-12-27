@@ -1160,6 +1160,22 @@
           "continuation_key": "shared.more",
           "title_key": "tarislar.tomb.antechamber.page.arrival"
         },
+        "antechamber_arrival_2": {
+          "continuation_key": "shared.more",
+          "title_key": "tarislar.tomb.antechamber.page.arrival_2"
+        },
+        "antechamber_arrival_3": {
+          "continuation_key": "shared.more",
+          "title_key": "tarislar.tomb.antechamber.page.arrival_3"
+        },
+        "antechamber_arrival_4": {
+          "continuation_key": "shared.more",
+          "title_key": "tarislar.tomb.antechamber.page.arrival_4"
+        },
+        "antechamber_arrival_5": {
+          "continuation_key": "",
+          "title_key": "tarislar.tomb.antechamber.page.arrival_5"
+        },
         "guarded_entry": {
           "continuation_key": "shared.more",
           "title_key": "tarislar.garden.apartments.page.guarded_entry"

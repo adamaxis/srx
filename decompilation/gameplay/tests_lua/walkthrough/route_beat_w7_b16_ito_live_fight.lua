@@ -55,7 +55,7 @@ steps[#steps + 1] = {
             E.Scene.MATCHSTICK, 4480, 1152)
         assert(placed, placement_error or
             "Ito combat setup position was rejected in Matchstick")
-        -- ROM item table 0xD4540: grant/equip Allegiance, goggles, and ammo.
+        -- Shared debug console loadout: best weapon, armor and stats.
         local armed, arm_error = host.prepare_ito_combat_for_setup()
         assert(armed, arm_error or "Ito combat weapon setup failed")
         -- Start at heat 7 so the callback must apply its +2 cap at 8.

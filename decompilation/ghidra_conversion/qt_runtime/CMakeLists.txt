@@ -1217,22 +1217,7 @@ set_tests_properties(shadowrun_beat_w7_b16_ito_live_fight
     PROPERTIES LABELS "walkthrough" TIMEOUT 360
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
 add_shadowrun_walkthrough_beat(beat_w8_tomb_antechamber_entry 54)
-add_test(NAME shadowrun_beat_w8_tomb_live_outro_expected_fail_WALK_015
-    COMMAND ${CMAKE_COMMAND}
-        "-DTEST_EXECUTABLE=$<TARGET_FILE:shadowrun_ghidra_conversion_qt_qa>"
-        "-DASSET_ROOT=${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
-        "-DSEGMENT=beat_w8_tomb_live_outro"
-        "-DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/beat-w8-tomb-live-outro"
-        "-DINITIAL_SCENE=54"
-        "-DBUG_ID=WALK-015"
-        "-DEXPECTED_FAILURE_PATTERN=live Scene-55 outro did not open the warning"
-        "-DEXPECTED_AFTER_SCENE=55"
-        "-DEXPECTED_AFTER_STORY=0"
-        "-DEXPECTED_STEP_ID=advance_live_scene_55_outro_to_warning_boundary"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/qa/expect_walkthrough_failure.cmake")
-set_tests_properties(shadowrun_beat_w8_tomb_live_outro_expected_fail_WALK_015
-    PROPERTIES LABELS "walkthrough;expected-failure" TIMEOUT 180
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SRX_HEADLESS=1;SDL_AUDIODRIVER=dummy;ALSOFT_DRIVERS=null")
+add_shadowrun_walkthrough_beat(beat_w8_tomb_live_outro 54)
 # Continuous New Game -> ending playthrough in ONE session: the walkthrough
 # routes run in story order and inherit real state instead of fixtures.
 # Fixture overrides are logged as PLAYTHROUGH_GAP lines (playthrough.lua).

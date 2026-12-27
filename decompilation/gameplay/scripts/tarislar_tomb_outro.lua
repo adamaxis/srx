@@ -78,6 +78,24 @@ function TarislarTombOutro.advance(active, actor_ids, arm)
         return nil
     end
 
+    if sequence.effect_timer ~= nil then
+        sequence.effect_timer = sequence.effect_timer - 1
+        if sequence.effect_timer == 0 then
+            local target = sequence.effect_target
+            if ActorAI.has_world_scene_effect_target({ target }) then
+                local actor = game.actors[target]
+                actor.combatant.physical_meter = 0
+                actor.incoming_hit = {
+                    physical_meter = 0,
+                    mental_meter = actor.combatant.mental_meter,
+                    spell_death_variant = actor.combatant.blocks_spell_death_pose ~= true and "spell_death_e0" or nil,
+                }
+            end
+            sequence.effect_target = nil
+            sequence.effect_timer = nil
+        end
+    end
+
     advance_effect_animation(sequence)
     if sequence.animation_frame ~= ACTOR_SCAN_FRAME then
         return "progressed"
@@ -89,6 +107,17 @@ function TarislarTombOutro.advance(active, actor_ids, arm)
         return "unresolved"
     end
     if target_present then
+        -- ROM 0x5D354-0x5D38A: strike the first remaining enemy with a
+        -- flame bolt, which clears its health when the effect ends (0x5152).
+        if sequence.effect_timer == nil then
+            for _, actor_id in ipairs(actor_ids) do
+                if ActorAI.has_world_scene_effect_target({ actor_id }) then
+                    sequence.effect_target = actor_id
+                    sequence.effect_timer = 26
+                    break
+                end
+            end
+        end
         return "actor_target_present"
     end
 

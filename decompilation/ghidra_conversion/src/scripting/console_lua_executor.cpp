@@ -17,6 +17,19 @@ std::string execute_console_lua(lua_State* state,
         return "Lua runtime is unavailable";
     }
     const int stack_base = lua_gettop(state);
+    // Make the reusable Lua debug commands available to every console entry.
+    lua_getglobal(state, "Debug");
+    const bool has_debug = !lua_isnil(state, -1);
+    lua_pop(state, 1);
+    if (!has_debug) {
+        lua_getglobal(state, "require");
+        if (lua_isfunction(state, -1)) {
+            lua_pushliteral(state, "debug_console");
+            ScopedInstructionBudget budget(state);
+            lua_pcall(state, 1, 0, 0);
+        }
+        lua_settop(state, stack_base);
+    }
     const auto* bytes = source.empty() ? "" : source.data();
     if (luaL_loadbufferx(state, bytes, source.size(), "=(debug console)",
                          nullptr) != LUA_OK) {

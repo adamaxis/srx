@@ -245,32 +245,13 @@ inline int grant_group_item(lua_State* state) {
 
 inline int prepare_ito_combat_for_setup(lua_State* state) {
     auto* host = context(state);
-    constexpr auto kCombatWeaponItemCode = static_cast<std::uint8_t>(srx::ItemId::ALLEGIANCE);
-    constexpr auto kSmartGogglesItemCode = static_cast<std::uint8_t>(srx::ItemId::SMART_GOGGLES); // Item table 0xD4540 [C].
     constexpr auto kRunnerActionEligibilityMask = std::uint16_t{0x0300U}; // ROM 0xAD86 [C].
-    constexpr auto kWeaponRounds = std::uint8_t{60U};
-    constexpr auto kUniversalGunClips = std::uint8_t{20U};
-    auto& runner = host->runtime->active_runner_record();
-    const auto ensure_item = [&runner](const std::uint8_t item_code) {
-        auto slot = std::find(runner.inventory_item_codes.begin(),
-                              runner.inventory_item_codes.end(), item_code);
-        if (slot == runner.inventory_item_codes.end())
-            slot = std::find(runner.inventory_item_codes.begin(),
-                             runner.inventory_item_codes.end(), 0U);
-        if (slot != runner.inventory_item_codes.end()) *slot = item_code;
-        return slot;
-    };
-    const auto weapon_slot = ensure_item(kCombatWeaponItemCode);
-    const auto goggles_slot = ensure_item(kSmartGogglesItemCode);
-    if (weapon_slot == runner.inventory_item_codes.end() ||
-        goggles_slot == runner.inventory_item_codes.end()) {
-        return setup_failure(
-            state, "no runner inventory slot for Ito combat items");
+    const auto setup = host->runtime->execute_console_lua(
+        "Debug.max_runner() return Debug.invincible(true)");
+    if (setup != "ok") {
+        return setup_failure(state, setup.c_str());
     }
-    runner.equipped_inventory_slot = static_cast<std::int8_t>(weapon_slot - runner.inventory_item_codes.begin());
-    runner.equipped_item_code = kCombatWeaponItemCode;
-    runner.ammo_rounds = kWeaponRounds;
-    runner.ammo_clips = kUniversalGunClips;
+    auto& runner = host->runtime->active_runner_record();
     runner.flags = static_cast<std::uint16_t>(
         runner.flags | kRunnerActionEligibilityMask);
     host->runtime->set_source_random_seed_for_dump(0xDF65U);
@@ -366,6 +347,18 @@ inline int set_story_fact_for_setup(lua_State* state) {
     const bool value = lua_toboolean(state, 2) != 0;
     lua_pushboolean(state, host->runtime->set_story_flag_for_dump(
         static_cast<std::uint8_t>(bit), value));
+    return 1;
+}
+
+// The walkthrough test VM is separate from the game VM; this forwards to the
+// same Lua console the player opens with ~.
+inline int debug_console_lua(lua_State* state) {
+    auto* host = context(state);
+    std::size_t length = 0U;
+    const auto* source = luaL_checklstring(state, 1, &length);
+    const auto result = host->runtime->execute_console_lua(
+        std::string_view(source, length));
+    lua_pushlstring(state, result.data(), result.size());
     return 1;
 }
 
@@ -1922,6 +1915,7 @@ inline int run_walkthrough_qa(
                       set_effect_terrain_marker_context_for_setup);
     add_host_function(state, host, "set_field_auxiliary_flag_for_setup",
                       set_field_auxiliary_flag_for_setup);
+    add_host_function(state, host, "debug_console_lua", debug_console_lua);
     add_host_function(state, host, "snapshot", snapshot);
     const auto output_string = output_directory.string();
     lua_pushlstring(state, output_string.data(), output_string.size());

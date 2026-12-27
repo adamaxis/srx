@@ -41884,15 +41884,24 @@ int run_field_penumbra_mako_qa(
         auto& player = field_scene.active_runner_record();
         player.flags = static_cast<std::uint16_t>(
             player.flags | kRunnerActionModeFlags);
-        player.inventory_item_codes[0U] = kWarhawkItemCode;
-        player.equipped_inventory_slot = 0;
-        player.equipped_item_code = kWarhawkItemCode;
-        player.inventory_item_codes[1U] = kHeavyCombatArmorItemCode;
-        player.equipped_armor_index = 7U;
-        player.attributes[0U] = kMaximumRunnerBodyAttribute;
-        player.skills[1U] = kMaximumFirearmsSkill;
-        player.ammo_rounds = 6U;
-        player.ammo_clips = 20U;
+        if (pointblank_probe) {
+            player.inventory_item_codes[0U] = kWarhawkItemCode;
+            player.equipped_inventory_slot = 0;
+            player.equipped_item_code = kWarhawkItemCode;
+            player.inventory_item_codes[1U] = kHeavyCombatArmorItemCode;
+            player.equipped_armor_index = 7U;
+            player.attributes[0U] = kMaximumRunnerBodyAttribute;
+            player.skills[1U] = kMaximumFirearmsSkill;
+            player.ammo_rounds = 6U;
+            player.ammo_clips = 20U;
+        } else {
+            const auto setup = field_scene.execute_console_lua(
+                "Debug.max_runner({ karma = " + std::to_string(initial_karma) + " }) return Debug.invincible(true)");
+            if (setup != "ok") {
+                std::cerr << "Mako debug console setup failed: " << setup << std::endl;
+                return 3;
+            }
+        }
         player.animation_action_gate = -1;
         field_scene.refresh_field_hud_for_dump();
         const auto fight_actors =
