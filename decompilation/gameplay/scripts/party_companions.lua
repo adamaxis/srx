@@ -192,7 +192,7 @@ function M.step(ctx)
                     end
                 end
             else
-                if timer < 0 or (tx == 0 and ty == 0) or M.rom_distance(c.x, c.y, leader.x, leader.y) >= M.ARRIVAL_THRESHOLD then
+                if c.newly_initialized == true or timer < 0 or (tx == 0 and ty == 0) or M.rom_distance(c.x, c.y, leader.x, leader.y) >= M.ARRIVAL_THRESHOLD then
                     if timer < 0 or (tx == 0 and ty == 0) then timer = M.THINK_RELOAD end
                     local dx, dy = M.formation_offset(c.slot, leader.slot, leader.heading)
                     if not c.primary_blocked then tx, ty = clamp_u16(leader.x + dx), clamp_u16(leader.y + dy)
@@ -200,8 +200,8 @@ function M.step(ctx)
                     else tx, ty = leader.x, leader.y end
                 end
                 local dist = M.rom_distance(c.x, c.y, tx, ty)
-                if dist >= M.TELEPORT_THRESHOLD then
-                    nx, ny, heading = tx, ty, leader.heading
+                if c.newly_initialized == true or dist >= M.TELEPORT_THRESHOLD then
+                    nx, ny, heading = tx, ty, c.newly_initialized == true and heading or leader.heading
                 elseif dist >= M.ARRIVAL_THRESHOLD then
                     heading = M.heading_between(c.x, c.y, tx, ty)
                     nx, ny = step_toward(c.x, c.y, tx, ty, M.catchup_speed(dist))

@@ -129,19 +129,18 @@ std::optional<std::size_t> FieldSceneRuntime::choose_party_swap_slot_lua(const s
 void FieldSceneRuntime::advance_party_companions() {
     if (!field_entity_.active || !field_party_roster_.available()) return;
     const auto leader_slot = field_party_roster_.active_slot();
-    bool any_companion = false;
+    std::array<bool, FieldPartyRosterRuntime::kSlotCount> newly_initialized{};
+    bool needs_sync = false;
     for (std::size_t slot = 0U; slot < FieldPartyRosterRuntime::kSlotCount; ++slot) {
-        if (slot != leader_slot && field_party_roster_.slot_active(slot)) {
-            any_companion = true;
-            if (!field_party_companions_[slot].initialized) sync_party_companions_from_scene_records();
-        }
+        if (slot == leader_slot || !field_party_roster_.slot_active(slot)) continue;
+        newly_initialized[slot] = !field_party_companions_[slot].initialized;
+        needs_sync = needs_sync || newly_initialized[slot];
     }
-    if (!any_companion) return;
+    if (needs_sync) sync_party_companions_from_scene_records();
 
-    const auto scene = state_.field_scene_buffers.scene_reference;
     ScriptVal::Array enemies;
     for (const auto& actor : field_default_actors_) {
-        if (!actor.active || actor.scene_reference != scene ||
+        if (!actor.active || actor.scene_reference != state_.field_scene_buffers.scene_reference ||
             (actor.source_record_flags & 0x50U) != 0U || actor.physical_meter == 0U ||
             (actor.source_spawn_state_flags & 0x38U) != 0U) continue;
         if ((actor.source_spawn_state_flags & 0x40U) == 0U && !actor.temporary_world_encounter) continue;
@@ -182,6 +181,7 @@ void FieldSceneRuntime::advance_party_companions() {
             {"ammo_clips", sv_i(rec.ammo_clips)}, {"magazine_capacity", sv_i(mag_cap)},
             {"known_spells", sv(std::move(known_spells))},
             {"x", sv_i(comp.world_position.x)}, {"y", sv_i(comp.world_position.y)},
+            {"newly_initialized", sv(newly_initialized[slot])},
             {"heading", sv_i(comp.heading)}, {"think_timer", sv_i(comp.think_timer)},
             {"action_cooldown", sv_i(comp.action_cooldown)}, {"combat_target_id", sv(comp.combat_target_id)},
             {"target_x", sv_i(comp.target_position.x)}, {"target_y", sv_i(comp.target_position.y)},
@@ -237,7 +237,7 @@ void FieldSceneRuntime::advance_party_companions() {
         const auto kind = get_v<std::string>(item, "attack_kind").value_or(std::string{});
         const auto damage_target = [&](const std::uint8_t dmg, const char* boundary) {
             for (auto& actor : field_default_actors_) {
-                if (actor.active && actor.scene_reference == scene &&
+                if (actor.active && actor.scene_reference == state_.field_scene_buffers.scene_reference &&
                     actor.actor_instance_id == comp.combat_target_id && actor.physical_meter > 0U) {
                     actor.physical_meter = actor.physical_meter > dmg ? static_cast<std::uint8_t>(actor.physical_meter - dmg) : 0U;
                     actor.combatant.physical_meter = actor.physical_meter;

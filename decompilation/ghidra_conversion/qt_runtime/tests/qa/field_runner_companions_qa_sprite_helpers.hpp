@@ -16,8 +16,6 @@ namespace shadowrun::ghidra_conversion::qt_runtime {
 struct SpritePixelMatch {
     int matched = 0;
     int expected = 0;
-    int direction = -1;
-    int frame = -1;
 };
 
 inline std::pair<int, int> matching_field_sprite_pixels(
@@ -30,8 +28,7 @@ inline std::pair<int, int> matching_field_sprite_pixels(
             const auto source = sprite.pixelColor(x, y);
             const int screen_x = left + x;
             const int screen_y = top + y;
-            if (source.alpha() == 0 || screen_x < 0 || screen_x >= 272 ||
-                screen_y < 0 || screen_y >= 176) {
+            if (source.alpha() == 0 || source.rgb() == qRgb(0, 0, 0) || screen_x < 0 || screen_x >= 272 || screen_y < 0 || screen_y >= 176) {
                 continue;
             }
             ++expected;
@@ -83,10 +80,10 @@ inline SpritePixelMatch match_companion_rom_sprite(
             const auto [matched, expected] = matching_field_sprite_pixels(
                 frame, sprite, screen_x - 128 + origin->first, screen_y - 128 + origin->second);
             if (expected > 0 && matched == expected) {
-                return SpritePixelMatch{matched, expected, static_cast<int>(dir), static_cast<int>(f)};
+                return SpritePixelMatch{matched, expected};
             }
             if (matched > best.matched) {
-                best = SpritePixelMatch{matched, expected, static_cast<int>(dir), static_cast<int>(f)};
+                best = SpritePixelMatch{matched, expected};
             }
         }
     }

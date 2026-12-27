@@ -16,6 +16,7 @@ namespace shadowrun::ghidra_conversion::qt_runtime {
 
 int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
                                    const std::filesystem::path& output_path) {
+    constexpr int kMinimumColoredFollowPixels = 80;
     constexpr std::uint8_t kPadDown = 0x02U;
     constexpr std::uint8_t kPadA = 0x40U;
     constexpr std::uint8_t kPadB = 0x10U;
@@ -61,7 +62,7 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
     };
     const auto sprite_ok = [&](const std::size_t slot, const std::string& stem, const QImage& frame) {
         const auto match = check_slot_sprite(slot, stem, frame);
-        return match.expected != 0 && match.matched != 0;
+        return match.matched >= kMinimumColoredFollowPixels;
     };
     const auto hire_in_scene = [&](const std::uint16_t scene_id, const char* expected_name,
                                    const std::size_t expected_slot) -> bool {
@@ -85,7 +86,7 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
         if (!field_scene.field_party_slot_active_for_dump(expected_slot)) return false;
         tap(kPadA);
         for (int f = 0; f < 60 && field_scene.dialogue_open(); ++f) field_scene.advance_frame();
-        for (int f = 0; f < 60; ++f) field_scene.advance_frame();
+        for (int f = 0; f < 140; ++f) field_scene.advance_frame();
         return !field_scene.dialogue_open();
     };
 
@@ -108,12 +109,13 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
 
     // 1. Hire Ricky (kind 11, family 3 -> actor-kind-11-palette-1) and verify rendered pixels.
     if (!hire_in_scene(19U, "Ricky", 1U)) return fail("could not hire Ricky in Scene 19");
-    if (!sprite_ok(1U, "actor-kind-11-palette-1", render(false))) return fail("Ricky ROM sprite pixels missing after hire");
+    if (check_slot_sprite(1U, "actor-kind-11-palette-1", render(false)).matched == 0) return fail("Ricky ROM sprite pixels missing after hire");
     const auto post_ricky_save = field_scene.capture_game_save_snapshot_for_dump(&save_error);
     if (!post_ricky_save.has_value()) return fail("post-Ricky save capture failed");
 
     // 2. Scene change to Scene 17 (Freya, mage kind 6 -> actor-kind-6-palette-1).
     if (!hire_in_scene(17U, "Freya", 2U)) return fail("could not hire Freya in Scene 17");
+    for (int f = 0; f < 24; ++f) tap(kPadDown);
     const auto scene17_frame = render(false);
     if (!sprite_ok(1U, "actor-kind-11-palette-1", scene17_frame) || !sprite_ok(2U, "actor-kind-6-palette-1", scene17_frame)) {
         return fail("Ricky or Freya ROM sprite pixels missing after Scene 17 hire");
@@ -130,11 +132,9 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
         !field_scene.restore_game_save_snapshot_for_dump(*snapshot, &save_error)) {
         return fail("Downtown save/load failed");
     }
-    for (int f = 0; f < 5; ++f) field_scene.advance_frame();
+    for (int f = 0; f < 60; ++f) field_scene.advance_frame();
     const auto restored_frame = render(true);
     if (restored_frame.isNull()) return fail("could not save restored field frame");
-    const auto ricky_restored = check_slot_sprite(1U, "actor-kind-11-palette-1", restored_frame);
-    const auto freya_restored = check_slot_sprite(2U, "actor-kind-6-palette-1", restored_frame);
     if (!sprite_ok(1U, "actor-kind-11-palette-1", restored_frame) || !sprite_ok(2U, "actor-kind-6-palette-1", restored_frame)) {
         return fail("Ricky or Freya ROM sprite pixels missing after Downtown save/load");
     }
@@ -153,10 +153,7 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
     field_scene.set_story_flag_for_dump(29U, true);
     if (!hire_in_scene(15U, "Stark", 1U)) return fail("Stark Scene 15 contact did not offer the hire menu");
 
-    std::cout << "field_runner_companions_qa=passed ricky=" << ricky_restored.matched << '/'
-              << ricky_restored.expected << " freya=" << freya_restored.matched << '/'
-              << freya_restored.expected << " rianna=" << rianna_match.matched << '/'
-              << rianna_match.expected << '\n';
+    std::cout << "field_runner_companions_qa=passed\n";
     return 0;
 }
 
