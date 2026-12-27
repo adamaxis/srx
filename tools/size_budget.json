@@ -2,9 +2,9 @@
  "areas": {
   "shipping_cpp": 136491,
   "shipping_lua_data": 19045,
-  "shipping_lua_logic": 34181,
+  "shipping_lua_logic": 34187,
   "shipping_data": 17342,
-  "tests": 239890,
+  "tests": 240034,
   "build": 5115
  },
  "oversize_files": {
@@ -82,7 +82,7 @@
   "decompilation/ghidra_conversion/qt_runtime/src/field/field_scene_runtime_player_actions.cpp": 1790,
   "decompilation/ghidra_conversion/qt_runtime/src/field/field_scene_runtime_save.cpp": 1237,
   "decompilation/ghidra_conversion/qt_runtime/src/field/field_scene_runtime_services.cpp": 2546,
-  "decompilation/ghidra_conversion/qt_runtime/src/field/field_scene_runtime_shop_paint.cpp": 1403,
+  "decompilation/ghidra_conversion/qt_runtime/src/field/field_scene_runtime_shop_paint.cpp": 1427,
   "decompilation/ghidra_conversion/qt_runtime/src/field/field_scene_runtime_transitions.cpp": 2119,
   "decompilation/ghidra_conversion/qt_runtime/src/field/field_scene_runtime_travel.cpp": 665,
   "decompilation/ghidra_conversion/qt_runtime/src/field/field_scene_runtime_world_effects.cpp": 1641,
@@ -100,7 +100,7 @@
   "decompilation/ghidra_conversion/qt_runtime/tests/field/vid_phone_service_conversion_test.cpp": 799,
   "decompilation/ghidra_conversion/qt_runtime/tests/menus/hotel_options_input_permutation_test.cpp": 425,
   "decompilation/ghidra_conversion/qt_runtime/tests/menus/shop_menu_runtime_test.cpp": 1149,
-  "decompilation/ghidra_conversion/qt_runtime/tests/qa/ghidra_conversion_qt_qa_main.cpp": 83448,
+  "decompilation/ghidra_conversion/qt_runtime/tests/qa/ghidra_conversion_qt_qa_main.cpp": 83574,
   "decompilation/ghidra_conversion/qt_runtime/tests/qa/ghidra_conversion_qt_qa_window_methods.inc": 6268,
   "decompilation/ghidra_conversion/qt_runtime/tests/qa/map_coverage_qa.hpp": 2850,
   "decompilation/ghidra_conversion/qt_runtime/tests/qa/walkthrough_qa.hpp": 2038,

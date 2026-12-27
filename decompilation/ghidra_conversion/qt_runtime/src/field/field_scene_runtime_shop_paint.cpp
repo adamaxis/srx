@@ -262,12 +262,14 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                             painter, command_overview_font_, 200, 88,
                             runner.cyberware_essence_ones());
                         if (essence_cost.has_value()) {
+                            // Essence costs are stored in tenths
+                            // (ROM 0x57FEA).
                             draw_command_overview_number(
                                 painter, command_overview_font_, 184, 96,
-                                *essence_cost);
+                                *essence_cost / 10U);
                             draw_command_overview_number(
                                 painter, command_overview_font_, 200, 96,
-                                0U);
+                                *essence_cost % 10U);
                         }
                     }
                 }
@@ -713,23 +715,45 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                 if (!transaction_replaces_detail) {
                     const auto weapon_capacity =
                         selected_shop_weapon_capacity();
-                    const auto item_uses = selected_shop_item_uses();
-                    if (weapon_capacity.has_value()) {
-                        // A named Lua weapon template supplies stock capacity;
-                        // the active runner's loaded rounds stay in the HUD.
+                    auto count = weapon_capacity.has_value()
+                        ? weapon_capacity
+                        : selected_shop_item_uses();
+                    std::size_t label_index =
+                        weapon_capacity.has_value() ? 0U : 1U;
+                    // ROM 0x130C0 and 0x13228: purchases show stock counts;
+                    // sales show the owned item's remaining uses or rating.
+                    const bool rated =
+                        selected_item_code == 0x14U ||
+                        (selected_item_code >= 0x18U &&
+                         selected_item_code < 0x29U);
+                    if (!weapon_capacity.has_value() &&
+                        (rated || (sell_group &&
+                                   selected_item_code >= 0x0DU &&
+                                   selected_item_code < 0x14U))) {
+                        label_index = rated ? 2U : 1U;
+                        if (sell_group) {
+                            count = active_runner_record()
+                                        .inventory_phase_bytes[cursor];
+                        } else if (selected_offer.has_value()) {
+                            count = selected_offer->value;
+                        }
+                    }
+                    if (count.has_value()) {
                         draw_command_overview_text(
                             painter, 72, 56,
-                            field_menu_text_.item_detail_labels[0]);
-                        draw_command_overview_number(
-                            painter, command_overview_font_, 104, 56,
-                            *weapon_capacity);
-                    } else if (item_uses.has_value()) {
-                        draw_command_overview_text(
-                            painter, 72, 56,
-                            field_menu_text_.item_detail_labels[1]);
-                        draw_command_overview_number(
-                            painter, command_overview_font_, 104, 56,
-                            *item_uses);
+                            field_menu_text_.item_detail_labels[label_index]);
+                        // The boxed counter sits below its label
+                        // (ROM 0x13202 and 0x13380).
+                        if (*count < command_overview_detail_values_.size() &&
+                            !command_overview_detail_values_[*count].isNull()) {
+                            painter.drawImage(
+                                80, 64,
+                                command_overview_detail_values_[*count]);
+                        } else {
+                            draw_command_overview_number(
+                                painter, command_overview_font_, 80, 64,
+                                *count);
+                        }
                     }
                     const auto detail_text = select_field_action_detail_text(
                         static_cast<std::uint8_t>(selected_item_code - 1U));

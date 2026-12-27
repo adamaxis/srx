@@ -47,6 +47,18 @@ for selected_tab = 0, 5 do
           entered.action_panel == 1 and entered.action_cursor == 0 and
           entered.selected_action == selected_tab,
           "Down enters the latched Ares tab " .. selected_tab .. " list")
+    Shop.advance_menu(E.Pad.RIGHT, E.MenuBPolicy.ROM)
+    local returned = Shop.advance_menu(E.Pad.UP, E.MenuBPolicy.ROM)
+    check(returned.open and returned.event == "panel_changed" and
+          returned.action_panel == 0 and
+          returned.action_cursor == selected_tab and
+          returned.selected_action == selected_tab,
+          "Up returns to the Ares tab " .. selected_tab ..
+          " the player came from")
+    local reentered = Shop.advance_menu(E.Pad.DOWN, E.MenuBPolicy.ROM)
+    check(reentered.action_panel == 1 and reentered.action_cursor == 0 and
+          reentered.selected_action == selected_tab,
+          "Down reenters the first item of Ares tab " .. selected_tab)
 end
 
 Shop.open_menu("ares_weapon_emporium")

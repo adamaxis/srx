@@ -13966,6 +13966,75 @@ int run_field_ares_collision_shop_qa(
     return 0;
 }
 
+QImage qa_menu_asset(const std::filesystem::path& root,
+                     const std::string& name) {
+    return QImage(QString::fromStdWString(
+        (root / "menu" / "field" / name).wstring()));
+}
+
+// Compare the rendered green ink of a line against the game's bitmap font.
+bool qa_green_text_at(const QImage& frame, const std::filesystem::path& root,
+                      const int x, const int y, const std::string_view text) {
+    const auto font = qa_menu_asset(root, "font.bmp");
+    if (frame.isNull() || font.isNull()) {
+        return false;
+    }
+    for (std::size_t index = 0; index < text.size(); ++index) {
+        const int glyph = static_cast<unsigned char>(text[index]) - 0x20;
+        for (int row = 0; row < 8; ++row) {
+            for (int column = 0; column < 8; ++column) {
+                const auto source = font.pixelColor(
+                    (glyph % 16) * 8 + column, (glyph / 16) * 8 + row);
+                const bool expected = source.alpha() != 0 &&
+                    std::max({source.red(), source.green(), source.blue()}) > 0;
+                const auto actual = frame.pixelColor(
+                    x + static_cast<int>(index) * 8 + column, y + row);
+                const bool green = actual.green() > actual.red() + 24 &&
+                    actual.green() > actual.blue() + 24;
+                if (expected != green) {
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
+bool qa_sprite_ink_at(const QImage& frame, const QImage& sprite,
+                      const int x, const int y) {
+    if (frame.isNull() || sprite.isNull()) {
+        return false;
+    }
+    for (int row = 0; row < sprite.height(); ++row) {
+        for (int column = 0; column < sprite.width(); ++column) {
+            const auto source = sprite.pixelColor(column, row);
+            if (source.alpha() == 0 ||
+                std::max({source.red(), source.green(), source.blue()}) == 0) {
+                continue;
+            }
+            const auto actual = frame.pixelColor(x + column, y + row);
+            if (std::abs(actual.red() - source.red()) > 12 ||
+                std::abs(actual.green() - source.green()) > 12 ||
+                std::abs(actual.blue() - source.blue()) > 12) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+bool qa_boxed_shop_count(const QImage& frame,
+                         const std::filesystem::path& root,
+                         const std::optional<std::uint8_t> count) {
+    if (!count.has_value()) {
+        return !image_has_green_ink(frame, 72, 56, 48, 16);
+    }
+    return qa_sprite_ink_at(
+        frame,
+        qa_menu_asset(root, "detail-value-" + std::to_string(*count) + ".bmp"),
+        80, 64);
+}
+
 int run_field_scene5_store_service_entry_qa(
     FieldSceneRuntime& field_scene,
     const std::filesystem::path& asset_root,
@@ -14137,6 +14206,28 @@ int run_field_scene5_store_service_entry_qa(
                 return 3;
             }
 
+            {
+                constexpr std::array<const char*, 8> kRomEssenceCosts{{
+                    "0.2", "0.2", "0.1", "0.2", "0.5", "1.0", "0.5", "2.0"}};
+                for (std::size_t index = 0; index < kRomEssenceCosts.size();
+                     ++index) {
+                    if (index > 0) {
+                        tap_qa_controller_button(field_scene, 0x08U);
+                    }
+                    if (field_scene.shop_menu_cursor() != index ||
+                        !qa_green_text_at(render_qa_field(field_scene),
+                                          asset_root, 184, 96,
+                                          kRomEssenceCosts[index])) {
+                        std::cerr << "Scene-5 store service QA: essence cost "
+                                     "display is wrong for cyberware row "
+                                  << index << std::endl;
+                        return 3;
+                    }
+                }
+                for (int index = 0; index < 7; ++index) {
+                    tap_qa_controller_button(field_scene, 0x04U);
+                }
+            }
             tap_qa_controller_button(field_scene, 0x08U); // Right: CyberEyes.
             const auto moved_frame = render_qa_field(field_scene);
             const auto moved_saved =
@@ -44242,6 +44333,45 @@ int run_field_hospital_physical_entry_qa(
         return 3;
     }
 
+    {
+        const auto hospital_frame = render_qa_field(field_scene);
+        if (!qa_green_text_at(hospital_frame, asset_root, 64, 48,
+                              " Hospital Options") ||
+            ![&] {
+                const auto cursor =
+                    qa_menu_asset(asset_root, "hotel-cursor.bmp");
+                if (cursor.isNull()) {
+                    return false;
+                }
+                for (int y = 0; y < 8; ++y) {
+                    for (int x = 64; x < 72; ++x) {
+                        const auto source = x >= 65 && x - 65 < cursor.width()
+                            ? cursor.pixelColor(x - 65, y)
+                            : QColor(0, 0, 0, 0);
+                        const bool expected = source.alpha() != 0 &&
+                            std::max({source.red(), source.green(),
+                                      source.blue()}) > 0;
+                        if (expected != image_has_green_ink(
+                                            hospital_frame, x, 72 + y,
+                                            1, 1)) {
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            }() ||
+            !qa_green_text_at(hospital_frame, asset_root, 72, 72,
+                              " Medical Attn.") ||
+            !qa_green_text_at(hospital_frame, asset_root, 72, 88,
+                              " Cyberware") ||
+            !qa_green_text_at(hospital_frame, asset_root, 72, 104,
+                              " Exit")) {
+            std::cerr << "Council Island Hospital QA: selector or option "
+                         "text is misaligned\n";
+            return 3;
+        }
+    }
+
     const auto hospital_probe =
         field_scene.field_collision_probe_state_for_dump();
     const auto boundary_count = [&source_boundaries](
@@ -66937,7 +67067,7 @@ int main(int argc, char** argv) {
                     field_scene.shop_selected_weapon_capacity_for_dump() !=
                         std::optional<std::uint8_t>{12U} ||
                     field_scene.shop_selected_item_uses_for_dump().has_value() ||
-                    !image_has_green_ink(first_item, 104, 56, 16, 8) ||
+                    !qa_boxed_shop_count(first_item, asset_root, std::uint8_t{12U}) ||
                     !field_shop_selector_survives(first_item, 16) ||
                     !save_scene("shop-weapon-template-item-02/actual.bmp",
                                 first_item) ||
@@ -66962,8 +67092,9 @@ int main(int argc, char** argv) {
                     field_scene.shop_selected_weapon_capacity_for_dump() !=
                         std::optional<std::uint8_t>{11U} ||
                     field_scene.shop_selected_item_uses_for_dump().has_value() ||
+                    !qa_boxed_shop_count(moved_item, asset_root, std::uint8_t{11U}) ||
                     !image_region_differs(moved_item, first_item,
-                                          104, 56, 16, 8) ||
+                                          80, 64, 16, 8) ||
                     !field_shop_selector_survives(moved_item, 48) ||
                     !save_scene("shop-weapon-template-item-03/actual.bmp",
                                 moved_item) ||
@@ -67014,7 +67145,8 @@ int main(int argc, char** argv) {
                         ares_weapon_capacities[offer_index].has_value()
                             ? ares_weapon_capacities[offer_index]
                             : ares_item_uses[offer_index];
-                    if (!image_has_green_ink(weapon_detail, 104, 56, 16, 8) ||
+                    if (!qa_boxed_shop_count(weapon_detail, asset_root,
+                                                 expected_display_value) ||
                         !field_shop_selector_survives(
                             weapon_detail,
                             16 + static_cast<int>(offer_index) * 32) ||
@@ -67025,7 +67157,7 @@ int main(int argc, char** argv) {
                                       : ares_item_uses[offer_index - 1U]) &&
                          !image_region_differs(
                              weapon_detail, previous_stock_detail,
-                             104, 56, 16, 8)) ||
+                             80, 64, 16, 8)) ||
                         !save_scene(detail_name, weapon_detail)) {
                         std::cerr << "field Ares shop QA: semantic detail "
                                      "value or selector is wrong for offer "

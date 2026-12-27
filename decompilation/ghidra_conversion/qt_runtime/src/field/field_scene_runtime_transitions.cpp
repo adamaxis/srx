@@ -1964,13 +1964,14 @@ void FieldSceneRuntime::paint_hospital_menu(QPainter& painter) const {
                 HotelMenuPaletteLine::status_and_options);
         }
         for (std::size_t row = 0U; row < panel.option_count; ++row) {
-            const auto y = 80 + static_cast<int>(row) * 16;
+            const auto y = 72 + static_cast<int>(row) * 16;
             draw_hotel_menu_text(
-                painter, 72, y, panel.options[row].source_label,
+                painter, 64, y, panel.options[row].source_label,
                 HotelMenuPaletteLine::status_and_options);
             if (panel.cursor_selection && panel.selected_option == row &&
                 !hotel_options_cursor_.isNull()) {
-                painter.drawImage(72, y, hotel_options_cursor_);
+                // ROM 0xCD52; the cursor image starts one pixel in.
+                painter.drawImage(49, y, hotel_options_cursor_);
             }
         }
         return;
@@ -1998,24 +1999,25 @@ void FieldSceneRuntime::paint_hospital_menu(QPainter& painter) const {
         return;
     }
 
+    // ROM 0xC95C and 0xC976: selector at x=64, option text two cells right.
     if (panel.text_segment_count != 0U) {
-        draw_hotel_menu_text(painter, 72, 48, panel.text_segments[0],
+        draw_hotel_menu_text(painter, 64, 48, panel.text_segments[0],
                              HotelMenuPaletteLine::status_and_options);
     }
     const auto* separator = game_scripts_.dialogue_text(
         "hospital.options.separator");
     if (separator != nullptr) {
-        draw_hotel_menu_text(painter, 72, 56, *separator,
+        draw_hotel_menu_text(painter, 64, 56, *separator,
                              HotelMenuPaletteLine::status_and_options);
     }
     for (std::size_t row = 0U; row < panel.option_count; ++row) {
         const auto y = 72 + static_cast<int>(row) * 16;
         draw_hotel_menu_text(
-            painter, 72, y, panel.options[row].source_label,
+            painter, 80, y, panel.options[row].source_label,
             HotelMenuPaletteLine::status_and_options);
         if (panel.cursor_selection && panel.selected_option == row &&
             !hotel_options_cursor_.isNull()) {
-            painter.drawImage(72, y, hotel_options_cursor_);
+            painter.drawImage(65, y, hotel_options_cursor_);
         }
     }
 }

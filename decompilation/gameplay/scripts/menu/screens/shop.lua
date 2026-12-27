@@ -39,8 +39,14 @@ function Shop.input(menu, controller_events)
         if candidate < 0 or candidate > 1 then return event("no_change") end
         if candidate == menu.action_panel then return event("no_change") end
         menu.action_panel = candidate
-        menu.action_cursor = 0
-        if candidate == 0 then menu.selected_action = 0 end
+        if candidate == 0 then
+            -- Return to the category the player came from.
+            menu.action_cursor = menu.category_cursor or menu.selected_action
+            menu.selected_action = menu.action_cursor
+        else
+            menu.category_cursor = menu.action_cursor
+            menu.action_cursor = 0
+        end
         return event("panel_changed")
     end
 
