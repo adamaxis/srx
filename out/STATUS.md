@@ -736,3 +736,7 @@ Dec 24 clip drop: `paint_field_scene_entities` in `field_scene_runtime.cpp` stil
 8. Vid-Phone title underline matches the ROM strip in `38719bdca`; its 96x8 crop matched GPGX exactly.
 9. Pocket Secretary lower-bezel lights already match ROM animation; the port QA and `submenu_tests.lua` passed, with successive changing-light captures recorded above.
 GOAL DONE: user_bugs_ui_visuals
+
+### Dec 27 companions_visible
+P1: door return previously synchronized a newly active companion from the saved slot coordinates before Lua could apply the `newly_initialized` formation placement. The return now preserves that initialization signal; existing active companions still receive the saved doorway positions. `party_companions_tests.lua` passed 36/36, and the headless building-exit sweep plus rendered companion QA passed 2/2.
+The rebuilt walkthrough/beat/save/fixture/matrix gate on `30f568db6` finished 123/125. #159 (`shadowrun_beat_w8_tomb_antechamber_entry`) and #160 (`shadowrun_beat_w8_tomb_live_outro`) fail at the Scene-55 arrival chain; #160 reports `dialogue text alias is missing`. Both failures reproduced before the P1 source change on this same base, so they are not regressions from P1. P2 and P3 remain open; do not mark this goal done.

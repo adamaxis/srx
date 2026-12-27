@@ -43,12 +43,12 @@ check(fb[1].moving and fb[1].anim_id == "walk" and fb[1].think_timer == C.THINK_
 
 local cl = C.step({ leader = L0, companions = {{ slot = 1, active = true, x = 0x1000 + dx1, y = 0x1000 + dy1, think_timer = 0 }} }).companions
 check(not cl[1].moving and cl[1].anim_id == "idle", "inside 0x1E0 idles")
-cl[1].slot, cl[1].newly_initialized = 1, true
-cl[1].x, cl[1].y = L0.x - 0x3C, L0.y - 0x3C
-cl[1].target_x, cl[1].target_y = cl[1].x, cl[1].y
-local joined = C.step({ leader = L0, companions = cl }).companions
+local joined = C.step({ leader = L0, companions = {{
+    slot = 1, active = true, x = L0.x - 0x3C, y = L0.y - 0x3C,
+    target_x = L0.x - 0x3C, target_y = L0.y - 0x3C, newly_initialized = true,
+}} }).companions
 check(joined[1].x == 0x1000 + dx1 and joined[1].y == 0x1000 + dy1,
-      "new hire enters at the ROM follower formation point")
+      "runner hired inside a building returns beside the leader")
 local tp = C.step({ leader = { slot = 0, x = 0x3000, y = 0x3000, heading = 0 }, companions = {{ slot = 1, active = true, x = 0x1000, y = 0x1000, think_timer = 0 }} }).companions
 check(tp[1].x == 0x3000 + dx1 and tp[1].y == 0x3000 + dy1, "port teleport >= 0x1400")
 

@@ -1589,7 +1589,19 @@ void FieldSceneRuntime::place_party_at_field_door_return_point() {
     for (std::size_t index = 0U; index < point.party.size() && index < return_records.size(); ++index) {
         return_records[index] = returned_party_positions[index];
     }
+    std::array<bool, FieldPartyRosterRuntime::kSlotCount> uninitialized_slots{};
+    for (std::size_t slot = 0U; slot < uninitialized_slots.size(); ++slot) {
+        uninitialized_slots[slot] =
+            slot != field_party_roster_.active_slot() &&
+            field_party_roster_.slot_active(slot) &&
+            !field_party_companions_[slot].initialized;
+    }
     sync_party_companions_from_scene_records();
+    for (std::size_t slot = 0U; slot < uninitialized_slots.size(); ++slot) {
+        if (uninitialized_slots[slot]) {
+            field_party_companions_[slot].initialized = false;
+        }
+    }
     field_movement_state_.heading = resolved_heading;
     field_movement_state_.animation_heading = resolved_heading;
     field_target_heading_ = resolved_heading;
