@@ -5702,6 +5702,18 @@ int run_abandoned_building_encounter_qa(
                   << error.message() << '\n';
         return 3;
     }
+    const auto settle_scene_entry = [&field_scene](
+        const std::uint16_t destination) {
+        const auto settled = [&field_scene, destination] {
+            return field_scene.field_scene_reference_for_dump() == destination &&
+                !field_scene.field_transition_pending_for_dump() &&
+                !field_scene.field_interaction_transition_active_for_dump() &&
+                !field_scene.building_scene_transition_active_for_dump();
+        };
+        for (std::uint16_t frame = 0U; frame < 180U && !settled(); ++frame)
+            field_scene.advance_frame();
+        return settled();
+    };
 
     // Exercise the ordinary Up/input path for Puyallup's three abandoned
     // buildings: record 66 (event 8 -> scene 50) and record 75 (event 10 ->
@@ -5747,18 +5759,9 @@ int run_abandoned_building_encounter_qa(
                  tap < 8U && field_scene.dialogue_open(); ++tap) {
                 tap_qa_controller_button(field_scene, 0x40U);
             }
-            for (std::uint16_t settle = 0U;
-                 settle < 180U &&
-                 (field_scene.field_scene_reference_for_dump() != destination ||
-                  field_scene.field_transition_pending_for_dump() ||
-                  field_scene.field_interaction_transition_active_for_dump());
-                 ++settle) {
-                field_scene.advance_frame();
-            }
+            const bool scene_settled = settle_scene_entry(destination);
             if (movement_ticks == 0U || movement_ticks >= 100U ||
-                field_scene.field_scene_reference_for_dump() != destination ||
-                field_scene.field_transition_pending_for_dump() ||
-                field_scene.field_interaction_transition_active_for_dump()) {
+                !scene_settled) {
                 std::cerr << "abandoned-building encounter QA: physical entry "
                              "failed record=" << record << " scene="
                           << field_scene.field_scene_reference_for_dump()
@@ -6131,21 +6134,10 @@ int run_abandoned_building_encounter_qa(
              tap < 8U && field_scene.dialogue_open(); ++tap) {
             tap_qa_controller_button(field_scene, 0x40U);
         }
-        for (std::uint16_t settle = 0U;
-             settle < 180U &&
-             (field_scene.field_scene_reference_for_dump() !=
-                  route.destination ||
-              field_scene.field_transition_pending_for_dump() ||
-              field_scene.field_interaction_transition_active_for_dump());
-             ++settle) {
-            field_scene.advance_frame();
-        }
+        const bool scene_settled = settle_scene_entry(route.destination);
         if (movement_ticks == 0U || movement_ticks >= 100U ||
-            field_scene.field_scene_reference_for_dump() !=
-                route.destination ||
-            field_scene.field_mode_event_code_for_dump() != route.event ||
-            field_scene.field_transition_pending_for_dump() ||
-            field_scene.field_interaction_transition_active_for_dump()) {
+            !scene_settled ||
+            field_scene.field_mode_event_code_for_dump() != route.event) {
             std::cerr << "abandoned-building encounter QA: source door did "
                          "not reach its ROM activity source="
                       << static_cast<unsigned>(route.source_scene)
@@ -15731,8 +15723,10 @@ int run_field_scene20_physical_entry_qa(
         ++frame;
     }
     for (std::uint16_t settle = 0U;
-         settle < 120U && field_scene.field_scene_reference_for_dump() == 0x14U &&
-         field_scene.field_modal_return_transition_frames_for_dump() != 0U;
+         settle < 120U &&
+         ((field_scene.field_scene_reference_for_dump() == 0x14U &&
+           field_scene.field_modal_return_transition_frames_for_dump() != 0U) ||
+          field_scene.building_scene_transition_active_for_dump());
          ++settle) {
         field_scene.advance_frame();
         ++frame;
@@ -15772,6 +15766,7 @@ int run_field_scene20_physical_entry_qa(
         field_scene.shop_menu_open() ||
         field_scene.field_transition_pending_for_dump() ||
         field_scene.field_interaction_transition_active_for_dump() ||
+        field_scene.building_scene_transition_active_for_dump() ||
         scene20_image.size() != QSize(kSceneWidth, kSceneHeight) ||
         !scene20_hud_chrome_survives || scene20_lit_pixels < 100U ||
         !save("scene20-entry") || !save("actual")) {

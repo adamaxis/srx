@@ -71,6 +71,10 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
         field_scene.set_field_entity_world_position_for_dump(
             contact->world_position.x, contact->world_position.y);
         field_scene.set_controller_port_byte(0U);
+        for (int f = 0; f < 120 && field_scene.world_activity_request_timeout_for_dump() != 0U; ++f)
+            field_scene.advance_frame();
+        if (field_scene.world_activity_request_timeout_for_dump() != 0U) return false;
+        tap(kPadA);
         for (int f = 0; f < 100 && !field_scene.dialogue_open(); ++f) field_scene.advance_frame();
         if (!field_scene.dialogue_open() || field_scene.dialogue_panel().actor_name != expected_name) {
             return false;
