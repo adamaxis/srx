@@ -680,9 +680,7 @@ function M.new(args)
 end
 
 function M.enter(st, ctx)
-    if not st.matrix_state then
-        st.matrix_state = MatrixSession.current_state()
-    end
+    st.matrix_state = st.matrix_state or MatrixSession.current_state()
     if not st.matrix_state then
         if type(st.system_id) == "number" and st.system_id % 1 == 0 and
            st.system_id >= 0 and st.system_id <= 24 then
@@ -1145,6 +1143,7 @@ function M.input(st, events, ctx)
                 return
             end
         end
+        st.row = 0
         rebuild_node_view(st, ctx)
     end
 end
@@ -1157,6 +1156,7 @@ function M.child_returned(st, child, result, ctx)
             end
             update_deck_view(st, ctx)
         end
+        st.row = 0
         rebuild_node_view(st, ctx)
     end
 end

@@ -4,7 +4,7 @@
   "shipping_lua_data": 19048,
   "shipping_lua_logic": 34199,
   "shipping_data": 17342,
-  "tests": 240280,
+  "tests": 240342,
   "build": 5115
  },
  "oversize_files": {
@@ -146,7 +146,7 @@
   "decompilation/ghidra_conversion/tests/menus/magic_menu_conversion_test.cpp": 612,
   "decompilation/ghidra_conversion/tests/menus/menu_service_sequence_conversion_test.cpp": 915,
   "decompilation/ghidra_conversion/tests/scripting/matrix_lua_rules_conversion_test.cpp": 2587,
-  "decompilation/ghidra_conversion/tests/session/recruited_runner_service_conversion_test.cpp": 654,
+  "decompilation/ghidra_conversion/tests/session/recruited_runner_service_conversion_test.cpp": 691,
   "decompilation/ghidra_conversion/tests/title_intro/title_intro_transfer_conversion_test.cpp": 410,
   "decompilation/ghidra_conversion/tests/title_intro/title_loop_conversion_test.cpp": 516,
   "decompilation/ghidra_conversion/tests/world/world_activity_routine_conversion_test.cpp": 506,

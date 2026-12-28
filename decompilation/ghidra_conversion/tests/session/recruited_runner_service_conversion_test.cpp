@@ -650,5 +650,42 @@ int main() {
         return 24;
     }
 
+    state = make_state();
+    state.selected_runner_template_index = 0U;
+    state.roster.primary_marker = 1U;
+    auto& dismissed_record = state.roster.primary_record;
+    dismissed_record.bytes[0x10U] = 1U;
+    dismissed_record.bytes[0x2CU] = 0x41U;
+    dismissed_record.bytes[0x56U] = 0x52U;
+    dismissed_record.bytes[0x58U] = 0x63U;
+    dismissed_record.bytes[0x66U] = 0x74U;
+    dismissed_record.bytes[0x76U] = 0x85U;
+    dismissed_record.bytes[0x8EU] = 0x96U;
+    dismissed_record.bytes[0x9AU] = 0xA7U;
+    dismissed_record.bytes[0xA0U] = 0xB8U;
+    if (!expect(serialize_runner_record_population(
+                    state.roster, state.compact_records).action ==
+                RunnerRecordSaveAction::completed)) {
+        return 25;
+    }
+    const auto saved_compact_records = state.compact_records;
+    state = make_state();
+    state.selected_runner_template_index = 0U;
+    state.compact_records = saved_compact_records;
+    const auto rehire = resolve_recruited_runner_service_payment(
+        state, RecruitedRunnerServiceOffer::short_term_run);
+    const auto& restored_runner = state.roster.primary_record;
+    if (!expect(rehire.action == RecruitedRunnerServiceAction::completed &&
+                restored_runner.bytes[0x2CU] == 0x41U &&
+                restored_runner.bytes[0x56U] == 0x52U &&
+                restored_runner.bytes[0x58U] == 0x63U &&
+                restored_runner.bytes[0x66U] == 0x74U &&
+                restored_runner.bytes[0x76U] == 0x85U &&
+                restored_runner.bytes[0x8EU] == 0x96U &&
+                restored_runner.bytes[0x9AU] == 0xA7U &&
+                restored_runner.bytes[0xA0U] == 0xB8U)) {
+        return 26;
+    }
+
     return 0;
 }

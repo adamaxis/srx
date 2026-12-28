@@ -425,6 +425,7 @@ void FieldSceneRuntime::complete_field_party_wipe() {
             if (!field_party_roster_.deactivate_party_member(index)) {
                 continue;
             }
+            field_compact_runner_records_persist_required_ = true;
             field_runner_refresh_state_.runners[companion] = {};
             field_runner_refresh_state_.compact_record_markers[companion] =
                 0xFFU;

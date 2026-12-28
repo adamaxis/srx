@@ -9,9 +9,6 @@
 #include "matrix_map_presenter.hpp"
 #include "matrix_datastore_facts.hpp"
 
-#include <QPainter>
-#include <QColor>
-#include <QRegion>
 #include <QByteArray>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -437,7 +434,8 @@ std::optional<QJsonObject> FieldSceneRuntime::capture_game_save_snapshot(
     party.insert(QStringLiteral("secondary_compact_marker"),
                  field_party_roster_.secondary_compact_marker());
     party.insert(QStringLiteral("members"), members);
-    if (!field_compact_runner_records_.empty()) {
+    if (field_compact_runner_records_persist_required_ &&
+        !field_compact_runner_records_.empty()) {
         static_assert(sizeof(CompactRunnerRecord) ==
                       kCompactRunnerRecordSize);
         const auto* const bytes = reinterpret_cast<const char*>(
@@ -1077,6 +1075,8 @@ bool FieldSceneRuntime::restore_game_save_snapshot(
         field_compact_runner_records_ =
             std::move(*restored.compact_runner_records);
     }
+    field_compact_runner_records_persist_required_ =
+        restored.compact_runner_records.has_value();
     field_magic_spell_table_overrides_ = restored.spell_table_overrides;
     field_funds_ = restored.funds_available
                        ? std::optional<std::uint32_t>(restored.funds)

@@ -1065,6 +1065,7 @@ void FieldSceneRuntime::initialize_field_party_roster(
     const auto source = field_party_roster_.initialize(startup_state);
     recruited_runner_templates_.clear();
     field_compact_runner_records_.clear();
+    field_compact_runner_records_persist_required_ = false;
     field_runner_refresh_state_.effect_counters.clear();
     field_runner_progress_counters_available_ = false;
     field_runner_information_flags_.reset();
@@ -1472,6 +1473,7 @@ void FieldSceneRuntime::finish_pocket_secretary_dismiss_runner(
             "field.pocket_secretary.dismiss_runner.invalid_party_marker");
         return;
     }
+    field_compact_runner_records_persist_required_ = true;
     source_boundary("field.pocket_secretary.dismiss_runner.party_marker_cleared");
     const auto runner_index = slot - 1U;
     field_runner_refresh_state_.runners[runner_index] = {};

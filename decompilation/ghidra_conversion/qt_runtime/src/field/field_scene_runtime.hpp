@@ -3252,6 +3252,7 @@ private:
     std::optional<std::uint16_t> field_runner_information_flags_;
     std::vector<RunnerRosterTemplate> recruited_runner_templates_;
     std::vector<CompactRunnerRecord> field_compact_runner_records_;
+    bool field_compact_runner_records_persist_required_ = false;
     std::string field_recruited_runner_contact_actor_id_;
     std::uint8_t field_recruited_runner_contact_scene_id_ = 0U;
     std::optional<RecruitedRunnerConversationRunner>
