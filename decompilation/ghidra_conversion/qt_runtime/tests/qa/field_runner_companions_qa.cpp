@@ -20,6 +20,8 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
     constexpr std::uint8_t kPadDown = 0x02U;
     constexpr std::uint8_t kPadA = 0x40U;
     constexpr std::uint8_t kPadB = 0x10U;
+    constexpr std::uint8_t kPadC = 0x20U;
+    constexpr std::uint8_t kPadStart = 0x80U;
     const auto fail = [](const char* msg) {
         std::cerr << "Runner companions QA: " << msg << "\n";
         return 3;
@@ -152,6 +154,16 @@ int run_field_runner_companions_qa(FieldSceneRuntime& field_scene,
     if (!field_scene.restore_game_save_snapshot_for_dump(*init_save, &save_error)) return fail("init restore failed");
     field_scene.set_story_flag_for_dump(29U, true);
     if (!hire_in_scene(15U, "Stark", 1U)) return fail("Stark Scene 15 contact did not offer the hire menu");
+
+    if (!field_scene.restore_game_save_snapshot_for_dump(*post_ricky_save, &save_error)) return fail("post-Ricky state restore failed before the portrait check");
+    tap(kPadStart);
+    if (!field_scene.command_overview_open()) return fail("Start did not open the command/status menu");
+    for (int frame = 0; frame < 60; ++frame) field_scene.advance_frame();
+    const auto leader_portrait = render(false).copy(QRect(16, 16, 64, 80));
+    tap(kPadC);
+    if (field_scene.field_active_party_slot_for_dump() != 1U) return fail("C did not select Ricky as the active runner");
+    for (int frame = 0; frame < 4; ++frame) field_scene.advance_frame();
+    if (render(true).copy(QRect(16, 16, 64, 80)) == leader_portrait) return fail("status menu left portrait did not change to Ricky");
 
     std::cout << "field_runner_companions_qa=passed\n";
     return 0;

@@ -2314,6 +2314,7 @@ private:
         const DefaultFieldActorPresentation& actor) const;
     const QImage* runner_preview_panel_for_record(
         const RunnerRecordFields& record) const;
+    const QImage* active_command_overview_portrait() const;
     bool load_sprite_image(const ConversionAssetCatalog& catalog,
                            std::string_view alias,
                            QImage& destination,

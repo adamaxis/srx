@@ -8204,8 +8204,14 @@ bool FieldSceneRuntime::load_command_overview_assets(
     }
     constexpr std::string_view kRunnerPreviewAliasPrefix =
         "menu.field.runner.preview.table.";
+    constexpr std::string_view kRunnerPortraitAliasPrefix =
+        "dialogue.portraits.runner.";
     for (const auto& resource : catalog.records) {
-        if (resource.alias.rfind(kRunnerPreviewAliasPrefix.data(), 0U) != 0U) {
+        const bool is_preview =
+            resource.alias.rfind(kRunnerPreviewAliasPrefix.data(), 0U) == 0U;
+        const bool is_portrait =
+            resource.alias.rfind(kRunnerPortraitAliasPrefix.data(), 0U) == 0U;
+        if (!is_preview && !is_portrait) {
             continue;
         }
         QImage image;
@@ -8261,50 +8267,27 @@ bool FieldSceneRuntime::load_command_overview_assets(
             return false;
         }
     }
-    for (std::size_t index = 0;
-         index < command_overview_magic_posture_bars_.size(); ++index) {
-        if (!load_image(catalog,
-                        "menu.field.magic.posture.bar." +
-                            std::to_string(index),
-                        command_overview_magic_posture_bars_[index])) {
-            return false;
+    const auto load_indexed_images = [this, &catalog](
+        auto& images, const std::string_view prefix) {
+        for (std::size_t index = 0; index < images.size(); ++index) {
+            const auto alias = std::string(prefix) + std::to_string(index);
+            if (!load_image(catalog, alias, images[index])) {
+                return false;
+            }
         }
-    }
-    for (std::size_t index = 0;
-         index < command_overview_magic_force_meter_tiles_.size(); ++index) {
-        if (!load_image(catalog,
-                        "menu.field.magic.force.meter.tile." +
-                            std::to_string(index),
-                        command_overview_magic_force_meter_tiles_[index])) {
-            return false;
-        }
-    }
-    for (std::size_t index = 0;
-         index < command_overview_magic_metric_bars_.size(); ++index) {
-        if (!load_image(catalog,
-                        "menu.field.magic.metric.bar." +
-                            std::to_string(index),
-                        command_overview_magic_metric_bars_[index])) {
-            return false;
-        }
-    }
-    for (std::size_t index = 0;
-         index < command_overview_magic_availability_bars_.size(); ++index) {
-        if (!load_image(catalog,
-                        "menu.field.magic.availability.bar." +
-                            std::to_string(index),
-                        command_overview_magic_availability_bars_[index])) {
-            return false;
-        }
-    }
-    for (std::size_t index = 0;
-         index < command_overview_magic_damage_bars_.size(); ++index) {
-        if (!load_image(catalog,
-                        "menu.field.magic.damage.bar." +
-                            std::to_string(index),
-                        command_overview_magic_damage_bars_[index])) {
-            return false;
-        }
+        return true;
+    };
+    if (!load_indexed_images(command_overview_magic_posture_bars_,
+                             "menu.field.magic.posture.bar.") ||
+        !load_indexed_images(command_overview_magic_force_meter_tiles_,
+                             "menu.field.magic.force.meter.tile.") ||
+        !load_indexed_images(command_overview_magic_metric_bars_,
+                             "menu.field.magic.metric.bar.") ||
+        !load_indexed_images(command_overview_magic_availability_bars_,
+                             "menu.field.magic.availability.bar.") ||
+        !load_indexed_images(command_overview_magic_damage_bars_,
+                             "menu.field.magic.damage.bar.")) {
+        return false;
     }
     // The source inventory-box writer changes only the box outline cells;
     // its extracted plane-sized bitmap carries color-zero as alpha 0. The
@@ -8350,38 +8333,15 @@ bool FieldSceneRuntime::load_command_overview_assets(
             return false;
         }
     }
-    for (std::size_t index = 0; index < command_overview_selected_cells_.size();
-         ++index) {
-        if (!load_sprite(std::string(kCommandOverviewSelectedCellAliasPrefix) +
-                             std::to_string(index),
-                         command_overview_selected_cells_[index])) {
-            return false;
-        }
-    }
-    for (std::size_t index = 0;
-         index < command_overview_action_focus_.size(); ++index) {
-        // This is a source name-table block, not a transparent SAT sprite.
-        // The extractor preserves color-zero pixels as opaque because the
-        // Genesis writes the complete 16x16 action focus block over the
-        // action row.  Keep that composition when presenting the direct
-        // host image.
-        if (!load_image(catalog,
-                        std::string(kCommandOverviewActionFocusAliasPrefix) +
-                            std::to_string(index),
-                        command_overview_action_focus_[index])) {
-            return false;
-        }
-    }
-    for (std::size_t index = 0;
-         index < command_overview_action_confirmation_focus_.size(); ++index) {
-        if (!load_image(
-                catalog,
-                std::string(
-                    kCommandOverviewActionConfirmationFocusAliasPrefix) +
-                    std::to_string(index),
-                command_overview_action_confirmation_focus_[index])) {
-            return false;
-        }
+    // Action focus blocks are opaque source name-table tiles, not SAT sprites.
+    // Preserve color-zero pixels when loading the Genesis action-row art.
+    if (!load_indexed_images(command_overview_selected_cells_,
+                             kCommandOverviewSelectedCellAliasPrefix) ||
+        !load_indexed_images(command_overview_action_focus_,
+                             kCommandOverviewActionFocusAliasPrefix) ||
+        !load_indexed_images(command_overview_action_confirmation_focus_,
+                             kCommandOverviewActionConfirmationFocusAliasPrefix)) {
+        return false;
     }
     for (std::size_t index = 0;
          index < command_overview_clips_focus_.size(); ++index) {
@@ -8440,22 +8400,11 @@ bool FieldSceneRuntime::load_command_overview_assets(
             return false;
         }
     }
-    for (std::size_t index = 0;
-         index < command_overview_armor_summary_bars_.size(); ++index) {
-        if (!load_sprite(
-                std::string(kCommandOverviewArmorSummaryBarAliasPrefix) +
-                    std::to_string(index),
-                command_overview_armor_summary_bars_[index])) {
-            return false;
-        }
-    }
-    for (std::size_t index = 0;
-         index < command_overview_detail_values_.size(); ++index) {
-        if (!load_sprite(std::string(kCommandOverviewDetailValueAliasPrefix) +
-                             std::to_string(index),
-                         command_overview_detail_values_[index])) {
-            return false;
-        }
+    if (!load_indexed_images(command_overview_armor_summary_bars_,
+                             kCommandOverviewArmorSummaryBarAliasPrefix) ||
+        !load_indexed_images(command_overview_detail_values_,
+                             kCommandOverviewDetailValueAliasPrefix)) {
+        return false;
     }
     for (std::size_t index = 0; index <= 22U; ++index) {
         if (!load_sprite(std::string(kCommandOverviewAttackBarAliasPrefix) +
@@ -8464,13 +8413,9 @@ bool FieldSceneRuntime::load_command_overview_assets(
             return false;
         }
     }
-    for (std::size_t index = 0; index < command_overview_defense_bars_.size();
-         ++index) {
-        if (!load_sprite(std::string(kCommandOverviewDefenseBarAliasPrefix) +
-                             std::to_string(index),
-                         command_overview_defense_bars_[index])) {
-            return false;
-        }
+    if (!load_indexed_images(command_overview_defense_bars_,
+                             kCommandOverviewDefenseBarAliasPrefix)) {
+        return false;
     }
     // ROM 0x12CEE selects rows from 0xCF3D4 and 0xCF610. The bases differ by
     // 22 rows, so Attack indices 22..24 alias Defense rows 0..2. These use
@@ -20539,13 +20484,9 @@ void FieldSceneRuntime::paint_command_overview(QPainter& painter) const {
     // ROM 0x110BC writes the active runner's 8x10 portrait at E104, which is
     // the fixed 16,16 host location. The source template selection, rather
     // than the field slot number, chooses Joshua's portrait.
-    if (field_joshua_archetype_selection_ <
-            command_overview_portraits_.size() &&
-        !command_overview_portraits_[field_joshua_archetype_selection_]
-             .isNull()) {
-        painter.drawImage(
-            16, 16,
-            command_overview_portraits_[field_joshua_archetype_selection_]);
+    if (const auto* portrait = active_command_overview_portrait();
+        portrait != nullptr && !portrait->isNull()) {
+        painter.drawImage(16, 16, *portrait);
     }
 
     {

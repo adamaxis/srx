@@ -998,6 +998,31 @@ const QImage* FieldSceneRuntime::runner_preview_panel_for_record(
                                                    : &preview->second;
 }
 
+const QImage* FieldSceneRuntime::active_command_overview_portrait() const {
+    const auto slot = field_party_roster_.active_slot();
+    if (slot == 0U) {
+        const auto family = field_joshua_archetype_selection_;
+        return family < command_overview_portraits_.size()
+                   ? &command_overview_portraits_[family]
+                   : nullptr;
+    }
+    const auto family = field_party_roster_.portrait_asset_family(slot);
+    if (family < 3U || family >= 13U) {
+        return nullptr;
+    }
+    auto name = field_party_roster_.name(slot);
+    for (auto& character : name) {
+        if (character == ' ') {
+            character = '.';
+        } else if (character >= 'A' && character <= 'Z') {
+            character = static_cast<char>(character - 'A' + 'a');
+        }
+    }
+    const auto portrait = runner_preview_panels_.find(
+        "dialogue.portraits.runner." + name);
+    return portrait == runner_preview_panels_.end() ? nullptr : &portrait->second;
+}
+
 void FieldSceneRuntime::refresh_field_hud_runner_slot() {
     auto& records = field_party_roster_.records();
     for (std::size_t slot = 0; slot < field_hud_slots_.size(); ++slot) {
