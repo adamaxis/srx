@@ -722,7 +722,7 @@ function M.enter(st, ctx)
     rebuild_node_view(st, ctx)
 end
 local function open_deck(st, ctx)
-    if st.traversal_view then
+    if st.traversal_view and not MatrixSession.current_node_has_live_ic(st.matrix_state) then
         -- 0x1B150 stop-all, 0x1B15A play_music(DECK_MENU) before 0x1822C.
         switch_music(ctx, E.MusicId.DECK_MENU)
     end
