@@ -4973,7 +4973,7 @@ struct GameScriptRuntime::Impl {
                         world_effect_sprite_records->size() ==
                             static_cast<std::size_t>(
                                 *world_effect_sprite_record_count) &&
-                        persona_pose >= static_cast<int>(MatrixPersonaPose::fly) && persona_pose <= static_cast<int>(MatrixPersonaPose::damaged_idle) &&
+                        persona_pose >= static_cast<int>(MatrixPersonaPose::fly) && persona_pose <= static_cast<int>(MatrixPersonaPose::dodge) &&
                         model_flash >= 0 && model_flash <= 255 && model_palette_animation_active.has_value() && model_palette_ramp.size() == view.model_palette_ramp.size() && model_pulse_window.size() == view.model_pulse_window.size() &&
                         action_mode.has_value() && *action_mode >= -1 &&
                         *action_mode <= 1 &&
@@ -5004,7 +5004,7 @@ struct GameScriptRuntime::Impl {
                         marker_tiles.size() == 15U && refresh_tiles.size() == 13U &&
                         program_attack_frame.has_value() &&
                         *program_attack_frame >= -1 &&
-                        *program_attack_frame <= 62 &&
+                        *program_attack_frame <= static_cast<int>(ScriptMatrixProgramAttackFrame::balanced_last) &&
                         program_attack_beam_step.has_value() &&
                         *program_attack_beam_step >= -1 &&
                         *program_attack_beam_step <= 11 &&

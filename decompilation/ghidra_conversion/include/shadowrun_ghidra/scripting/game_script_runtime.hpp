@@ -712,7 +712,8 @@ enum class ScriptMatrixIcAttackEffectFrame : int { none = -1, small = 7, large =
 enum class ScriptMatrixPersonaAsset : int { hit_recoil = 20 };
 
 enum class ScriptMatrixPersonaDumpPhase : int { none = 0, static_noise = 1, static_hold = 2, black = 3 };
-enum class MatrixPersonaPose : int { fly = 0, combat = 1, dive = 2, attack_step_1 = 3, attack_step_2 = 4, attack_step_3 = 5, slow_throw = 6, both_arms = 7, hit_recoil = 8, damaged_idle = 9 };
+enum class MatrixPersonaPose : int { fly = 0, combat = 1, dive = 2, attack_step_1 = 3, attack_step_2 = 4, attack_step_3 = 5, slow_throw = 6, both_arms = 7, hit_recoil = 8, damaged_idle = 9, dodge = 10 };
+enum class ScriptMatrixProgramAttackFrame : int { inactive = -1, balanced_last = 75 };
 
 struct ScriptMatrixTraversalView {
     struct WorldEffectSpriteRecord {
@@ -788,7 +789,7 @@ struct ScriptMatrixTraversalView {
     std::string alert_label;
     std::string active_program_label;
     std::string active_program_status_label;
-    // Lua publishes frames 0..62 while a program is firing; -1 is inactive.
+    // Lua publishes balanced Attack frames 0..75; -1 is inactive.
     int program_attack_frame = -1;
     int program_attack_beam_step = -1;
     // Lua publishes FFF0E4; -1 means the refresh display has not started.
