@@ -61,7 +61,10 @@ assert(table.concat(log, ",") == "stop,music:3",
        "live IC arrival keeps Matrix combat music: " .. table.concat(log, ","))
 log = {}
 Node.child_returned(live_screen, nil, { matrix_resumed = true }, ctx)
-assert(Node.input(live_screen, E.Pad.START, ctx).screen == E.MenuScreen.CYBERDECK and table.concat(log, ",") == "stop,music:3", "live IC deck return and entry keep Matrix combat music")
+assert(#log == 0, "live IC deck return leaves combat music playing")
+local deck = Node.input(live_screen, E.Pad.START, ctx)
+assert(deck.screen == E.MenuScreen.CYBERDECK and #log == 0,
+       "live IC deck return does not restart combat music")
 
 -- Non-world (traversal_view = false) node screens do not touch music.
 log = {}

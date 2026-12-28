@@ -1145,7 +1145,6 @@ function M.input(st, events, ctx)
                 return
             end
         end
-        st.row = 0
         rebuild_node_view(st, ctx)
     end
 end
@@ -1153,10 +1152,11 @@ end
 function M.child_returned(st, child, result, ctx)
     if result and result.matrix_resumed then
         if st.traversal_view then
-            switch_music(ctx, MatrixSession.current_node_has_live_ic(st.matrix_state) and E.MusicId.MATRIX or E.MusicId.NODE_MENU)
+            if not MatrixSession.current_node_has_live_ic(st.matrix_state) then
+                switch_music(ctx, E.MusicId.NODE_MENU)
+            end
             update_deck_view(st, ctx)
         end
-        st.row = 0
         rebuild_node_view(st, ctx)
     end
 end
