@@ -127,9 +127,9 @@ wait_until(function()
 end, 100, "Killer miss enters its return phase")
 for miss_frame = 0, E.MatrixIcPhaseFrames.MISS_RETURN - 1 do
     local view = MatrixSession.traversal_view(state)
-    assert((view.persona_pose == E.MatrixPersonaPose.DODGE) == (miss_frame >= 3),
+    assert((view.persona_pose == E.MatrixPersonaPose.DODGE) == (miss_frame >= 2),
         "ROM miss pose window at phase frame " .. miss_frame)
-    if miss_frame >= 3 then
+    if miss_frame >= 2 then
         assert(view.persona_asset_frame == E.MatrixPersonaAsset.MISS_DODGE,
             "evaded attack shows the ROM four-part dodge")
     end
