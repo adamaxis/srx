@@ -554,6 +554,7 @@ function M.advance_ic_exit(state, game)
     if not state.ic_exit then return false end
     if MatrixIcExit.advance(state.ic_exit, state.realtime_frame or 0, game and (game.source_random_bound or game.matrix_alert_random_bound)) then
         state.ic_exit = nil
+        if state.world_entry then state.world_entry.ic_exit_completed = true end
         M.reveal_node_without_ic(state, game)
     end
     return true
@@ -776,7 +777,7 @@ function M.traversal_view(state, active_program_label,
     end
     local model_canvas = MatrixApproachProjection.for_entry(
         M.current_node(state), entry_profile, entry)
-    if not entry_visual.node_visible then model_canvas = nil end
+    if not (state.ic_exit or entry_visual.node_visible) then model_canvas = nil end
     local effect_mode_frames = NODE_APPROACH.effect_modes[effect_animation.mode]
     local effect_frame = effect_mode_frames and
         effect_mode_frames.frames[effect_animation.phase + 1] or nil
@@ -852,7 +853,7 @@ function M.traversal_view(state, active_program_label,
         persona_dump_frame = persona_dump_frame, persona_dump_palette_steps = persona_dump_palette_steps,
         action_mode = state.mode or E.MatrixModeResult.BALANCED,
         world_entry_phase = entry_phase,
-        display_black = entry_visual.display_black or exit_view.display_black or false,
+        display_black = state.ic_exit and exit_view.display_black == true or not state.ic_exit and entry_visual.display_black,
         world_entry_setup_vblanks = entry and math.max(0, entry.setup_vblanks) or 0, world_entry_sequence_vblanks = entry and entry.sequence_vblanks or 0,
         world_entry_sequence_duration = entry_profile and entry_profile.duration_vblanks or 0,
         world_entry_published_frame = entry and entry.published_frame or 0, world_entry_camera_x = entry and entry.camera_x or 0,

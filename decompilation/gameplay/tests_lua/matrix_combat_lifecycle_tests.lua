@@ -164,12 +164,25 @@ frame(E.Pad.A)
 for _ = 1, E.MatrixProgramTiming.RESULT_FRAMES do frame(0) end
 local death = MatrixSession.traversal_view(state)
 assert(state.nodes[4].ic_condition == 0 and state.ic_exit
-    and death.ic_exit_phase == E.MatrixIcExitPhase.EXPLOSION,
+    and death.ic_exit_phase == E.MatrixIcExitPhase.EXPLOSION
+    and not death.display_black and death.model_canvas_width > 0,
     "final hit starts the visible IC death")
+local saw_final_wipe = false
 wait_until(function()
+    local view = MatrixSession.traversal_view(state)
+    local expected_black = state.ic_exit ~= nil
+        and view.ic_exit_phase == E.MatrixIcExitPhase.WIPE
+    assert(view.display_black == expected_black,
+        "travelled node uses only the IC exit's final wipe")
+    if state.ic_exit then
+        assert(view.model_canvas_width > 0,
+            "travelled node stays visible during the IC death")
+    end
+    saw_final_wipe = saw_final_wipe or expected_black
     return not state.ic_exit and not screen.matrix_traversal_view
         and #screen.labels > 0
 end, 700, "IC death returns to the node menu")
+assert(saw_final_wipe, "IC death retains its single final wipe frame")
 assert(state.current_node == 4 and state.nodes[4].ic_condition == 0,
     "the same system keeps the defeated node down")
 MatrixSession.finish(state)

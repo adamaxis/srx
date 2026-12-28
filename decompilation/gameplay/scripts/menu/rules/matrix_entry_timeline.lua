@@ -55,7 +55,7 @@ function M.view(entry, realtime_frame, live_ic)
     local flash_start = entry.is_hop and timeline.arrival_frame or entry.settled_at
     local pulse_frame = flash_start and frame - flash_start or -1
     local diving = arrived and live_ic == false
-    local wiped = diving and entry.is_hop and frame >= timeline.arrival_frame + timeline.dive_frames
+    local wiped = diving and entry.is_hop and not entry.ic_exit_completed and frame >= timeline.arrival_frame + timeline.dive_frames
     return {
         frame = frame, show_map = entry.is_hop and frame <= timeline.map_last_frame,
         display_black = wiped or entry.is_hop and frame > timeline.map_last_frame and frame <= timeline.black_last_frame or
