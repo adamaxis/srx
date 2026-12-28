@@ -1477,6 +1477,10 @@ void FieldSceneRuntime::finish_pocket_secretary_dismiss_runner(
         return;
     }
     source_boundary("field.pocket_secretary.dismiss_runner.party_marker_cleared");
+    const auto runner_index = slot - 1U;
+    field_runner_refresh_state_.runners[runner_index] = {};
+    field_runner_refresh_state_.compact_record_markers[runner_index] = 0xFFU;
+    field_party_companions_[slot] = FieldCompanionPresentation{};
 
     const auto previous_active_slot = field_party_roster_.active_slot();
     if (slot == previous_active_slot) {

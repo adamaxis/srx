@@ -73960,7 +73960,7 @@ int main(int argc, char** argv) {
                     field_scene.field_party_slot_active_for_dump(1U) ||
                     !field_scene.field_party_slot_active_for_dump(2U) ||
                     (field_scene.field_party_records_for_dump()[1].flags &
-                     0x0100U) == 0U ||
+                     0x0100U) != 0U ||
                     field_audio_events != std::vector<std::uint16_t>{0x24U}) {
                     std::cerr << "field secretary dump: selected runner did "
                                  "not clear only its compact party marker\n";

@@ -88,15 +88,35 @@ int main() {
         return 2;
     }
 
+    RunnerRecordFields hired_ricky{};
+    hired_ricky.recruitment_population = 0xFFU;
+    hired_ricky.delay_meter = 10U;
+    roster.records()[1].equipped_inventory_slot = 0;
+    roster.records()[1].equipped_item_code = 2U;
     if (!expect(roster.deactivate_party_member(1U) &&
                     !roster.slot_active(1U) && roster.slot_active(0U) &&
                     roster.primary_compact_marker() == 0xFFU &&
+                    (roster.records()[1].flags & 0x0101U) == 0U &&
+                    roster.records()[1].equipped_inventory_slot == -1 &&
+                    roster.records()[1].equipped_item_code == 0U &&
+                    roster.name(1U).empty() &&
+                    roster.portrait_asset_family(1U) == 0U &&
                     !roster.deactivate_party_member(1U) &&
-                    !roster.deactivate_party_member(0U) &&
-                    (roster.records()[1].flags & 0x0100U) != 0U &&
-                    roster.name(1U) == "Ricky",
-                "dismissal erased the live record or changed the source flag")) {
+                    !roster.deactivate_party_member(0U),
+                "dismissal retained the portrait, weapon, or active slot")) {
         return 4;
+    }
+
+    if (!expect(roster.install_recruited_member(
+                    1U, hired_ricky, "Ricky", 1U, 3U) &&
+                    roster.slot_active(1U) && !roster.slot_active(2U) &&
+                    roster.primary_compact_marker() == 1U &&
+                    roster.name(1U) == "Ricky" &&
+                    roster.portrait_asset_family(1U) == 3U &&
+                    (roster.records()[1U].flags & 0x0101U) == 0x0101U &&
+                    roster.records()[1U].recruitment_population == 0xFFU,
+                "rehire did not reuse the cleared primary slot")) {
+        return 5;
     }
 
     integration::StartupIntegrationState unavailable{};
@@ -107,21 +127,5 @@ int main() {
         return 3;
     }
 
-    roster.initialize(new_game);
-    RunnerRecordFields hired_ricky{};
-    hired_ricky.recruitment_population = 0xFFU;
-    hired_ricky.delay_meter = 10U;
-    hired_ricky.behavior_meter = 10U;
-    if (!expect(roster.install_recruited_member(
-                    1U, hired_ricky, "Ricky", 1U, 3U) &&
-                    roster.slot_active(1U) &&
-                    roster.primary_compact_marker() == 1U &&
-                    roster.name(1U) == "Ricky" &&
-                    roster.portrait_asset_family(1U) == 3U &&
-                    (roster.records()[1U].flags & 0x0101U) == 0x0101U &&
-                    roster.records()[1U].recruitment_population == 0xFFU,
-                "live Ricky hire did not bind the party slot and portrait")) {
-        return 5;
-    }
     return 0;
 }

@@ -150,9 +150,16 @@ bool FieldPartyRosterRuntime::deactivate_party_member(
     if (slot == 0U || slot >= active_slots_.size() || !active_slots_[slot]) {
         return false;
     }
-    // Dismiss Runner removes the FFFC0C/FFFC0D compact party marker. It does
-    // not erase the live record or its field-presence byte at +0x10.
+    // The next roster/service refresh must see the first free slot; retaining
+    // the record's active bit would leave its portrait and weapon in the HUD.
+    records_[slot].flags = static_cast<std::uint16_t>(
+        records_[slot].flags & static_cast<std::uint16_t>(~0x0101U));
+    records_[slot].equipped_inventory_slot = -1;
+    records_[slot].equipped_item_code = 0U;
+    names_[slot].clear();
+    name_pads_[slot] = 0U;
     active_slots_[slot] = false;
+    portrait_asset_families_[slot] = 0U;
     if (slot == 1U) {
         primary_compact_marker_ = 0xFFU;
     } else {
