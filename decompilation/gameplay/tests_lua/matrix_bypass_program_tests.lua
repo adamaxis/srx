@@ -233,12 +233,18 @@ for _, case in ipairs({
     assert(state.rebound == case.charges and slots[0].phase == E.MatrixProgramStatus.RUNNING
         and state.ic_scheduler.combat_started, "Rebound activates with its rolled charges and engages the IC")
     local reflected = false
+    local reflected_frames = 0
     local resolved = false
     for _ = 1, 600 do
         MatrixNodeAction.input(screen, 0, ctx)
         if state.ic_scheduler.reflecting then
             reflected = true
+            reflected_frames = reflected_frames + 1
             local view = MatrixSession.traversal_view(state)
+            if state.ic_scheduler.action_phase_frame == 0 then
+                assert(state.ic_scheduler.action_frames_remaining == E.MatrixIcPhaseFrames.REFLECT,
+                    "Rebound starts its 30-frame ROM reflection phase")
+            end
             assert(view.ic_attack_effect_frame ~= nil and view.ic_attack_effect_frame >= 0,
                 "reflected projectile is visible")
         end
@@ -247,7 +253,9 @@ for _, case in ipairs({
             break
         end
     end
-    assert(resolved and reflected == case.reflected, "Rebound interception result")
+    assert(resolved and reflected == case.reflected and
+           reflected_frames == (case.reflected and E.MatrixIcPhaseFrames.REFLECT or 0),
+           "Rebound interception result matches its ROM reflection duration")
     assert(state.rebound == case.remaining, "Rebound charges after interception")
     local loaded = ctx.game.deck_record().active[0] == MatrixPrograms.P.REBOUND
     assert(loaded == (case.remaining > 0), "exhausted Rebound unloads")

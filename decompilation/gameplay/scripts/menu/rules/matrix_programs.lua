@@ -241,7 +241,7 @@ function M.advance_rebound(state, scheduler, ctx)
         if charges < pending.hits then return false end
     end
     scheduler.reflecting = true
-    scheduler.action_frames_remaining = 31
+    scheduler.action_frames_remaining = E.MatrixIcPhaseFrames.REFLECT
     scheduler.action_phase_frame = 0
     return true
 end
