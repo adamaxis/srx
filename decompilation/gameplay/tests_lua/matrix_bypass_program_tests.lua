@@ -3,6 +3,7 @@ package.path = "decompilation/gameplay/scripts/?.lua;decompilation/gameplay/scri
 local E, MatrixRules, MatrixSession = require("enums"), require("menu.rules.matrix"), require("menu.matrix_session")
 local MatrixNodeAction, MatrixPrograms = require("menu.screens.matrix_node_action"), require("menu.rules.matrix_programs")
 local MatrixCombat, DeckRules, IcScheduler = require("menu.rules.matrix_combat"), require("menu.rules.deck"), require("menu.rules.matrix_ic_scheduler")
+local MatrixIcVisualFacts = require("data.matrix_ic_visuals")
 -- System 0 CPU node 4: ROM combo 14, Killer at Active alert, reaction 15.
 local function fixture(program, rolls, node_id, analysis_level)
     local record = {
@@ -111,11 +112,20 @@ for _ = 1, MatrixPrograms.DECEPTION_FRAMES - 1 do
 end
 assert(hidden, "live IC stays grey and unknown throughout the bypass")
 MatrixNodeAction.input(screen, 0, ctx)
--- Bypass omits the explosion; ROM 0x1AED8/0x1D280 runs a 95-frame derez (scanlines 81..175) straight to the node menu.
+-- Bypass omits the explosion but follows the ROM's dive, scanline sweep, and wipe.
 assert(state.ic_exit and MatrixSession.current_node_analysis_level(state) == E.MatrixNodeKnowledge.UNKNOWN, "bypass waits to reveal knowledge until node-menu entry")
 for _ = 1, 95 do
     MatrixNodeAction.input(screen, 0, ctx)
     assert(state.ic_exit and MatrixSession.current_node_analysis_level(state) == E.MatrixNodeKnowledge.UNKNOWN, "bypass holds knowledge through the 95-frame derez")
+end
+for _ = 96, MatrixIcVisualFacts.win_derez.dive_frames do
+    MatrixNodeAction.input(screen, 0, ctx)
+    assert(state.ic_exit and MatrixSession.traversal_view(state).ic_exit_phase == E.MatrixIcExitPhase.DIVE, "bypass keeps the node in combat through the ROM dive")
+end
+for frame = 0, MatrixIcVisualFacts.win_derez.wipe_frames - 1 do
+    MatrixNodeAction.input(screen, 0, ctx)
+    local view = MatrixSession.traversal_view(state)
+    assert(state.ic_exit and view.ic_exit_phase == E.MatrixIcExitPhase.WIPE and view.ic_exit_frame == frame and view.display_black, "bypass ROM wipe frame " .. frame)
 end
 MatrixNodeAction.input(screen, 0, ctx)
 assert(state.nodes[1].ic_condition == 0 and MatrixSession.current_node_analysis_level(state) == E.MatrixNodeKnowledge.FULL, "bypass node-menu entry grants full knowledge")
@@ -161,17 +171,27 @@ state.ic_scheduler.pending_attack = {
 state.ic_scheduler.action_phase = E.MatrixIcActionPhase.PROJECTILE
 state.ic_scheduler.action_frames_remaining = 9
 state.ic_scheduler.action_phase_frame = 0
-for frame = 0, 141 do
+local scanline_frames = MatrixIcVisualFacts.win_derez.last_scanline - MatrixIcVisualFacts.win_derez.first_scanline + 1
+local dive_end_frame = MatrixIcVisualFacts.crash_frames + MatrixIcVisualFacts.win_derez.dive_frames
+local wipe_start_frame = dive_end_frame + 1
+local menu_frame = wipe_start_frame + MatrixIcVisualFacts.win_derez.wipe_frames
+for frame = 0, menu_frame - 1 do
     local view = MatrixSession.traversal_view(state)
     if frame == 8 then assert(state.ic_scheduler.pending_attack, "an IC projectile can continue until the impact burst ends") elseif frame == 9 then assert(not state.ic_scheduler.pending_attack and not state.ic_scheduler.combat_started and ctx.game.deck_record().persona_condition == 10, "the ROM crash handoff cancels an in-flight IC attack before its late impact") end
     assert(state.ic_exit and MatrixSession.current_node_analysis_level(state) == E.MatrixNodeKnowledge.UNKNOWN and #screen.labels == 0, "crash cannot reveal the node menu early")
     if frame > 0 and frame <= 9 then assert(view.ic_visible and view.ic_asset_mode == E.MatrixWorldEffectMode.MODE_02 and view.ic_asset_frame >= 0, "crash retains the last live IC descriptor until the ROM explosion upload") end
     if frame > 0 and frame <= 46 then assert(view.ic_exit_phase == E.MatrixIcExitPhase.EXPLOSION and view.ic_exit_frame == frame, "crash explosion lasts exactly 46 frames")
-    elseif frame >= 47 then assert(view.ic_exit_phase == E.MatrixIcExitPhase.DIVE and view.persona_pose == E.MatrixPersonaPose.DIVE and view.persona_derez_scanline == 81 + frame - 47 and not view.display_black, "crash hands off to the 95-frame ROM derez") end
+    elseif frame >= 47 and frame < wipe_start_frame then
+        local dive_frame = frame - MatrixIcVisualFacts.crash_frames - 1
+        local scanline = MatrixIcVisualFacts.win_derez.first_scanline + math.min(dive_frame, scanline_frames - 1)
+        assert(view.ic_exit_phase == E.MatrixIcExitPhase.DIVE and view.ic_exit_frame == dive_frame and view.persona_pose == E.MatrixPersonaPose.DIVE and view.persona_derez_scanline == scanline and not view.display_black, "crash keeps the ROM dive through frame " .. dive_frame)
+    elseif frame >= wipe_start_frame then
+        assert(view.ic_exit_phase == E.MatrixIcExitPhase.WIPE and view.ic_exit_frame == frame - wipe_start_frame and view.display_black, "crash uses the ROM node-menu wipe frame " .. frame - wipe_start_frame)
+    end
     MatrixNodeAction.input(screen, 0, ctx)
 end
 assert(state.nodes[4].ic_condition == 0 and MatrixSession.current_node_analysis_level(state) == E.MatrixNodeKnowledge.FULL, "Attack crash grants knowledge at result resolution")
-assert(not state.ic_exit and not screen.matrix_traversal_view and #screen.labels > 0, "crash opens the node menu only after all 141 transition frames")
+assert(not state.ic_exit and not screen.matrix_traversal_view and #screen.labels > 0, "crash opens the node menu on the ROM frame after the wipe")
 local _, no_ic = MatrixSession.begin(0, nil, 0)
 local no_ic_screen = MatrixNodeAction.new({ matrix_state = no_ic, traversal_view = true })
 assert(MatrixSession.current_node_analysis_level(no_ic) == E.MatrixNodeKnowledge.FULL, "no-IC entry starts with full knowledge")

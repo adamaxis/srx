@@ -4,6 +4,7 @@ return {
     confidence = "confirmed", reveal_delay_frames = 1, win_derez = {
         first_scanline = 81, last_scanline = 175, band_rows = 32,
         rows_per_mask_depth = 4,
+        dive_frames = 154, wipe_frames = 1,
         mask_banks = {
             "00", "0102040810204080",
             "030506090A0C1112141821222428304142444850608182848890A0C0",
@@ -13,7 +14,7 @@ return {
             "3F5F6F777B7D7E9FAFB7BBBDBECFD7DBDDDEE7EBEDEEF3F5F6F9FAFC",
             "7FBFDFEFF7FBFDFE",
         },
-        source = "ROM 0x1D280..0x1D428 mask tables at 0xF1C5E",
+        source = "ROM 0x1D280..0x1D428; GPGX t_kill f326..f480",
         confidence = "confirmed",
     },
     deck_portrait = { x = 16, y = 184, source = "ROM 0x5629A..0x562B0; GPGX t_ic4 f697", confidence = "confirmed" }, crash_frames = 46, crash_first_frame = 10, crash_frame_ticks = 6,

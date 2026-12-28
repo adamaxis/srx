@@ -176,8 +176,10 @@ for scanline = MatrixIcVisualFacts.win_derez.first_scanline, MatrixIcVisualFacts
     assert(derez_view.ic_exit_phase == E.MatrixIcExitPhase.DIVE and derez_view.persona_derez_scanline == scanline and #derez_view.persona_derez_row_masks == MatrixIcVisualFacts.win_derez.band_rows, "ROM IC-win dissolve scanline " .. scanline)
     MatrixNodeAction.input(hop_screen, 0, hop_context)
 end
-assert(derez_random_calls == (MatrixIcVisualFacts.win_derez.last_scanline - MatrixIcVisualFacts.win_derez.first_scanline + 1) * MatrixIcVisualFacts.win_derez.band_rows, "ROM derez samples one mask for each row in every sweep frame")
-assert(not hop_state.ic_exit, "ROM win/derez ends immediately after the last dissolve scanline")
+local sweep_frames = MatrixIcVisualFacts.win_derez.last_scanline - MatrixIcVisualFacts.win_derez.first_scanline + 1
+assert(derez_random_calls == sweep_frames * MatrixIcVisualFacts.win_derez.band_rows, "ROM derez samples one mask for each row in every sweep frame")
+idle_frames(hop_screen, hop_context, MatrixIcVisualFacts.win_derez.dive_frames - sweep_frames + MatrixIcVisualFacts.win_derez.wipe_frames)
+assert(not hop_state.ic_exit and not hop_screen.matrix_traversal_view and #hop_screen.labels > 0, "ROM kill opens the node menu after its dive and wipe")
 MatrixNodeAction.input(hop_screen, E.Pad.A, hop_context); assert(hop_state.phase == "goto", "CPU Go To Node leaves the crashed node through pad input")
 MatrixNodeAction.input(hop_screen, E.Pad.C, hop_context); settle_world_entry(hop_screen, hop_context); assert(hop_state.current_node == 0, "Go To Node reaches SAN through the ROM map links")
 MatrixNodeAction.input(hop_screen, E.Pad.A, hop_context); MatrixNodeAction.input(hop_screen, E.Pad.C, hop_context); settle_world_entry(hop_screen, hop_context)
