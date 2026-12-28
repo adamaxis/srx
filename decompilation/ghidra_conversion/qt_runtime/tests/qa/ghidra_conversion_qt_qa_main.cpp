@@ -55547,7 +55547,7 @@ int main(int argc, char** argv) {
                     const auto pieces =
                         qt_runtime::make_matrix_world_effect_sat_pieces(
                             active_view);
-                    if (active_view.world_entry_sequence_vblanks != 3 ||
+                    if (active_view.ic_visible || active_view.world_entry_sequence_vblanks != 3 ||
                         (!field_matrix_active_ic_mode07_qa &&
                          (active_view.world_entry_camera_x != kExpectedCameraX ||
                           active_view.world_entry_camera_y != kExpectedCameraY)) ||
@@ -55672,27 +55672,9 @@ int main(int argc, char** argv) {
                                      "SAT differs from ROM record 0x0E8B90\n";
                         return 3;
                     }
-                    const auto active_mid_image =
-                        capture("matrix-active-ic-mode-06-vblank-120");
-                    const QImage no_ic_mid_image(QString::fromStdString(
-                        (output / "matrix-entry-frame-4770.bmp").string()));
-                    int changed_mid_sprite_pixels = 0;
-                    if (complete_frame(active_mid_image) &&
-                        no_ic_mid_image.size() == QSize(kSceneWidth,
-                                                        kSceneHeight)) {
-                        for (int y = mid_pieces[0].screen_bounds.top();
-                             y <= mid_pieces[0].screen_bounds.bottom(); ++y) {
-                            for (int x = mid_pieces[0].screen_bounds.left();
-                                 x <= mid_pieces[0].screen_bounds.right(); ++x) {
-                                changed_mid_sprite_pixels += static_cast<int>(
-                                    active_mid_image.pixelColor(x, y) !=
-                                    no_ic_mid_image.pixelColor(x, y));
-                            }
-                        }
-                    }
-                    if (changed_mid_sprite_pixels == 0) {
-                        std::cerr << "Matrix active-IC QA: mode-6 mid-approach "
-                                     "SAT region did not change rendered frame\n";
+                    if (active_mid_view.ic_visible) {
+                        std::cerr << "Matrix active-IC QA: IC appeared before "
+                                     "the node reached its arrival frame\n";
                         return 3;
                     }
                     for (int vblank = 120; vblank < 239; ++vblank) {
@@ -55775,7 +55757,7 @@ int main(int argc, char** argv) {
                             }
                         }
                     }
-                    if (changed_closeup_sprite_pixels == 0) {
+                    if (!active_closeup_view.ic_visible || changed_closeup_sprite_pixels == 0) {
                         std::cerr << "Matrix active-IC QA: mode-6 close-up SAT "
                                      "region did not change rendered frame\n";
                         return 3;

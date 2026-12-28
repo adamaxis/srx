@@ -118,7 +118,7 @@ local compact_entry = Approach.qa_compact_entry
 assert(handoff_state.world_entry.profile_id == "compact" and
        compact_entry.duration_vblanks == 239, "ROM compact stream selects 239 motion ticks")
 for tick = 1, compact_entry.duration_vblanks + EntryProfiles.setup_vblanks do
-    assert(MatrixSession.traversal_view(handoff_state).ic_visible == (tick > EntryProfiles.setup_vblanks), "initial entry draws live IC during motion")
+    assert(not MatrixSession.traversal_view(handoff_state).ic_visible, "IC stays hidden until the ROM node arrival")
     assert(MatrixSession.traversal_view(handoff_state).display_black == (tick <= 54),
            "jack-in stays black for exactly the 54 setup VBlanks (rom_r0 2..55)")
     MatrixNodeAction.input(screen, 0, context)
@@ -128,7 +128,8 @@ local final_source_frame = compact_entry.frames[#compact_entry.frames]
 assert(not screen.world_entry_pending and handoff_state.world_entry.phase == "settled" and
        handoff_state.world_entry.sequence_vblanks == compact_entry.duration_vblanks and
        MatrixSession.current_node_analysis_level(handoff_state) == E.MatrixNodeKnowledge.UNKNOWN and
-       final_view.palette_theme == 0 and final_view.ice_label == " Ice Unknown  " and
+       final_view.ic_visible and final_view.palette_theme == 0 and
+       final_view.ice_label == " Ice Unknown  " and
        final_view.world_entry_published_frame == final_source_frame.index,
        "0x54662 handoff follows the completed ROM entry stream")
 assert_entry_fields(final_view, final_source_frame, "handoff final")

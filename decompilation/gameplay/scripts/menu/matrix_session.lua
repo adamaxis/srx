@@ -766,7 +766,7 @@ function M.traversal_view(state, active_program_label,
             dump_frame = persona_dump_phase ~= E.MatrixIcDumpPhase.NONE and persona_dump_frame or nil })
     end
     local ic_visible = entry_visual.ic_visible and M.current_node_has_live_ic(state)
-    if ic_view and ic_view.supported then ic_visible = ic_view.visible end
+    if ic_view and ic_view.supported then ic_visible = ic_visible and ic_view.visible end
     local entry_profile = entry and WORLD_ENTRY[entry.profile_id] or nil
     local entry_phase = entry and entry.phase == "setup" and 0 or
                         entry and entry.phase == "motion" and 1 or 2
