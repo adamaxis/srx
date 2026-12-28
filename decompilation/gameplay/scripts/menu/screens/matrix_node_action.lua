@@ -938,10 +938,13 @@ function M.input(st, events, ctx)
                 MatrixSession.advance_world_effect_frame(state)
             end
             if next_phase == "settled" then
-                st.world_entry_pending = false; if st.traversal_view then switch_music(ctx, E.MusicId.NODE_MENU) end -- ROM 0x1AEF8 selects NODE_MENU before node actions.
+                st.world_entry_pending = false
                 MatrixSession.reveal_node_without_ic(state, game)
                 -- Longplay f4830: retain the finished world view until menu handoff.
                 if not MatrixSession.current_node_has_live_ic(state) then
+                    if st.traversal_view then
+                        switch_music(ctx, E.MusicId.NODE_MENU) -- ROM 0x1AEF8 selects NODE_MENU before node actions.
+                    end
                     local timeline = EntryProfiles.hop_timeline
                     st.arrival_view_frames = state.world_entry.is_hop and (timeline.dive_frames + timeline.wipe_frames) or 1
                 end
@@ -1150,8 +1153,7 @@ end
 function M.child_returned(st, child, result, ctx)
     if result and result.matrix_resumed then
         if st.traversal_view then
-            -- 0x1B19A stop-all, 0x1B1A4 play_music(MATRIX) after the deck.
-            switch_music(ctx, E.MusicId.MATRIX)
+            switch_music(ctx, MatrixSession.current_node_has_live_ic(st.matrix_state) and E.MusicId.MATRIX or E.MusicId.NODE_MENU)
             update_deck_view(st, ctx)
         end
         st.row = 0

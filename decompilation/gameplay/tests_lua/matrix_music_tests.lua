@@ -43,8 +43,26 @@ end
 
 log = {}
 Node.child_returned(st, nil, { matrix_resumed = true }, ctx)
-assert(log[1] == "stop" and log[2] == "music:3",
-       "deck return restores MATRIX: " .. table.concat(log, ","))
+assert(table.concat(log, ",") == "stop,music:5",
+       "no-IC deck return restores node-menu music: " .. table.concat(log, ","))
+
+local started, live_state = MatrixSession.begin(0, nil, 4, 10, false, nil, nil)
+assert(started and MatrixSession.current_node_has_live_ic(live_state), "live IC fixture starts combat music scenario")
+local live_screen = Node.new({ system_id = 0, matrix_state = live_state, traversal_view = true })
+log = {}
+Node.enter(live_screen, ctx)
+local guard = 0
+while live_screen.world_entry_pending do
+    Node.input(live_screen, 0, ctx)
+    guard = guard + 1
+    assert(guard < 500, "live IC entry settles")
+end
+assert(table.concat(log, ",") == "stop,music:3",
+       "live IC arrival keeps Matrix combat music: " .. table.concat(log, ","))
+log = {}
+Node.child_returned(live_screen, nil, { matrix_resumed = true }, ctx)
+assert(table.concat(log, ",") == "stop,music:3",
+       "live IC deck return keeps Matrix combat music: " .. table.concat(log, ","))
 
 -- Non-world (traversal_view = false) node screens do not touch music.
 log = {}
