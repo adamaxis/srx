@@ -2411,10 +2411,11 @@ private:
     EquipmentCombatInput command_overview_combat_input() const;
     void refresh_command_overview_item_detail();
     void refresh_field_hud_runner_slot();
+    bool serialize_active_runner_records();
     void initialize_field_party_roster(
         const integration::StartupIntegrationState& startup_state);
     std::optional<RecruitedRunnerServiceState>
-    make_recruited_runner_service_state() const;
+    make_recruited_runner_service_state();
     RecruitedRunnerServiceCostModifiers
     recruited_runner_service_cost_modifiers() const;
     std::optional<std::string> recruited_runner_service_call(

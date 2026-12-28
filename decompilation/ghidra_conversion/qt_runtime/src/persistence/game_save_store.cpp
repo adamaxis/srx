@@ -33,6 +33,12 @@ QString read_error(const QFile& file) {
                : file.errorString();
 }
 
+void set_error(QString* const output, const QString& message) {
+    if (output != nullptr) {
+        *output = message;
+    }
+}
+
 } // namespace
 
 GameSaveStore::GameSaveStore(QString directory)
@@ -55,15 +61,11 @@ bool GameSaveStore::save(const GameSaveSlot slot,
                          QString* const error) const {
     const auto path = slot_path(slot);
     if (path.isEmpty()) {
-        if (error != nullptr) {
-            *error = QStringLiteral("Unknown save slot.");
-        }
+        set_error(error, QStringLiteral("Unknown save slot."));
         return false;
     }
     if (snapshot.isEmpty()) {
-        if (error != nullptr) {
-            *error = QStringLiteral("The game state snapshot is empty.");
-        }
+        set_error(error, QStringLiteral("The game state snapshot is empty."));
         return false;
     }
 
@@ -75,37 +77,27 @@ bool GameSaveStore::save(const GameSaveSlot slot,
     envelope.insert(QStringLiteral("snapshot"), snapshot);
     const auto bytes = QJsonDocument(envelope).toJson(QJsonDocument::Compact);
     if (bytes.size() > kMaximumSaveBytes) {
-        if (error != nullptr) {
-            *error = QStringLiteral("The game state snapshot is too large.");
-        }
+        set_error(error, QStringLiteral("The game state snapshot is too large."));
         return false;
     }
 
     if (!QDir().mkpath(directory_)) {
-        if (error != nullptr) {
-            *error = QStringLiteral("Could not create the save directory.");
-        }
+        set_error(error, QStringLiteral("Could not create the save directory."));
         return false;
     }
 
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly)) {
-        if (error != nullptr) {
-            *error = file.errorString();
-        }
+        set_error(error, file.errorString());
         return false;
     }
     if (file.write(bytes) != bytes.size()) {
-        if (error != nullptr) {
-            *error = file.errorString();
-        }
+        set_error(error, file.errorString());
         file.cancelWriting();
         return false;
     }
     if (!file.commit()) {
-        if (error != nullptr) {
-            *error = file.errorString();
-        }
+        set_error(error, file.errorString());
         return false;
     }
     if (error != nullptr) {
@@ -154,8 +146,10 @@ GameSaveLoadResult GameSaveStore::load(const GameSaveSlot slot) const {
         result.error = QStringLiteral("This is not a Shadowrun Qt save file.");
         return result;
     }
-    if (envelope.value(QStringLiteral("schema_version")).toInt(-1) !=
-        kSchemaVersion) {
+    const auto schema_version =
+        envelope.value(QStringLiteral("schema_version")).toInt(-1);
+    if (schema_version != kLegacySchemaVersion &&
+        schema_version != kSchemaVersion) {
         result.status = GameSaveStatus::unsupported_version;
         result.error = QStringLiteral("This save uses an unsupported version.");
         return result;
@@ -180,9 +174,7 @@ GameSaveStatus GameSaveStore::status(const GameSaveSlot slot) const {
 bool GameSaveStore::erase(const GameSaveSlot slot, QString* const error) const {
     const auto path = slot_path(slot);
     if (path.isEmpty()) {
-        if (error != nullptr) {
-            *error = QStringLiteral("Unknown save slot.");
-        }
+        set_error(error, QStringLiteral("Unknown save slot."));
         return false;
     }
     if (!QFile::exists(path)) {
@@ -192,9 +184,7 @@ bool GameSaveStore::erase(const GameSaveSlot slot, QString* const error) const {
         return true;
     }
     if (!QFile::remove(path)) {
-        if (error != nullptr) {
-            *error = QStringLiteral("Could not remove the save file.");
-        }
+        set_error(error, QStringLiteral("Could not remove the save file."));
         return false;
     }
     if (error != nullptr) {

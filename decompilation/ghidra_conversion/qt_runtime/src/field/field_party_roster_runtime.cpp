@@ -168,6 +168,20 @@ bool FieldPartyRosterRuntime::deactivate_party_member(
     return true;
 }
 
+RunnerRosterState FieldPartyRosterRuntime::population_for_save() const {
+    RunnerRosterState population{};
+    population.primary_marker = primary_compact_marker_;
+    population.secondary_marker = secondary_compact_marker_;
+    write_runner_record_fields(records_[0], population.default_record);
+    write_runner_record_fields(records_[1], population.primary_record);
+    write_runner_record_fields(records_[2], population.secondary_record);
+    population.primary_record.bytes[0x10U] |=
+        static_cast<std::uint8_t>(active_slots_[1]);
+    population.secondary_record.bytes[0x10U] |=
+        static_cast<std::uint8_t>(active_slots_[2]);
+    return population;
+}
+
 FieldPartyRosterRuntime::Source FieldPartyRosterRuntime::initialize(
     const integration::StartupIntegrationState& startup_state) noexcept {
     clear();

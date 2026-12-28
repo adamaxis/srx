@@ -1052,6 +1052,14 @@ void FieldSceneRuntime::refresh_field_hud_runner_slot() {
     }
 }
 
+bool FieldSceneRuntime::serialize_active_runner_records() {
+    return field_compact_runner_records_.empty() ||
+           serialize_runner_record_population(
+               field_party_roster_.population_for_save(),
+               field_compact_runner_records_)
+                   .action == RunnerRecordSaveAction::completed;
+}
+
 void FieldSceneRuntime::initialize_field_party_roster(
     const integration::StartupIntegrationState& startup_state) {
     const auto source = field_party_roster_.initialize(startup_state);
@@ -1110,7 +1118,7 @@ void FieldSceneRuntime::initialize_field_party_roster(
 }
 
 std::optional<RecruitedRunnerServiceState>
-FieldSceneRuntime::make_recruited_runner_service_state() const {
+FieldSceneRuntime::make_recruited_runner_service_state() {
     if (!field_funds_.has_value() || !field_party_roster_.available() ||
         !field_runner_progress_counters_available_ ||
         field_runner_refresh_state_.effect_counters.size() != 10U ||
@@ -1118,6 +1126,9 @@ FieldSceneRuntime::make_recruited_runner_service_state() const {
         field_compact_runner_records_.size() < 11U ||
         field_recruited_runner_contact_actor_id_.empty() ||
         !field_recruited_runner_contact_.has_value()) {
+        return std::nullopt;
+    }
+    if (!serialize_active_runner_records()) {
         return std::nullopt;
     }
     const auto actor = std::find_if(
@@ -1140,27 +1151,7 @@ FieldSceneRuntime::make_recruited_runner_service_state() const {
         field_runner_refresh_state_.effect_counters;
     service.templates = recruited_runner_templates_;
     service.compact_records = field_compact_runner_records_;
-    service.roster.primary_marker =
-        field_party_roster_.primary_compact_marker();
-    service.roster.secondary_marker =
-        field_party_roster_.secondary_compact_marker();
-    write_runner_record_fields(field_party_roster_.records()[0],
-                               service.roster.default_record);
-    write_runner_record_fields(field_party_roster_.records()[1],
-                               service.roster.primary_record);
-    write_runner_record_fields(field_party_roster_.records()[2],
-                               service.roster.secondary_record);
-    if (field_party_roster_.slot_active(1U)) {
-        service.roster.primary_record.bytes[0x10U] |= 0x01U;
-    }
-    if (field_party_roster_.slot_active(2U)) {
-        service.roster.secondary_record.bytes[0x10U] |= 0x01U;
-    }
-    const auto serialized = serialize_runner_record_population(
-        service.roster, service.compact_records);
-    if (serialized.action != RunnerRecordSaveAction::completed) {
-        return std::nullopt;
-    }
+    service.roster = field_party_roster_.population_for_save();
     service.selected_entity.present = true;
     service.selected_entity.service_flags = actor->source_record_flags;
     service.selected_entity.source_position_y = actor->world_position.y;
@@ -1471,6 +1462,11 @@ void FieldSceneRuntime::finish_pocket_secretary_dismiss_runner(
     const std::size_t slot) {
     source_boundary(
         "field.pocket_secretary.dismiss_runner.serialize_population");
+    if (!serialize_active_runner_records()) {
+        source_boundary(
+            "field.pocket_secretary.dismiss_runner.serialize_failed");
+        return;
+    }
     if (!field_party_roster_.deactivate_party_member(slot)) {
         source_boundary(
             "field.pocket_secretary.dismiss_runner.invalid_party_marker");

@@ -12,22 +12,16 @@
 #include <QPainter>
 #include <QColor>
 #include <QRegion>
+#include <QByteArray>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonValue>
 
-#include <algorithm>
-#include <charconv>
 #include <cmath>
-#include <fstream>
+#include <cstring>
 #include <cstdint>
-#include <filesystem>
 #include <limits>
-#include <sstream>
-#include <stdexcept>
-#include <cstdio>
 #include <string>
-#include <string_view>
 #include <utility>
 
 namespace shadowrun::ghidra_conversion::qt_runtime {
@@ -80,33 +74,33 @@ bool read_save_boolean(const QJsonObject& object, const char* key,
     return true;
 }
 
-template <std::size_t Count>
-bool read_save_byte_array(const QJsonObject& object, const char* key,
-                          std::array<std::uint8_t, Count>& output,
-                          QString* const error) {
-    const auto value = object.value(QLatin1String(key));
-    if (!value.isArray() ||
-        static_cast<std::size_t>(value.toArray().size()) != Count) {
+bool read_compact_runner_records(
+    const QJsonValue& value,
+    std::vector<CompactRunnerRecord>& output,
+    QString* const error) {
+    const auto fail = [error]() {
         if (error != nullptr) {
-            *error = QStringLiteral("Save field '%1' has the wrong shape.")
-                         .arg(QLatin1String(key));
+            *error = QStringLiteral(
+                "The save has invalid compact runner records.");
         }
         return false;
+    };
+    if (!value.isString()) return fail();
+    const auto encoded = value.toString().toLatin1();
+    const auto bytes = QByteArray::fromHex(encoded);
+    if (bytes.isEmpty() ||
+        bytes.size() % static_cast<qsizetype>(kCompactRunnerRecordSize) != 0 ||
+        bytes.size() > static_cast<qsizetype>(
+                           kSaveRosterTemplateCount *
+                           kCompactRunnerRecordSize) ||
+        bytes.toHex() != encoded.toLower()) {
+        return fail();
     }
-    const auto values = value.toArray();
-    for (std::size_t index = 0; index < Count; ++index) {
-        const auto entry = values.at(static_cast<qsizetype>(index));
-        const auto number = entry.toDouble(-1.0);
-        if (!entry.isDouble() || !std::isfinite(number) ||
-            std::trunc(number) != number || number < 0.0 || number > 255.0) {
-            if (error != nullptr) {
-                *error = QStringLiteral("Save field '%1' has an invalid byte.")
-                             .arg(QLatin1String(key));
-            }
-            return false;
-        }
-        output[index] = static_cast<std::uint8_t>(number);
-    }
+    const auto record_count = static_cast<std::size_t>(bytes.size()) /
+                              kCompactRunnerRecordSize;
+    output.resize(record_count);
+    std::memcpy(output.data(), bytes.constData(),
+                static_cast<std::size_t>(bytes.size()));
     return true;
 }
 
@@ -354,6 +348,13 @@ bool FieldSceneRuntime::load_game_slot(const int slot) {
 
 std::optional<QJsonObject> FieldSceneRuntime::capture_game_save_snapshot(
     QString* const error) {
+    if (!serialize_active_runner_records()) {
+        if (error != nullptr) {
+            *error = QStringLiteral(
+                "Could not preserve active runner records.");
+        }
+        return std::nullopt;
+    }
     const auto run_registry = game_scripts_.save_run_registry_state();
     if (!run_registry.has_value()) {
         if (error != nullptr) {
@@ -436,6 +437,16 @@ std::optional<QJsonObject> FieldSceneRuntime::capture_game_save_snapshot(
     party.insert(QStringLiteral("secondary_compact_marker"),
                  field_party_roster_.secondary_compact_marker());
     party.insert(QStringLiteral("members"), members);
+    if (!field_compact_runner_records_.empty()) {
+        static_assert(sizeof(CompactRunnerRecord) ==
+                      kCompactRunnerRecordSize);
+        const auto* const bytes = reinterpret_cast<const char*>(
+            field_compact_runner_records_.data());
+        const auto size = static_cast<qsizetype>(
+            field_compact_runner_records_.size() * kCompactRunnerRecordSize);
+        party.insert(QStringLiteral("compact_runner_records"),
+                     QString::fromLatin1(QByteArray(bytes, size).toHex()));
+    }
 
     QJsonObject story;
     story.insert(QStringLiteral("exit_world_flags"),
@@ -584,6 +595,7 @@ bool FieldSceneRuntime::restore_game_save_snapshot(
             portrait_families{};
         std::uint8_t primary_compact_marker = 0xFFU;
         std::uint8_t secondary_compact_marker = 0xFFU;
+        std::optional<std::vector<CompactRunnerRecord>> compact_runner_records;
         std::size_t active_slot = 0U;
         bool funds_available = false;
         std::uint32_t funds = 0U;
@@ -682,6 +694,15 @@ bool FieldSceneRuntime::restore_game_save_snapshot(
         restored.secondary_compact_marker =
             static_cast<std::uint8_t>(numeric);
     }
+    if (party.contains(QStringLiteral("compact_runner_records"))) {
+        std::vector<CompactRunnerRecord> records;
+        if (!read_compact_runner_records(
+                party.value(QStringLiteral("compact_runner_records")),
+                records, error)) {
+            return false;
+        }
+        restored.compact_runner_records = std::move(records);
+    }
     const auto members_value = party.value(QStringLiteral("members"));
     if (!members_value.isArray() ||
         members_value.toArray().size() !=
@@ -710,7 +731,8 @@ bool FieldSceneRuntime::restore_game_save_snapshot(
         }
     }
     if (!restored.active[0] || !restored.active[restored.active_slot]) {
-        return fail(QStringLiteral("The save does not have an active party leader."));
+        return fail(QStringLiteral(
+            "The save does not have an active party leader."));
     }
     const auto spell_tables_value = snapshot.value(QStringLiteral("spell_tables"));
     if (!spell_tables_value.isUndefined()) {
@@ -1051,6 +1073,10 @@ bool FieldSceneRuntime::restore_game_save_snapshot(
             restored.secondary_compact_marker, restored.active_slot)) {
         return fail(QStringLiteral("The saved party roster is invalid."));
     }
+    if (restored.compact_runner_records.has_value()) {
+        field_compact_runner_records_ =
+            std::move(*restored.compact_runner_records);
+    }
     field_magic_spell_table_overrides_ = restored.spell_table_overrides;
     field_funds_ = restored.funds_available
                        ? std::optional<std::uint32_t>(restored.funds)
@@ -1097,27 +1123,9 @@ bool FieldSceneRuntime::restore_game_save_snapshot(
         field_runner_information_flags_ = restored.runner_information_flags;
     }
 
-    // The host snapshot carries typed party records and markers. Re-project
-    // those records into the source-sized compact save view so a hire made
-    // before save/load remains the current compact party state.
-    if (field_compact_runner_records_.size() >= 11U) {
-        RunnerRosterState restored_roster{};
-        restored_roster.primary_marker = restored.primary_compact_marker;
-        restored_roster.secondary_marker = restored.secondary_compact_marker;
-        write_runner_record_fields(restored.records[0],
-                                   restored_roster.default_record);
-        write_runner_record_fields(restored.records[1],
-                                   restored_roster.primary_record);
-        write_runner_record_fields(restored.records[2],
-                                   restored_roster.secondary_record);
-        auto compact_records = field_compact_runner_records_;
-        const auto compact_save = serialize_runner_record_population(
-            restored_roster, compact_records);
-        if (compact_save.action != RunnerRecordSaveAction::completed) {
-            return fail(QStringLiteral(
-                "The saved party cannot be projected to compact runner records."));
-        }
-        field_compact_runner_records_ = std::move(compact_records);
+    if (!serialize_active_runner_records()) {
+        return fail(QStringLiteral(
+            "The saved party cannot be projected to compact runner records."));
     }
     field_runner_refresh_state_.compact_record_markers = {
         restored.primary_compact_marker,

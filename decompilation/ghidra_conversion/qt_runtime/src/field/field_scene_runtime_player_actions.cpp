@@ -416,8 +416,19 @@ void FieldSceneRuntime::complete_field_party_wipe() {
         const auto companion = index - 1U;
         records[index].delay_meter =
             recovery->companion_physical_meters[companion];
-        if (recovery->dismiss_companions[companion] &&
-            field_party_roster_.deactivate_party_member(index)) {
+        if (recovery->dismiss_companions[companion]) {
+            if (!serialize_active_runner_records()) {
+                failure_ = "Could not preserve a dismissed runner record.";
+                source_boundary("field.party_wipe.runner_record_save_failed");
+                return;
+            }
+            if (!field_party_roster_.deactivate_party_member(index)) {
+                continue;
+            }
+            field_runner_refresh_state_.runners[companion] = {};
+            field_runner_refresh_state_.compact_record_markers[companion] =
+                0xFFU;
+            field_party_companions_[index] = FieldCompanionPresentation{};
             source_boundary("field.party_wipe.hired_runner_dismissed");
         }
     }

@@ -95,6 +95,7 @@ public:
     const std::array<RunnerRecordFields, kSlotCount>& records() const noexcept {
         return records_;
     }
+    RunnerRosterState population_for_save() const;
 
     RunnerRecordFields& active_record() noexcept {
         return records_[active_slot_];
