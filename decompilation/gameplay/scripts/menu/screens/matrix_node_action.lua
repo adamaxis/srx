@@ -98,9 +98,10 @@ local function refresh(st)
     st.title = MatrixSession.node_name(state, state.current_node)
     st.text = MatrixSession.node_summary(state)
     st.matrix_node_status = MatrixSession.node_status(state)
-    if st.traversal_view and
-       (st.world_entry_pending or st.arrival_view_frames or state.ic_exit or
-        MatrixSession.current_node_has_live_ic(state)) then
+    local combat_screen = state.ic_exit or
+        state.ic_scheduler and state.ic_scheduler.combat_started or
+        MatrixSession.current_node_has_live_ic(state)
+    if st.traversal_view and (st.world_entry_pending or st.arrival_view_frames or combat_screen) then
         st.matrix_traversal_view = MatrixSession.traversal_view(
             state, st.active_program_label,
             st.active_program_status_label,
@@ -109,8 +110,7 @@ local function refresh(st)
                 E.MatrixProgramTiming.INACTIVE_FRAME)
     end
     st.labels = {}
-    if st.matrix_traversal_view or state.ic_exit or
-       MatrixSession.current_node_has_live_ic(state) then
+    if st.matrix_traversal_view or combat_screen then
         -- ROM 0x1AE84: node-menu options wait until the IC is gone.
         st.row = 0
         return
