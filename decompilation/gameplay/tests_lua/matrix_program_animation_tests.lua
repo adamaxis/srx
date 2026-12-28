@@ -111,7 +111,7 @@ local dodge_redraws = 0
 dodge_ctx.redraw = function() dodge_redraws = dodge_redraws + 1 end
 for frame = 0, 15 do
     local view = Session.traversal_view(dodge_state)
-    local visible = frame >= 2
+    local visible = frame >= 3
     assert((view.persona_pose == E.MatrixPersonaPose.DODGE) == visible,
            "ROM evade dodge window at result frame " .. frame)
     if visible then
@@ -126,9 +126,13 @@ assert(evade.miss_dodge_tail_frames == E.MatrixIcPhaseFrames.MISS_DODGE_TAIL and
        Session.traversal_view(dodge_state).persona_pose == E.MatrixPersonaPose.DODGE,
        "ROM evade pose continues for the first idle frame after phase 4")
 Screen.input(dodge_screen, 0, dodge_ctx)
-assert(evade.miss_dodge_tail_frames == 1 and
+assert(evade.miss_dodge_tail_frames == 2 and
        Session.traversal_view(dodge_state).persona_pose == E.MatrixPersonaPose.DODGE,
        "ROM evade pose remains visible for the second idle frame")
+Screen.input(dodge_screen, 0, dodge_ctx)
+assert(evade.miss_dodge_tail_frames == 1 and
+       Session.traversal_view(dodge_state).persona_pose == E.MatrixPersonaPose.DODGE,
+       "ROM evade pose remains visible for the third idle frame")
 local redraws_before_tail_expiry = dodge_redraws
 Screen.input(dodge_screen, 0, dodge_ctx)
 assert(evade.miss_dodge_tail_frames == 0 and
