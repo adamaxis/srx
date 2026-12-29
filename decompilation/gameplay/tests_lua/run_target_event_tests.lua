@@ -4,6 +4,7 @@ local EmployeeRecruitment = require("run_employee_recruitment")
 local PackageRecovery = require("run_package_recovery")
 local PackageDelivery = require("run_package_delivery")
 local GangContract = require("run_gang_contract")
+local BodyguardEscort = require("run_bodyguard_escort")
 local RunSupport = require("run_support")
 local active_offer = {
     id = "employee_recruitment",
@@ -23,11 +24,12 @@ for _, location_id in ipairs({ "little_chiba", "wire_masters", "ork_embassy" }) 
 end
 
 local presented
+local prompted
+local prompt_choice = "yes"
 game = {
     runs = { registry = {
         active_offer = active_offer,
         resolve_current_offer = function(choice)
-            assert(choice == "yes")
             return "accepted:" .. choice
         end,
     } },
@@ -35,6 +37,7 @@ game = {
         run_support = {
             location_details = RunSupport.location_details,
             client_name = RunSupport.client_name,
+            present_run_acceptance = RunSupport.present_run_acceptance,
             gang_actor_group_id = RunSupport.gang_actor_group_id,
             amount_in_reserved_field = function(amount, width)
                 local digits = tostring(amount)
@@ -47,10 +50,11 @@ game = {
         say_text = function(text, continuation)
             presented = { text = text, continuation = continuation }
         end,
-        prompt_text = function(id, _, choices)
+        prompt_text = function(id, text, choices)
             assert(id == "run_acceptance")
             assert(choices[1] == "yes" and choices[2] == "no")
-            return "yes"
+            prompted = { text = text, choices = choices }
+            return prompt_choice
         end,
     },
 }
@@ -123,6 +127,25 @@ assert(presented.text ==
     "standing off to the side.>\n\n" ..
     "You give him a quick jab in the solar plexus and he drops, " ..
     "wheezing and clutching his chest.>")
+
+game.runs.registry.current_offer = {
+    id = "bodyguard_escort",
+    route = {
+        origin = { location_id = "jackals_lantern" },
+        destination = { location_id = "rats_nest" },
+        client_id = RunSupport.client_ids[1],
+    },
+    payment = { base_amount = 200, negotiated_amount = 215 },
+}
+assert(BodyguardEscort.present_offer() == "accepted:yes")
+assert(presented ~= nil and presented.continuation == true)
+assert(prompted ~= nil and prompted.choices[1] == "yes" and
+       prompted.choices[2] == "no" and prompted.text:find("215", 1, true),
+    "escort offers must show negotiated pay and accept/decline choices")
+prompt_choice = "no"
+assert(BodyguardEscort.present_offer() == "accepted:no",
+    "escort offer must preserve the player's decline choice")
+prompt_choice = "yes"
 
 local gang_offer = {
     id = "gang_contract",
