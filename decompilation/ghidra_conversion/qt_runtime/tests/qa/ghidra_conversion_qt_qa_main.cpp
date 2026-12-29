@@ -20407,15 +20407,31 @@ int run_scene2_jackals_lantern_entry_qa(
         }
     }
     field_scene.set_controller_nibble(0U);
+    for (std::uint8_t settle = 0U;
+         settle < 180U && !field_scene.dialogue_open() &&
+         field_scene.field_scene_reference_for_dump() == 2U; ++settle) {
+        field_scene.advance_frame();
+        ++tick;
+    }
     if (!entrance_contact || contact_tick == 0U ||
         field_scene.field_mode_event_code_for_dump() != kEntranceEventIndex ||
-        field_scene.dialogue_open() || field_scene.field_interaction_open()) {
+        !field_scene.dialogue_open() || field_scene.field_interaction_open()) {
         const auto position = field_scene.field_entity_world_position();
         std::cerr << "Scene-2 Jackal's Lantern QA: normal Up did not publish "
-                     "the ROM event-5 route (contact=" << entrance_contact
+                     "the ROM event-5 greeter (contact=" << entrance_contact
                   << ", event=" << static_cast<unsigned>(
                          field_scene.field_mode_event_code_for_dump())
+                  << ", dialogue=" << field_scene.dialogue_open()
                   << ", position=" << position.x << ',' << position.y << ")\n";
+        return 3;
+    }
+    for (std::uint8_t tap = 0U;
+         tap < 8U && field_scene.dialogue_open(); ++tap) {
+        tap_qa_controller_button(field_scene, 0x40U);
+        ++tick;
+    }
+    if (field_scene.dialogue_open()) {
+        std::cerr << "Scene-2 Jackal's Lantern QA: greeter did not close\n";
         return 3;
     }
     const auto contact_x = static_cast<std::uint16_t>(
@@ -20449,7 +20465,10 @@ int run_scene2_jackals_lantern_entry_qa(
     }
     for (std::uint16_t settle = 0U;
          settle < 180U &&
-         field_scene.field_scene_reference_for_dump() == 2U;
+         (field_scene.field_scene_reference_for_dump() == 2U ||
+          field_scene.field_transition_pending_for_dump() ||
+          field_scene.field_interaction_transition_active_for_dump() ||
+          field_scene.building_scene_transition_active_for_dump());
          ++settle) {
         field_scene.advance_frame();
         ++tick;
@@ -20500,7 +20519,7 @@ int run_scene2_jackals_lantern_entry_qa(
     write_state("scene19-entry");
     trace << "source\trom_record=0x" << std::hex
           << kEntranceRecordAddress << std::dec
-          << "\tdestination=19\tspawn=208,204\tentry_dialogue=none\n";
+          << "\tdestination=19\tspawn=208,204\tentry_dialogue=greeter\n";
     if (!trace) {
         return 3;
     }
