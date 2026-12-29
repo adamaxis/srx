@@ -122,7 +122,7 @@ return {
         {
             id = "advance_live_scene_55_outro_to_warning_boundary",
             milestone = 29,
-            expected = { scene = kAntechamber },
+            expected = { scene = kAntechamber, karma_delta = { 0, 1, 1 } },
             setup = function(host)
                 -- The continuous playthrough enters here after the separate
                 -- antechamber-entry route and must carry its own story state.

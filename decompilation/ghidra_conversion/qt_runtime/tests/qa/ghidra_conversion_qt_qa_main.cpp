@@ -42518,7 +42518,7 @@ int run_field_penumbra_mako_qa(
         ((*notebook_tip_flags)[1U] & (1U << 17U)) == 0U ||
         ((*notebook_tip_flags)[2U] & (1U << 17U)) != 0U ||
         field_scene.active_runner_record().karma !=
-            static_cast<std::uint8_t>(initial_karma + 2U) ||
+            static_cast<std::uint8_t>(initial_karma + 3U) ||
         field_scene.field_funds_for_dump() !=
             std::optional<std::uint32_t>{0U} ||
         !save("actual", false)) {
