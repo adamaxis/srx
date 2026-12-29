@@ -496,7 +496,7 @@ local function advance_ic_turn(st, ctx)
     if not node or state.phase ~= "node" then return false end
 
     if scheduler.pending_attack then
-        if (scheduler.reflecting or scheduler.pending_attack.rebound_armed)
+        if (scheduler.reflecting or (state.rebound or 0) > 0)
             and MatrixPrograms.advance_rebound(state, scheduler, ctx) then
             return true, scheduler.pending_attack ~= nil
         end
@@ -563,7 +563,6 @@ local function advance_ic_turn(st, ctx)
             game = game, record = record, slots = slots, party = party,
             runner = runner, deck = deck, decker = decker, node = node,
             action_state = action_state, world = world, hits = hits,
-            rebound_armed = (state.rebound or 0) > 0,
         } or nil
         if hits > 0 then MatrixIcScheduler.begin_attack_animation(scheduler) end
     elseif kind == "trace" then

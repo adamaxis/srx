@@ -215,11 +215,10 @@ function M.advance_rebound(state, scheduler, ctx)
         end
         return true
     end
-    if not pending.rebound_armed or scheduler.action_phase ~= Phase.PROJECTILE
+    if (state.rebound or 0) <= 0 or scheduler.action_phase ~= Phase.PROJECTILE
         or scheduler.action_phase_frame < 23 then
         return false
     end
-    pending.rebound_armed = nil
     local D = require("menu.rules.deck")
     local record, slots = game.deck_record(), game.deck_slots()
     local slot = D.loaded_slot(record, P.REBOUND)

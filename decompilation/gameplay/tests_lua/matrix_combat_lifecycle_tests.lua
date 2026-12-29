@@ -146,11 +146,11 @@ assert(state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IDLE
     and state.ic_scheduler.miss_dodge_tail_frames == E.MatrixIcPhaseFrames.MISS_DODGE_TAIL,
     "dodge exits on the ROM frame")
 
+wait_until(function() return state.ic_scheduler.pending_attack and state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IC_FLASH end, 3000, "next Killer attack starts before Rebound is activated")
 frame(E.Pad.RIGHT)
 frame(E.Pad.A)
 assert(state.rebound > 0, "arm Rebound during combat")
-wait_until(function() return state.ic_scheduler.reflecting end,
-    800, "Rebound intercepts the next attack")
+wait_until(function() return state.ic_scheduler.reflecting end, 70, "Rebound intercepts the attack already in flight")
 local condition_before_block = record.persona_condition
 local reflected_frames = 0
 while state.ic_scheduler.reflecting do
