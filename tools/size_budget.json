@@ -2,9 +2,9 @@
  "areas": {
   "shipping_cpp": 136491,
   "shipping_lua_data": 19048,
-  "shipping_lua_logic": 34203,
+  "shipping_lua_logic": 34220,
   "shipping_data": 17342,
-  "tests": 240345,
+  "tests": 240393,
   "build": 5115
  },
  "oversize_files": {
@@ -23,7 +23,7 @@
   "decompilation/gameplay/scripts/field_encounters.lua": 555,
   "decompilation/gameplay/scripts/field_random_events.lua": 1529,
   "decompilation/gameplay/scripts/johnson.lua": 602,
-  "decompilation/gameplay/scripts/menu/matrix_session.lua": 1075,
+  "decompilation/gameplay/scripts/menu/matrix_session.lua": 1089,
   "decompilation/gameplay/scripts/menu/screens/cyberdeck.lua": 414,
   "decompilation/gameplay/scripts/menu/screens/magic.lua": 452,
   "decompilation/gameplay/scripts/menu/screens/matrix_node_action.lua": 1164,
