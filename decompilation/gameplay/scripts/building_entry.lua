@@ -15,7 +15,7 @@ local function find_by_id(id)
 end
 
 function BuildingEntry.attach_default(route, context)
-    if route.kind ~= "area_event" or context.building_interaction_mode or
+    if route.kind ~= "area_event" or
        route.entry_dialogue_module ~= nil or route.field_exit_prompt ~= nil or
        route.indexed_title_service ~= nil then
         return route
