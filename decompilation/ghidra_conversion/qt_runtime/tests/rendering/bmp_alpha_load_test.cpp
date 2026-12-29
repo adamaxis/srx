@@ -69,6 +69,17 @@ int main(int argc, char** argv) {
                      "bmp alpha test: ROM nuyen tile palette or transparency differs\n");
         return 6;
     }
+    path = QString::fromUtf8(SHADOWRUN_GHIDRA_ASSET_ROOT)
+               .append("/field/entities/pickup-gargoyle-horn.png");
+    const QImage horn(path);
+    if (horn.size() != QSize(8, 8) ||
+        horn.pixelColor(0, 0).alpha() != 0 ||
+        horn.pixelColor(2, 1) != QColor(109, 109, 109, 255) ||
+        horn.pixelColor(3, 2) != QColor(255, 0, 0, 255)) {
+        std::fprintf(stderr,
+                     "bmp alpha test: ROM Gargoyle Horn tile differs\n");
+        return 7;
+    }
     std::printf("bmp_alpha=ok transparent=%d opaque_black=%d\n",
                 transparent, opaque_black);
     return 0;

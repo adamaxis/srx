@@ -351,6 +351,7 @@ field.entities.world.activity.encounter.actors	field/entities/dynamic-world-acti
 field.entities.pickup.clips	field/entities/pickup-clips.png	image	-4	-5
 field.entities.pickup.medkit	field/entities/pickup-medkit.bmp	image	-5	-5
 field.entities.pickup.nuyen	field/entities/pickup-nuyen.png	image	-3	-6
+field.entities.pickup.gargoyle_horn	field/entities/pickup-gargoyle-horn.png	image	-3	-9
 records.startup.joshua.archetypes	records/startup/joshua-archetypes.bin	state	0	0
 records.startup.recruited.runners	records/startup/recruited-runner-records.bin	state	0	0
 records.startup.save.roster.header	records/startup/save-roster-header.bin	state	0	0
