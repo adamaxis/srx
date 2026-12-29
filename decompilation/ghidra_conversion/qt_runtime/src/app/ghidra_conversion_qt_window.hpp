@@ -173,6 +173,11 @@ public:
                 if (audio_playback_) {
                     audio_playback_->fade_out();
                 }
+            },
+            [this](const bool paused) {
+                if (audio_playback_) {
+                    audio_playback_->pause_music(paused);
+                }
             });
         configure_startup_callbacks();
 #ifdef SHADOWRUN_QT_QA_DRIVER

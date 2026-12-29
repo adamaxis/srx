@@ -63,6 +63,7 @@ public:
     void fade_out_skipped_scene();
     void wait_frames(std::uint16_t frames);
     void attenuate(std::uint8_t level); // 0x5315E (0x53156 = level 0)
+    void pause_music(bool paused);
     void set_music_enabled(bool enabled);  // FFFC08
     void set_sfx_enabled(bool enabled);    // FFFC0A
 

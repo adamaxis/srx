@@ -390,7 +390,8 @@ public:
     // 0x53126 fade. Each is optional.
     void set_audio_host_callbacks(std::function<void(std::uint16_t)> play_music,
                                   std::function<void(std::uint8_t)> attenuate,
-        std::function<void()> fade_out);
+        std::function<void()> fade_out,
+        std::function<void(bool)> pause_music = {});
     void set_menu_b_policy(std::string policy) {
         menu_b_policy_ = policy == "always_cancel" ? "always_cancel" : "rom";
         field_dialogue_.set_menu_b_policy(menu_b_policy_);
@@ -2082,6 +2083,8 @@ public:
     }
 
 private:
+    void set_field_shop_music_paused(bool paused);
+
     enum class TarislarTombEndingEventKind : std::uint8_t {
         sound = 1U,
         music = 2U,
@@ -2756,6 +2759,8 @@ private:
     std::function<void(std::uint16_t)> source_music_callback_;
     std::function<void(std::uint8_t)> source_attenuation_callback_;
     std::function<void()> source_fade_callback_;
+    std::function<void(bool)> source_music_pause_callback_;
+    bool field_shop_music_paused_ = false;
     std::optional<std::uint16_t> field_current_music_id_;
     std::optional<std::uint16_t> field_last_music_scene_id_;
     std::uint8_t field_audio_attenuation_level_ = 0U;

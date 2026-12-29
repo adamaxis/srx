@@ -108,6 +108,11 @@ void AudioPlaybackService::attenuate(const std::uint8_t level) {
     commands_->attenuate(level);
 }
 
+void AudioPlaybackService::pause_music(const bool paused) {
+    ensure_loaded();
+    mixer_->pause_music(paused);
+}
+
 void AudioPlaybackService::set_music_enabled(const bool enabled) {
     ensure_loaded();
     commands_->set_music_enabled(enabled);

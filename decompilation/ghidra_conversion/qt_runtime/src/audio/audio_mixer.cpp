@@ -259,7 +259,9 @@ void AudioMixer::advance_frame(AudioSink* sink) {
     const bool want_pcm = render_pcm_ && sink != nullptr && sink->wants_pcm();
     std::array<std::int32_t, kAudioSamplesPerFrame * 2U> mix{};
     std::int32_t* target = want_pcm ? mix.data() : nullptr;
-    advance_voice(music_, kAudioSamplesPerFrame, target);
+    if (!music_paused_) {
+        advance_voice(music_, kAudioSamplesPerFrame, target);
+    }
     for (auto& voice : sfx_) {
         advance_voice(voice, kAudioSamplesPerFrame, target);
     }

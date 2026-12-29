@@ -231,6 +231,17 @@ int main() {
         check(mixer.playing(id) && wrapped, "looping music outlives its file length");
         check(previous >= loop_start && previous < loop_end,
               "position stays inside the effective loop window");
+        if (id == kFieldPersistent) {
+            mixer.pause_music(true);
+            const auto paused_at = mixer.position(id);
+            mixer.advance_frame(&sink);
+            check(mixer.position(id) == paused_at,
+                  "shop pause silences without advancing the field track");
+            mixer.pause_music(false);
+            mixer.advance_frame(&sink);
+            check(mixer.position(id) != paused_at,
+                  "closing a shop resumes the field track in place");
+        }
     }
 
     // Voice stealing and retrigger.

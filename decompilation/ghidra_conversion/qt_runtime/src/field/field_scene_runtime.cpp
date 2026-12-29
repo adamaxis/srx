@@ -8428,10 +8428,22 @@ bool FieldSceneRuntime::load_command_overview_assets(
 void FieldSceneRuntime::set_audio_host_callbacks(
     std::function<void(std::uint16_t)> play_music,
     std::function<void(std::uint8_t)> attenuate,
-    std::function<void()> fade_out) {
+    std::function<void()> fade_out,
+    std::function<void(bool)> pause_music) {
     source_music_callback_ = std::move(play_music);
     source_attenuation_callback_ = std::move(attenuate);
     source_fade_callback_ = std::move(fade_out);
+    source_music_pause_callback_ = std::move(pause_music);
+}
+
+void FieldSceneRuntime::set_field_shop_music_paused(const bool paused) {
+    if (field_shop_music_paused_ == paused) {
+        return;
+    }
+    field_shop_music_paused_ = paused;
+    if (source_music_pause_callback_) {
+        source_music_pause_callback_(paused);
+    }
 }
 
 void FieldSceneRuntime::request_scene_field_music() {
@@ -11568,6 +11580,7 @@ bool FieldSceneRuntime::bootstrap(
     ready_ = false;
     title_return_requested_ = false;
     failure_.clear();
+    set_field_shop_music_paused(false);
     field_shop_menu_.close();
     field_shop_route_pending_service_id_.clear();
     field_shop_notice_active_ = false;
@@ -15552,6 +15565,7 @@ void FieldSceneRuntime::advance_frame() {
                         field_menu_text_.confirmation_choice_ids) &&
                     field_shop_menu_.apply_script_snapshot(*script_menu)
                         .has_value()) {
+                    set_field_shop_music_paused(true);
                     source_boundary(std::string("field.shop.") +
                                     std::string(shop_tag) + ".opened");
                 } else {
@@ -15792,6 +15806,7 @@ void FieldSceneRuntime::advance_frame() {
                         field_menu_text_.confirmation_choice_ids) &&
                     field_shop_menu_.apply_script_snapshot(*script_menu)
                         .has_value()) {
+                    set_field_shop_music_paused(true);
                     source_boundary("field.shop.hospital_cyberware.opened");
                 } else {
                     (void)game_scripts_.close_shop_menu();
@@ -15820,6 +15835,7 @@ void FieldSceneRuntime::advance_frame() {
                     field_menu_text_.confirmation_choice_ids) &&
                 field_shop_menu_.apply_script_snapshot(*script_menu)
                     .has_value()) {
+                set_field_shop_music_paused(true);
                 source_boundary("field.shop.medicine_lodge.opened");
             } else {
                 (void)game_scripts_.close_shop_menu();
@@ -15916,6 +15932,7 @@ void FieldSceneRuntime::advance_frame() {
                             std::string(event));
         };
         const auto return_to_field = [this, &shop_boundary] {
+            set_field_shop_music_paused(false);
             field_shop_route_pending_service_id_.clear();
             state_.display_service_word = 0U;
             field_runtime_state_.display_service_word = 0U;
