@@ -58,6 +58,17 @@ int main(int argc, char** argv) {
                      "bmp alpha test: ROM clip tile palette or transparency differs\n");
         return 5;
     }
+    path = QString::fromUtf8(SHADOWRUN_GHIDRA_ASSET_ROOT)
+               .append("/field/entities/pickup-nuyen.png");
+    const QImage nuyen(path);
+    if (nuyen.size() != QSize(8, 8) ||
+        nuyen.pixelColor(3, 0).alpha() != 0 ||
+        nuyen.pixelColor(1, 0) != QColor(36, 73, 109, 255) ||
+        nuyen.pixelColor(1, 2) != QColor(182, 146, 0, 255)) {
+        std::fprintf(stderr,
+                     "bmp alpha test: ROM nuyen tile palette or transparency differs\n");
+        return 6;
+    }
     std::printf("bmp_alpha=ok transparent=%d opaque_black=%d\n",
                 transparent, opaque_black);
     return 0;

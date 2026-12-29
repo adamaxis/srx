@@ -3172,8 +3172,8 @@ private:
         field_spell_effect_images_by_scene_;
     std::vector<DefaultFieldActorPresentation> field_default_actors_;
     std::array<FieldWorldPickupPresentation, 10U> field_world_pickups_{};
-    std::array<QImage, 2U> field_world_pickup_images_{};
-    std::array<std::array<int, 2U>, 2U> field_world_pickup_origins_{};
+    std::array<QImage, 3U> field_world_pickup_images_{};
+    std::array<std::array<int, 2U>, 3U> field_world_pickup_origins_{};
     // Cold boot publishes the first default list in the source scene refresh.
     bool field_default_actor_population_pending_ = false;
     // The ROM lists hold record pointers and refresh on separate FFDF88

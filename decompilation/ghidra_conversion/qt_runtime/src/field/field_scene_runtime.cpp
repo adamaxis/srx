@@ -12590,6 +12590,11 @@ bool FieldSceneRuntime::bootstrap(
                            field_world_pickup_images_[1U],
                            field_world_pickup_origins_[1U][0U],
                            field_world_pickup_origins_[1U][1U]) ||
+        !load_sprite_image(startup_state.asset_catalog.catalog,
+                           "field.entities.pickup.nuyen",
+                           field_world_pickup_images_[2U],
+                           field_world_pickup_origins_[2U][0U],
+                           field_world_pickup_origins_[2U][1U]) ||
         !load_field_hit_spark_assets(
             startup_state.asset_catalog.catalog) ||
         !load_field_elevator_selector_assets(
@@ -17318,12 +17323,11 @@ void FieldSceneRuntime::paint_field_scene_entities(
     QPainter& painter, const QRect& clip_rect,
     const std::optional<scripting::ScriptFieldSpritePriority>
         priority_filter) const {
-    static const std::array<QImage, 3U> pickup_markers = [] {
-        std::array<QImage, 3U> images{};
-        constexpr std::array<const char*, 3U> labels{{"N", "H", "P"}};
-        constexpr std::array<QColor, 3U> colors{{
-            QColor(224, 188, 76), QColor(180, 160, 224),
-            QColor(160, 116, 84)}};
+    static const std::array<QImage, 2U> pickup_markers = [] {
+        std::array<QImage, 2U> images{};
+        constexpr std::array<const char*, 2U> labels{{"H", "P"}};
+        constexpr std::array<QColor, 2U> colors{{
+            QColor(180, 160, 224), QColor(160, 116, 84)}};
         for (std::size_t index = 0U; index < images.size(); ++index) {
             images[index] = QImage(12, 12, QImage::Format_ARGB32_Premultiplied);
             images[index].fill(Qt::transparent);
@@ -17703,13 +17707,15 @@ void FieldSceneRuntime::paint_field_scene_entities(
         const auto item_code = static_cast<std::size_t>((kind == Kind::item
             ? scripting::script_item_source_code_from_id(pickup.request.item_id)
             : std::nullopt).value_or(0U));
-        // ROM 0x4824: clips 0x5F82, medkit 0x5F96, others use HUD item icons.
-        const int own = kind == Kind::clips ? 0 : item_code > 0U && item_code ==
-            scripting::script_item_source_code_from_id("medkit").value_or(0U)
-            ? 1 : -1;
+        // ROM 0x4824: clip 0x5F82, nuyen 0x5FA0, medkit 0x5F96.
+        const int own = kind == Kind::clips ? 0
+            : kind == Kind::nuyen ? 2
+            : item_code > 0U && item_code ==
+                  scripting::script_item_source_code_from_id("medkit").value_or(0U)
+                ? 1 : -1;
         const QImage* image = own >= 0 ? &field_world_pickup_images_[own]
-            : kind != Kind::item ? &pickup_markers[kind == Kind::nuyen ? 0U
-                : kind == Kind::gargoyle_horn ? 1U : 2U]
+            : kind != Kind::item ? &pickup_markers[
+                kind == Kind::gargoyle_horn ? 0U : 1U]
             : item_code > 0U && item_code <= field_hud_party_items_.size()
                 ? &field_hud_party_items_[item_code - 1U][0U] : nullptr;
         if (image == nullptr || image->isNull()) {
