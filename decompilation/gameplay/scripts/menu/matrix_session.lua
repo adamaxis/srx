@@ -350,7 +350,9 @@ function M.previous_node(state)
     return state and state.previous_node or -1
 end
 
-local function restore_node_ic(state, node)
+local function arrive_node(state, target, previous)
+    local node = state.nodes[target]
+    if not node then return false end
     if (node.ic_condition or 0) <= 0 and
        (node.initial_ic_condition or 0) > 0 then
         node.ic_condition = node.initial_ic_condition
@@ -361,12 +363,6 @@ local function restore_node_ic(state, node)
         state.ic_scheduler = nil
         state.ic_exit = nil
     end
-end
-
-local function arrive_node(state, target, previous)
-    local node = state.nodes[target]
-    if not node then return false end
-    restore_node_ic(state, node)
     state.current_node, state.previous_node = target, previous
     state.ic_visual = { arrived_at = state.realtime_frame or 0 }
     state.phase = "node"
@@ -382,15 +378,7 @@ function M.retreat(state)
     if not state or state.phase ~= "node" or state.previous_node < 0 then
         return false
     end
-    local target = state.previous_node
-    local node = state.nodes[target]
-    restore_node_ic(state, node)
-    state.current_node, state.previous_node = target, state.current_node
-    Rules.reveal(state.map, state.map_knowledge.cells, node.x, node.y)
-    remember_node_security_color(state, target)
-    state.phase = "node"
-    state.pending_action = nil
-    return true
+    return arrive_node(state, state.previous_node, state.current_node)
 end
 
 -- Project semantic discovery into a row-major tile draw list.
