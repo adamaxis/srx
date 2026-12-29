@@ -96,6 +96,9 @@ bool AudioMixer::prepare(Voice& voice, const std::uint16_t id) {
     if (row->loop_start && row->loop_end && *row->loop_end <= *length) {
         voice.loop_start = row->loop_start;
         voice.loop_end = row->loop_end;
+    } else if (row->persistent) {
+        voice.loop_start = 0U;
+        voice.loop_end = *length;
     }
     voice.started = ++start_counter_;
     return true;

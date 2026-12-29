@@ -44,7 +44,7 @@ local semantic = {
     [0x5D] = "audio.intro.shadowrun-logo-reveal-sequence",
 }
 -- Rendered streams with no proven end (doc 26 §4.4): play until stopped.
-local persistent = { [0x05] = true, [0x0C] = true, [0x0D] = true, [0x0E] = true,
+local persistent = { [0x05] = true, [0x0A] = true, [0x0C] = true, [0x0D] = true, [0x0E] = true,
                      [0x0F] = true, [0x28] = true, [0x30] = true }
 
 local function name_for(id)

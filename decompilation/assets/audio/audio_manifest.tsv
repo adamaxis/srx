@@ -10,7 +10,7 @@ id	enum_name	kind	alias	loop_start	loop_end	persistent
 0x07	MusicId.FIELD_07	music	audio.music.resource.007	3544991	7086969	0
 0x08	MusicId.FIELD_08	music	audio.music.resource.008	3214266	6425456	0
 0x09	MusicId.FIELD_09	music	audio.music.resource.009	2760734	5518466	0
-0x0A	MusicId.FIELD_0A	music	audio.music.resource.010	-	-	0
+0x0A	MusicId.FIELD_0A	music	audio.music.resource.010	-	-	1
 0x0B	MusicId.FIELD_0B	music	audio.music.resource.011	2535861	5067911	0
 0x0C	MusicId.FIELD_0C	music	audio.music.resource.012	-	-	1
 0x0D	MusicId.FIELD_0D	music	audio.music.resource.013	-	-	1

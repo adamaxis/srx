@@ -81,6 +81,7 @@ constexpr std::uint16_t kMove = 0x25U;
 constexpr std::uint16_t kEnding = 0x13U;   // MusicId.ENDING, has loop points
 constexpr std::uint16_t kMatrix = 0x03U;   // MusicId.MATRIX
 constexpr std::uint16_t kNodeMenu = 0x05U; // MusicId.NODE_MENU
+constexpr std::uint16_t kFieldPersistent = 0x0AU; // MusicId.FIELD_0A
 constexpr std::uint16_t kIntroStage2MusicId = 17U;
 constexpr std::uint16_t kTimerADacMusicId = 44U;
 constexpr std::size_t kPlayableTableIds = 94U;
@@ -204,26 +205,32 @@ int main() {
         check(silent_tail, "after the release ramp the output is silent");
     }
 
-    // Loop points: ENDING wraps from loop_end to loop_start and never ends.
-    {
+    // Explicit loop points and persistent field tracks both outlive their file.
+    for (const auto id : {kEnding, kFieldPersistent}) {
         AudioMixer mixer(bank, false);
         NullAudioSink sink;
-        const auto* row = bank.row(kEnding);
-        const auto length = bank.frame_count(kEnding).value_or(0U);
-        check(row && row->loop_start && row->loop_end, "ENDING has loop points");
-        mixer.start(kEnding);
+        const auto* row = bank.row(id);
+        const auto length = bank.frame_count(id).value_or(0U);
+        check(row != nullptr, "looping music has a manifest row");
+        if (row == nullptr) continue;
+        check(id != kFieldPersistent || (row->persistent && !row->loop_start && !row->loop_end),
+              "FIELD_0A persists without an extracted loop boundary");
+        const auto loop_start = row->loop_start.value_or(0U);
+        const auto loop_end = row->loop_end.value_or(row->persistent ? length : 0U);
+        check(loop_end > loop_start, "music has an effective repeat window");
+        mixer.start(id);
         const auto frames = static_cast<int>(length / kAudioSamplesPerFrame) + 50;
         bool wrapped = false;
         std::uint64_t previous = 0U;
         for (int i = 0; i < frames; ++i) {
             mixer.advance_frame(&sink);
-            const auto position = mixer.position(kEnding).value_or(0U);
+            const auto position = mixer.position(id).value_or(0U);
             wrapped = wrapped || position < previous;
             previous = position;
         }
-        check(mixer.playing(kEnding) && wrapped, "looping music outlives its file length");
-        check(row && previous >= *row->loop_start && previous < *row->loop_end,
-              "position stays inside the loop window");
+        check(mixer.playing(id) && wrapped, "looping music outlives its file length");
+        check(previous >= loop_start && previous < loop_end,
+              "position stays inside the effective loop window");
     }
 
     // Voice stealing and retrigger.
