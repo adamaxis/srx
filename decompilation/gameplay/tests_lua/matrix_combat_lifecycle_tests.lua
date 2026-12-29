@@ -191,54 +191,6 @@ wait_until(function()
 end, 700, "IC death returns to the node menu")
 assert(saw_final_wipe, "IC death retains its single final wipe frame")
 assert(state.current_node == 4 and state.nodes[4].ic_condition == 0,
-    "defeated ICE stays down until the runner leaves the node")
-
-local function return_to_cpu()
-    frame(E.Pad.A)
-    frame(E.Pad.C)
-    wait_until(function()
-        return not screen.world_entry_pending and not screen.arrival_view_frames
-    end, 700, "travel away from the cleared CPU")
-    frame(E.Pad.A)
-    frame(E.Pad.C)
-    assert(state.current_node == 4 and screen.world_entry_pending
-        and not MatrixSession.traversal_view(state).ic_visible,
-        "respawned ICE stays hidden until the CPU arrival")
-    wait_until(function()
-        return not screen.world_entry_pending and not screen.arrival_view_frames
-    end, 700, "return to the CPU")
-    assert(MatrixSession.traversal_view(state).ic_visible,
-        "a fresh ICE appears at the completed CPU arrival")
-end
-
-local function kill_cpu()
-    for _ = 1, 3 do
-        wait_until(function()
-            return state.program_refresh.ready
-        end, 300, "Attack refresh is ready")
-        rolls[roll_count + 1], rolls[roll_count + 2] = 10, 0
-        frame(E.Pad.A)
-        for _ = 1, E.MatrixProgramTiming.RESULT_FRAMES do frame(0) end
-        if state.nodes[4].ic_condition == 0 then return end
-    end
-    assert(state.nodes[4].ic_condition == 0, "Attack defeats the respawned CPU")
-end
-
-return_to_cpu()
-assert(state.nodes[4].ic_condition == state.nodes[4].initial_ic_condition
-    and state.nodes[4].ic_reaction == state.nodes[4].initial_ic_reaction
-    and state.nodes[4].ic_rating == state.nodes[4].initial_ic_rating
-    and state.nodes[4].ic_rating2 == state.nodes[4].initial_ic_rating2
-    and state.nodes[4].ic_code == state.nodes[4].initial_ic_code,
-    "returning to the defeated CPU restores its original combat profile")
-kill_cpu()
-wait_until(function()
-    return not state.ic_exit and not screen.matrix_traversal_view and #screen.labels > 0
-end, 700, "respawned IC death returns to the node menu")
-assert(state.nodes[4].ic_condition == 0,
-    "the second CPU encounter can be defeated")
-return_to_cpu()
-assert(state.nodes[4].ic_condition == state.nodes[4].initial_ic_condition,
-    "a third ICE can spawn after two successive defeats")
+    "the same system keeps the defeated node down")
 MatrixSession.finish(state)
-print("matrix_combat_lifecycle_tests: approach, miss, hit, block, IC death, and repeated respawn pass")
+print("matrix_combat_lifecycle_tests: approach, miss, hit, attack, block, and IC death pass")

@@ -48,11 +48,6 @@ local function typed_node(source)
         ic_rating = source.ic_rating,
         ic_rating2 = source.ic_rating2,
         ic_code = source.ic_combo_id,
-        initial_ic_condition = source.ic_condition,
-        initial_ic_reaction = source.ic_reaction,
-        initial_ic_rating = source.ic_rating,
-        initial_ic_rating2 = source.ic_rating2,
-        initial_ic_code = source.ic_combo_id,
     }
 end
 
@@ -217,16 +212,8 @@ function M.begin(system_id, field_alarm, initial_node_id,
         system_id, initial_map_knowledge)
     if initial_node_ic_condition ~= nil then
         selected_node.ic_condition = initial_node_ic_condition
-        selected_node.initial_ic_condition = initial_node_ic_condition
     end
-    if initial_node_ic_combo_id ~= nil then
-        selected_node.ic_code = initial_node_ic_combo_id
-        selected_node.initial_ic_code = initial_node_ic_combo_id
-    end
-    if initial_node_ic_rating ~= nil then
-        selected_node.ic_rating = initial_node_ic_rating
-        selected_node.initial_ic_rating = initial_node_ic_rating
-    end
+    if initial_node_ic_combo_id ~= nil then selected_node.ic_code = initial_node_ic_combo_id end; if initial_node_ic_rating ~= nil then selected_node.ic_rating = initial_node_ic_rating end
     -- Crashed IC stays down for this system visit (ROM 0x1AE84).
     if type(initial_crashed_ic_nodes) == "table" then
         for _, index in ipairs(initial_crashed_ic_nodes) do
@@ -350,35 +337,19 @@ function M.previous_node(state)
     return state and state.previous_node or -1
 end
 
-local function arrive_node(state, target, previous)
-    local node = state.nodes[target]
-    if not node then return false end
-    if (node.ic_condition or 0) <= 0 and
-       (node.initial_ic_condition or 0) > 0 then
-        node.ic_condition = node.initial_ic_condition
-        node.ic_reaction = node.initial_ic_reaction
-        node.ic_rating = node.initial_ic_rating
-        node.ic_rating2 = node.initial_ic_rating2
-        node.ic_code = node.initial_ic_code
-        state.ic_scheduler = nil
-        state.ic_exit = nil
-    end
-    state.current_node, state.previous_node = target, previous
-    state.ic_visual = { arrived_at = state.realtime_frame or 0 }
-    state.phase = "node"
-    state.pending_action = nil
-    state.link_cursor, state.goto_cursor = 0, nil
-    Rules.reveal(state.map, state.map_knowledge.cells, node.x, node.y)
-    remember_node_security_color(state, target)
-    return true
-end
-
 function M.retreat(state)
     state = state or M.active
     if not state or state.phase ~= "node" or state.previous_node < 0 then
         return false
     end
-    return arrive_node(state, state.previous_node, state.current_node)
+    state.current_node, state.previous_node = state.previous_node,
+                                              state.current_node
+    local node = state.nodes[state.current_node]
+    Rules.reveal(state.map, state.map_knowledge.cells, node.x, node.y)
+    remember_node_security_color(state, state.current_node)
+    state.phase = "node"
+    state.pending_action = nil
+    return true
 end
 
 -- Project semantic discovery into a row-major tile draw list.
@@ -1053,7 +1024,17 @@ function M.step_goto(state, right)
 end
 
 local function enter_node(state, target, previous)
-    return arrive_node(state, target, previous)
+    local next_node = target and state.nodes[target]
+    if not next_node then return false end
+    state.current_node, state.previous_node = target, previous
+    state.ic_visual = { arrived_at = state.realtime_frame or 0 }
+    state.phase = "node"
+    state.pending_action = nil
+    state.link_cursor, state.goto_cursor = 0, nil
+    Rules.reveal(state.map, state.map_knowledge.cells,
+                 next_node.x, next_node.y)
+    remember_node_security_color(state, target)
+    return true
 end
 
 -- Confirm navigation separately from highlighting a destination (ROM 0x53704).

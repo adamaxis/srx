@@ -183,7 +183,7 @@ assert(not hop_state.ic_exit and not hop_screen.matrix_traversal_view and #hop_s
 MatrixNodeAction.input(hop_screen, E.Pad.A, hop_context); assert(hop_state.phase == "goto", "CPU Go To Node leaves the crashed node through pad input")
 MatrixNodeAction.input(hop_screen, E.Pad.C, hop_context); settle_world_entry(hop_screen, hop_context); assert(hop_state.current_node == 0, "Go To Node reaches SAN through the ROM map links")
 MatrixNodeAction.input(hop_screen, E.Pad.A, hop_context); MatrixNodeAction.input(hop_screen, E.Pad.C, hop_context); settle_world_entry(hop_screen, hop_context)
-assert(hop_state.current_node == 4 and hop_state.nodes[4].ic_condition == hop_state.nodes[4].initial_ic_condition and MatrixSession.current_node_has_live_ic(hop_state) and not hop_screen.pending_combat_program, "returning to the crashed CPU restores its IC after arrival")
+assert(hop_state.current_node == 4 and hop_state.nodes[4].ic_condition == 0 and not MatrixSession.current_node_has_live_ic(hop_state) and not hop_screen.pending_combat_program, "re-entering crashed CPU keeps the IC down and does not restart combat")
 local fire_screen, fire_state, fire_context = make_cpu_node(MatrixRules.ACTIVE, function() attack_roll_calls = attack_roll_calls + 1; return 6 end, nil, 1)
 fire_screen.traversal_view = true
 local live_node_action_row = fire_screen.row
