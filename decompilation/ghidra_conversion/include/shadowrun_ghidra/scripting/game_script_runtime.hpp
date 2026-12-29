@@ -2761,6 +2761,8 @@ struct ScriptActorBehaviorContext {
     // ROM 0x16B98's typed death-drop gates; Lua selects the result and uses
     // ai_random_bound only after the host reports an available scene record.
     std::optional<ScriptActorDeathDropFacts> death_drop_facts;
+    // Shared source Karma rollover count, supplied as a semantic field fact.
+    std::optional<std::uint8_t> karma_counter;
     ScriptActorFacts actor_facts;
     // One field-frame token suppresses later due actor thoughts [C].
     std::optional<bool> source_think_suppressed;
@@ -2939,6 +2941,8 @@ struct ScriptActorBehaviorDecision {
     // Emitted only on the one behavior pass that finishes an ordinary down
     // list. The field host stores this as one of the ten source pickup records.
     std::optional<ScriptWorldPickupRequest> death_drop_request;
+    std::optional<std::uint8_t> karma_counter;
+    std::optional<std::uint8_t> party_karma_award;
     std::optional<ScriptActorMovementStep> movement_step;
     std::optional<ScriptActorProjectileMovementDecision>
         projectile_movement;

@@ -5444,6 +5444,12 @@ void FieldSceneRuntime::advance_default_field_actors(
             }
             context.world_position = scripting::ScriptWorldPosition{
                 actor.world_position.x, actor.world_position.y};
+            if (field_matrix_karma_counter_.has_value() &&
+                *field_matrix_karma_counter_ >= 0 &&
+                *field_matrix_karma_counter_ <= 15) {
+                context.karma_counter = static_cast<std::uint8_t>(
+                    *field_matrix_karma_counter_);
+            }
             context.actor_facts = actor_facts_from_field_record(
                 actor.source_record_flags, actor.source_interaction_flags,
                 actor.source_behavior_flags, actor.source_spawn_state_flags);
@@ -6011,6 +6017,25 @@ void FieldSceneRuntime::advance_default_field_actors(
                          actor.actor_instance_id.c_str(), failure_.c_str());
             actor.active = false;
             continue;
+        }
+        if (decision->karma_counter.has_value()) {
+            field_matrix_karma_counter_ = static_cast<std::int8_t>(
+                *decision->karma_counter);
+        }
+        if (decision->party_karma_award.has_value() &&
+            field_party_roster_.available()) {
+            auto& records = field_party_roster_.records();
+            std::array<std::uint8_t, 3U> party_karma{};
+            for (std::size_t index = 0U; index < party_karma.size();
+                 ++index) {
+                party_karma[index] = records[index].karma;
+            }
+            award_party_karma(party_karma,
+                              *decision->party_karma_award);
+            for (std::size_t index = 0U; index < party_karma.size();
+                 ++index) {
+                records[index].karma = party_karma[index];
+            }
         }
         if (decision->death_drop_request.has_value()) {
             const auto pickup = std::find_if(

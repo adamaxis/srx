@@ -10,6 +10,7 @@ local VisualProfile = E.ActorVisualProfile
 local ActorLifecycleEvent = E.ActorLifecycleEvent
 local ActionMovementLockoutKind = E.ActionMovementLockoutKind
 local DeathDrops = require("actor.death_drops")
+local KillKarma = require("actor.kill_karma")
 
 -- ROM 0x1E514 clears the escort relationship and deactivates the actor. The
 -- host clears its typed template marker and retires the live record slot.
@@ -272,6 +273,13 @@ function ActorAI.heartbeat(context)
                     deactivate_record(state)
                 end
             end
+            local karma_counter, party_karma_award
+            if death_transition_completed and
+               state.combatant.is_party_member == false then
+                karma_counter, party_karma_award =
+                    KillKarma.after_enemy_defeat(context.karma_counter or 0)
+                if karma_counter == nil then return nil end
+            end
             if context.phase == "behavior" and
                state.actor_facts.lifecycle.active and
                not state.actor_facts.lifecycle.dead and
@@ -289,6 +297,8 @@ function ActorAI.heartbeat(context)
             end
             local snapshot = R.snapshot(state, "hold", reaction_audio_event)
             snapshot.death_drop_request = death_drop_request
+            snapshot.karma_counter = karma_counter
+            snapshot.party_karma_award = party_karma_award
             return snapshot
         end
         if state.damage_reaction_active then

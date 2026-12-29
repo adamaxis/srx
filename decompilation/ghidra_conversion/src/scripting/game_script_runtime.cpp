@@ -13386,6 +13386,12 @@ GameScriptRuntime::actor_heartbeat(
         lua_pushnil(state);
     }
     lua_setfield(state, -2, "world_position");
+    if (context.karma_counter.has_value()) {
+        lua_pushinteger(state, *context.karma_counter);
+    } else {
+        lua_pushnil(state);
+    }
+    lua_setfield(state, -2, "karma_counter");
     if (context.death_drop_facts.has_value()) {
         const auto& facts = *context.death_drop_facts;
         lua_createtable(state, 0, 7);
@@ -14137,6 +14143,16 @@ GameScriptRuntime::actor_heartbeat(
         return fail("actor_ai.heartbeat returned invalid named actor facts");
     }
     decision.actor_facts = returned_actor_facts;
+    if (!read_optional_field_integer(
+            state, decision_table, "karma_counter", 15U,
+            decision.karma_counter) ||
+        !read_optional_field_integer(
+            state, decision_table, "party_karma_award", 1U,
+            decision.party_karma_award) ||
+        (decision.party_karma_award.has_value() &&
+         !decision.karma_counter.has_value())) {
+        return fail("actor_ai.heartbeat returned an invalid Karma result");
+    }
     lua_getfield(state, decision_table, "death_drop_request");
     if (lua_type(state, -1) != LUA_TNIL) {
         const auto pickup_index = lua_absindex(state, -1);

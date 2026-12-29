@@ -8,6 +8,7 @@ require("actor.init")
 local ActorAI = require("actor.heartbeat")
 local R = require("actor.registry")
 local Combat = require("combat")
+local KillKarma = require("actor.kill_karma")
 local FieldAlarm = require("field_alarm")
 game.modules.combat = Combat
 game.modules.items = require("items")
@@ -21,6 +22,24 @@ local function check(condition, message)
     total = total + 1
     if condition then pass = pass + 1 else print("FAIL: " .. message) end
 end
+
+for _, case in ipairs({
+    { counter = 0, next_counter = 15, award = 1 },
+    { counter = 1, next_counter = 0 },
+    { counter = 15, next_counter = 14 },
+}) do
+    local next_counter, award = KillKarma.after_enemy_defeat(case.counter)
+    check(next_counter == case.next_counter and award == case.award,
+          "enemy defeat follows the shared Karma rollover")
+end
+local counter, awards = 0, 0
+for _ = 1, 17 do
+    local next_counter, award = KillKarma.after_enemy_defeat(counter)
+    counter = next_counter
+    awards = awards + (award or 0)
+end
+check(counter == 15 and awards == 2,
+      "enemy Karma repeats after each sixteen-defeat interval")
 
 local function actor_facts()
     return {
@@ -130,6 +149,7 @@ local function context_for(actor_id, visual_profile_id)
             hell_hound_pelt = false,
         },
     }
+    context.karma_counter = 0
     context.world_position = {
         x = DEATH_DROP_TEST_ACTOR_X,
         y = DEATH_DROP_TEST_ACTOR_Y,
@@ -221,6 +241,9 @@ check(finished ~= nil and
           DEATH_DROP_TEST_ACTOR_Y + DEATH_DROP_TEST_TILE_OFFSET and
       context.drop_random_calls == 1,
       "ordinary lethal down-list completion rolls once and requests the selected source pickup")
+check(finished ~= nil and finished.karma_counter == 15 and
+      finished.party_karma_award == 1,
+      "the first completed enemy defeat awards one party Karma and resets the counter")
 
 local retired_on_pass
 for i = 1, 21 do
@@ -246,6 +269,8 @@ check(reentry ~= nil and state.actor_facts.lifecycle.active and
       "re-entry leaves the ordinary active corpse down [C: 0xAB02]")
 check(reentry.death_drop_request == nil,
       "ordinary corpse re-entry does not emit a duplicate pickup request")
+check(reentry.karma_counter == nil and reentry.party_karma_award == nil,
+      "ordinary corpse re-entry does not award Karma twice")
 
 local function copy_facts(source)
     local result = {}
