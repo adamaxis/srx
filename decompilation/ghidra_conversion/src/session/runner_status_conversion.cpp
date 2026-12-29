@@ -1,5 +1,7 @@
 #include "shadowrun_ghidra/session/runner_status_conversion.hpp"
 
+#include <limits>
+
 namespace shadowrun::ghidra_conversion {
 
 void reset_runner_status_triplet(
@@ -28,7 +30,11 @@ void reset_runner_status_triplet(
 void award_party_karma(std::array<std::uint8_t, 3>& party_karma,
                        const std::uint8_t amount) {
     for (auto& karma : party_karma) {
-        karma = static_cast<std::uint8_t>(karma + amount);
+        const auto available = static_cast<unsigned>(
+            std::numeric_limits<std::uint8_t>::max() - karma);
+        karma = amount > available
+            ? std::numeric_limits<std::uint8_t>::max()
+            : static_cast<std::uint8_t>(karma + amount);
     }
 }
 
