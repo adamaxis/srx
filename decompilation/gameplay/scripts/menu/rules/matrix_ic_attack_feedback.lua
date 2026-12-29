@@ -15,8 +15,13 @@ function M.view(scheduler, condition, initial_condition, dump_phase, dump_frame)
             flip_x = not sprite[4],
         }
     end
-    if rows then return sprite_at(rows[frame + 1]) end
     local dodge = phase == E.MatrixIcActionPhase.MISS_RETURN and frame >= Frames.miss_dodge.first_frame or phase == E.MatrixIcActionPhase.IDLE and (scheduler.miss_dodge_tail_frames or 0) > 0
+    if phase == E.MatrixIcActionPhase.MISS_RETURN and frame < Frames.miss_attack.frames then
+        local effect = sprite_at({ Frames.miss_attack.sprite, Frames.miss_attack.x, Frames.miss_attack.y, false })
+        if dodge then effect.persona_pose, effect.persona_asset_frame = E.MatrixPersonaPose.DODGE, Frames.miss_dodge.asset; effect.persona_x, effect.persona_y = Art.frames[Frames.miss_dodge.asset].x, Art.frames[Frames.miss_dodge.asset].y end
+        return effect
+    end
+    if rows then return sprite_at(rows[frame + 1]) end
     if dodge then return { frame = -1, x = 0, y = 0, flip_x = false, persona_pose = E.MatrixPersonaPose.DODGE, persona_asset_frame = Frames.miss_dodge.asset, persona_x = Art.frames[Frames.miss_dodge.asset].x, persona_y = Art.frames[Frames.miss_dodge.asset].y } end
     if phase == E.MatrixIcActionPhase.DAMAGE and frame == 0 then return sprite_at(condition == E.MatrixPersonaCondition.DEFEATED and Frames.impact.defeated or Frames.impact.live) end
     local dumping = (dump_phase == E.MatrixIcDumpPhase.STATIC_NOISE or dump_phase == E.MatrixIcDumpPhase.STATIC_HOLD) and dump_frame >= 2

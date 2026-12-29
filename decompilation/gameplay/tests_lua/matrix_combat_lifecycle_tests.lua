@@ -129,6 +129,13 @@ for miss_frame = 0, E.MatrixIcPhaseFrames.MISS_RETURN - 1 do
     local view = MatrixSession.traversal_view(state)
     assert((view.persona_pose == E.MatrixPersonaPose.DODGE) == (miss_frame >= 2),
         "ROM miss pose window at phase frame " .. miss_frame)
+    assert((view.ic_attack_effect_frame == E.MatrixIcAttackSprite.PROJECTILE_LARGE)
+        == (miss_frame < 9),
+        "ROM left-side enemy attack remains visible through miss frame " .. miss_frame)
+    if miss_frame < 9 then
+        assert(view.ic_attack_effect_x == 40 and view.ic_attack_effect_y == 56,
+            "ROM evaded attack effect stays on the left side")
+    end
     if miss_frame >= 2 then
         assert(view.persona_asset_frame == E.MatrixPersonaAsset.MISS_DODGE,
             "evaded attack shows the ROM four-part dodge")
