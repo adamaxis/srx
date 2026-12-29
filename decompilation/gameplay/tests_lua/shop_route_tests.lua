@@ -5,7 +5,9 @@
 -- selector at 0x56C2C. Start, not B, returns from the field service loop.
 
 local E = require("enums")
+local Accessories = require("data.accessories")
 local Shop = require("shop")
+local ShopInput = require("menu.screens.shop")
 require("menu.field_init")
 
 game = {}
@@ -29,6 +31,78 @@ end
 check(#shop_ids == 9,
       "the source shop catalog contains nine menus, including the three " ..
       "site labels for the shared hospital ROM service (0xCA16 -> 0x56AC0)")
+
+local ares_accessories = Shop.catalog.ares_weapon_emporium.groups[4]
+local expected_accessories = {
+    {E.Accessory.SMARTGUN, "smartgun_system", 800},
+    {E.Accessory.SILENCER, "silencer", 500},
+    {E.Accessory.SOUND_SUPPRESSOR, "sound_suppressor", 1500},
+    {E.Accessory.LASER_SIGHT, "laser_sight", 500},
+    {E.Accessory.GAS_VENT_2, "gas_vent_2", 900},
+    {E.Accessory.GAS_VENT_3, "gas_vent_3", 1400},
+}
+check(#ares_accessories.equipment_upgrade_offers == #expected_accessories,
+      "Ares lists all six ROM weapon accessories")
+for index, expected in ipairs(expected_accessories) do
+    local offer = ares_accessories.equipment_upgrade_offers[index]
+    check(offer.category == expected[1] and
+          offer.base_cost == expected[3] and
+          offer.selected_name_key ==
+              "shop.weapon_accessory." .. expected[2] and
+          offer.base_cost == Accessories.by_id[expected[1]]:base_price(1),
+          "Ares accessory stock and price " .. expected[2])
+end
+Shop.open_menu("ares_weapon_emporium")
+for _ = 1, 3 do
+    Shop.advance_menu(E.Pad.RIGHT, E.MenuBPolicy.ROM)
+end
+Shop.advance_menu(E.Pad.A, E.MenuBPolicy.ROM)
+Shop.advance_menu(E.Pad.DOWN, E.MenuBPolicy.ROM)
+local accessory_selected = Shop.advance_menu(E.Pad.A, E.MenuBPolicy.ROM)
+check(accessory_selected.open and
+      accessory_selected.event == "weapon_accessory_selected" and
+      accessory_selected.selected_action == 4 and
+      accessory_selected.action_cursor == 0,
+      "Ares accessory selection opens its firearm selector")
+
+local function accessory_transaction(accessory_id, firearm_id, funds)
+    Shop.open_menu("ares_weapon_emporium")
+    local menu = game.shop_menu
+    menu.action_panel = 1
+    menu.selected_action = 3
+    menu.action_cursor = accessory_id
+    local runner = {equipment = {{id = firearm_id,
+        cell = {column = 0, row = 0}, accessories = 0}}}
+    local party = {runner}
+    local committed = 0
+    local ctx = {game = {
+        party = function() return party end,
+        active_slot = function() return 1 end,
+        nuyen = function() return funds end,
+        set_nuyen = function(value) funds = value end,
+        commit_party = function() committed = committed + 1 end,
+    }}
+    ShopInput.input(menu, E.Pad.A, ctx)
+    menu.action_cursor = 0
+    local result = ShopInput.input(menu, E.Pad.A, ctx)
+    return result.event, runner.equipment[1].accessories, funds, committed
+end
+
+local installed, fitted, balance, commits = accessory_transaction(
+    E.Accessory.SMARTGUN, "streetline", 1000)
+check(installed == "weapon_accessory_selected" and fitted == 1 and
+      balance == 200 and commits == 1,
+      "Ares charges 800 nuyen and saves a Smartgun on the owned firearm")
+local rejected, unchanged, poor_balance, no_commit = accessory_transaction(
+    E.Accessory.SMARTGUN, "streetline", 799)
+check(rejected == "offer_unavailable" and unchanged == 0 and
+      poor_balance == 799 and no_commit == 0,
+      "Ares rejects an accessory purchase without enough nuyen")
+local incompatible, unchanged_bits, same_balance, no_install =
+    accessory_transaction(E.Accessory.SILENCER, "roomsweeper", 2000)
+check(incompatible == "offer_unavailable" and unchanged_bits == 0 and
+      same_balance == 2000 and no_install == 0,
+      "Ares rejects accessories that do not fit the selected firearm")
 
 for selected_tab = 0, 5 do
     Shop.open_menu("ares_weapon_emporium")

@@ -1633,7 +1633,7 @@ bool push_menu_equipment(
             lua_pop(state, 1);
             return false;
         }
-        lua_createtable(state, 0, item->value_property.empty() ? 2 : 3);
+        lua_createtable(state, 0, item->value_property.empty() ? 3 : 4);
         const auto item_index = lua_absindex(state, -1);
         lua_pushlstring(state, item->item_id.data(), item->item_id.size());
         lua_setfield(state, item_index, "id");
@@ -1660,6 +1660,10 @@ bool push_menu_equipment(
             lua_pushinteger(state, item->value);
             lua_setfield(state, item_index,
                          std::string(item->value_property).c_str());
+        }
+        if (item_codes[index] <= 12U) {
+            lua_pushinteger(state, item_values[index]);
+            lua_setfield(state, item_index, "accessories");
         }
         lua_rawseti(state, inventory_index, inventory_entry++);
     }
@@ -1727,6 +1731,18 @@ bool read_menu_equipment(
             item_values[position] = static_cast<std::uint8_t>(value);
         } else if (original_item_codes[position] != *source_code) {
             item_values[position] = 0U;
+        }
+        if (*source_code <= 12U) {
+            lua_getfield(state, item_index, "accessories");
+            if (!lua_isnil(state, -1)) {
+                std::uint32_t accessories = 0U;
+                if (!read_integer(state, -1, 0xFFU, accessories)) {
+                    lua_pop(state, 3);
+                    return false;
+                }
+                item_values[position] = static_cast<std::uint8_t>(accessories);
+            }
+            lua_pop(state, 1);
         }
         // ROM 0x121A8/0x121B8 changes only the selected inventory cell's
         // +0x6E marker; the Lua item carries that marker as an armor ID [C].

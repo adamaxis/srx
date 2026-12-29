@@ -3,6 +3,7 @@
 local E = require("enums")
 local T = E.MenuTransition
 local Catalog = require("data.shop_catalog")
+local Accessories = require("data.accessories")
 
 local Shop = {}
 
@@ -10,7 +11,37 @@ function Shop.new(args)
     return args.state or {}
 end
 
-function Shop.input(menu, controller_events)
+local function install_accessory(menu, ctx)
+    local party = ctx.game.party()
+    local runner = party[ctx.game.active_slot()]
+    local funds = ctx.game.nuyen()
+    local slot = menu.action_cursor
+    local cell = { column = slot % 2, row = slot // 2 }
+    local firearm
+    for _, item in ipairs(runner.equipment or {}) do
+        if item.cell and item.cell.column == cell.column and
+           item.cell.row == cell.row then
+            firearm = item
+            break
+        end
+    end
+    if firearm == nil then return "weapon_accessory_firearm_unavailable" end
+    local purchase = Accessories.purchase(
+        menu.weapon_accessory_id, firearm.id, firearm.accessories or 0,
+        funds, 1)
+    if purchase.status ~= "purchased" then
+        return "weapon_accessory_" .. purchase.status
+    end
+    firearm.accessories = purchase.phase
+    ctx.game.set_nuyen(funds - purchase.cost)
+    ctx.game.commit_party(party)
+    menu.weapon_accessory_id = nil
+    menu.selected_action = 3
+    menu.action_cursor = 0
+    return "weapon_accessory_installed"
+end
+
+function Shop.input(menu, controller_events, ctx)
     local definition = assert(Catalog.catalog[menu.shop_id],
         "active shop menu definition is missing")
     local function event(name)
@@ -72,12 +103,31 @@ function Shop.input(menu, controller_events)
         end
         local group = definition.groups[
             menu.menu_result == 1 and 1 or menu.selected_action + 1]
+        if menu.weapon_accessory_id ~= nil and group and
+           group.id == "source_action_4" then
+            if (controller_events & E.Pad.B) ~= 0 then
+                menu.weapon_accessory_id = nil
+                menu.selected_action = 3
+                menu.action_cursor = 0
+                return event("weapon_accessory_cancelled")
+            end
+            local result = install_accessory(menu, ctx)
+            return event(result == "weapon_accessory_installed"
+                and "weapon_accessory_selected" or "offer_unavailable")
+        end
         if group == nil then
             return event("source_action_boundary")
         elseif menu.menu_result == 1 then
             return event(group.equipment_upgrade_offers[
                 menu.action_cursor + 1] and "equipment_upgrade_selected"
                 or "offer_unavailable")
+        elseif group.id == "source_action_3" and
+               group.equipment_upgrade_offers[menu.action_cursor + 1] then
+            menu.weapon_accessory_id =
+                group.equipment_upgrade_offers[menu.action_cursor + 1].category
+            menu.selected_action = 4
+            menu.action_cursor = 0
+            return event("weapon_accessory_selected")
         elseif #group.cyberdeck_model_offers > 0 then
             return event(group.cyberdeck_model_offers[menu.action_cursor + 1]
                 and "cyberdeck_model_selected" or "offer_unavailable")
@@ -100,6 +150,7 @@ function Shop.input(menu, controller_events)
         end
         return event("source_action_boundary")
     elseif (controller_events & E.Pad.C) ~= 0 then
+        menu.weapon_accessory_id = nil
         menu.action_cursor = 0
         menu.action_panel = menu.menu_result == 1 and 1 or 0
         menu.selected_action = 0

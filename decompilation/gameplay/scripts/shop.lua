@@ -49,7 +49,7 @@ function Shop.advance_menu(controller_events, menu_b_policy,
     require("menu.field_init")
     local result = Route.dispatch_screen_input(
         E.MenuScreen.SHOP, menu, controller_events,
-        { game = { menu_b_policy = menu_b_policy } }, menu_b_policy,
+        { game = game }, menu_b_policy,
         transaction_active ~= true)
     if result.transition == T.EXIT then
         local closed = menu_snapshot(menu, false,
@@ -62,6 +62,7 @@ end
 
 function Shop.reset_menu()
     local menu = assert(game.shop_menu, "shop menu is not open")
+    menu.weapon_accessory_id = nil
     menu.action_cursor = 0
     menu.action_panel = menu.menu_result == 1 and 1 or 0
     menu.selected_action = 0

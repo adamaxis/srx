@@ -117,6 +117,7 @@ enum class ShopMenuEvent : std::uint8_t {
     offer_unavailable,
     progression_selected,
     equipment_upgrade_selected,
+    weapon_accessory_selected,
     cyberdeck_model_selected,
     cyberdeck_stat_upgrade_selected,
     cyberdeck_rating_upgrade_selected,

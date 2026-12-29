@@ -2,6 +2,8 @@
 -- inline (0x56DC4 / 0x5794E item rows, 0x1AAF40 progression, 0x1AB060
 -- Wire Masters). shop.lua owns the menu logic.
 local M = {}
+local AccessoryData = require("data.accessories")
+local Accessory = require("enums").Accessory
 
 -- ROM 0x1AB190 stores the supported MPCP capacities by model: 3, 4, 6, 8,
 -- 10, and 12. Keep this as named game data, not a runtime ROM lookup.
@@ -184,6 +186,18 @@ local function equipment_upgrade_offer(category, label_id, selection_id,
     }
 end
 
+local function weapon_accessory_offer(id, text_id)
+    local accessory = assert(AccessoryData.by_id[id])
+    local text_key = "shop.weapon_accessory." .. text_id
+    return {
+        category = id,
+        label_key = text_key,
+        selected_name_key = text_key,
+        description_key = text_key,
+        base_cost = accessory:base_price(1),
+    }
+end
+
 local function group(id, first_title_key, second_title_key, offers,
                      progression_offers, equipment_upgrade_offers,
                      cyberdeck_model_offers,
@@ -264,7 +278,17 @@ local function field_action_groups(weapons, armor, equipment)
               action_heading("ares_other_items_equipment"), equipment),
         group("source_action_3",
               action_heading("ares_weapon_accessories_display"),
-              action_heading("ares_weapon_accessories_accessories")),
+              action_heading("ares_weapon_accessories_accessories"), {}, {}, {
+                  weapon_accessory_offer(Accessory.SMARTGUN,
+                                         "smartgun_system"),
+                  weapon_accessory_offer(Accessory.SILENCER, "silencer"),
+                  weapon_accessory_offer(Accessory.SOUND_SUPPRESSOR,
+                                         "sound_suppressor"),
+                  weapon_accessory_offer(Accessory.LASER_SIGHT,
+                                         "laser_sight"),
+                  weapon_accessory_offer(Accessory.GAS_VENT_2, "gas_vent_2"),
+                  weapon_accessory_offer(Accessory.GAS_VENT_3, "gas_vent_3"),
+              }),
         group("source_action_4",
               action_heading("ares_firearm_accessories_select"),
               action_heading("ares_firearm_accessories_to_accessorize")),

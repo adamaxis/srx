@@ -119,6 +119,9 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
         !group_definition.progression_offers.empty();
     const bool wire_upgrade_group =
         !group_definition.equipment_upgrade_offers.empty();
+    const bool ares_accessory_group =
+        field_shop_active_definition_->id == "ares_weapon_emporium" &&
+        group_definition.id == "source_action_3";
     const bool cyberdeck_model_group =
         !group_definition.cyberdeck_model_offers.empty();
     const bool cyberdeck_stat_upgrade_group =
@@ -187,7 +190,7 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
 
             if (wire_upgrade_group && selected_upgrade_offer.has_value()) {
                 const auto& upgrade = *selected_upgrade_offer;
-                if (upgrade.category < 8U) {
+                if (upgrade.category < 8U && !ares_accessory_group) {
                     painter.drawImage(
                         80, 32,
                         field_service_upgrade_icons_[upgrade.category]);
@@ -815,6 +818,16 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
         stock_group_index < field_shop_active_definition_->groups.size() &&
         !field_shop_active_definition_->groups[stock_group_index]
              .equipment_upgrade_offers.empty();
+    const bool stock_is_ares_accessory =
+        field_shop_active_definition_->id == "ares_weapon_emporium" &&
+        stock_group_index < field_shop_active_definition_->groups.size() &&
+        field_shop_active_definition_->groups[stock_group_index].id ==
+            "source_action_3";
+    const bool stock_is_ares_firearm_selector =
+        field_shop_active_definition_->id == "ares_weapon_emporium" &&
+        stock_group_index < field_shop_active_definition_->groups.size() &&
+        field_shop_active_definition_->groups[stock_group_index].id ==
+            "source_action_4";
     const bool stock_is_cyberdeck_model =
         stock_group_index < field_shop_active_definition_->groups.size() &&
         !field_shop_active_definition_->groups[stock_group_index]
@@ -839,12 +852,14 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                           stock_group)
               : stock_is_sell
               ? active_runner_record().inventory_item_codes.size()
+              : stock_is_ares_firearm_selector
+                    ? active_runner_record().inventory_item_codes.size()
               : stock_is_progression
                     ? field_shop_menu_.progression_offer_count(stock_group)
                     : field_shop_menu_.offer_count(stock_group);
     for (std::size_t index = 0; index < count && index < 8U; ++index) {
         if (stock_is_wire_upgrade) {
-            if (index < 8U) {
+            if (index < 8U && !stock_is_ares_accessory) {
                 painter.drawImage(
                     16 + static_cast<int>(index) * 32, 168,
                     field_service_upgrade_icons_[index]);
@@ -914,6 +929,16 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
             }
             continue;
         }
+        if (stock_is_ares_firearm_selector) {
+            const auto item_code =
+                active_runner_record().inventory_item_codes[index];
+            if (item_code > 0U && item_code <= 12U) {
+                painter.drawImage(
+                    16 + static_cast<int>(index) * 32, 168,
+                    command_overview_inventory_icons_[item_code - 1U][0]);
+            }
+            continue;
+        }
         if (stock_is_progression) {
             const auto offer =
                 field_shop_menu_.progression_offer(stock_group, index);
@@ -956,6 +981,10 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
         const auto selectable = stock_is_wire_upgrade ||
             stock_is_cyberdeck_model || stock_is_cyberdeck_stat_upgrade ||
             stock_is_cyberdeck_rating_upgrade ||
+            (stock_is_ares_firearm_selector &&
+             cursor < active_runner_record().inventory_item_codes.size() &&
+             active_runner_record().inventory_item_codes[cursor] <= 12U &&
+             active_runner_record().inventory_item_codes[cursor] != 0U) ||
             !sell_group ||
             (cursor < active_runner_record().inventory_item_codes.size() &&
              active_runner_record().inventory_item_codes[cursor] != 0U);

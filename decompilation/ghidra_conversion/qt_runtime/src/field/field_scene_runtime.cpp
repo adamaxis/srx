@@ -16584,6 +16584,11 @@ void FieldSceneRuntime::advance_frame() {
             }
             service_wire_upgrade(false);
             break;
+        case ShopMenuEvent::weapon_accessory_selected:
+            if (source_audio_event_callback_) {
+                source_audio_event_callback_(static_cast<std::uint16_t>(srx::MenuSound::SELECT));
+            }
+            break;
         case ShopMenuEvent::cyberdeck_model_selected:
             if (source_audio_event_callback_) {
                 source_audio_event_callback_(static_cast<std::uint16_t>(srx::MenuSound::SELECT));

@@ -728,6 +728,8 @@ std::optional<ShopMenuEvent> ShopMenuController::apply_script_snapshot(
         event = ShopMenuEvent::progression_selected;
     } else if (snapshot.event == "equipment_upgrade_selected") {
         event = ShopMenuEvent::equipment_upgrade_selected;
+    } else if (snapshot.event == "weapon_accessory_selected") {
+        event = ShopMenuEvent::weapon_accessory_selected;
     } else if (snapshot.event == "cyberdeck_model_selected") {
         event = ShopMenuEvent::cyberdeck_model_selected;
     } else if (snapshot.event == "cyberdeck_stat_upgrade_selected") {
