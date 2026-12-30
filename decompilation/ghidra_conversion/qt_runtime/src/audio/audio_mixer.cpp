@@ -70,6 +70,14 @@ void WavAudioSink::finish() {
 AudioMixer::AudioMixer(AudioResourceBank& bank, const bool render_pcm)
     : bank_(bank), render_pcm_(render_pcm) {}
 
+void AudioMixer::pause_music(const bool paused) {
+    if (music_paused_ == paused) return;
+    music_paused_ = paused;
+    discard_sink_backlog_ |= paused;
+    music_.paused = music_.active && paused;
+    for (auto& voice : sfx_) voice.paused = voice.active && paused;
+}
+
 bool AudioMixer::prepare(Voice& voice, const std::uint16_t id) {
     const auto* row = bank_.row(id);
     if (row == nullptr) {
@@ -167,9 +175,7 @@ void AudioMixer::release(Voice& voice) {
 
 void AudioMixer::stop(const std::uint16_t id) {
     events_.push_back({frame_, AudioOp::stop, id});
-    if (music_.active && music_.id == id) {
-        release(music_);
-    }
+    if (music_.id == id) release(music_);
     for (auto& voice : sfx_) {
         if (voice.active && voice.id == id) {
             release(voice);
@@ -211,7 +217,7 @@ void AudioMixer::attenuate(const std::uint8_t level) {
 
 void AudioMixer::advance_voice(Voice& voice, const std::size_t samples,
                                std::int32_t* mix) {
-    for (std::size_t i = 0U; i < samples && voice.active; ++i) {
+    for (std::size_t i = 0U; i < samples && voice.active && !voice.paused; ++i) {
         if (voice.loop_end && voice.position >= *voice.loop_end) {
             voice.position = *voice.loop_start;
         }
@@ -259,9 +265,7 @@ void AudioMixer::advance_frame(AudioSink* sink) {
     const bool want_pcm = render_pcm_ && sink != nullptr && sink->wants_pcm();
     std::array<std::int32_t, kAudioSamplesPerFrame * 2U> mix{};
     std::int32_t* target = want_pcm ? mix.data() : nullptr;
-    if (!music_paused_) {
-        advance_voice(music_, kAudioSamplesPerFrame, target);
-    }
+    advance_voice(music_, kAudioSamplesPerFrame, target);
     for (auto& voice : sfx_) {
         advance_voice(voice, kAudioSamplesPerFrame, target);
     }

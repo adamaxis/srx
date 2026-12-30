@@ -82,6 +82,7 @@ constexpr std::uint16_t kEnding = 0x13U;   // MusicId.ENDING, has loop points
 constexpr std::uint16_t kMatrix = 0x03U;   // MusicId.MATRIX
 constexpr std::uint16_t kNodeMenu = 0x05U; // MusicId.NODE_MENU
 constexpr std::uint16_t kFieldPersistent = 0x0AU; // MusicId.FIELD_0A
+constexpr std::uint16_t kPersistentFieldSfx = 0x30U;
 constexpr std::uint16_t kIntroStage2MusicId = 17U;
 constexpr std::uint16_t kTimerADacMusicId = 44U;
 constexpr std::size_t kPlayableTableIds = 94U;
@@ -93,10 +94,13 @@ std::vector<std::int16_t> scripted_session(AudioResourceBank& bank,
     GemsCommandLayer gems(mixer);
     CaptureSink sink;
     for (int frame = 0; frame < 40; ++frame) {
-        if (frame == 0) gems.play_sfx(kSelect);
-        if (frame == 3) gems.play_sfx(kMove);
-        if (frame == 5) gems.play_music(kEnding);
-        if (frame == 10) gems.stop_sfx(kSelect);
+        if (frame == 0) gems.play_sfx(kPersistentFieldSfx);
+        if (frame == 0) mixer.start(kFieldPersistent);
+        if (frame == 1) mixer.pause_music(true);
+        if (frame == 2) gems.play_sfx(kSelect);
+        if (frame == 3) gems.stop_sfx(kSelect);
+        if (frame == 10) mixer.pause_music(false);
+        if (frame == 12) gems.play_music(kEnding);
         if (frame == 20) gems.attenuate(0x40U);
         gems.advance_frame(&sink);
     }
@@ -149,13 +153,20 @@ int main() {
     for (const auto size : sizes) all_735 = all_735 && size == kAudioSamplesPerFrame;
     check(all_735, "every submit is exactly 735 frames");
     const std::vector<AudioEvent> expected_log{
-        {0U, AudioOp::start, kSelect}, {3U, AudioOp::start, kMove},
-        {5U, AudioOp::stop, kEnding}, {5U, AudioOp::start, kEnding},
-        {10U, AudioOp::stop, kSelect}, {20U, AudioOp::attenuate, 0x40U}};
+        {0U, AudioOp::start, kPersistentFieldSfx}, {0U, AudioOp::start, kFieldPersistent},
+        {2U, AudioOp::start, kSelect}, {3U, AudioOp::stop, kSelect},
+        {12U, AudioOp::stop, kEnding}, {12U, AudioOp::start, kEnding},
+        {20U, AudioOp::attenuate, 0x40U}};
     check(events_a == expected_log, "(frame, op, id) log matches the script");
-    bool any_sound = false;
-    for (const auto sample : run_a) any_sound = any_sound || sample != 0;
-    check(any_sound, "PCM session is not silent");
+    const auto check_frame = [&](std::size_t frame, bool silent, const char* message) {
+        const auto begin = run_a.begin() + frame * 2U * kAudioSamplesPerFrame;
+        const auto end = begin + 2U * kAudioSamplesPerFrame;
+        const auto nonzero = std::find_if(begin, end, [](auto sample) { return sample != 0; });
+        check(silent == (nonzero == end), message);
+    };
+    check_frame(1U, true, "held field music and SFX render exact silence");
+    check_frame(2U, false, "shop menu sound plays while field audio is held");
+    check_frame(10U, false, "held field voices resume after shop audio");
 
     // Null mode: no decode, same voice state and log as PCM mode.
     {
@@ -231,17 +242,6 @@ int main() {
         check(mixer.playing(id) && wrapped, "looping music outlives its file length");
         check(previous >= loop_start && previous < loop_end,
               "position stays inside the effective loop window");
-        if (id == kFieldPersistent) {
-            mixer.pause_music(true);
-            const auto paused_at = mixer.position(id);
-            mixer.advance_frame(&sink);
-            check(mixer.position(id) == paused_at,
-                  "shop pause silences without advancing the field track");
-            mixer.pause_music(false);
-            mixer.advance_frame(&sink);
-            check(mixer.position(id) != paused_at,
-                  "closing a shop resumes the field track in place");
-        }
     }
 
     // Voice stealing and retrigger.

@@ -104,7 +104,7 @@ public:
     void stop(std::uint16_t id);
     void stop_all();
     void attenuate(std::uint8_t level);
-    void pause_music(bool paused) { music_paused_ = paused; }
+    void pause_music(bool paused);
     // Host request, not a ROM op: every voice sounding now ramps linearly to
     // silence over `frames` game frames, then ends. Voices started later
     // are unaffected. Used when the player skips a scene with Start, so its
@@ -130,6 +130,7 @@ public:
 private:
     struct Voice {
         bool active = false;
+        bool paused = false;
         std::uint16_t id = 0U;
         std::shared_ptr<const AudioPcm> pcm;
         std::uint64_t length = 0U;
