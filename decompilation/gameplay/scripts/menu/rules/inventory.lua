@@ -155,7 +155,8 @@ function M.toggle_equipment(runner, selected, old_capacity, new_capacity)
         elseif new_capacity == 0 then
             runner.rounds = 0
         else
-            runner.rounds = scale(carried_rounds, new_capacity)
+            runner.rounds = carried_rounds == 0 and new_capacity or
+                            scale(carried_rounds, new_capacity)
         end
     else
         runner.rounds = carried_rounds
