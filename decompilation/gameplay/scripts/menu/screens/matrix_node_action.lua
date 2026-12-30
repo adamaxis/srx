@@ -208,7 +208,7 @@ local function resolve_combat_program(st, pending, ctx)
     local net, result_state = animation.planned_net or 0, animation.result_state or E.MatrixProgramStatus.LOADING
     if pending.program == E.MatrixProgramId.MEDIC then
         local medic = MatrixPrograms.medic(pending.deck, roller(game))
-        pending.record.persona_condition = pending.deck.persona
+        pending.record.persona_condition, st.matrix_state.persona_condition = pending.deck.persona, pending.deck.persona
         if medic.fail then result_state = E.MatrixProgramStatus.FAILURE
         else DeckRules.load(pending.record, pending.slots, pending.slot, pending.program, true) end
     elseif animation.planned_net == nil then net, result_state = MatrixCombat.run_program(pending.deck, pending.decker, pending.node, combat_state, pending.program, roller(game)) end

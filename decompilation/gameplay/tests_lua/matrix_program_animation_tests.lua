@@ -72,7 +72,7 @@ for frame = 1, 71 do
     press(screen, ctx)
     local view = screen.matrix_traversal_view
     assert(screen.active_program_status_label == Session.program_status_label(frame < 65 and S.RUNNING or S.LOADING), "Medic status at +" .. frame); assert(view.persona_pose == (frame < 71 and E.MatrixPersonaPose.BOTH_ARMS or E.MatrixPersonaPose.COMBAT_BACK), "Medic semantic pose at +" .. frame)
-    assert(record.persona_condition == (frame < 65 and 5 or 7), "Medic heals only at +65, frame " .. frame); assert((rolls() > 0) == (frame >= 65), "Medic rolls only at +65, frame " .. frame)
+    assert(record.persona_condition == (frame < 65 and 5 or 7) and view.persona_condition == (frame < 65 and 5 or 7), "Medic heals and publishes persona condition at +65, frame " .. frame); assert((rolls() > 0) == (frame >= 65), "Medic rolls only at +65, frame " .. frame)
     if frame == 22 then assert(view.persona_asset_frame == A.MEDIC_GLOW_1, "Medic glow begins at +22") end
     if frame == 24 then assert(view.persona_asset_frame == A.MEDIC_GLOW_2, "Medic glow alternates at +24") end
     if frame == 65 then assert(slots[0].status == 0 and slots[0].phase == S.LOADING, "Medic enters the real reload at +65") end
