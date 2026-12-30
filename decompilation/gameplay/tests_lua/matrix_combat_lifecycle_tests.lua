@@ -193,4 +193,65 @@ assert(saw_final_wipe, "IC death retains its single final wipe frame")
 assert(state.current_node == 4 and state.nodes[4].ic_condition == 0,
     "the same system keeps the defeated node down")
 MatrixSession.finish(state)
-print("matrix_combat_lifecycle_tests: approach, miss, hit, attack, block, and IC death pass")
+roll_count = 0
+rolls[1], rolls[2], rolls[3], rolls[4], rolls[5] = 6, 0, 6, 0, 0
+record.persona_condition = 10
+record.active[1] = MatrixPrograms.P.SLOW
+record.ratings[1] = 5
+slots[0], slots[1] = { status = DeckRules.READY, phase = 1 },
+    { status = DeckRules.READY, phase = 1 }
+party[0].physical = 10
+local spu_started, spu_state = MatrixSession.begin(2, nil, 6, nil, false, nil)
+assert(spu_started and spu_state.nodes[6].ic_code >= 0x11,
+       "SPU Datastore starts with the ROM high-code IC")
+local spu_screen = MatrixNodeAction.new({ matrix_state = spu_state,
+    traversal_view = true })
+local spu_context = { game = game, redraw = function() end }
+MatrixNodeAction.enter(spu_screen, spu_context)
+for _ = 1, 400 do
+    if not spu_screen.world_entry_pending then break end
+    MatrixNodeAction.input(spu_screen, 0, spu_context)
+end
+assert(not spu_screen.world_entry_pending,
+       "SPU entry finishes before the combat regression")
+MatrixNodeAction.input(spu_screen, E.Pad.A, spu_context)
+for _ = 1, E.MatrixProgramTiming.RESULT_FRAMES do
+    MatrixNodeAction.input(spu_screen, 0, spu_context)
+end
+for _ = 1, 300 do
+    if spu_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IC_FLASH then break end
+    MatrixNodeAction.input(spu_screen, 0, spu_context)
+end
+assert(spu_state.ic_scheduler.pending_attack and
+       spu_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IC_FLASH,
+       "SPU Killer starts its live attack through the node action flow")
+MatrixNodeAction.input(spu_screen, E.Pad.RIGHT, spu_context)
+MatrixNodeAction.input(spu_screen, E.Pad.A, spu_context)
+for _ = 1, 120 do
+    if spu_state.world_effect_animation.failed_program_frame ~= nil then break end
+    MatrixNodeAction.input(spu_screen, 0, spu_context)
+end
+assert(spu_state.world_effect_animation.failed_program_frame ~= nil and
+       spu_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.HIT_POSE,
+       "failed Slow overlaps the SPU Killer's incoming hit pose")
+for _ = 1, E.MatrixIcPhaseFrames.HIT_POSE do
+    MatrixNodeAction.input(spu_screen, 0, spu_context)
+end
+assert(spu_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.IDLE and
+       spu_state.ic_scheduler.pending_attack == nil and
+       record.persona_condition == 6 and
+       spu_state.world_effect_animation.failed_program_frame <
+           E.MatrixProgramFailure.FINISH_FRAME,
+       "SPU hit lands and its pose ends while the failed-program effect continues")
+for _ = 1, E.MatrixProgramFailure.FINISH_FRAME do
+    if not spu_state.world_effect_animation or
+       spu_state.world_effect_animation.failed_program_frame == nil then break end
+    MatrixNodeAction.input(spu_screen, 0, spu_context)
+end
+MatrixNodeAction.input(spu_screen, E.Pad.LEFT, spu_context)
+MatrixNodeAction.input(spu_screen, E.Pad.A, spu_context)
+assert(spu_screen.pending_combat_program and
+       spu_screen.pending_combat_program.program == MatrixPrograms.P.ATTACK,
+       "player can attack again after the failure and hit animations finish")
+MatrixSession.finish(spu_state)
+print("matrix_combat_lifecycle_tests: approach, miss, hit, attack, block, failed-run overlap, and IC death pass")

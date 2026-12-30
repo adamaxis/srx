@@ -261,7 +261,7 @@ end
 -- ROM 0x1C7D0 gates confirms to phases below 3; 0x1C754 starts ready programs.
 local function ready_slot(st, events, ctx, program)
     local state, game = st.matrix_state, ctx.game
-    if state.phase ~= "node" or (events & CONFIRM) == 0 then return nil end
+    if state.phase ~= "node" or (events & CONFIRM) == 0 or state.ic_scheduler and state.ic_scheduler.action_phase >= E.MatrixIcActionPhase.DAMAGE then return nil end
     local record, slots = game.deck_record(), game.deck_slots()
     if type(record) ~= "table" or type(record.active) ~= "table" or
        type(slots) ~= "table" then
@@ -585,15 +585,15 @@ end
 local function advance_matrix_frame(st, ctx, allow_combat_actions)
     local state = st.matrix_state
     state.realtime_frame = (state.realtime_frame or 0) + 1
-    local changed = MatrixRules.advance_program_refresh(state.program_refresh)
-    if state.world_effect_animation and state.world_effect_animation.failed_program_frame then
-        local _, slot = MatrixSession.advance_world_effect_frame(state)
+    local changed, failed_program = MatrixRules.advance_program_refresh(state.program_refresh), state.world_effect_animation and state.world_effect_animation.failed_program_frame ~= nil
+    if failed_program then
+        local effect_changed, slot = MatrixSession.advance_world_effect_frame(state)
+        changed = changed or effect_changed
         if slot ~= nil then
             local record, slots = ctx.game.deck_record(), ctx.game.deck_slots()
             DeckRules.unload(record, slots, slot)
-            return commit_deck(st, ctx, record, slots), true
+            changed = commit_deck(st, ctx, record, slots)
         end
-        return true, true
     end
     local ic_changed = allow_combat_actions ~= false and advance_ic_turn(st, ctx) or false
     if state.defenses then
@@ -607,7 +607,7 @@ local function advance_matrix_frame(st, ctx, allow_combat_actions)
     if allow_combat_actions ~= false and st.pending_combat_program then advance_combat_program(st, ctx) end
     local visuals_changed = MatrixSession.advance_ic_visuals(state)
     local exit_changed = MatrixSession.advance_ic_exit(state, ctx.game)
-    return changed or ic_changed or visuals_changed or exit_changed
+    return changed or ic_changed or visuals_changed or exit_changed or failed_program, failed_program
 end
 local function service_program_loading(st, ctx)
     local state = st.matrix_state
