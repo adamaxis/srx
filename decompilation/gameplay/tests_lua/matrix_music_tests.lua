@@ -24,9 +24,9 @@ local ctx = {
 
 local st
 for entry = 1, 2 do
-    local started, state = MatrixSession.begin(0, nil, nil, nil, false, nil, nil)
-    assert(started and state, "Matrix session starts for system 0")
-    st = Node.new({ system_id = 0, matrix_state = state, traversal_view = true })
+    local started, state = MatrixSession.begin(3, nil, nil, nil, false, nil, nil)
+    assert(started and state, "Matrix session starts for system 3")
+    st = Node.new({ system_id = 3, matrix_state = state, traversal_view = true })
     log = {}
     local ok, err = pcall(Node.enter, st, ctx)
     local res = Node.input(st, E.Pad.START, ctx)
@@ -37,14 +37,16 @@ for entry = 1, 2 do
         guard = guard + 1
     end
     assert(res and res.screen == E.MenuScreen.CYBERDECK, "Start opens the deck")
-    assert(table.concat(log, ",") == "stop,music:3,stop,music:5,stop,music:4",
-           "entry " .. entry .. " selects Matrix, NODE_MENU and deck music: " .. table.concat(log, ","))
+    assert(table.concat(log, ",") == "stop,music:3,stop,music:5,stop,music:4", "entry " .. entry .. " selects Matrix, NODE_MENU and deck music: " .. table.concat(log, ","))
 end
 
 log = {}
 Node.child_returned(st, nil, { matrix_resumed = true }, ctx)
-assert(table.concat(log, ",") == "stop,music:5",
-       "no-IC deck return restores node-menu music: " .. table.concat(log, ","))
+assert(MatrixSession.select_node_action(st.matrix_state, "enter_system"),
+       "green node exposes its linked-system action")
+assert(Node.input(st, E.Pad.A, ctx) == nil and st.world_entry_pending, "confirming the linked node begins its arrival")
+while st.world_entry_pending do Node.input(st, 0, ctx) end
+assert(MatrixSession.current_node_has_live_ic(st.matrix_state) and table.concat(log, ",") == "stop,music:5,stop,music:3", "IC arrival restores combat music after node-menu music")
 
 local started, live_state = MatrixSession.begin(0, nil, 4, 10, false, nil, nil)
 assert(started and MatrixSession.current_node_has_live_ic(live_state), "live IC fixture starts combat music scenario")
@@ -57,14 +59,12 @@ while live_screen.world_entry_pending do
     guard = guard + 1
     assert(guard < 500, "live IC entry settles")
 end
-assert(table.concat(log, ",") == "stop,music:3",
-       "live IC arrival keeps Matrix combat music: " .. table.concat(log, ","))
+assert(table.concat(log, ",") == "stop,music:3", "live IC arrival keeps Matrix combat music: " .. table.concat(log, ","))
 log = {}
 Node.child_returned(live_screen, nil, { matrix_resumed = true }, ctx)
 assert(#log == 0, "live IC deck return leaves combat music playing")
 local deck = Node.input(live_screen, E.Pad.START, ctx)
-assert(deck.screen == E.MenuScreen.CYBERDECK and #log == 0,
-       "live IC deck return does not restart combat music")
+assert(deck.screen == E.MenuScreen.CYBERDECK and #log == 0, "live IC deck return does not restart combat music")
 
 -- Non-world (traversal_view = false) node screens do not touch music.
 log = {}

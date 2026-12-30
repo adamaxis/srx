@@ -660,7 +660,9 @@ local function rebuild_node_view(st, ctx)
     if not MatrixSession.current_node_has_live_ic(st.matrix_state) then show_random_alert(st, ctx) end
 end
 -- 0x53126 stop-all followed by play_music 0x530EA (hosts may omit audio).
-local function switch_music(ctx, music_id)
+local function switch_music(st, ctx, music_id)
+    if not st.traversal_view or st.matrix_music_id == music_id then return end
+    st.matrix_music_id = music_id
     if ctx.stop_music then ctx.stop_music() end
     if ctx.music then ctx.music(music_id) end
 end
@@ -702,7 +704,7 @@ function M.enter(st, ctx)
     ic_scheduler_for(st.matrix_state)
     if st.traversal_view then
         -- Matrix world entry replaces field music (ROM 0x17656).
-        switch_music(ctx, E.MusicId.MATRIX)
+        switch_music(st, ctx, E.MusicId.MATRIX)
         st.world_entry_pending = MatrixSession.begin_world_entry(
             st.matrix_state, world_effect_gate_negative(ctx.game))
         if st.world_entry_pending then
@@ -721,7 +723,7 @@ end
 local function open_deck(st, ctx)
     if st.traversal_view and not MatrixSession.current_node_has_live_ic(st.matrix_state) then
         -- 0x1B150 stop-all, 0x1B15A play_music(DECK_MENU) before 0x1822C.
-        switch_music(ctx, E.MusicId.DECK_MENU)
+        switch_music(st, ctx, E.MusicId.DECK_MENU)
     end
     return { transition = T.PUSH, screen = E.MenuScreen.CYBERDECK,
              args = { system_id = st.system_id, matrix_session = true,
@@ -938,10 +940,9 @@ function M.input(st, events, ctx)
                 st.world_entry_pending = false
                 MatrixSession.reveal_node_without_ic(state, game)
                 -- Longplay f4830: retain the finished world view until menu handoff.
+                switch_music(st, ctx, MatrixSession.current_node_has_live_ic(state) and
+                             E.MusicId.MATRIX or E.MusicId.NODE_MENU)
                 if not MatrixSession.current_node_has_live_ic(state) then
-                    if st.traversal_view then
-                        switch_music(ctx, E.MusicId.NODE_MENU) -- ROM 0x1AEF8 selects NODE_MENU before node actions.
-                    end
                     local timeline = EntryProfiles.hop_timeline
                     st.arrival_view_frames = state.world_entry.is_hop and (timeline.dive_frames + timeline.wipe_frames) or 1
                 end
@@ -1150,9 +1151,8 @@ end
 function M.child_returned(st, child, result, ctx)
     if result and result.matrix_resumed then
         if st.traversal_view then
-            if not MatrixSession.current_node_has_live_ic(st.matrix_state) then
-                switch_music(ctx, E.MusicId.NODE_MENU)
-            end
+            switch_music(st, ctx, MatrixSession.current_node_has_live_ic(st.matrix_state) and
+                         E.MusicId.MATRIX or E.MusicId.NODE_MENU)
             update_deck_view(st, ctx)
         end
         st.row = 0
