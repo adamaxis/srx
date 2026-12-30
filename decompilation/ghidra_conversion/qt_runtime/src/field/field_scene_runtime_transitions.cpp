@@ -1040,7 +1040,7 @@ void FieldSceneRuntime::restore_field_modal_context(
 
     scene_music_latch_ = snapshot.scene_music_latch;
     if (snapshot.music_id.has_value()) {
-        if (field_current_music_id_ != snapshot.music_id) {
+        if ((field_dialogue_exit_source_door_return_applied_ && pending_field_return_music_policy_ == FieldLocationMusicReturnPolicy::resume_scene_profile) || field_current_music_id_ != snapshot.music_id) {
             field_current_music_id_ = snapshot.music_id;
             field_music_requests_.push_back(*snapshot.music_id);
             if (source_music_callback_) {
