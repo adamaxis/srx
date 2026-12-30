@@ -169,13 +169,6 @@
       }
     },
     "council_island_hospital": {
-      "hospital_leave_confirmation": {
-        "choice_label_keys": {
-          "no": "ui.option.no",
-          "yes": "ui.option.yes"
-        },
-        "title_key": "hospital.leave.prompt"
-      },
       "hospital_medical_attention": {
         "choice_label_keys": {
           "level_100": "hospital.medical.row.100",
@@ -200,13 +193,6 @@
       }
     },
     "little_chiba": {
-      "hospital_leave_confirmation": {
-        "choice_label_keys": {
-          "no": "ui.option.no",
-          "yes": "ui.option.yes"
-        },
-        "title_key": "hospital.leave.prompt"
-      },
       "hospital_medical_attention": {
         "choice_label_keys": {
           "level_100": "hospital.medical.row.100",
@@ -1273,12 +1259,6 @@
         },
         "title_key": "gunderson.question.prompt"
       },
-      "run_acceptance": {
-        "choice_label_keys": {
-          "no": "ui.option.no",
-          "yes": "ui.option.yes"
-        }
-      },
       "vigore_alternate_followup": {
         "choice_label_keys": {
           "another_question": "gunderson.question.option.local",
@@ -1874,6 +1854,21 @@
       "initiation_frosty": {
         "choice_label_keys": {
           "frosty": "salish.sinsearach.option.frosty_question"
+        }
+      }
+    },
+    "shared": {
+      "hospital_leave_confirmation": {
+        "choice_label_keys": {
+          "no": "ui.option.no",
+          "yes": "ui.option.yes"
+        },
+        "title_key": "hospital.leave.prompt"
+      },
+      "run_acceptance": {
+        "choice_label_keys": {
+          "no": "ui.option.no",
+          "yes": "ui.option.yes"
         }
       }
     },

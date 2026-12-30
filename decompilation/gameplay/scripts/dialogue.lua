@@ -434,8 +434,8 @@ function Dialogue.menu_text_keys(speaker_id, text_profile, menu_id, choice_ids,
             return nil
         end
     end
-    local profile = menu_profiles[text_profile]
-    local menu = profile ~= nil and profile[menu_id] or nil
+    local menu = (menu_profiles[text_profile] or {})[menu_id] or
+        (menu_profiles.shared or {})[menu_id]
     if menu == nil then
         return nil
     end

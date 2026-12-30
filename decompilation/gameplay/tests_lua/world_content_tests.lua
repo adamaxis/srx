@@ -182,6 +182,19 @@ assert(generic_text[E.GenericFieldContactResponse.SCENE_10_DEFAULT_NEUTRAL] ==
            "<A huge female ork dressed in AmerIndian garb is here." ..
                "||She seems occupied with some fetishes.>",
        "Scene-10 neutral text no longer matches ROM 0x101E24")
+local Json = require("json")
+local function load_runner_dialogue_catalog(name)
+    local file = assert(io.open("decompilation/gameplay/dialogue/" .. name .. ".json", "rb"))
+    local value = Json.decode(file:read("*a"))
+    file:close()
+    return value
+end
+game.content = {
+    speakers = load_runner_dialogue_catalog("speakers"),
+    contacts = load_runner_dialogue_catalog("contacts"),
+    menus = load_runner_dialogue_catalog("menus"),
+}
+local Dialogue = require("dialogue")
 local presented_contact_text, presented_continuation
 game.location = {
     type = "field_map",
@@ -199,22 +212,9 @@ local imported_contact_rows = require("data.field_contact_dialogue_rows")
 assert(GenericFieldContacts.present() == "presented" and
        presented_contact_text == generic_text[
            E.GenericFieldContactResponse.SCENE_10_DEFAULT_NEUTRAL] and
-       presented_continuation == false,
-       "generic contact presentation did not open the selected Lua row")
-
-local Json = require("json")
-local function load_runner_dialogue_catalog(name)
-    local file = assert(io.open("decompilation/gameplay/dialogue/" .. name .. ".json", "rb"))
-    local value = Json.decode(file:read("*a"))
-    file:close()
-    return value
-end
-game.content = {
-    speakers = load_runner_dialogue_catalog("speakers"),
-    contacts = load_runner_dialogue_catalog("contacts"),
-    menus = load_runner_dialogue_catalog("menus"),
-}
-local Dialogue = require("dialogue")
+       presented_continuation == false and
+       Dialogue.menu_text_keys("julius_strouther", "matchstick.julius_strouther", "run_acceptance", { "yes", "no" }, true) ~= nil,
+       "generic contact or Julius run acceptance binding did not load")
 
 -- The production field contact task must enter the same speaker/menu flow for
 -- each hireable runner, not reduce non-Ricky contacts to narrator text.
