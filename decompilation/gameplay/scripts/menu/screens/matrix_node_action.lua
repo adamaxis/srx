@@ -522,7 +522,7 @@ local function advance_ic_turn(st, ctx)
         return true
     end
 
-    local kind = MatrixCombat.ic_kind(ic_type, state.alert)
+    local kind = MatrixCombat.ic_kind(node.ic_code, state.alert)
     local game = ctx.game
     local record = game.deck_record()
     local slots = game.deck_slots()

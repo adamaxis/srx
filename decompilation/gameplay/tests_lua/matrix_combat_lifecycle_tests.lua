@@ -254,4 +254,39 @@ assert(spu_screen.pending_combat_program and
        spu_screen.pending_combat_program.program == MatrixPrograms.P.ATTACK,
        "player can attack again after the failure and hit animations finish")
 MatrixSession.finish(spu_state)
+roll_count = 0
+rolls = { 6, 0, 6, 0 }
+record.active[0] = MatrixPrograms.P.ATTACK
+slots[0] = { status = DeckRules.READY, phase = 1 }
+party[0].physical = 10
+local black_started, black_state = MatrixSession.begin(5, nil, 8,
+    nil, false, nil)
+assert(black_started and black_state.nodes[8].ic_code == E.MatrixIcComboId.COMBO_04,
+    "System 5 node 8 is the ROM Black IC")
+local black_screen = MatrixNodeAction.new({ matrix_state = black_state,
+    traversal_view = true })
+local black_context = { game = game, redraw = function() end }
+MatrixNodeAction.enter(black_screen, black_context)
+for _ = 1, 400 do
+    if not black_screen.world_entry_pending then break end
+    MatrixNodeAction.input(black_screen, 0, black_context)
+end
+MatrixNodeAction.input(black_screen, E.Pad.A, black_context)
+for _ = 1, E.MatrixProgramTiming.RESULT_FRAMES do
+    MatrixNodeAction.input(black_screen, 0, black_context)
+end
+for _ = 1, 240 do
+    if black_state.ic_scheduler.pending_attack then break end
+    MatrixNodeAction.input(black_screen, 0, black_context)
+end
+assert(black_state.ic_scheduler.last_action_kind == "attack" and
+       black_state.ic_scheduler.pending_attack ~= nil,
+       "real Black IC attacks after the player arms combat")
+while black_state.ic_scheduler.pending_attack do
+    MatrixNodeAction.input(black_screen, 0, black_context)
+end
+assert(party[0].physical == 6 and record.persona_condition == 6,
+       "Black IC hit keeps physical/persona at 6/6, got " ..
+       party[0].physical .. "/" .. record.persona_condition)
+MatrixSession.finish(black_state)
 print("matrix_combat_lifecycle_tests: approach, miss, hit, attack, block, failed-run overlap, and IC death pass")
