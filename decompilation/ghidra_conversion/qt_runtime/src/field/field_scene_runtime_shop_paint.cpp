@@ -140,8 +140,7 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                 painter.drawImage(x, y, icon);
             }
         };
-    if (!wire_upgrade_group &&
-        group_index < field_service_tab_images_.size()) {
+    if (group_index < field_service_tab_images_.size()) {
         painter.drawImage(64, 128, field_service_tab_images_[group_index]);
     }
     if (field_shop_menu_.offers_panel_active()) {
