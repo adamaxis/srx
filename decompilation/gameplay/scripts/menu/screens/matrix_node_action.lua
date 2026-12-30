@@ -261,7 +261,7 @@ end
 -- ROM 0x1C7D0 gates confirms to phases below 3; 0x1C754 starts ready programs.
 local function ready_slot(st, events, ctx, program)
     local state, game = st.matrix_state, ctx.game
-    if state.phase ~= "node" or (events & CONFIRM) == 0 or state.ic_scheduler and state.ic_scheduler.action_phase >= E.MatrixIcActionPhase.DAMAGE then return nil end
+    if state.phase ~= "node" or (events & CONFIRM) == 0 then return nil end
     local record, slots = game.deck_record(), game.deck_slots()
     if type(record) ~= "table" or type(record.active) ~= "table" or
        type(slots) ~= "table" then

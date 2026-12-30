@@ -68,8 +68,8 @@ local function roll_sequence(values)
     return function() index = index + 1; return values[index] or 0 end
 end
 local function fixed(value) return function() return value end end
-local function idle_frames(screen, ctx, count)
-    for _ = 1, count do MatrixNodeAction.input(screen, 0, ctx) end
+local function idle_frames(screen, ctx, count, final_buttons)
+    for frame = 1, count do MatrixNodeAction.input(screen, frame == count and (final_buttons or 0) or 0, ctx) end
 end
 local function checked_frames(screen, ctx, count, condition, message)
     for frame = 1, count do MatrixNodeAction.input(screen, 0, ctx); assert(condition(frame), message:format(frame)) end
@@ -338,10 +338,10 @@ checked_frames(hit_screen, hit_context, 200, function() return hit_state.ic_sche
     "production hit interval waits through 200 idle frames")
 MatrixNodeAction.input(hit_screen, 0, hit_context)
 assert(hit_state.ic_scheduler.actions_started == 2, "production hit cadence repeats at the ROM's 285-frame interval")
-idle_frames(hit_screen, hit_context, 60)
+idle_frames(hit_screen, hit_context, 60, E.Pad.A)
 assert(hit_record.persona_condition == 4 and
-       hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.DAMAGE,
-       "production second Killer hit drops persona from 6 to 4 on phase 3")
+       hit_state.ic_scheduler.action_phase == E.MatrixIcActionPhase.DAMAGE and hit_screen.pending_combat_program and hit_screen.pending_combat_program.program == MatrixCombat.PROGRAM.ATTACK,
+       "production attack input remains available on the incoming-hit frame")
 local dump_screen, dump_state, dump_context, dump_record = make_cpu_node(MatrixRules.ACTIVE, roll_sequence({ 0, 10, 0, 10, 0 }), 10)
 dump_record.mpcp = 1; dump_record.persona[0], dump_record.persona[1] = 1, 1; dump_state.nodes[4].ic_rating2 = 8
 arm_with_attack(dump_screen, dump_context)
