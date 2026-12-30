@@ -104,6 +104,17 @@ check(incompatible == "offer_unavailable" and unchanged_bits == 0 and
       same_balance == 2000 and no_install == 0,
       "Ares rejects accessories that do not fit the selected firearm")
 
+Shop.open_menu("ares_weapon_emporium")
+for _ = 1, 3 do Shop.advance_menu(E.Pad.RIGHT, E.MenuBPolicy.ROM) end
+Shop.advance_menu(E.Pad.DOWN, E.MenuBPolicy.ROM)
+for _ = 1, 8 do Shop.advance_menu(E.Pad.RIGHT, E.MenuBPolicy.ROM) end
+check(game.shop_menu.action_cursor == #expected_accessories - 1,
+      "Ares accessory cursor stops on the sixth ROM offer")
+local empty_accessory_slot = Shop.advance_menu(E.Pad.RIGHT, E.MenuBPolicy.ROM)
+check(empty_accessory_slot.event == "no_change" and
+      empty_accessory_slot.action_cursor == #expected_accessories - 1,
+      "Ares cannot move its accessory cursor into empty slots")
+
 for selected_tab = 0, 5 do
     Shop.open_menu("ares_weapon_emporium")
     for _ = 1, selected_tab do

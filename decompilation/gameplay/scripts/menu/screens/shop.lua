@@ -48,9 +48,8 @@ function Shop.input(menu, controller_events, ctx)
         return { event = name }
     end
     local function move_cursor(delta)
-        local maximum = menu.action_panel == 0
-            and (menu.menu_result == 0 and 3 or 5)
-            or 7
+        local offers = definition.groups[menu.menu_result == 1 and 1 or menu.selected_action + 1].equipment_upgrade_offers
+        local maximum = menu.action_panel == 0 and (menu.menu_result == 0 and 3 or 5) or menu.weapon_accessory_id == nil and #offers > 0 and #offers - 1 or 7
         local candidate = menu.action_cursor + delta
         if candidate < 0 then
             candidate = 0
