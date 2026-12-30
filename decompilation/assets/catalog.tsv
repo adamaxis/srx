@@ -951,6 +951,12 @@ menu/field/service-cyberware-smartlink.bmp	sprite	0	0	24	16	0x587DA/0x5895C/0x57
 menu/field/service-cyberware-muscle_replacement.bmp	sprite	0	0	24	16	0x587DA/0x5895C/0x57EEE/0xD177C/0xCAB0C/0xD29D6/0x18AC56	extracted
 menu/field/service-cyberware-dermal_plating.bmp	sprite	0	0	24	16	0x587DA/0x5895C/0x57EEE/0xD177C/0xCAB0C/0xD29D6/0x18AC56	extracted
 menu/field/service-cyberware-wired_reflexes.bmp	sprite	0	0	24	16	0x587DA/0x5895C/0x57EEE/0xD177C/0xCAB0C/0xD29D6/0x18AC56	extracted
+menu/field/service-accessory-smartgun.bmp	sprite	0	0	24	16	0x58B1E/0x1232/0xD297C/0xCAB0C/0xD263C/0x18AC76	extracted
+menu/field/service-accessory-silencer.bmp	sprite	0	0	24	16	0x58B1E/0x1232/0xD297C/0xCAB0C/0xD263C/0x18AC76	extracted
+menu/field/service-accessory-sound_suppressor.bmp	sprite	0	0	24	16	0x58B1E/0x1232/0xD297C/0xCAB0C/0xD263C/0x18AC76	extracted
+menu/field/service-accessory-laser_sight.bmp	sprite	0	0	24	16	0x58B1E/0x1232/0xD297C/0xCAB0C/0xD263C/0x18AC76	extracted
+menu/field/service-accessory-gas_vent_2.bmp	sprite	0	0	24	16	0x58B1E/0x1232/0xD297C/0xCAB0C/0xD263C/0x18AC76	extracted
+menu/field/service-accessory-gas_vent_3.bmp	sprite	0	0	24	16	0x58B1E/0x1232/0xD297C/0xCAB0C/0xD263C/0x18AC76	extracted
 menu/field/microtronics-upgrade-memory.bmp	sprite	0	0	24	16	0x58906/0x1AC9F0/0xD86E0/0xE2E9A palette line 1; 0x1AC8EC line 3	extracted
 menu/field/microtronics-upgrade-storage.bmp	sprite	0	0	24	16	0x58906/0x1AC9F0/0xD86E0/0xE2E9A palette line 1; 0x1AC8EC line 3	extracted
 menu/field/microtronics-upgrade-load_io.bmp	sprite	0	0	24	16	0x58906/0x1AC9F0/0xD86E0/0xE2E9A palette line 1; 0x1AC8EC line 3	extracted

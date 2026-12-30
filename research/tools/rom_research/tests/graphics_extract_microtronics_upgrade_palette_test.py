@@ -52,6 +52,24 @@ def main() -> int:
         for x, y, color_index, expected in samples:
             assert palette[color_index] == expected
             assert read_bmp_pixel(icon, x, y) == (*expected, 255)
+        accessory_palette = [
+            genesis_color(struct.unpack_from(">H", rom, 0x18AC76 + index * 2)[0])
+            for index in range(16)
+        ]
+        accessory_samples = (
+            ("smartgun", 10, 0), ("silencer", 3, 4),
+            ("sound_suppressor", 2, 4), ("laser_sight", 1, 2),
+            ("gas_vent_2", 2, 3), ("gas_vent_3", 2, 3),
+        )
+        assert accessory_palette[2] == (36, 36, 36)
+        for accessory, x, y in accessory_samples:
+            accessory_icon = (
+                output / f"menu/field/service-accessory-{accessory}.bmp"
+            ).read_bytes()
+            assert struct.unpack_from("<ii", accessory_icon, 18) == (24, 16)
+            assert read_bmp_pixel(accessory_icon, x, y) == (
+                *accessory_palette[2], 255
+            )
     print("MicroTronics memory icon matches live ROM palette line 1")
     return 0
 

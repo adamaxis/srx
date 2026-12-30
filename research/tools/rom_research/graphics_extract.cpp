@@ -4189,6 +4189,63 @@ void write_microtronics_upgrade_icons(
     }
 }
 
+void write_ares_weapon_accessory_icons(
+    const std::vector<std::uint8_t>& rom,
+    const std::filesystem::path& asset_root) {
+    constexpr std::array<std::string_view, 6> kAccessoryIds{{
+        "smartgun", "silencer", "sound_suppressor", "laser_sight",
+        "gas_vent_2", "gas_vent_3"}};
+    auto vram = shadowrun::graphics::decode_genesis_1530_vram(
+        rom, 0xCAB0CU, 0x1E20U);
+    if (rom.size() < 0xD297CU) {
+        throw std::out_of_range("Ares accessory graphics upload is truncated");
+    }
+    std::copy_n(rom.begin() + 0xD263CU, 0x340U, vram.begin() + 0x9F40U);
+    const auto palette = shadowrun::graphics::read_genesis_palette(
+        rom, 0x18AC76U);
+    const auto directory = asset_root / "menu" / "field";
+    std::filesystem::create_directories(directory);
+    for (std::size_t offer = 0U; offer < kAccessoryIds.size(); ++offer) {
+        shadowrun::graphics::RgbaImage image{
+            24U, 16U,
+            std::vector<shadowrun::native::Rgba8>(
+                24U * 16U, shadowrun::native::Rgba8{0U, 0U, 0U, 0U}),
+        };
+        for (std::size_t cell = 0U; cell < 6U; ++cell) {
+            const auto word = read_big_endian_word(
+                rom, 0xD297CU + offer * 12U + cell * 2U) | 0x4000U;
+            const auto tile_index = static_cast<std::size_t>(word & 0x07FFU);
+            if (tile_index * 32U + 32U > vram.size()) {
+                throw std::out_of_range(
+                    "Ares accessory icon tile is outside uploaded VRAM");
+            }
+            const auto tile = shadowrun::graphics::decode_genesis_tile(
+                vram.data() + tile_index * 32U, 32U);
+            for (std::size_t y = 0U; y < 8U; ++y) {
+                for (std::size_t x = 0U; x < 8U; ++x) {
+                    const auto source_x =
+                        (word & 0x0800U) != 0U ? 7U - x : x;
+                    const auto source_y =
+                        (word & 0x1000U) != 0U ? 7U - y : y;
+                    const auto color_index = static_cast<std::size_t>(
+                        tile.pixels[source_y * 8U + source_x]);
+                    if (color_index == 0U) {
+                        continue;
+                    }
+                    auto color = palette[color_index];
+                    color.alpha = 255U;
+                    image.pixels[((cell / 3U) * 8U + y) * image.width +
+                                 (cell % 3U) * 8U + x] = color;
+                }
+            }
+        }
+        const auto path = directory /
+            ("service-accessory-" + std::string(kAccessoryIds[offer]) +
+             ".bmp");
+        shadowrun::graphics::write_bmp32(path.string(), image);
+    }
+}
+
 shadowrun::graphics::RgbaImage compose_matrix_cyberdeck_empty_program_icon(
     const std::vector<std::uint8_t>& rom,
     const shadowrun::graphics::RgbaImage& pattern_atlas) {
@@ -8909,6 +8966,7 @@ void extract_all_assets(const std::vector<std::uint8_t>& rom,
             false, manifest, written, missing, blank);
     }
     write_microtronics_upgrade_icons(rom, root);
+    write_ares_weapon_accessory_icons(rom, root);
     write("menu/field/action-background.bmp",
           assets.field_menu_action_background, "background", "0x117A0", false);
     write("menu/field/action-confirm-background.bmp",
@@ -13100,10 +13158,12 @@ int main(int argc, char** argv) {
     if (argc == 4 &&
         std::string(argv[3]) == "--microtronics-upgrade-icons") {
         try {
-            write_microtronics_upgrade_icons(read_file(argv[1]), argv[2]);
+            const auto rom = read_file(argv[1]);
+            write_microtronics_upgrade_icons(rom, argv[2]);
+            write_ares_weapon_accessory_icons(rom, argv[2]);
             std::cout
-                << "nine MicroTronics upgrade icons written from "
-                   "0x1AC9B4/0x1AC9F0 and the 0xD86E0 pattern stream\n";
+                << "MicroTronics upgrades and Ares accessories written "
+                   "from their ROM tile tables\n";
             return 0;
         } catch (const std::exception& error) {
             std::cerr << "error: " << error.what() << "\n";

@@ -2951,6 +2951,10 @@ if(NOT srx_extract_assets_enabled AND EXISTS "${SHADOWRUN_US_ROM}")
         list(APPEND microtronics_upgrade_assets
             "${SHADOWRUN_ASSET_DIR}/menu/field/microtronics-upgrade-${icon}.bmp")
     endforeach()
+    foreach(icon smartgun silencer sound_suppressor laser_sight gas_vent_2 gas_vent_3)
+        list(APPEND microtronics_upgrade_assets
+            "${SHADOWRUN_ASSET_DIR}/menu/field/service-accessory-${icon}.bmp")
+    endforeach()
     add_custom_command(OUTPUT ${microtronics_upgrade_assets}
         COMMAND "$<TARGET_FILE:shadowrun_graphics_extract>"
                 "${SHADOWRUN_US_ROM}" "${SHADOWRUN_ASSET_DIR}"

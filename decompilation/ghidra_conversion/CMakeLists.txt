@@ -324,6 +324,14 @@ set(SHADOWRUN_US_ROM "${CMAKE_CURRENT_SOURCE_DIR}/../input/shadowrun_genesis_us.
     CACHE FILEPATH "US Shadowrun Genesis ROM used for asset extraction")
 set(SHADOWRUN_ASSET_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../assets"
     CACHE PATH "Asset directory the build-time extraction writes into")
+set(SHADOWRUN_SOURCE_ASSET_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../assets")
+if(NOT SHADOWRUN_ASSET_DIR STREQUAL SHADOWRUN_SOURCE_ASSET_DIR)
+    file(MAKE_DIRECTORY "${SHADOWRUN_ASSET_DIR}")
+    configure_file("${SHADOWRUN_SOURCE_ASSET_DIR}/catalog.tsv"
+                   "${SHADOWRUN_ASSET_DIR}/catalog.tsv" COPYONLY)
+    configure_file("${SHADOWRUN_SOURCE_ASSET_DIR}/resources.tsv"
+                   "${SHADOWRUN_ASSET_DIR}/resources.tsv" COPYONLY)
+endif()
 set(srx_extract_assets_enabled FALSE)
 if(SRX_AUTO_EXTRACT_ASSETS)
     if(EXISTS "${SHADOWRUN_US_ROM}")

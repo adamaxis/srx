@@ -12636,23 +12636,29 @@ bool FieldSceneRuntime::bootstrap(
             return false;
         }
     }
-    constexpr std::array<std::string_view, 17> kFieldServiceUpgradeIds{{
+    constexpr std::array<std::string_view, 23> kFieldServiceUpgradeIds{{
         "datajack", "cyber_eyes", "hand_razors", "spurs", "smartlink",
         "muscle_replacement", "dermal_plating", "wired_reflexes", "memory",
         "storage", "load_io", "response", "mpcp_repair", "body",
-        "evasion", "masking", "sensors"}};
+        "evasion", "masking", "sensors", "smartgun", "silencer",
+        "sound_suppressor", "laser_sight", "gas_vent_2", "gas_vent_3"}};
     for (std::size_t index = 0U;
          index < field_service_upgrade_icons_.size(); ++index) {
         const auto alias = index < 8U
             ? "menu.field.service.cyberware." +
                   std::string(kFieldServiceUpgradeIds[index])
-            : "menu.field.microtronics.upgrade." +
+            : index < 17U
+            ? "menu.field.microtronics.upgrade." +
+                  std::string(kFieldServiceUpgradeIds[index])
+            : "menu.field.service.accessory." +
                   std::string(kFieldServiceUpgradeIds[index]);
         if (!load_image(startup_state.asset_catalog.catalog, alias,
                         field_service_upgrade_icons_[index])) {
             source_boundary(index < 8U
                 ? "field.bootstrap.service_cyberware_icon_missing"
-                : "field.bootstrap.microtronics_upgrade_icon_missing");
+                : index < 17U
+                ? "field.bootstrap.microtronics_upgrade_icon_missing"
+                : "field.bootstrap.service_accessory_icon_missing");
             return false;
         }
     }

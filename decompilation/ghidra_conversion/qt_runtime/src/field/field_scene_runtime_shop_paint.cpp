@@ -190,7 +190,11 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
 
             if (wire_upgrade_group && selected_upgrade_offer.has_value()) {
                 const auto& upgrade = *selected_upgrade_offer;
-                if (upgrade.category < 8U && !ares_accessory_group) {
+                if (ares_accessory_group && upgrade.category < 6U) {
+                    painter.drawImage(
+                        80, 32,
+                        field_service_upgrade_icons_[17U + upgrade.category]);
+                } else if (upgrade.category < 8U && !ares_accessory_group) {
                     painter.drawImage(
                         80, 32,
                         field_service_upgrade_icons_[upgrade.category]);
@@ -859,7 +863,11 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                     : field_shop_menu_.offer_count(stock_group);
     for (std::size_t index = 0; index < count && index < 8U; ++index) {
         if (stock_is_wire_upgrade) {
-            if (index < 8U && !stock_is_ares_accessory) {
+            if (stock_is_ares_accessory && index < 6U) {
+                painter.drawImage(
+                    16 + static_cast<int>(index) * 32, 168,
+                    field_service_upgrade_icons_[17U + index]);
+            } else if (index < 8U && !stock_is_ares_accessory) {
                 painter.drawImage(
                     16 + static_cast<int>(index) * 32, 168,
                     field_service_upgrade_icons_[index]);
