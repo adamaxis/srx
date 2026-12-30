@@ -51,13 +51,21 @@ local game = setmetatable({
         return function() return nil end
     end,
 })
-local started, state = MatrixSession.begin(0, nil, 0, nil, false, 4)
+local function enter_matrix_node(system, node, analysis, settle_limit)
+    local ok, node_state = MatrixSession.begin(system, nil, node, nil,
+        false, analysis)
+    local node_screen = MatrixNodeAction.new({ matrix_state = node_state,
+        traversal_view = true })
+    local node_context = { game = game, redraw = function() end }
+    MatrixNodeAction.enter(node_screen, node_context)
+    for _ = 1, settle_limit or 0 do
+        if not node_screen.world_entry_pending then break end
+        MatrixNodeAction.input(node_screen, 0, node_context)
+    end
+    return ok, node_state, node_screen, node_context
+end
+local started, state, screen, context = enter_matrix_node(0, 0, 4)
 assert(started and state, "start a fresh production Matrix session")
-local screen = MatrixNodeAction.new({ matrix_state = state,
-    traversal_view = true })
-local context = { game = game, redraw = function() end }
-MatrixNodeAction.enter(screen, context)
-screen.traversal_view = true
 
 local function frame(buttons)
     MatrixNodeAction.input(screen, buttons or 0, context)
@@ -201,17 +209,10 @@ record.ratings[1] = 5
 slots[0], slots[1] = { status = DeckRules.READY, phase = 1 },
     { status = DeckRules.READY, phase = 1 }
 party[0].physical = 10
-local spu_started, spu_state = MatrixSession.begin(2, nil, 6, nil, false, nil)
+local spu_started, spu_state, spu_screen, spu_context =
+    enter_matrix_node(2, 6, nil, 400)
 assert(spu_started and spu_state.nodes[6].ic_code >= 0x11,
        "SPU Datastore starts with the ROM high-code IC")
-local spu_screen = MatrixNodeAction.new({ matrix_state = spu_state,
-    traversal_view = true })
-local spu_context = { game = game, redraw = function() end }
-MatrixNodeAction.enter(spu_screen, spu_context)
-for _ = 1, 400 do
-    if not spu_screen.world_entry_pending then break end
-    MatrixNodeAction.input(spu_screen, 0, spu_context)
-end
 assert(not spu_screen.world_entry_pending,
        "SPU entry finishes before the combat regression")
 MatrixNodeAction.input(spu_screen, E.Pad.A, spu_context)
@@ -259,18 +260,10 @@ rolls = { 6, 0, 6, 0 }
 record.active[0] = MatrixPrograms.P.ATTACK
 slots[0] = { status = DeckRules.READY, phase = 1 }
 party[0].physical = 10
-local black_started, black_state = MatrixSession.begin(5, nil, 8,
-    nil, false, nil)
+local black_started, black_state, black_screen, black_context =
+    enter_matrix_node(5, 8, nil, 400)
 assert(black_started and black_state.nodes[8].ic_code == E.MatrixIcComboId.COMBO_04,
     "System 5 node 8 is the ROM Black IC")
-local black_screen = MatrixNodeAction.new({ matrix_state = black_state,
-    traversal_view = true })
-local black_context = { game = game, redraw = function() end }
-MatrixNodeAction.enter(black_screen, black_context)
-for _ = 1, 400 do
-    if not black_screen.world_entry_pending then break end
-    MatrixNodeAction.input(black_screen, 0, black_context)
-end
 MatrixNodeAction.input(black_screen, E.Pad.A, black_context)
 for _ = 1, E.MatrixProgramTiming.RESULT_FRAMES do
     MatrixNodeAction.input(black_screen, 0, black_context)
@@ -288,5 +281,13 @@ end
 assert(party[0].physical == 6 and record.persona_condition == 6,
        "Black IC hit keeps physical/persona at 6/6, got " ..
        party[0].physical .. "/" .. record.persona_condition)
+party[0].physical = 4
+rolls[5], rolls[6] = 6, 0
+for _ = 1, 300 do
+    if black_screen.matrix_dump then break end
+    MatrixNodeAction.input(black_screen, 0, black_context)
+end
+assert(black_screen.matrix_dump and party[0].physical == 0,
+       "fatal Black IC hit reaches the production persona dump")
 MatrixSession.finish(black_state)
 print("matrix_combat_lifecycle_tests: approach, miss, hit, attack, block, failed-run overlap, and IC death pass")
