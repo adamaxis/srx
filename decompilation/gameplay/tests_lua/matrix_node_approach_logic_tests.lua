@@ -145,4 +145,35 @@ for tick = 1, EntryProfiles.hop_service_vblanks + EntryProfiles.setup_vblanks do
 end
 assert(handoff_state.world_entry.phase == "motion", "hop setup ends after 79 VBlanks")
 
+context.game.party = function()
+    return { [0] = { attributes = { quickness = 6, intelligence = 6 }, skills = { computer = 6 } } }
+end
+context.game.active_slot = function() return 0 end
+context.game.roll_successes = function() return 6 end
+local cleared_started, cleared_state = MatrixSession.begin(0, false, 0, nil, true, 4)
+assert(cleared_started, "cleared CPU arrival fixture starts at SAN")
+cleared_state.nodes[4].ic_condition = 0
+local cleared_screen = MatrixNodeAction.new({ matrix_state = cleared_state, traversal_view = true })
+MatrixNodeAction.enter(cleared_screen, context)
+while cleared_screen.world_entry_pending do MatrixNodeAction.input(cleared_screen, 0, context) end
+while cleared_screen.arrival_view_frames do MatrixNodeAction.input(cleared_screen, 0, context) end
+MatrixNodeAction.input(cleared_screen, E.Pad.A, context)
+assert(cleared_state.phase == "link_select", "SAN opens its system link through pad input")
+MatrixNodeAction.input(cleared_screen, E.Pad.C, context)
+while cleared_screen.world_entry_pending do MatrixNodeAction.input(cleared_screen, 0, context) end
+local hop_tail = EntryProfiles.hop_timeline
+assert(cleared_state.current_node == 4 and not MatrixSession.current_node_has_live_ic(cleared_state) and
+       cleared_screen.arrival_view_frames == hop_tail.dive_frames + hop_tail.wipe_frames,
+       "pad travel to cleared CPU starts the no-IC dive and wipe")
+for _ = 1, hop_tail.dive_frames do MatrixNodeAction.input(cleared_screen, 0, context) end
+assert(cleared_screen.matrix_traversal_view and cleared_screen.matrix_traversal_view.display_black and
+       cleared_screen.matrix_traversal_view.persona_pose == E.MatrixPersonaPose.DIVE,
+       "cleared-node arrival redraws its wipe after the full dive")
+for _ = 1, hop_tail.wipe_frames - 1 do MatrixNodeAction.input(cleared_screen, 0, context) end
+assert(cleared_screen.matrix_traversal_view and cleared_screen.matrix_traversal_view.display_black,
+       "cleared-node arrival keeps its final ROM wipe frame visible")
+MatrixNodeAction.input(cleared_screen, 0, context)
+assert(not cleared_screen.matrix_traversal_view and #cleared_screen.labels > 0,
+       "cleared-node menu appears after the ROM arrival wipe")
+
 print("matrix_node_approach_logic_tests: 5 IC routes follow ROM sprite frames; node entry reaches 0x54662")

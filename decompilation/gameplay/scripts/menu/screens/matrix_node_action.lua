@@ -607,7 +607,7 @@ local function advance_matrix_frame(st, ctx, allow_combat_actions)
     if allow_combat_actions ~= false and st.pending_combat_program then advance_combat_program(st, ctx) end
     local visuals_changed = MatrixSession.advance_ic_visuals(state)
     local exit_changed = MatrixSession.advance_ic_exit(state, ctx.game)
-    return changed or ic_changed or visuals_changed or exit_changed or failed_program, failed_program
+    return changed or ic_changed or visuals_changed or exit_changed or failed_program or st.arrival_view_frames ~= nil, failed_program
 end
 local function service_program_loading(st, ctx)
     local state = st.matrix_state
