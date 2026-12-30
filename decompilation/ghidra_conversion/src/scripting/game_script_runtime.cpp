@@ -5011,7 +5011,8 @@ struct GameScriptRuntime::Impl {
                         condition_meter_x.has_value() && *condition_meter_x >= 0 && *condition_meter_x < 320 && condition_meter_y.has_value() && *condition_meter_y >= 0 && *condition_meter_y < 224 && condition_meter_width.has_value() && *condition_meter_width > 0 && *condition_meter_width <= 320 - *condition_meter_x && condition_meter_height.has_value() && *condition_meter_height > 0 && *condition_meter_height <= 224 - *condition_meter_y && condition_meter_filled_rows.has_value() && *condition_meter_filled_rows >= 0 && *condition_meter_filled_rows <= *condition_meter_height && condition_meter_empty_color.has_value() && *condition_meter_empty_color >= 0 && *condition_meter_empty_color <= 0x0EEE && condition_meter_edge_x.has_value() && *condition_meter_edge_x >= 0 && *condition_meter_edge_x < 320 && condition_meter_edge_y.has_value() && *condition_meter_edge_y >= 0 && *condition_meter_edge_y < 224 && condition_meter_edge_width.has_value() && *condition_meter_edge_width > 0 && *condition_meter_edge_width <= 320 - *condition_meter_edge_x && condition_meter_edge_height.has_value() && *condition_meter_edge_height >= 0 && *condition_meter_edge_height <= 224 - *condition_meter_edge_y &&
                         persona_dump_phase.has_value() &&
                         *persona_dump_phase >= 0 &&
-                        *persona_dump_phase <= 2 &&
+                        *persona_dump_phase <= static_cast<int>(
+                            ScriptMatrixPersonaDumpPhase::black) &&
                         persona_dump_frame.has_value() && *persona_dump_frame >= 0 && *persona_dump_frame < 140 &&
                         persona_dump_palette_steps.has_value() && *persona_dump_palette_steps >= 0 && *persona_dump_palette_steps <= 7 &&
                         program_refresh_stage.has_value() &&
