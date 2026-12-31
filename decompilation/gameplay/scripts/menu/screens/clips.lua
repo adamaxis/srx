@@ -9,6 +9,7 @@
 -- Rules: rules/clips.lua.
 local E = require("enums")
 local Clips = require("menu.rules.clips")
+local Inventory = require("menu.rules.inventory")
 local P, C, TC, R, T, S, MM = E.Pad, E.ClipsAction, E.ClipTradeAction, E.MenuRegion, E.MenuTransition, E.MenuSound, E.MenuMessage
 local AFTER = R.SIDEBAR_SLOT | R.COMBAT_BARS
 local CONFIRM = P.A | P.B | P.C
@@ -19,14 +20,6 @@ local function cap(ctx)
 end
 local function commit(ctx, slot, record)
     ctx.game.set_runner_ammo(slot, record.clips, record.rounds)
-end
-local function commit_party(ctx, party)
-    for slot = 0, 2 do
-        local record = party[slot]
-        if record then
-            commit(ctx, slot, record)
-        end
-    end
 end
 -- 0x11CB6: text + 0xD94 wait (any edge, no sound), then back to Command
 local function finish(msg) return { transition = T.REPLACE, screen = E.MenuScreen.MESSAGE, args = { message = msg, mask = P.EDGES } } end
@@ -51,7 +44,8 @@ function M.input(st, events, ctx)
     end
     if st.selected_action == C.RELOAD then
         if rec.rounds ~= 0 then return { transition = T.PUSH, screen = E.MenuScreen.RELOAD_CONFIRM } end
-        Clips.reload(rec, cap(ctx)); commit(ctx, ctx.game.active_slot(), rec)
+        Inventory.reload(rec, cap(ctx), Clips.RELOAD_ROUNDS)
+        commit(ctx, ctx.game.active_slot(), rec)
         ctx.redraw(AFTER); return finish(MM.RELOADED)
     elseif st.selected_action == C.TRADE then
         local list = Clips.recipients(ctx.game.party(), ctx.game.active_slot())
@@ -59,9 +53,14 @@ function M.input(st, events, ctx)
         return { transition = T.PUSH, screen = E.MenuScreen.CLIP_TRADE, args = { recipients = list, quantity = rec.clips } }
     end
     local party = ctx.game.party()
-    local distributed, changed = Clips.distribute(party)
+    local distributed, changed = Inventory.distribute_clips(party)
     if not distributed then return finish(MM.NO_PARTY) end
-    if changed then commit_party(ctx, party) end
+    if changed then
+        for slot = 0, 2 do
+            local record = party[slot]
+            if record then commit(ctx, slot, record) end
+        end
+    end
     ctx.redraw(AFTER); return finish(MM.EXCHANGE_COMPLETE)
 end
 -- children report how the clips menu ends; nil message = silent exit (reload "No")
@@ -81,7 +80,8 @@ function Confirm.input(st, events, ctx)
     if not st.yes then return { transition = T.POP, result = {} } end  -- rts, no text [C 0x11D84]
     local slot = ctx.game.active_slot()
     local rec = active(ctx)
-    Clips.reload(rec, cap(ctx)); commit(ctx, slot, rec)
+    Inventory.reload(rec, cap(ctx), Clips.RELOAD_ROUNDS)
+    commit(ctx, slot, rec)
     ctx.redraw(AFTER)
     return { transition = T.POP, result = { message = MM.RELOADED } }
 end
@@ -123,7 +123,7 @@ function Trade.input(st, events, ctx)
     else
         local dst = party[st.recipients[st.index]]
         if st.quantity == 0 or st.quantity > src.clips then return end
-        src.clips = src.clips - st.quantity; dst.clips = (dst.clips + st.quantity) & 0xFF
+        Inventory.transfer_clips(src, dst, st.quantity)
         commit(ctx, ctx.game.active_slot(), src)
         commit(ctx, st.recipients[st.index], dst)
         ctx.redraw(AFTER)

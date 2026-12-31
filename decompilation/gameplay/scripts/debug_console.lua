@@ -58,28 +58,26 @@ function Debug.max_runner(overrides)
     local r = party[game.active_slot()]
     -- Replace the current weapon and armor, keeping every other carried item.
     local weapon = { id = gun.id }
-    local coat = { id = armor.id, armor_marker_id = armor.id }
-    local kept = {}
-    for _, item in ipairs(r.equipment or {}) do
+    local coat = { id = armor.id }
+    local gear = Inv.items(r)
+    for _, item in ipairs(gear) do
         if Inv.same_cell(r.equipped_weapon_cell, item.cell) and weapon.cell == nil then
             weapon.cell = item.cell
         elseif Items.by_id[item.id].kind == E.ItemKind.ARMOR and coat.cell == nil then
             coat.cell = item.cell
-        else
-            kept[#kept + 1] = item
         end
     end
-    r.equipment = kept
+    for index = #gear, 1, -1 do
+        Inv.remove_item(r, gear[index])
+    end
     for _, item in ipairs({ weapon, coat }) do
         local cell = item.cell or assert(Inv.free_cell(r),
             "no inventory cell for debug loadout")
         Inv.set_cell(r, cell, item)
     end
-    r.equipped_weapon_id = gun.id
-    r.equipped_weapon_cell = { column = weapon.cell.column, row = weapon.cell.row }
-    r.equipped_weapon_state = nil
-    r.selected_spell_id = nil
-    r.equipped_armor_id = armor.id
+    Inv.toggle_equipment(r, weapon, 0, gun.magazine_capacity)
+    Inv.set_ammo(r, gun.magazine_capacity, overrides.clips or 20)
+    Inv.toggle_equipment(r, coat, 0, 0)
 
     -- Highest upgrade ceiling for each attribute across races (ROM 0xC22A6).
     for _, maxima in pairs(Karma.ATTRIBUTE_MAXIMA) do
@@ -103,8 +101,6 @@ function Debug.max_runner(overrides)
     r.runner_facts.lifecycle.downed = false
     r.magic = overrides.magic or 6 -- ROM +0x7F magic progression ceiling.
     r.karma = overrides.karma or 255
-    r.rounds = gun.magazine_capacity
-    r.clips = overrides.clips or 20
     game.commit_party(party)
 
     if E.RunnerClass.CASTERS[r.character_class] then

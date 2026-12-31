@@ -330,6 +330,47 @@ function M.consume_uses(items, item_id, remaining)
     return "exhausted", changed
 end
 
+function M.set_ammo(runner, rounds, clips)
+    runner.rounds = rounds
+    runner.clips = clips
+end
+
+function M.reload(runner, capacity, clip_size)
+    local rounds = runner.rounds + clip_size
+    if capacity ~= 0 and rounds > capacity then rounds = capacity end
+    M.set_ammo(runner, rounds & 0xFF, (runner.clips - 1) & 0xFF)
+end
+
+function M.transfer_clips(source, destination, quantity)
+    source.clips = source.clips - quantity
+    destination.clips = (destination.clips + quantity) & 0xFF
+end
+
+-- ROM 0x11FFA adds clips, 0x12014 skips zero totals, 0x12024..0x1203A writes quotient plus flagged remainder.
+function M.distribute_clips(party)
+    local count, total = 0, 0
+    for slot = 0, 2 do
+        local runner = party[slot]
+        if runner and runner.runner_facts.lifecycle.active then
+            count = count + 1
+            total = (total + runner.clips) & 0xFF
+        end
+    end
+    if count < 2 then return false, false end
+    if total == 0 then return true, false end
+    local quotient, remainder = total // count, total % count
+    for slot = 0, 2 do
+        local runner = party[slot]
+        if runner then
+            local bonus = runner.runner_facts.clip_distribution_remainder and
+                          remainder or 0
+            M.set_ammo(runner, runner.rounds,
+                (quotient + bonus) & 0xFF)
+        end
+    end
+    return true, true
+end
+
 function M.next_recipient(active, source, after)
     for step = 1, 3 do
         local candidate = (after + step) % 3
