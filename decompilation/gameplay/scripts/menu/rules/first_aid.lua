@@ -41,13 +41,6 @@ function M.cursor(row, n_active, d)            -- rows = targets + Cancel
     if d > 0 then return (row + 1) % rows end
     return row
 end
-local function consume(user, item)
-    if item.uses_remaining > 1 then
-        item.uses_remaining = item.uses_remaining - 1
-    else
-        Inventory.remove_item(user, item)
-    end
-end
 -- returns message (E.MenuMessage) or nil when the item cannot be used
 function M.use(user, selected, t, roll)
     local item = selected and Inventory.at_cell(user, selected.cell)
@@ -62,7 +55,8 @@ function M.use(user, selected, t, roll)
         local d = s == 0 and 1 or s
         phys(t, d); mental(t, d); revive(t)
         t.first_aid_continuation = M.REVIVED_CONTINUATION
-        consume(user, item); return E.MenuMessage.FIRST_AID_USED
+        Inventory.consume_uses(user.equipment, item.id, 1)
+        return E.MenuMessage.FIRST_AID_USED
     end
     if kind == "stim_patch" then
         if t.stun == 10 then return E.MenuMessage.NOT_INJURED end
@@ -73,6 +67,7 @@ function M.use(user, selected, t, roll)
     else
         return nil
     end
-    consume(user, item); return E.MenuMessage.SLAP_PATCH_USED
+    Inventory.consume_uses(user.equipment, item.id, 1)
+    return E.MenuMessage.SLAP_PATCH_USED
 end
 return M

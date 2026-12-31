@@ -676,7 +676,7 @@ local function resolve_spell_action(context, target, allow_untargeted)
     end
 
     local consumption, inventory_changed = Inventory.consume_uses(
-        attacker, Item.FETISH, residual)
+        Inventory.items(attacker), Item.FETISH, residual)
     result.outcome = "fetish_" .. consumption
     result.inventory_changed = inventory_changed
     if consumption == "exhausted" and attacker.mental_meter == 0 then

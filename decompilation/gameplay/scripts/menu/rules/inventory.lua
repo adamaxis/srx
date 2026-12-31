@@ -311,8 +311,8 @@ function M.discard(runner, selected)
     return true
 end
 
-function M.consume_uses(record, item_id, remaining)
-    local items, changed = M.items(record), false
+function M.consume_uses(items, item_id, remaining)
+    local changed = false
     for index = #items, 1, -1 do
         local item = items[index]
         if item.id == item_id then
