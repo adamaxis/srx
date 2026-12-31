@@ -6,6 +6,8 @@ Registry.__index = Registry
 local StoryFacts = require("story_facts")
 local GroupItems = require("group_items")
 local E = require("enums")
+local Items = require("items")
+local Inventory = require("menu.rules.inventory")
 
 local function is_identifier(value)
     return type(value) == "string" and value ~= "" and
@@ -34,19 +36,30 @@ local function active_runner_class()
 end
 
 local function request_building_item_purchase(offer)
-    if type(game) ~= "table" or type(game.services) ~= "table" or
-       type(game.services.call) ~= "function" then
+    if type(game) ~= "table" or type(game.party) ~= "function" or
+       type(game.active_slot) ~= "function" or
+       type(game.nuyen) ~= "function" or
+       type(game.set_nuyen) ~= "function" or
+       type(game.commit_party) ~= "function" then
         return E.BuildingPurchaseResult.SERVICE_UNAVAILABLE
     end
-    local result = game.services.call(
-        "building", "purchase_runner_item_" .. tostring(offer.item_id) ..
-            "_" .. tostring(offer.phase) .. "_" .. tostring(offer.price))
-    if result == E.BuildingPurchaseResult.PURCHASED or
-       result == E.BuildingPurchaseResult.INSUFFICIENT_FUNDS or
-       result == E.BuildingPurchaseResult.INVENTORY_FULL then
-        return result
+    local party = game.party()
+    local runner = party[game.active_slot()]
+    local definition = Items.catalog[offer.item_id]
+    if runner == nil or definition == nil then
+        return E.BuildingPurchaseResult.SERVICE_UNAVAILABLE
     end
-    return E.BuildingPurchaseResult.SERVICE_UNAVAILABLE
+    local item = { id = definition.id }
+    if definition.source_value_property ~= nil then
+        item[definition.source_value_property] = offer.phase
+    end
+    local purchase = Inventory.purchase_item(
+        runner, item, game.nuyen(), offer.price)
+    if purchase.status == E.BuildingPurchaseResult.PURCHASED then
+        game.set_nuyen(purchase.funds)
+        game.commit_party(party)
+    end
+    return purchase.status
 end
 
 local function register_building_purchase(registry, action_id, offer)
@@ -103,6 +116,16 @@ function Registry:execute(action_id, arguments, context)
     return false, nil, "action returned an unsupported result"
 end
 
+local function register_flag_action(registry, action_id, field_prefix, maximum)
+    registry:register(action_id, function(arguments)
+        assert(is_integer(arguments.flagBit, 0, maximum) and
+               type(arguments.value) == "boolean",
+            action_id .. " needs a flagBit and boolean value")
+        game.state[field_prefix .. arguments.flagBit] = arguments.value
+        return true
+    end)
+end
+
 local function register_core_actions(registry)
     registry:register("story.set_fact", function(arguments)
         assert(StoryFacts.is_known(arguments.factId) and
@@ -112,41 +135,14 @@ local function register_core_actions(registry)
         return true
     end)
 
-    registry:register("field.set_mode_effect_flag", function(arguments)
-        assert(is_integer(arguments.flagBit, 0, 31) and
-               type(arguments.value) == "boolean",
-            "field.set_mode_effect_flag needs a flagBit and boolean value")
-        game.state["field_mode_effect_flag_bit_" .. arguments.flagBit] =
-            arguments.value
-        return true
-    end)
-
-    registry:register("field.set_mode_flag", function(arguments)
-        assert(is_integer(arguments.flagBit, 0, 31) and
-               type(arguments.value) == "boolean",
-            "field.set_mode_flag needs a flagBit and boolean value")
-        game.state["field_mode_flag_bit_" .. arguments.flagBit] =
-            arguments.value
-        return true
-    end)
-
-    registry:register("field.set_dialogue_flag", function(arguments)
-        assert(is_integer(arguments.flagBit, 0, 7) and
-               type(arguments.value) == "boolean",
-            "field.set_dialogue_flag needs a flagBit and boolean value")
-        game.state["field_dialogue_flag_bit_" .. arguments.flagBit] =
-            arguments.value
-        return true
-    end)
-
-    registry:register("field.set_notebook_tip_flag", function(arguments)
-        assert(is_integer(arguments.flagBit, 0, 95) and
-               type(arguments.value) == "boolean",
-            "field.set_notebook_tip_flag needs a flagBit and boolean value")
-        game.state["notebook_tip_flag_bit_" .. arguments.flagBit] =
-            arguments.value
-        return true
-    end)
+    register_flag_action(registry, "field.set_mode_effect_flag",
+        "field_mode_effect_flag_bit_", 31)
+    register_flag_action(registry, "field.set_mode_flag",
+        "field_mode_flag_bit_", 31)
+    register_flag_action(registry, "field.set_dialogue_flag",
+        "field_dialogue_flag_bit_", 7)
+    register_flag_action(registry, "field.set_notebook_tip_flag",
+        "notebook_tip_flag_bit_", 95)
 
     registry:register("field.set_world_effect_active", function(arguments)
         assert(type(arguments.value) == "boolean",
@@ -155,14 +151,8 @@ local function register_core_actions(registry)
         return true
     end)
 
-    registry:register("field.set_auxiliary_flag", function(arguments)
-        assert(is_integer(arguments.flagBit, 0, 31) and
-               type(arguments.value) == "boolean",
-            "field.set_auxiliary_flag needs a flagBit and boolean value")
-        game.state["field_auxiliary_flag_bit_" .. arguments.flagBit] =
-            arguments.value
-        return true
-    end)
+    register_flag_action(registry, "field.set_auxiliary_flag",
+        "field_auxiliary_flag_bit_", 31)
 
     registry:register("item.set_group_item", function(arguments)
         assert(GroupItems.is_known(arguments.itemId) and
@@ -196,16 +186,11 @@ local function register_core_actions(registry)
                is_integer(arguments.rating, 0, 255) and
                is_integer(arguments.amount, 0, 999999),
             "building.purchase_runner_item needs an itemCode, rating, and amount")
-        local result = game.services.call(
-            "building", "purchase_runner_item_" ..
-                tostring(arguments.itemCode) .. "_" ..
-                tostring(arguments.rating) .. "_" ..
-                tostring(arguments.amount))
-        if result == "purchased" or result == "inventory_full" or
-           result == "insufficient" then
-            return result
-        end
-        return "service_unavailable"
+        return request_building_item_purchase({
+            item_id = arguments.itemCode,
+            phase = arguments.rating,
+            price = arguments.amount,
+        })
     end)
 
     -- Lua owns command outcomes and class policy; the host commits the

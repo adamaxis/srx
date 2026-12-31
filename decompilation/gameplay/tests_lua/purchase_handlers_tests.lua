@@ -1,4 +1,4 @@
-dofile("decompilation/gameplay/tests_lua/dialogue_test_env.lua")
+local DialogueTestEnv = dofile("decompilation/gameplay/tests_lua/dialogue_test_env.lua")
 
 local E = require("enums")
 local DialogueActions = require("dialogue_actions")
@@ -22,47 +22,19 @@ local function new_game(character_class, funds, inventory, phases)
         funds = funds,
         inventory = copy_slots(inventory),
         phases = copy_slots(phases),
-        service_calls = {},
-        party = function()
-            return { [0] = { character_class = character_class } }
-        end,
-        active_slot = function() return 0 end,
-        services = {},
     }
-
-    instance.services.call = function(domain, operation)
-        assert(domain == "building", "purchase used the wrong host service")
-        local item_id, phase, amount = operation:match(
-            "^purchase_runner_item_(%d+)_(%d+)_(%d+)$")
-        assert(item_id ~= nil, "unexpected purchase operation: " .. operation)
-        item_id, phase, amount = tonumber(item_id), tonumber(phase),
-            tonumber(amount)
-        instance.service_calls[#instance.service_calls + 1] = {
-            item_id = item_id,
-            phase = phase,
-            amount = amount,
-        }
-
-        local free_slot
-        for slot = 0, 7 do
-            if instance.inventory[slot] == E.ItemId.NONE then
-                free_slot = slot
-                break
-            end
-        end
-        -- The host service follows the source 0x22874 slot-before-0x21A4E
-        -- funds order and applies the already-typed transaction atomically.
-        if free_slot == nil then
-            return E.BuildingPurchaseResult.INVENTORY_FULL
-        end
-        if instance.funds < amount then
-            return E.BuildingPurchaseResult.INSUFFICIENT_FUNDS
-        end
-
-        instance.funds = instance.funds - amount
-        instance.inventory[free_slot] = item_id
-        instance.phases[free_slot] = phase
-        return E.BuildingPurchaseResult.PURCHASED
+    local runner = DialogueTestEnv.inventory_runner(
+        character_class, instance.inventory, instance.phases)
+    instance.party_state = { runner }
+    instance.commit_count = 0
+    instance.party = function() return instance.party_state end
+    instance.active_slot = function() return 1 end
+    instance.nuyen = function() return instance.funds end
+    instance.set_nuyen = function(value) instance.funds = value end
+    instance.commit_party = function(party)
+        instance.commit_count = instance.commit_count + 1
+        instance.inventory, instance.phases = DialogueTestEnv.inventory_slots(
+            party[1])
     end
 
     game = instance
@@ -77,6 +49,7 @@ end
 
 local function assert_slots_unchanged(state, inventory, phases, funds)
     assert(state.funds == funds, "rejected purchase changed nuyen")
+    assert(state.commit_count == 0, "rejected purchase committed the party")
     for slot = 0, 7 do
         assert(state.inventory[slot] == inventory[slot],
             "rejected purchase changed item slot " .. slot)
@@ -102,9 +75,8 @@ assert(run(action_ids.heavy_combat_armor) ==
 assert(state.funds == 0 and state.inventory[2] ==
        E.ItemId.HEAVY_COMBAT_ARMOR and state.phases[2] == 0,
        "0xEB did not charge 30,000 and write item 0x32/phase 0")
-assert(state.service_calls[1].item_id == E.ItemId.HEAVY_COMBAT_ARMOR and
-       state.service_calls[1].phase == 0 and
-       state.service_calls[1].amount == 30000)
+assert(state.commit_count == 1,
+    "0xEB purchase did not commit the Lua inventory model")
 
 -- With a free slot, insufficient funds keep both wallet and inventory intact.
 state = new_game(E.RunnerClass.DECKER, 29999)
@@ -112,7 +84,6 @@ local before_inventory, before_phases = copy_slots(state.inventory),
     copy_slots(state.phases)
 assert(run(action_ids.heavy_combat_armor) ==
        E.BuildingPurchaseResult.INSUFFICIENT_FUNDS)
-assert(#state.service_calls == 1)
 assert_slots_unchanged(state, before_inventory, before_phases, 29999)
 
 -- ROM checks slot availability before funds; a full bag returns its own page.
@@ -135,16 +106,15 @@ assert(run(action_ids.power_focus_phase4) ==
 assert(state.funds == 0 and state.inventory[5] == E.ItemId.POWER_FOCUS and
        state.phases[5] == 4,
        "0xEC did not charge 80,000 and write item 0x18/phase 4")
-assert(state.service_calls[1].item_id == E.ItemId.POWER_FOCUS and
-       state.service_calls[1].phase == 4 and
-       state.service_calls[1].amount == 80000)
+assert(state.commit_count == 1 and
+       state.party_state[1].equipment[6].sorcery_bonus == 4,
+       "0xEC did not commit its named Power Focus rating")
 
 state = new_game(E.RunnerClass.SHAMAN, 79999)
 before_inventory, before_phases = copy_slots(state.inventory),
     copy_slots(state.phases)
 assert(run(action_ids.power_focus_phase4) ==
        E.BuildingPurchaseResult.INSUFFICIENT_FUNDS)
-assert(#state.service_calls == 1)
 assert_slots_unchanged(state, before_inventory, before_phases, 79999)
 
 -- Class 2/3 returns the ROM's class message before slot/funds processing.
@@ -153,8 +123,6 @@ before_inventory, before_phases = copy_slots(state.inventory),
     copy_slots(state.phases)
 assert(run(action_ids.power_focus_phase4) ==
        E.BuildingPurchaseResult.CLASS_RESTRICTED)
-assert(#state.service_calls == 0,
-    "0xEC must reject class before checking inventory or nuyen")
 assert_slots_unchanged(state, before_inventory, before_phases, 80000)
 
 state = new_game(E.RunnerClass.DECKER, 0, full_bag)
@@ -162,8 +130,6 @@ before_inventory, before_phases = copy_slots(state.inventory),
     copy_slots(state.phases)
 assert(run(action_ids.power_focus_phase4) ==
        E.BuildingPurchaseResult.CLASS_RESTRICTED)
-assert(#state.service_calls == 0,
-    "0xEC class rejection must precede its full-inventory branch")
 assert_slots_unchanged(state, before_inventory, before_phases, 0)
 
 state = new_game(E.RunnerClass.MAGE, 0, full_bag)

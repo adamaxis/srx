@@ -133,7 +133,7 @@ function Discard.input(st, events, ctx)
     ctx.sound(S.SELECT)
     if st.yes then
         local party = ctx.game.party()
-        if Inv.discard(active_member(party, ctx), st.sel) then
+        if Inv.remove_item(active_member(party, ctx), st.sel, true) then
             ctx.game.commit_party(party)
             ctx.redraw(DETAIL)
         end

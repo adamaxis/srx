@@ -35,8 +35,7 @@ function Harness.new(contact_id)
         menus = {},
         pages = {},
         operations = {},
-        purchase_operations = {},
-        purchase_results = {},
+        purchase_commits = 0,
         choices = {},
         service_results = {},
         active_slot = 0,
@@ -56,14 +55,14 @@ function Harness.new(contact_id)
         ui = {},
         services = {},
     }
-    game.party = function()
-        return { [self.active_slot] = {
-            skills = self.reputation == nil and {} or {
-                reputation = self.reputation,
-            },
-        } }
-    end
+    game.party = function() return game.party_state end
     game.active_slot = function() return self.active_slot end
+    game.nuyen = function() return self.funds end
+    game.set_nuyen = function(value) self.funds = value end
+    game.commit_party = function(party)
+        self.purchase_commits = self.purchase_commits + 1
+        game.party_state = party
+    end
     game.ui.cursor_menu = function(menu_id, choices, selected_index,
                                    speaker_id, text_profile)
         assert(menu_id == "contacts" and selected_index == 1)
@@ -109,9 +108,7 @@ function Harness.new(contact_id)
     end
     game.services.call = function(domain, operation)
         if domain == "building" then
-            self.purchase_operations[#self.purchase_operations + 1] =
-                operation
-            return self.purchase_results[operation]
+            error("purchase bypassed the Lua inventory model: " .. operation)
         end
         assert(domain == "vid_phone")
         self.operations[#self.operations + 1] = operation
@@ -127,15 +124,23 @@ function Harness:reset(called, choices, service_results, reputation,
     self.menus = {}
     self.pages = {}
     self.operations = {}
-    self.purchase_operations = {}
-    self.purchase_results = service_results or {}
+    self.purchase_commits = 0
     self.choices = choices or {}
     self.service_results = service_results or {}
+    self.funds = 30000
     if reputation == "unknown" then
         self.reputation = nil
     else
         self.reputation = reputation == nil and 5 or reputation
     end
+    game.party_state = {
+        [self.active_slot] = {
+            skills = self.reputation == nil and {} or {
+                reputation = self.reputation,
+            },
+            equipment = {},
+        },
+    }
     affiliations = affiliations or {}
     local contact
     for _, candidate in ipairs(self.content.contacts.contacts) do
@@ -189,9 +194,17 @@ function Harness:expect_transaction(operation)
 end
 
 function Harness:expect_purchase_transaction(operation)
-    assert(#self.purchase_operations == 1 and
-           self.purchase_operations[1] == operation,
-        "Agira graph requested the wrong building purchase transaction")
+    local item_code, phase, amount = operation:match(
+        "^purchase_runner_item_(%d+)_(%d+)_(%d+)$")
+    local runner = game.party()[self.active_slot]
+    local item = runner and runner.equipment[1]
+    local definition = item and require("items").by_id[item.id]
+    assert(self.purchase_commits == 1 and item ~= nil and
+           definition.source_inventory_code == tonumber(item_code) and
+           (definition.source_value_property == nil or
+            item[definition.source_value_property] == tonumber(phase)) and
+           self.funds == 30000 - tonumber(amount),
+        "Agira purchase did not apply through the Lua inventory model")
 end
 
 return Harness

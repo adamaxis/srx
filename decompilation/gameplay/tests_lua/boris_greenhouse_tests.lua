@@ -75,7 +75,6 @@ local function new_game(choices, flags, funds, package_run_status, inventory)
         seen_pages = {},
         seen_events = {},
         service_calls = {},
-        purchase_calls = {},
         inventory = {},
         phase = {},
         runner_karma = { 7, 15, 3 },
@@ -95,6 +94,19 @@ local function new_game(choices, flags, funds, package_run_status, inventory)
     for slot = 0, 7 do
         instance.inventory[slot] = inventory and inventory[slot] or 0
         instance.phase[slot] = 0
+    end
+    local runner = DialogueTestEnv.inventory_runner(
+        E.RunnerClass.MAGE, instance.inventory, instance.phase)
+    instance.party_state = { runner }
+    instance.purchase_commits = 0
+    instance.party = function() return instance.party_state end
+    instance.active_slot = function() return 1 end
+    instance.nuyen = function() return instance.funds end
+    instance.set_nuyen = function(value) instance.funds = value end
+    instance.commit_party = function(party)
+        instance.purchase_commits = instance.purchase_commits + 1
+        instance.inventory, instance.phase = DialogueTestEnv.inventory_slots(
+            party[1])
     end
 
     local function take_choice(prompt_id, available_choices)
@@ -162,30 +174,6 @@ local function new_game(choices, flags, funds, package_run_status, inventory)
             return "applied"
         end
         assert(domain == "building", "unexpected Boris service: " .. tostring(domain))
-        local item_code, rating, item_amount = operation:match(
-            "^purchase_runner_item_(%d+)_(%d+)_(%d+)$")
-        if item_code ~= nil then
-            item_code, rating, item_amount = tonumber(item_code),
-                tonumber(rating), tonumber(item_amount)
-            instance.purchase_calls[#instance.purchase_calls + 1] = {
-                item_code = item_code,
-                rating = rating,
-                amount = item_amount,
-            }
-            local free_slot
-            for slot = 0, 7 do
-                if instance.inventory[slot] == 0 then
-                    free_slot = slot
-                    break
-                end
-            end
-            if free_slot == nil then return "inventory_full" end
-            if instance.funds < item_amount then return "insufficient" end
-            instance.funds = instance.funds - item_amount
-            instance.inventory[free_slot] = item_code
-            instance.phase[free_slot] = rating
-            return "purchased"
-        end
         local amount = tonumber(operation:match("^charge_(%d+)$"))
         assert(amount ~= nil, "unexpected Boris payment operation: " .. tostring(operation))
         instance.service_calls[#instance.service_calls + 1] = amount
@@ -344,10 +332,7 @@ state = new_game({
 }, { field_dialogue_flag_bit_0 = true }, 10000)
 outcome = Boris.present_indexed_title_service()
 assert(outcome.type == "continue_in_place" and state.funds == 0 and
-       #state.purchase_calls == 1 and
-       state.purchase_calls[1].item_code == 0x14 and
-       state.purchase_calls[1].rating == 2 and
-       state.purchase_calls[1].amount == 10000 and
+       state.purchase_commits == 1 and
        state.inventory[0] == 0x14 and state.phase[0] == 2 and
        state.seen_pages[4].menu_id == "equipment_items" and
        state.seen_pages[5].menu_id == "post_purchase" and
@@ -361,7 +346,7 @@ state = new_game({
           [4] = 5, [5] = 6, [6] = 7, [7] = 8 })
 outcome = Boris.present_indexed_title_service()
 assert(outcome.type == "continue_in_place" and state.funds == 10000 and
-       #state.purchase_calls == 1 and state.inventory[0] == 1 and
+       state.purchase_commits == 0 and state.inventory[0] == 1 and
        state.seen_events[#state.seen_events].text_key ==
            "boris.greenhouse.page.inventory_full")
 
@@ -371,7 +356,7 @@ state = new_game({
 }, { field_dialogue_flag_bit_0 = true }, 9999)
 outcome = Boris.present_indexed_title_service()
 assert(outcome.type == "continue_in_place" and state.funds == 9999 and
-       #state.purchase_calls == 1 and state.inventory[0] == 0 and
+       state.purchase_commits == 0 and state.inventory[0] == 0 and
        state.seen_events[#state.seen_events].text_key ==
            "boris.greenhouse.page.insufficient_funds")
 
@@ -380,10 +365,7 @@ state = new_game({
 }, { field_dialogue_flag_bit_0 = true }, 1200)
 outcome = Boris.present_indexed_title_service()
 assert(outcome.type == "continue_in_place" and state.funds == 0 and
-       #state.purchase_calls == 1 and
-       state.purchase_calls[1].item_code == 0x0A and
-       state.purchase_calls[1].rating == 0 and
-       state.purchase_calls[1].amount == 1200 and
+       state.purchase_commits == 1 and
        state.inventory[0] == 0x0A and state.phase[0] == 0 and
        state.seen_pages[4].menu_id == "firearm_items" and
        state.seen_pages[5].menu_id == "post_purchase")
@@ -395,7 +377,7 @@ state = new_game({
      [4] = 5, [5] = 6, [6] = 7, [7] = 8 })
 outcome = Boris.present_indexed_title_service()
 assert(outcome.type == "continue_in_place" and state.funds == 0 and
-       #state.purchase_calls == 1 and state.inventory[0] == 1 and
+       state.purchase_commits == 0 and state.inventory[0] == 1 and
        state.seen_events[#state.seen_events].text_key ==
            "boris.greenhouse.page.inventory_full")
 
@@ -404,7 +386,7 @@ state = new_game({
 }, { field_dialogue_flag_bit_0 = true }, 1199)
 outcome = Boris.present_indexed_title_service()
 assert(outcome.type == "continue_in_place" and state.funds == 1199 and
-       #state.purchase_calls == 1 and state.inventory[0] == 0 and
+       state.purchase_commits == 0 and state.inventory[0] == 0 and
        state.seen_events[#state.seen_events].text_key ==
            "boris.greenhouse.page.insufficient_funds")
 
