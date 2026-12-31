@@ -47,6 +47,7 @@ local function define_item(id, asset_index)
     local image_suffix = item_image_suffix(asset_index)
     local item = {
         id = id,
+        source_inventory_code = asset_index,
         kind = kind,
         name_key = "items.name." .. asset_index,
         category_key = "items.category." .. asset_index,

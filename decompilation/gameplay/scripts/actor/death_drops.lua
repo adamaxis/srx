@@ -9,10 +9,10 @@ local MODE_ORDINARY = "ordinary"
 local RANDOM_BOUND = 100
 local POSITION_TILE_OFFSET = 128
 local POSITION_WORD_MODULUS = 65536
-local ITEM_IDS = require("data.items").catalog_order
-local ITEM_SOURCE_CODES = {}
-for code, item_id in ipairs(ITEM_IDS) do
-    ITEM_SOURCE_CODES[item_id] = code
+local Items = require("items")
+
+local function source_code(item_id)
+    return Items.by_id[item_id] and Items.by_id[item_id].source_inventory_code
 end
 
 -- 0x13446: inventory codes from Frag (13) up get a rand(5)+2 phase byte.
@@ -117,9 +117,9 @@ end
 -- code that 0x1343C increments again, so the ROM drops the next item.
 local function own_weapon_drop(context)
     if context.action_kind ~= "item" then return nil end
-    local code = ITEM_SOURCE_CODES[context.action_item_id]
+    local code = source_code(context.action_item_id)
     if code == nil or code > OWN_WEAPON_LAST_SOURCE_CODE then return nil end
-    return ITEM_IDS[code + 1]
+    return Items.catalog[code + 1].id
 end
 
 local function weighted_entry(entries, roll)
@@ -189,7 +189,7 @@ function DeathDrops.resolve(context)
         world_y = add_scene_tile(position.y),
     }
     if reward.kind == "item" then
-        if ITEM_SOURCE_CODES[reward.value] == nil then return nil end
+        if source_code(reward.value) == nil then return nil end
         request.item_id = reward.value
     elseif reward.kind == "clips" or reward.kind == "nuyen" then
         request.amount = reward.value
@@ -202,8 +202,7 @@ end
 function DeathDrops.needs_pickup_phase_roll(pickup, inventory_item_codes)
     if type(pickup) ~= "table" or pickup.kind ~= "item" or
        type(pickup.item_id) ~= "string" then return false end
-    local source_code = ITEM_SOURCE_CODES[pickup.item_id]
-    return source_code ~= nil and source_code >= PHASED_FIRST_SOURCE_CODE and
+    return (source_code(pickup.item_id) or 0) >= PHASED_FIRST_SOURCE_CODE and
            Inventory.first_empty_slot(
                inventory_item_codes, Inventory.PLAYER) ~= nil
 end
@@ -215,13 +214,13 @@ function DeathDrops.collect_pickup(pickup, runner, phase_roll)
     if pickup.kind == "item" then
         local phase_bytes = runner.inventory_phase_bytes or
             { 0, 0, 0, 0, 0, 0, 0, 0 }
-        local source_code = ITEM_SOURCE_CODES[pickup.item_id]
+        local item_code = source_code(pickup.item_id)
         local slot = Inventory.first_empty_slot(
             runner.inventory_item_codes, Inventory.PLAYER)
-        if source_code == nil then return nil end
+        if item_code == nil then return nil end
         if slot == nil then return { collected = false, kind = "item" } end
         local phase = 0
-        if source_code >= PHASED_FIRST_SOURCE_CODE then
+        if item_code >= PHASED_FIRST_SOURCE_CODE then
             if type(phase_roll) ~= "number" or phase_roll < 0 or
                phase_roll >= 5 then
                 return nil
@@ -229,7 +228,7 @@ function DeathDrops.collect_pickup(pickup, runner, phase_roll)
             phase = phase_roll + 2
         end
         if not Inventory.set_source_item(runner.inventory_item_codes,
-           phase_bytes, slot, source_code, phase) then
+           phase_bytes, slot, item_code, phase) then
             return nil
         end
         return { collected = true, kind = "item",
