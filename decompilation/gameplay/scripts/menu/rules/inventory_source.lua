@@ -29,4 +29,38 @@ function M.consume(item_code, ...)
     return { 0, 0, 0 }
 end
 
+function M.discard(catalog, remove_item, layout, preview, slot, equipped_slot,
+                   equipped_code, rounds, armor_index, ...)
+    local values = { ... }
+    local capacity = layout.rows * layout.columns
+    if #values ~= capacity * 2 or slot < 0 or slot >= capacity or
+       equipped_slot < -1 or equipped_slot >= capacity then return { 0 } end
+    local definition = catalog[values[slot + 1]]
+    if definition == nil then return { 0 } end
+    local item = {
+        id = definition.id,
+        cell = { column = slot % layout.columns,
+                 row = slot // layout.columns },
+    }
+    local equipped = equipped_slot == slot
+    local armor = armor_index > 0 and catalog[armor_index + 0x2B]
+    local runner = {
+        equipment = { item },
+        rounds = rounds,
+        equipped_weapon_id = equipped and item.id,
+        equipped_weapon_cell = equipped and item.cell,
+        equipped_armor_id = armor and armor.id,
+    }
+    if not remove_item(runner, item, true) then return { 0 } end
+    if preview ~= 0 then return { 1 } end
+    values[slot + 1] = 0
+    values[slot + capacity + 1] = 0
+    values[#values + 1] = equipped and -1 or equipped_slot
+    values[#values + 1] = equipped and 0 or equipped_code
+    values[#values + 1] = runner.rounds
+    values[#values + 1] = armor and armor.id == item.id and
+        runner.equipped_armor_id == nil and 0 or armor_index
+    return { 1, table.unpack(values) }
+end
+
 return M

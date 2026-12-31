@@ -106,7 +106,6 @@ enum class EquipmentMutation : std::uint8_t {
     armor_unequipped,
     rejected_item_action,
     invalid_selection,
-    discarded,
 };
 
 // ROM 0x125FA/0x12256..0x12284.  When the old item is a weapon, the source
@@ -130,14 +129,6 @@ EquipmentMutation toggle_selected_equipment(
     const SelectedInventoryItem& selected,
     std::uint8_t old_item_factor,
     std::uint8_t selected_item_factor);
-
-// ROM 0x12634/0x1275C.  The three special items in cell seven are protected
-// by a source-specific failure branch and must not be silently deleted.
-bool can_discard_selected_item(const SelectedInventoryItem& selected);
-
-EquipmentMutation discard_selected_item(
-    RunnerRecordFields& record,
-    const SelectedInventoryItem& selected);
 
 // ROM 0x12836 rejects 0x17..0x2B as non-tradeable special items.
 bool can_trade_selected_item(std::uint8_t item_code);

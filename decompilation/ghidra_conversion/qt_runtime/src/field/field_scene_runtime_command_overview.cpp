@@ -1,5 +1,6 @@
 #include "field_scene_runtime.hpp"
 #include "field_scene_runtime_internal.hpp"
+#include "field_inventory_source.hpp"
 
 #include "enums.hpp"
 
@@ -2082,7 +2083,9 @@ void FieldSceneRuntime::dispatch_command_overview_inventory_action(
     }
 
     if (choice_id == "discard") {
-        if (!can_discard_selected_item(*result.item)) {
+        if (!discard_inventory_source_item(
+                game_scripts_, active_runner_record(), result.item->slot,
+                true).value_or(false)) {
             command_overview_action_message_ =
                 CommandOverviewActionMessage::cannot_discard;
             command_overview_inventory_action_active_ = false;
@@ -2194,17 +2197,21 @@ void FieldSceneRuntime::advance_command_overview_discard_confirmation(
     const auto& choice_id =
         field_menu_text_.confirmation_choice_ids[choice_index];
     if (choice_id == "yes") {
-        const auto mutation = discard_selected_item(
-            active_runner_record(), *selected);
-        if (mutation == EquipmentMutation::discarded) {
+        const auto mutation = discard_inventory_source_item(
+            game_scripts_, active_runner_record(), selected->slot, false);
+        if (mutation == true) {
             refresh_field_hud_runner_slot();
             refresh_command_overview_combat_bars();
             refresh_command_overview_item_detail();
             source_boundary(
                 "field.command_overview.inventory_action.discarded");
-        } else {
+        } else if (mutation == false) {
             source_boundary(
                 "field.command_overview.inventory_action.discard_failed");
+        } else {
+            failure_ = game_scripts_.failure();
+            source_boundary(
+                "field.command_overview.inventory_action.discard_script_failed");
         }
     } else if (choice_id == "no") {
         source_boundary(

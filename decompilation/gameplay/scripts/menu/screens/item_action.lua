@@ -110,7 +110,7 @@ function M.input(st, events, ctx)
         return { transition = T.POP }
     end
     if st.selected_action == A.DISCARD then
-        if not Inv.can_discard(sel) then return { transition = T.REPLACE, screen = E.MenuScreen.MESSAGE, args = { message = E.MenuMessage.CANNOT_DISCARD, data = { sel = sel } } } end
+        if not Inv.remove_item(r, sel, true, true) then return { transition = T.REPLACE, screen = E.MenuScreen.MESSAGE, args = { message = E.MenuMessage.CANNOT_DISCARD, data = { sel = sel } } } end
         return { transition = T.REPLACE, screen = E.MenuScreen.DISCARD_CONFIRM, args = { sel = sel } }
     end
     -- TRADE

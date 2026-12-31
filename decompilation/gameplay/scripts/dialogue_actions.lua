@@ -53,8 +53,9 @@ local function request_building_item_purchase(offer)
     if definition.source_value_property ~= nil then
         item[definition.source_value_property] = offer.phase
     end
+    local stock = Inventory.offer_container({ item })
     local purchase = Inventory.purchase_item(
-        runner, item, game.nuyen(), offer.price)
+        stock, stock.items[1], runner, game.nuyen(), offer.price)
     if purchase.status == E.BuildingPurchaseResult.PURCHASED then
         game.set_nuyen(purchase.funds)
         game.commit_party(party)

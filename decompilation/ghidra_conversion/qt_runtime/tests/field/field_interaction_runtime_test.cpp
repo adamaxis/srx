@@ -1,4 +1,5 @@
 #include "field_interaction_runtime.hpp"
+#include "field_inventory_source.hpp"
 
 #include "shadowrun_ghidra/core/asset_catalog_conversion.hpp"
 #include "shadowrun_ghidra/scripting/game_script_runtime.hpp"
@@ -102,6 +103,22 @@ int main() {
         std::cerr << gameplay_scripts.failure() << '\n';
         return 2;
     }
+
+    RunnerRecordFields discard_source;
+    discard_source.inventory_item_codes[0] = 1U;
+    discard_source.inventory_phase_bytes[0] = 3U;
+    discard_source.equipped_inventory_slot = 0;
+    discard_source.equipped_item_code = 1U;
+    discard_source.ammo_rounds = 12U;
+    if (discard_inventory_source_item(
+            gameplay_scripts, discard_source, 0U, true) != true ||
+        discard_inventory_source_item(
+            gameplay_scripts, discard_source, 0U, false) != true ||
+        discard_source.inventory_item_codes[0] != 0U ||
+        discard_source.inventory_phase_bytes[0] != 0U ||
+        discard_source.equipped_inventory_slot != -1 ||
+        discard_source.equipped_item_code != 0U ||
+        discard_source.ammo_rounds != 0U) return 3;
 
     std::vector<std::uint16_t> audio_events;
     std::vector<std::uint16_t> stopped_audio_resources;

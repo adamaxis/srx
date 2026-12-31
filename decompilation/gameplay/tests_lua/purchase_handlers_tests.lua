@@ -2,6 +2,7 @@ local DialogueTestEnv = dofile("decompilation/gameplay/tests_lua/dialogue_test_e
 
 local E = require("enums")
 local DialogueActions = require("dialogue_actions")
+local Inventory = require("menu.rules.inventory")
 
 local action_ids = {
     heavy_combat_armor = "building.purchase_heavy_combat_armor",
@@ -78,24 +79,8 @@ assert(state.funds == 0 and state.inventory[2] ==
 assert(state.commit_count == 1,
     "0xEB purchase did not commit the Lua inventory model")
 
--- With a free slot, insufficient funds keep both wallet and inventory intact.
-state = new_game(E.RunnerClass.DECKER, 29999)
-local before_inventory, before_phases = copy_slots(state.inventory),
-    copy_slots(state.phases)
-assert(run(action_ids.heavy_combat_armor) ==
-       E.BuildingPurchaseResult.INSUFFICIENT_FUNDS)
-assert_slots_unchanged(state, before_inventory, before_phases, 29999)
-
--- ROM checks slot availability before funds; a full bag returns its own page.
 local full_bag = {}
 for slot = 0, 7 do full_bag[slot] = E.ItemId.MEDKIT end
-state = new_game(E.RunnerClass.MAGE, 0, full_bag)
-before_inventory, before_phases = copy_slots(state.inventory),
-    copy_slots(state.phases)
-assert(run(action_ids.heavy_combat_armor) ==
-       E.BuildingPurchaseResult.INVENTORY_FULL)
-assert_slots_unchanged(state, before_inventory, before_phases, 0)
-
 -- Command 0xEC admits Mage/Shaman (class bytes 0/1), and writes phase 4.
 state = new_game(E.RunnerClass.MAGE, 80000,
     { [0] = E.ItemId.AMERICAN_L36, [1] = E.ItemId.ARMOR_CLOTHING,
@@ -110,33 +95,56 @@ assert(state.commit_count == 1 and
        state.party_state[1].equipment[6].sorcery_bonus == 4,
        "0xEC did not commit its named Power Focus rating")
 
-state = new_game(E.RunnerClass.SHAMAN, 79999)
-before_inventory, before_phases = copy_slots(state.inventory),
-    copy_slots(state.phases)
-assert(run(action_ids.power_focus_phase4) ==
-       E.BuildingPurchaseResult.INSUFFICIENT_FUNDS)
-assert_slots_unchanged(state, before_inventory, before_phases, 79999)
+local rejected = {
+    { action_ids.heavy_combat_armor, E.RunnerClass.DECKER, 29999, nil,
+      E.BuildingPurchaseResult.INSUFFICIENT_FUNDS },
+    { action_ids.heavy_combat_armor, E.RunnerClass.MAGE, 0, full_bag,
+      E.BuildingPurchaseResult.INVENTORY_FULL },
+    { action_ids.power_focus_phase4, E.RunnerClass.SHAMAN, 79999, nil,
+      E.BuildingPurchaseResult.INSUFFICIENT_FUNDS },
+    { action_ids.power_focus_phase4, E.RunnerClass.SAMURAI, 80000, nil,
+      E.BuildingPurchaseResult.CLASS_RESTRICTED },
+    { action_ids.power_focus_phase4, E.RunnerClass.DECKER, 0, full_bag,
+      E.BuildingPurchaseResult.CLASS_RESTRICTED },
+    { action_ids.power_focus_phase4, E.RunnerClass.MAGE, 0, full_bag,
+      E.BuildingPurchaseResult.INVENTORY_FULL },
+}
+for _, case in ipairs(rejected) do
+    state = new_game(case[2], case[3], case[4])
+    local before_inventory, before_phases = copy_slots(state.inventory),
+        copy_slots(state.phases)
+    assert(run(case[1]) == case[5], "purchase rejected with the exact rule")
+    assert_slots_unchanged(state, before_inventory, before_phases, case[3])
+end
 
--- Class 2/3 returns the ROM's class message before slot/funds processing.
-state = new_game(E.RunnerClass.SAMURAI, 80000)
-before_inventory, before_phases = copy_slots(state.inventory),
-    copy_slots(state.phases)
-assert(run(action_ids.power_focus_phase4) ==
-       E.BuildingPurchaseResult.CLASS_RESTRICTED)
-assert_slots_unchanged(state, before_inventory, before_phases, 80000)
-
-state = new_game(E.RunnerClass.DECKER, 0, full_bag)
-before_inventory, before_phases = copy_slots(state.inventory),
-    copy_slots(state.phases)
-assert(run(action_ids.power_focus_phase4) ==
-       E.BuildingPurchaseResult.CLASS_RESTRICTED)
-assert_slots_unchanged(state, before_inventory, before_phases, 0)
-
-state = new_game(E.RunnerClass.MAGE, 0, full_bag)
-before_inventory, before_phases = copy_slots(state.inventory),
-    copy_slots(state.phases)
-assert(run(action_ids.power_focus_phase4) ==
-       E.BuildingPurchaseResult.INVENTORY_FULL)
-assert_slots_unchanged(state, before_inventory, before_phases, 0)
+local offer = { id = "model_101t" }
+local stock = Inventory.offer_container({ offer })
+local buyer = { equipment = {} }
+local first = Inventory.purchase_item(stock, stock.items[1], buyer, 100, 25)
+local second = Inventory.purchase_item(stock, stock.items[1], buyer, 75, 25)
+assert(first.status == E.BuildingPurchaseResult.PURCHASED and
+       second.status == E.BuildingPurchaseResult.PURCHASED and
+       second.funds == 50 and stock.stock == "unlimited" and
+       #stock.items == 1 and stock.items[1] == offer and
+       offer.newly_purchased_firearm == nil and
+       #buyer.equipment == 2 and buyer.equipment[1] ~= buyer.equipment[2] and
+       buyer.equipment[1].cell.column == 0 and buyer.equipment[2].cell.column == 1 and
+       buyer.equipment[1].newly_purchased_firearm and
+       buyer.equipment[2].newly_purchased_firearm,
+       "unlimited offer stays put while purchases copy into first free slots")
+local sold = buyer.equipment[1]
+assert(Inventory.remove_item(buyer, sold, false) and
+       Inventory.at_cell(buyer, { column = 0, row = 0 }) == nil and
+       #buyer.equipment == 1, "selling removes the item from its runner")
+local full = { equipment = {} }
+for slot = 0, 7 do
+    Inventory.set_cell(full, { column = slot % 2, row = slot // 2 },
+        { id = "medkit" })
+end
+local refused = Inventory.purchase_item(stock, stock.items[1], full, 100, 25)
+assert(refused.status == E.BuildingPurchaseResult.INVENTORY_FULL and
+       refused.funds == nil and #full.equipment == 8 and #stock.items == 1 and
+       stock.items[1] == offer and offer.newly_purchased_firearm == nil,
+       "full inventory refuses purchase without charging or depleting stock")
 
 print("Purchase handler tests passed: ROM 0xEB/0xEC success, class, slot, funds, item and phase branches")

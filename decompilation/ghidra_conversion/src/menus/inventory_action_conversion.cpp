@@ -254,37 +254,6 @@ EquipmentMutation toggle_selected_equipment(
     return EquipmentMutation::equipped;
 }
 
-bool can_discard_selected_item(const SelectedInventoryItem& selected) {
-    return !(selected.slot == 7U && selected.item_code >= 0x29U &&
-             selected.item_code <= 0x2BU);
-}
-
-EquipmentMutation discard_selected_item(
-    RunnerRecordFields& record,
-    const SelectedInventoryItem& selected) {
-    if (selected.slot >= record.inventory_item_codes.size() ||
-        record.inventory_item_codes[selected.slot] != selected.item_code ||
-        selected.item_code == 0U || !can_discard_selected_item(selected)) {
-        return EquipmentMutation::invalid_selection;
-    }
-
-    if (record.equipped_inventory_slot >= 0 &&
-        static_cast<std::size_t>(record.equipped_inventory_slot) ==
-            selected.slot) {
-        record.equipped_inventory_slot = -1;
-        record.equipped_item_code = 0U;
-        record.ammo_rounds = 0U;
-    }
-    if (selected.item_code >= 0x2CU &&
-        record.equipped_armor_index ==
-            static_cast<std::uint8_t>(selected.item_code - 0x2BU)) {
-        record.equipped_armor_index = 0U;
-    }
-    record.inventory_item_codes[selected.slot] = 0U;
-    record.inventory_phase_bytes[selected.slot] = 0U;
-    return EquipmentMutation::discarded;
-}
-
 bool can_trade_selected_item(const std::uint8_t item_code) {
     return item_code < 0x17U || item_code >= 0x2CU;
 }

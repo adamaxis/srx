@@ -223,22 +223,9 @@ int main() {
                 armor_replacement.inventory_phase_bytes[1] == 2U)) {
         return 18;
     }
-    if (!expect(!can_discard_selected_item(SelectedInventoryItem{7U, 0x29U, 1U}) &&
-                can_trade_selected_item(0x16U) &&
+    if (!expect(can_trade_selected_item(0x16U) &&
                 !can_trade_selected_item(0x17U))) {
         return 10;
-    }
-
-    RunnerRecordFields discard_record{};
-    discard_record.inventory_item_codes[7] = 0x28U;
-    discard_record.inventory_phase_bytes[7] = 2U;
-    const auto discard_item = read_selected_inventory_item(discard_record, 1U, 3U);
-    if (!expect(discard_item &&
-                discard_selected_item(discard_record, *discard_item) ==
-                    EquipmentMutation::discarded &&
-                discard_record.inventory_item_codes[7] == 0U &&
-                discard_record.inventory_phase_bytes[7] == 0U)) {
-        return 11;
     }
 
     RunnerRecordFields recipient{};

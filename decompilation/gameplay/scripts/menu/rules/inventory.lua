@@ -1,7 +1,8 @@
 -- Runner equipment rules over named item identities and item-specific facts.
 -- The host translates source item records into this positioned equipment list.
 local E = require("enums")
-local Items = require("items").by_id
+local ItemCatalog = require("items")
+local Items = ItemCatalog.by_id
 local Accessories = require("data.accessories")
 local Data = require("data.inventory")
 local Source = require("menu.rules.inventory_source")
@@ -28,39 +29,42 @@ function M.capacity(container)
 end
 
 function M.container(runner)
-    return M.indexed_container(PLAYER, 0, runner.equipment or {})
+    return M.indexed_container(PLAYER, 0, runner.equipment or {}, "depletes")
 end
 
-function M.indexed_container(layout, count, items)
+function M.indexed_container(layout, count, items, stock)
     local placed = items or {}
     for index = 0, count - 1 do
-        placed[index + 1] = {
-            cell = {
-                column = index % layout.columns,
-                row = index // layout.columns,
-            },
+        placed[index + 1] = placed[index + 1] or {}
+        placed[index + 1].cell = {
+            column = index % layout.columns,
+            row = index // layout.columns,
         }
     end
     return {
         dimensions = layout,
         options = layout.options,
+        stock = stock or "depletes",
         items = placed,
     }
 end
 
-function M.offer_container(count)
+function M.offer_container(offers)
+    local items = type(offers) == "table" and offers or nil
     return M.indexed_container(SHOP_OFFERS,
-        type(count) == "number" and count or #(count or {}))
+        type(offers) == "number" and offers or #(items or {}),
+        items, "unlimited")
 end
 
-function M.at_cell(runner, cell)
-    for _, item in ipairs(runner.items or runner.equipment or {}) do
+function M.at_cell(container, cell)
+    for _, item in ipairs(M.items(container)) do
         if M.same_cell(item.cell, cell) then return item end
     end
 end
 
 function M.items(record)
-    return type(record.inventory) == "table" and record.inventory or
+    return type(record.items) == "table" and record.items or
+        type(record.inventory) == "table" and record.inventory or
         type(record.equipment) == "table" and record.equipment or {}
 end
 
@@ -82,11 +86,15 @@ function M.find_item(record, item_id, reverse, maximum_slot, accept)
 end
 
 function M.set_cell(runner, cell, item)
-    if cell == nil or M.cell(cell.column, cell.row) == nil then return false end
-    local equipment = runner.equipment or {}
-    runner.equipment = equipment
-    local cell_order = cell.row * M.COLUMNS + cell.column
-    if item ~= nil then item.cell = M.cell(cell.column, cell.row) end
+    local dimensions = runner.dimensions or PLAYER
+    if cell == nil or cell.column < 0 or cell.column >= dimensions.columns or
+       cell.row < 0 or cell.row >= dimensions.rows then return false end
+    local storage = runner.items ~= nil and "items" or
+        runner.inventory ~= nil and "inventory" or "equipment"
+    local equipment = runner[storage] or {}
+    runner[storage] = equipment
+    local cell_order = cell.row * dimensions.columns + cell.column
+    if item ~= nil then item.cell = { column = cell.column, row = cell.row } end
     for current, existing in ipairs(equipment) do
         if M.same_cell(existing.cell, cell) then
             if item == nil then
@@ -95,8 +103,9 @@ function M.set_cell(runner, cell, item)
                 equipment[current] = item
             end
             return true
-        elseif item ~= nil and
-               existing.cell.row * M.COLUMNS + existing.cell.column > cell_order then
+        end
+        if item ~= nil and
+           existing.cell.row * dimensions.columns + existing.cell.column > cell_order then
             table.insert(equipment, current, item)
             return true
         end
@@ -151,17 +160,20 @@ end
 function M.classify(item, pending_medical)
     local data = definition(item)
     if data == nil then return nil end
-    if pending_medical and Data.first_aid_kinds[data.kind] then
-        return B.FIRST_AID
-    end
-    if Data.automatic_use_kinds[data.kind] then return B.AUTOMATIC_USE end
-    if data.kind == "armor" then return B.ARMOR end
-    return B.WEAPON_OR_GEAR
+    return pending_medical and Data.first_aid_kinds[data.kind] and B.FIRST_AID or
+        Data.automatic_use_kinds[data.kind] and B.AUTOMATIC_USE or
+        data.kind == "armor" and B.ARMOR or B.WEAPON_OR_GEAR
 end
 
 local function is_firearm(item_id)
     local data = Items[item_id]
     return data ~= nil and data.kind == "firearm"
+end
+
+local function copy_item(item)
+    local copy = {}
+    for field, value in pairs(item) do copy[field] = value end
+    return copy
 end
 
 local function clear_equipped_weapon(runner)
@@ -176,15 +188,18 @@ function M.mark_newly_purchased(item)
     return true
 end
 
-function M.purchase_item(runner, item, funds, price)
-    if type(runner) ~= "table" or type(item) ~= "table" or
-       Items[item.id] == nil or type(funds) ~= "number" or
-       type(price) ~= "number" then return { status = "service_unavailable" } end
+function M.purchase_item(stock, selected, runner, funds, price)
+    if type(stock) ~= "table" or stock.stock ~= "unlimited" or
+       type(runner) ~= "table" or selected == nil or
+       type(funds) ~= "number" or type(price) ~= "number" then
+        return { status = "service_unavailable" }
+    end
     local cell = M.free_cell(runner)
     if cell == nil then return { status = "inventory_full" } end
     if funds < price then return { status = "insufficient" } end
-    M.mark_newly_purchased(item)
-    M.set_cell(runner, cell, item)
+    if not M.transfer(stock, selected, M.container(runner), cell) then
+        return { status = "service_unavailable" }
+    end
     return { status = "purchased", funds = funds - price }
 end
 
@@ -202,19 +217,11 @@ function M.attach_accessory(runner, cell, accessory_id, funds, shop)
 end
 
 local function percent(rounds, capacity)
-    local amount = rounds * 100
-    if capacity <= 0 then return 0 end
-    local value = amount // capacity
-    if amount % capacity ~= 0 then value = value + 1 end
-    return value
+    return capacity > 0 and (rounds * 100 + capacity - 1) // capacity or 0
 end
 
 local function scale(percent_value, capacity)
-    if capacity <= 0 then return 0 end
-    local amount = percent_value * capacity
-    local value = amount // 100
-    if amount % 100 >= 50 then value = value + 1 end
-    return value
+    return capacity > 0 and (percent_value * capacity + 50) // 100 or 0
 end
 M.percent, M.scale = percent, scale
 
@@ -264,11 +271,9 @@ function M.toggle_equipment(runner, selected, old_capacity, new_capacity)
     return "equipped"
 end
 
-function M.can_discard(item)
-    local data = definition(item)
-    local totem_cell = M.cell(M.COLUMNS - 1, M.ROWS - 1)
-    return not (item and data and data.kind == "totem" and
-                M.same_cell(item.cell, totem_cell))
+function M.discard_source_item(preview, ...)
+    return Source.discard(
+        ItemCatalog.catalog, M.remove_item, PLAYER, preview, ...)
 end
 
 function M.can_trade(item)
@@ -276,26 +281,22 @@ function M.can_trade(item)
     return data ~= nil and Data.tradeable_kinds[data.kind] == true
 end
 
-local function remove(runner, item, discard)
+function M.remove_item(runner, selected, discard, preview)
+    local item = selected and M.at_cell(runner, selected.cell)
+    local data = item and definition(item)
+    if item == nil or item.id ~= selected.id or
+       (discard and data ~= nil and data.kind == "totem" and
+        M.same_cell(item.cell, M.cell(M.COLUMNS - 1, M.ROWS - 1))) then
+        return false
+    end
+    if preview then return true end
     if M.same_cell(runner.equipped_weapon_cell, item.cell) and
        runner.equipped_weapon_id == item.id then
         clear_equipped_weapon(runner)
-        if discard then runner.rounds = 0 end
+        runner.rounds = discard and 0 or runner.rounds
     end
-    if runner.equipped_armor_id == item.id then
-        runner.equipped_armor_id = nil
-    end
-    M.set_cell(runner, item.cell, nil)
-end
-
-function M.remove_item(runner, selected, discard)
-    local item = selected and M.at_cell(runner, selected.cell)
-    if item == nil or item.id ~= selected.id or
-       (discard and not M.can_discard(item)) then
-        return false
-    end
-    remove(runner, item, discard == true)
-    return true
+    if runner.equipped_armor_id == item.id then runner.equipped_armor_id = nil end
+    return M.set_cell(runner, item.cell, nil)
 end
 
 function M.consume_uses(items, item_id, remaining)
@@ -377,13 +378,22 @@ end
 function M.transfer(source, selected, destination, destination_cell)
     local item = selected and M.at_cell(source, selected.cell)
     if item == nil or item.id ~= selected.id or
-       destination_cell == nil or M.at_cell(destination, destination_cell) ~= nil or
-       not M.can_trade(item) then
+       destination.stock == "unlimited" or destination_cell == nil or
+       M.at_cell(destination, destination_cell) ~= nil then
         return false
     end
 
-    remove(source, item, false)
-    return M.set_cell(destination, destination_cell, item)
+    local dimensions = destination.dimensions or PLAYER
+    if destination_cell.column < 0 or
+       destination_cell.column >= dimensions.columns or
+       destination_cell.row < 0 or destination_cell.row >= dimensions.rows then
+        return false
+    end
+    local unlimited = source.stock == "unlimited"
+    if not unlimited and not M.remove_item(source, item, false) then return false end
+    local transferred = unlimited and copy_item(item) or item
+    if unlimited then M.mark_newly_purchased(transferred) end
+    return M.set_cell(destination, destination_cell, transferred)
 end
 
 return M

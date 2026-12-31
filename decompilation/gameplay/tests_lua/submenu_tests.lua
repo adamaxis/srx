@@ -216,8 +216,8 @@ section('inventory uses positioned item records', function()
           Inventory.percent(12, 0) == 0 and table.concat(Inventory.consume_source_item(13, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0), ",") == "3,0,0",
           "ammo ratios and source charge consumption preserve exact values")
     local totem = equipment_item("gator_totem", 1, 3)
-    check(not Inventory.can_discard(totem) and
-          Inventory.can_discard(equipment_item("gator_totem", 0, 3)),
+    check(not Inventory.remove_item({ equipment = { totem } }, totem, true, true) and
+          Inventory.remove_item({ equipment = { equipment_item("gator_totem", 0, 3) } }, equipment_item("gator_totem", 0, 3), true, true),
           "the fixed totem cell is protected by item semantics")
 end)
 -- ---- attributes ------------------------------------------------------------------------------------------
