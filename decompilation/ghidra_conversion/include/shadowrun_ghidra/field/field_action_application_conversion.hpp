@@ -22,6 +22,7 @@ struct FieldActionPurchaseState {
     FieldActionRunnerInventory runner{};
     std::uint32_t funds = 0; // source FFFBFE
     std::int8_t service_result = 0; // source FFF112
+    std::uint8_t purchased_slot = 0xFFU;
 };
 
 enum class FieldActionApplicationResult {

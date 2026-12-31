@@ -29,18 +29,23 @@ int main() {
     RunnerRecordFields runner;
     runner.karma = 17U;
     runner.auxiliary = {7U, 8U, 9U};
+    runner.inventory_newly_purchased_firearms[3] = 1U;
     const auto runner_json = runner_record_to_json(runner);
     RunnerRecordFields restored_runner;
     if (!expect(runner_record_from_json(runner_json, restored_runner, &error),
                 "named Karma runner record must load") ||
         !expect(restored_runner.karma == 17U &&
-                    restored_runner.auxiliary == runner.auxiliary,
-                "named Karma and remaining runner values must round-trip")) {
+                    restored_runner.auxiliary == runner.auxiliary &&
+                    restored_runner.inventory_newly_purchased_firearms ==
+                        runner.inventory_newly_purchased_firearms,
+                "named Karma and purchase marker must round-trip")) {
         return 1;
     }
 
     auto legacy_runner_json = runner_json;
     legacy_runner_json.remove(QStringLiteral("karma"));
+    legacy_runner_json.remove(
+        QStringLiteral("inventory_newly_purchased_firearms"));
     const auto new_auxiliary = runner_json.value(QStringLiteral("auxiliary"))
                                    .toArray();
     QJsonArray legacy_auxiliary;
@@ -54,8 +59,10 @@ int main() {
                                         &error),
                 "legacy runner auxiliary layout must load") ||
         !expect(restored_runner.karma == 17U &&
-                    restored_runner.auxiliary == runner.auxiliary,
-                "legacy auxiliary Karma must migrate to the named field")) {
+                    restored_runner.auxiliary == runner.auxiliary &&
+                    restored_runner.inventory_newly_purchased_firearms[3] ==
+                        0U,
+                "old saves default the optional purchase marker")) {
         return 2;
     }
 

@@ -106,6 +106,8 @@ struct RunnerRecordFields {
         inventory_item_codes{};
     std::array<std::uint8_t, kRunnerRecordInventorySlots>
         inventory_phase_bytes{};
+    std::array<std::uint8_t, kRunnerRecordInventorySlots>
+        inventory_newly_purchased_firearms{};
     std::array<std::uint8_t, kRunnerRecordAttributeCount> attributes{};
     std::array<std::uint8_t, kRunnerRecordSkillCount> skills{};
     // These remaining fields are kept opaque until their consumers are

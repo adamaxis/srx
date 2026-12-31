@@ -4,6 +4,7 @@
 #include <QJsonValue>
 
 #include <array>
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -304,6 +305,12 @@ QJsonObject runner_record_to_json(const RunnerRecordFields& record) {
                   byte_array(record.inventory_item_codes));
     object.insert(QStringLiteral("inventory_phase_bytes"),
                   byte_array(record.inventory_phase_bytes));
+    if (std::any_of(record.inventory_newly_purchased_firearms.begin(),
+                    record.inventory_newly_purchased_firearms.end(),
+                    [](const std::uint8_t value) { return value != 0U; })) {
+        object.insert(QStringLiteral("inventory_newly_purchased_firearms"),
+                      byte_array(record.inventory_newly_purchased_firearms));
+    }
     object.insert(QStringLiteral("attributes"), byte_array(record.attributes));
     object.insert(QStringLiteral("skills"), byte_array(record.skills));
     object.insert(QStringLiteral("auxiliary"), byte_array(record.auxiliary));
@@ -368,6 +375,11 @@ bool runner_record_from_json(const QJsonObject& object,
                          parsed.inventory_phase_bytes, error) ||
         !read_byte_array(object, "attributes", parsed.attributes, error) ||
         !read_byte_array(object, "skills", parsed.skills, error)) {
+        return false;
+    }
+    if (object.contains(QStringLiteral("inventory_newly_purchased_firearms")) &&
+        !read_byte_array(object, "inventory_newly_purchased_firearms",
+                         parsed.inventory_newly_purchased_firearms, error)) {
         return false;
     }
     const auto auxiliary_value = object.value(QStringLiteral("auxiliary"));

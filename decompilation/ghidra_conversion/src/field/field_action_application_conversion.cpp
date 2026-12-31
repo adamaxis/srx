@@ -87,6 +87,7 @@ FieldActionApplicationResult apply_selected_field_action(
         state.runner.action_codes[inventory_slot] =
             static_cast<std::uint8_t>(record.type + 1U);
         state.runner.companion_values[inventory_slot] = record.value;
+        state.purchased_slot = static_cast<std::uint8_t>(inventory_slot);
     }
 
     state.funds -= preview_cost;

@@ -331,6 +331,7 @@ struct ScriptMenuPartyMember {
     // records with item IDs and item-specific values through game.party().
     std::array<std::uint8_t, 8> inventory{};
     std::array<std::uint8_t, 8> phase{};
+    std::array<std::uint8_t, 8> newly_purchased_firearms{};
     ScriptRunnerAttributes attributes;
     ScriptRunnerSkills skills;
 };
@@ -3199,6 +3200,7 @@ public:
         std::uint16_t controller_events,
         bool transaction_active = false);
     std::optional<ScriptShopMenuSnapshot> reset_shop_menu();
+    std::optional<bool> mark_newly_purchased_firearm(std::uint8_t item_code);
     std::optional<ScriptShopCyberdeckRatingUpgradeQuote>
     shop_cyberdeck_rating_upgrade_quote(
         ScriptShopCyberdeckRatingUpgradeStat stat, std::int8_t model,

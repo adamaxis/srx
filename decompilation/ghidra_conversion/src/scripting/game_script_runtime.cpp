@@ -1618,7 +1618,8 @@ bool push_combat_inventory(
 
 bool push_menu_equipment(
     lua_State* state, const std::array<std::uint8_t, 8>& item_codes,
-    const std::array<std::uint8_t, 8>& item_values) {
+    const std::array<std::uint8_t, 8>& item_values,
+    const std::array<std::uint8_t, 8>& newly_purchased_firearms) {
     lua_createtable(state, static_cast<int>(item_codes.size()), 0);
     const auto inventory_index = lua_absindex(state, -1);
     lua_Integer inventory_entry = 1;
@@ -1638,6 +1639,10 @@ bool push_menu_equipment(
         lua_pushlstring(state, item->item_id.data(), item->item_id.size());
         lua_setfield(state, item_index, "id");
         push_inventory_cell(state, item_index, "cell", index);
+        if (newly_purchased_firearms[index] != 0U) {
+            lua_pushboolean(state, true);
+            lua_setfield(state, item_index, "newly_purchased_firearm");
+        }
         // Keep the cell marker semantic in Lua and convert its armor ID back
         // to the source phase only at the typed host boundary.
         if (script_armor_source_index_from_item_id(item->item_id)
@@ -1675,7 +1680,8 @@ bool read_menu_equipment(
     std::array<std::uint8_t, 8>& item_codes,
     std::array<std::uint8_t, 8>& item_values,
     const std::array<std::uint8_t, 8>& original_item_codes,
-    const std::array<std::uint8_t, 8>& original_item_values) {
+    const std::array<std::uint8_t, 8>& original_item_values,
+    std::array<std::uint8_t, 8>& newly_purchased_firearms) {
     lua_getfield(state, combatant_index, "equipment");
     if (!lua_istable(state, -1) || lua_rawlen(state, -1) > item_codes.size()) {
         lua_pop(state, 1);
@@ -1683,6 +1689,7 @@ bool read_menu_equipment(
     }
     item_codes.fill(0U);
     item_values = original_item_values;
+    newly_purchased_firearms.fill(0U);
     std::array<bool, 8> used_slots{};
     const auto inventory_index = lua_absindex(state, -1);
     const auto inventory_size = lua_rawlen(state, inventory_index);
@@ -1719,6 +1726,10 @@ bool read_menu_equipment(
             return false;
         }
         item_codes[position] = *source_code;
+        lua_getfield(state, item_index, "newly_purchased_firearm");
+        newly_purchased_firearms[position] =
+            lua_toboolean(state, -1) ? 1U : 0U;
+        lua_pop(state, 1);
         used_slots[position] = true;
         if (!item->value_property.empty()) {
             std::uint32_t value = 0U;
@@ -3160,7 +3171,8 @@ struct GameScriptRuntime::Impl {
                     : std::string_view{"unknown"};
                 set_string("first_aid_continuation", continuation);
                 if (push_menu_equipment(lua, member.inventory,
-                                        member.phase)) {
+                                        member.phase,
+                                        member.newly_purchased_firearms)) {
                     lua_setfield(lua, member_index, "equipment");
                 } else {
                     lua_pushnil(lua);
@@ -3477,13 +3489,17 @@ struct GameScriptRuntime::Impl {
                     }
                     auto equipment_codes = original_party[index].inventory;
                     auto equipment_values = original_party[index].phase;
+                    auto newly_purchased =
+                        original_party[index].newly_purchased_firearms;
                     if (read_menu_equipment(
                             lua, member_index, equipment_codes,
                             equipment_values,
                             original_party[index].inventory,
-                            original_party[index].phase)) {
+                            original_party[index].phase,
+                            newly_purchased)) {
                         member.inventory = equipment_codes;
                         member.phase = equipment_values;
+                        member.newly_purchased_firearms = newly_purchased;
                     } else {
                         member.inventory = original_party[index].inventory;
                         member.phase = original_party[index].phase;
@@ -12457,6 +12473,32 @@ std::optional<ScriptShopMenuSnapshot> GameScriptRuntime::reset_shop_menu() {
     lua_settop(state, stack_base);
     impl_->failure.clear();
     return snapshot;
+}
+
+std::optional<bool> GameScriptRuntime::mark_newly_purchased_firearm(
+    const std::uint8_t item_code) {
+    auto* state = impl_->state;
+    const auto item_id = script_item_id_from_source_code(item_code);
+    if (state == nullptr || !item_id.has_value() ||
+        !impl_->push_module("shop")) {
+        return std::nullopt;
+    }
+    const auto stack_base = lua_gettop(state) - 1;
+    lua_getfield(state, -1, "mark_purchased_item");
+    lua_remove(state, -2);
+    lua_createtable(state, 0, 1);
+    lua_pushlstring(state, item_id->data(), item_id->size());
+    lua_setfield(state, -2, "id");
+    if (lua_pcall(state, 1, 1, 0) != LUA_OK ||
+        !lua_isboolean(state, -1)) {
+        lua_settop(state, stack_base);
+        impl_->failure = "shop firearm classification failed";
+        return std::nullopt;
+    }
+    const bool result = lua_toboolean(state, -1);
+    lua_settop(state, stack_base);
+    impl_->failure.clear();
+    return result;
 }
 
 std::optional<ScriptShopCyberdeckRatingUpgradeQuote>

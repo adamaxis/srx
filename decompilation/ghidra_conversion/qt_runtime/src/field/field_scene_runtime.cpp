@@ -1135,6 +1135,12 @@ void apply_sale_state(const RunnerActionRemovalState& state,
                       RunnerRecordFields& runner) {
     runner.inventory_item_codes = state.runner.action_codes;
     runner.inventory_phase_bytes = state.runner.companion_values;
+    for (std::size_t slot = 0U;
+         slot < runner.inventory_newly_purchased_firearms.size(); ++slot) {
+        if (runner.inventory_item_codes[slot] == 0U) {
+            runner.inventory_newly_purchased_firearms[slot] = 0U;
+        }
+    }
     runner.equipped_armor_index = state.action_suffix_marker;
     if (state.menu_selection_cleared) {
         runner.equipped_inventory_slot = -1;
@@ -11027,6 +11033,8 @@ void FieldSceneRuntime::configure_field_menu_route() {
             member.state_function = record.first_aid_continuation;
             member.inventory = record.inventory_item_codes;
             member.phase = record.inventory_phase_bytes;
+            member.newly_purchased_firearms =
+                record.inventory_newly_purchased_firearms;
             member.attributes = {
                 record.attributes[0], record.attributes[1],
                 record.attributes[2], record.attributes[3],
@@ -11149,6 +11157,8 @@ void FieldSceneRuntime::configure_field_menu_route() {
             record.first_aid_continuation = member.state_function;
             record.inventory_item_codes = member.inventory;
             record.inventory_phase_bytes = member.phase;
+            record.inventory_newly_purchased_firearms =
+                member.newly_purchased_firearms;
             const auto source_stat = [](const int value) {
                 return static_cast<std::uint8_t>(
                     std::clamp(value, 0, 0xFF));
@@ -16408,7 +16418,24 @@ void FieldSceneRuntime::advance_frame() {
             }
 
             if (transaction_event == ShopTransactionEvent::purchase_applied) {
+                std::optional<bool> newly_purchased_firearm;
+                if (purchase_state.purchased_slot <
+                    purchase_state.runner.action_codes.size()) {
+                    const auto slot = purchase_state.purchased_slot;
+                    newly_purchased_firearm =
+                        game_scripts_.mark_newly_purchased_firearm(
+                            purchase_state.runner.action_codes[slot]);
+                    if (!newly_purchased_firearm.has_value()) {
+                        shop_boundary("purchase_firearm_rule_unavailable");
+                        return;
+                    }
+                }
                 apply_purchase_state(purchase_state, active_runner_record());
+                if (newly_purchased_firearm.has_value()) {
+                    active_runner_record().inventory_newly_purchased_firearms[
+                        purchase_state.purchased_slot] =
+                        *newly_purchased_firearm ? 1U : 0U;
+                }
                 field_funds_ = purchase_state.funds;
                 refresh_field_hud_runner_slot();
                 shop_boundary("purchase_applied");

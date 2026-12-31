@@ -99,6 +99,12 @@ local function is_firearm(item_id)
     return data ~= nil and data.kind == "firearm"
 end
 
+function M.mark_newly_purchased(item)
+    if not is_firearm(item and item.id) then return false end
+    item.newly_purchased_firearm = true
+    return true
+end
+
 local function percent(rounds, capacity)
     local amount = rounds * 100
     if capacity <= 0 then return 0 end
@@ -149,14 +155,14 @@ function M.toggle_equipment(runner, selected, old_capacity, new_capacity)
     end
 
     if is_firearm(item.id) then
-        if current_firearm then
+        if item.newly_purchased_firearm then
+            runner.rounds = new_capacity
+            item.newly_purchased_firearm = nil
+        elseif current_firearm then
             runner.rounds = scale(percent(old_rounds, old_capacity),
                                   new_capacity)
-        elseif new_capacity == 0 then
-            runner.rounds = 0
         else
-            runner.rounds = carried_rounds == 0 and new_capacity or
-                            scale(carried_rounds, new_capacity)
+            runner.rounds = scale(carried_rounds, new_capacity)
         end
     else
         runner.rounds = carried_rounds
