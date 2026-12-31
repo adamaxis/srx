@@ -30,15 +30,11 @@ function M.capacity(container)
 end
 
 function M.container(runner)
-    return {
-        dimensions = PLAYER,
-        options = PLAYER.options,
-        items = runner.equipment or {},
-    }
+    return M.indexed_container(PLAYER, 0, runner.equipment or {})
 end
 
-function M.indexed_container(layout, count)
-    local placed = {}
+function M.indexed_container(layout, count, items)
+    local placed = items or {}
     for index = 0, count - 1 do
         placed[index + 1] = {
             cell = {
@@ -335,6 +331,15 @@ function M.set_ammo(runner, rounds, clips)
     runner.clips = clips
 end
 
+function M.select_spell(runner, pending, force)
+    runner.rounds = pending and pending.rounds or runner.rounds
+    runner.selected_spell_id = pending and pending.id or runner.selected_spell_id
+    runner.equipped_weapon_id = nil
+    runner.equipped_weapon_cell = nil
+    runner.equipped_weapon_state = E.WeaponSelectionState.EMPTY
+    runner.force = force
+end
+
 function M.reload(runner, capacity, clip_size)
     local rounds = runner.rounds + clip_size
     if capacity ~= 0 and rounds > capacity then rounds = capacity end
@@ -362,10 +367,8 @@ function M.distribute_clips(party)
     for slot = 0, 2 do
         local runner = party[slot]
         if runner then
-            local bonus = runner.runner_facts.clip_distribution_remainder and
-                          remainder or 0
-            M.set_ammo(runner, runner.rounds,
-                (quotient + bonus) & 0xFF)
+            local bonus = runner.runner_facts.clip_distribution_remainder and remainder or 0
+            M.set_ammo(runner, runner.rounds, (quotient + bonus) & 0xFF)
         end
     end
     return true, true

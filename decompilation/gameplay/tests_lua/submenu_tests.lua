@@ -263,7 +263,7 @@ section('magic', function()
 local r5 = mk(); page(r5, E.CommandSection.MAGIC); r5:frame(P.A); check(top(r5) == S.MAGICAL_DEFENSE, "non-caster -> defense [srx]")
 local spells = { sp("flame_dart", 4), sp("flame_bolt", 2),
                  sp("hellblast", 6) }
-local r6, _, g6 = mk({ leader = { character_class = E.RunnerClass.MAGE, magic = 3, equipped_weapon_id = false, equipped_weapon_cell = false, selected_spell_id = false }, spells = spells })
+local r6, _, g6 = mk({ leader = { character_class = E.RunnerClass.MAGE, magic = 3 }, spells = spells })
 page(r6, E.CommandSection.MAGIC); r6:frame(P.A); check(top(r6) == S.MAGIC, "caster spell grid")
 local magic_view = st(r6).magic_view
 check(magic_view.title_text_x == 128 and
@@ -285,7 +285,7 @@ r6:frame(P.A); check(top(r6) == S.MAGIC_FORCE and st(r6).force == 6, "force star
 r6:frame(P.RIGHT); check(st(r6).force == 6, "force clamp hi"); r6:frame(P.LEFT); check(st(r6).force == 5, "force -1")
 r6:frame(P.DOWN); check(top(r6) == S.MAGIC_POSTURE, "down -> posture"); r6:frame(P.UP); check(top(r6) == S.MAGIC_FORCE, "up -> force")
 r6:frame(P.DOWN); r6:frame(P.A)
-check(top(r6) == S.MAGIC and g6.party[0].selected_spell_id == "hellblast" and g6.party[0].force == 5 and g6.party[0].equipped_weapon_id == nil, "spell equipped")
+check(top(r6) == S.MAGIC and g6.party[0].selected_spell_id == "hellblast" and g6.party[0].force == 5 and g6.party[0].equipped_weapon_id == nil and g6.party[0].rounds == 6, "spell equipped with initial force in rounds")
 
 local offset_spells = {}
 for _, id in ipairs(SpellIds) do offset_spells[#offset_spells + 1] = sp(id, 1) end

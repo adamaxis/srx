@@ -277,14 +277,7 @@ function M.child_returned(st, child, result, ctx)
     local record = party[ctx.game.active_slot()]
     local pending = st.pending_spell
     st.pending_spell = nil
-    if pending then
-        if pending.rounds then record.rounds = pending.rounds end
-        record.selected_spell_id = pending.id
-    end
-    record.equipped_weapon_id = nil
-    record.equipped_weapon_cell = nil
-    record.equipped_weapon_state = E.WeaponSelectionState.EMPTY
-    record.force = result.force or record.force
+    Inventory.select_spell(record, pending, result.force or record.force)
     ctx.game.commit_party(party)
     st.force = record.force
     local entry = M.selected(st.table, st.sel)
