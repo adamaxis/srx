@@ -4,6 +4,7 @@ local E = require("enums")
 local Items = require("items").by_id
 local Accessories = require("data.accessories")
 local Data = require("data.inventory")
+local Source = require("menu.rules.inventory_source")
 local B = E.ItemBranch
 local PLAYER = Data.layouts.player
 local SHOP_OFFERS = Data.layouts.shop_offers
@@ -112,21 +113,9 @@ function M.free_cell(runner)
         if M.at_cell(runner, cell) == nil then return cell end
     end
 end
-
-function M.first_empty_slot(items, dimensions)
-    if type(items) ~= "table" then return nil end
-    for slot = 1, M.capacity(dimensions or PLAYER) do
-        if items[slot] == 0 then return slot end
-    end
-end
-
-function M.set_source_item(items, phases, slot, item_code, phase)
-    if type(items) ~= "table" or type(phases) ~= "table" or
-       slot == nil or items[slot] ~= 0 then return false end
-    items[slot] = item_code
-    phases[slot] = phase
-    return true
-end
+M.first_empty_slot = Source.first_empty_slot
+M.set_source_item = Source.set_item
+M.consume_source_item = Source.consume
 
 function M.move_cursor(container, position, direction)
     local move = Data.directions[direction]

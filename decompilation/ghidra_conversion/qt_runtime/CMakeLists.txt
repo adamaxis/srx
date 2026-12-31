@@ -78,6 +78,7 @@ set(SHADOWRUN_GHIDRA_QT_GAME_SOURCES
     src/persistence/game_save_store.cpp
     src/field/field_mode_text_runtime.cpp
     src/field/field_interaction_runtime.cpp
+    src/field/field_inventory_source.cpp
     src/audio/audio_playback.cpp
     src/audio/qt_audio_sink.cpp
     ${SHADOWRUN_GHIDRA_AUDIO_CORE_SOURCES})
@@ -3808,6 +3809,7 @@ add_test(NAME shadowrun_ghidra_field_mode_text_runtime
 add_executable(shadowrun_ghidra_field_interaction_runtime_test
     tests/field/field_interaction_runtime_test.cpp
     src/field/field_interaction_runtime.cpp
+    src/field/field_inventory_source.cpp
     src/dialogue/dialogue_panel_presenter.cpp
     src/dialogue/dialogue_panel.cpp
     src/rendering/genesis_image_compositor.cpp
@@ -3820,7 +3822,7 @@ set_target_properties(shadowrun_ghidra_field_interaction_runtime_test PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}")
 target_compile_definitions(shadowrun_ghidra_field_interaction_runtime_test PRIVATE
     SHADOWRUN_QT_QA_DRIVER=1
-    SHADOWRUN_GHIDRA_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    SHADOWRUN_GHIDRA_ASSET_ROOT="${SHADOWRUN_ASSET_DIR}"
     SHADOWRUN_GAMEPLAY_SCRIPT_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/scripts")
 target_link_libraries(shadowrun_ghidra_field_interaction_runtime_test
     PRIVATE shadowrun_gameplay_script_runtime

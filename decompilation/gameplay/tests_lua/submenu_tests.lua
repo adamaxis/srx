@@ -209,12 +209,12 @@ section('inventory uses positioned item records', function()
     Inventory.set_cell(member, cleared, nil)
     local free = Inventory.free_cell(member)
     check(Inventory.same_cell(free, cleared), "first empty cell uses row-major UI order")
-    check(Inventory.percent(15, 30) == 50 and
+    check(Inventory.percent(15, 30) == 50 and table.concat(Inventory.consume_source_item(13, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0), ",") == "3,13,1" and
           Inventory.percent(1, 6) == 17 and
           Inventory.scale(50, 30) == 15 and
           Inventory.scale(100, 64) == 64 and
-          Inventory.percent(12, 0) == 0,
-          "ammo ratios are ordinary quantities with explicit zero capacity")
+          Inventory.percent(12, 0) == 0 and table.concat(Inventory.consume_source_item(13, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0), ",") == "3,0,0",
+          "ammo ratios and source charge consumption preserve exact values")
     local totem = equipment_item("gator_totem", 1, 3)
     check(not Inventory.can_discard(totem) and
           Inventory.can_discard(equipment_item("gator_totem", 0, 3)),

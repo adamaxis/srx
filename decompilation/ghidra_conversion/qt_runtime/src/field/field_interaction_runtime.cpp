@@ -1,4 +1,5 @@
 #include "field_interaction_runtime.hpp"
+#include "field_inventory_source.hpp"
 #include "enums.hpp"
 
 #include "shadowrun_ghidra/world/world_effect_conversion.hpp"
@@ -672,35 +673,24 @@ void FieldInteractionRuntime::dispatch_command(
                 (party[runner].flags & 0x0100U) == 0U) {
                 continue;
             }
-            for (std::size_t slot = party[runner].inventory_item_codes.size();
-                 slot != 0U; --slot) {
-                const auto inventory_slot = slot - 1U;
-                if (party[runner].inventory_item_codes[inventory_slot] ==
-                    kFragGrenadeItem) {
-                    // ROM decrements the selected item property and removes
-                    // the inventory entry when its last grenade is consumed.
-                    build_result_prompt(TextKey::grenade_result);
-                    auto& quantity =
-                        party[runner].inventory_phase_bytes[inventory_slot];
-                    if (quantity <= 1U) {
-                        party[runner].inventory_item_codes[inventory_slot] = 0U;
-                        quantity = 0U;
-                        if (party[runner].equipped_inventory_slot ==
-                            static_cast<std::int8_t>(inventory_slot)) {
-                            party[runner].equipped_inventory_slot = -1;
-                            party[runner].equipped_item_code = 0U;
-                        }
-                    } else {
-                        --quantity;
-                    }
-                    interaction_selection = 0xFFU;
-                    begin_security_alert();
-                    if (source_audio_event_callback_) {
-                        source_audio_event_callback_(static_cast<std::uint16_t>(srx::SoundId::DAC_SAMPLE_2C));
-                    }
-                    return;
-                }
+            const auto consumption = script_runtime_ == nullptr
+                ? std::nullopt
+                : consume_inventory_source_item(*script_runtime_,
+                      party[runner], kFragGrenadeItem);
+            if (!consumption.has_value()) {
+                failure_ = script_runtime_ == nullptr ?
+                    "Lua inventory is unavailable for field item use" :
+                    script_runtime_->failure();
+                return;
             }
+            if (!*consumption) continue;
+            build_result_prompt(TextKey::grenade_result);
+            interaction_selection = 0xFFU;
+            begin_security_alert();
+            if (source_audio_event_callback_) {
+                source_audio_event_callback_(static_cast<std::uint16_t>(srx::SoundId::DAC_SAMPLE_2C));
+            }
+            return;
         }
         build_result_prompt(TextKey::grenade_no_item);
         return;

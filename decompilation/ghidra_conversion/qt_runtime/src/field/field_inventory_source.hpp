@@ -1,0 +1,15 @@
+#pragma once
+
+#include "shadowrun_ghidra/session/runner_record_access_conversion.hpp"
+#include "shadowrun_ghidra/scripting/game_script_runtime.hpp"
+
+#include <cstdint>
+#include <optional>
+
+namespace shadowrun::ghidra_conversion::qt_runtime {
+
+std::optional<bool> consume_inventory_source_item(
+    scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
+    std::uint8_t item_code);
+
+} // namespace shadowrun::ghidra_conversion::qt_runtime
