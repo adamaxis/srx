@@ -311,6 +311,25 @@ function M.discard(runner, selected)
     return true
 end
 
+function M.consume_uses(record, item_id, remaining)
+    local items, changed = M.items(record), false
+    for index = #items, 1, -1 do
+        local item = items[index]
+        if item.id == item_id then
+            local uses = item.uses_remaining or 0
+            local consumed = math.min(remaining, uses)
+            item.uses_remaining = uses - consumed
+            remaining = remaining - consumed
+            changed = true
+            if item.uses_remaining == 0 then table.remove(items, index) end
+            if remaining == 0 then
+                return "consumed", changed
+            end
+        end
+    end
+    return "exhausted", changed
+end
+
 function M.next_recipient(active, source, after)
     for step = 1, 3 do
         local candidate = (after + step) % 3

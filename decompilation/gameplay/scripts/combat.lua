@@ -508,30 +508,6 @@ local function commit_combatant_meters(target, defender, physical_meter,
     return changed
 end
 
-local function consume_fetish_residual(record, residual)
-    local remaining = residual
-    local changed = false
-    -- 0x10660 consumes fetish uses from the last occupied inventory slot
-    -- toward the first. Other item quantities and firearm rounds are intact.
-    for index = #Inventory.items(record), 1, -1 do
-        local item = record.inventory[index]
-        if item.id == Item.FETISH then
-            local uses = item.uses_remaining or 0
-            changed = true
-            if remaining <= uses then
-                item.uses_remaining = uses - remaining
-                if item.uses_remaining == 0 then
-                    table.remove(record.inventory, index)
-                end
-                return "fetish_consumed", changed
-            end
-            remaining = remaining - uses
-            table.remove(record.inventory, index)
-        end
-    end
-    return "fetish_exhausted", changed
-end
-
 local function resolve_spell_action(context, target, allow_untargeted)
     local untargeted = target == nil
     if type(context) ~= "table" or
@@ -699,11 +675,11 @@ local function resolve_spell_action(context, target, allow_untargeted)
         return result
     end
 
-    local consumption, inventory_changed = consume_fetish_residual(
-        attacker, residual)
-    result.outcome = consumption
+    local consumption, inventory_changed = Inventory.consume_uses(
+        attacker, Item.FETISH, residual)
+    result.outcome = "fetish_" .. consumption
     result.inventory_changed = inventory_changed
-    if consumption == "fetish_exhausted" and attacker.mental_meter == 0 then
+    if consumption == "exhausted" and attacker.mental_meter == 0 then
         result.behavior_meter_delta = 1
         if attacker.actor_facts.lifecycle.active then
             attacker.mental_meter = math.min(
