@@ -377,9 +377,9 @@ end
 
 function M.transfer(source, selected, destination, destination_cell)
     local item = selected and M.at_cell(source, selected.cell)
-    if item == nil or item.id ~= selected.id or
-       destination.stock == "unlimited" or destination_cell == nil or
-       M.at_cell(destination, destination_cell) ~= nil then
+    if item == nil or item.id ~= selected.id or destination.stock == "unlimited" or
+       destination_cell == nil or M.at_cell(destination, destination_cell) ~= nil or
+       (source.stock ~= "unlimited" and not M.can_trade(item)) then
         return false
     end
 

@@ -217,7 +217,8 @@ section('inventory uses positioned item records', function()
           "ammo ratios and source charge consumption preserve exact values")
     local totem = equipment_item("gator_totem", 1, 3)
     check(not Inventory.remove_item({ equipment = { totem } }, totem, true, true) and
-          Inventory.remove_item({ equipment = { equipment_item("gator_totem", 0, 3) } }, equipment_item("gator_totem", 0, 3), true, true),
+          Inventory.remove_item({ equipment = { equipment_item("gator_totem", 0, 3) } }, equipment_item("gator_totem", 0, 3), true, true) and
+          not Inventory.transfer({ equipment = { totem } }, totem, { equipment = {} }, { column = 0, row = 0 }),
           "the fixed totem cell is protected by item semantics")
 end)
 -- ---- attributes ------------------------------------------------------------------------------------------

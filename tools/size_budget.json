@@ -4,7 +4,7 @@
   "shipping_lua_data": 19135,
   "shipping_lua_logic": 34358,
   "shipping_data": 17342,
-  "tests": 240847,
+  "tests": 240848,
   "build": 5115
  },
  "oversize_files": {
@@ -50,7 +50,7 @@
   "decompilation/gameplay/tests_lua/karma_tests.lua": 460,
   "decompilation/gameplay/tests_lua/offscreen_death_tests.lua": 637,
   "decompilation/gameplay/tests_lua/reference/actor_ai_bfa3908.lua": 2855,
-  "decompilation/gameplay/tests_lua/submenu_tests.lua": 1241,
+  "decompilation/gameplay/tests_lua/submenu_tests.lua": 1242,
   "decompilation/gameplay/tests_lua/tarislar_city_inn_tests.lua": 432,
   "decompilation/gameplay/tests_lua/tools/capture_e1_effect_callbacks.py": 490,
   "decompilation/gameplay/tests_lua/unarmed_combat_tests.lua": 461,
