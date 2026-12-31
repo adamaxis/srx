@@ -3338,6 +3338,7 @@ private:
     struct FieldDoorReturnPoint {
         bool valid = false;
         std::uint16_t scene_id = 0U;
+        std::uint8_t return_side = 0U;
         SceneRunnerPosition lead{};
         // FFDF44..4E: lead, runner 2, runner 3.
         std::array<SceneRunnerPosition, 3> party{};

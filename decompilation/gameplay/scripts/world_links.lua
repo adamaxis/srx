@@ -197,6 +197,7 @@ function WorldLinks.door_contact(context)
     end
     return {
         saved = true,
+        return_side = context.return_side,
         party = party,
         camera = { x = context.camera.x, y = context.camera.y },
     }
@@ -230,12 +231,25 @@ function WorldLinks.building_service_exit_return(context)
     assert(type(point) == "table" and type(point.party) == "table" and
            type(point.camera) == "table",
         "world_links.building_service_exit_return: missing saved point")
+    local formation = Data.return_offsets[context.return_side]
+    if formation == nil then
+        error("world_links.building_service_exit_return: unknown return side " ..
+              tostring(context.return_side))
+    end
+    local lead = point.party[1]
+    local party = {}
+    for index, offset in ipairs(formation) do
+        party[index] = {
+            x = lead.x + offset.x - formation[1].x,
+            y = lead.y + offset.y - formation[1].y,
+        }
+    end
     local bearing = WorldLinks.exit_bearing{
         facing_policy = policy.return_facing,
         entry_bearing_degrees = context.entry_bearing_degrees,
     }
     return {
-        party = point.party,
+        party = party,
         camera = point.camera,
         bearing_degrees = bearing.bearing_degrees,
         return_anchor = policy.return_anchor,

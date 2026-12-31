@@ -1,10 +1,10 @@
 {
  "areas": {
-  "shipping_cpp": 136739,
+  "shipping_cpp": 136750,
   "shipping_lua_data": 19099,
-  "shipping_lua_logic": 34282,
+  "shipping_lua_logic": 34296,
   "shipping_data": 17342,
-    "tests": 240810,
+    "tests": 240839,
   "build": 5115
  },
  "oversize_files": {
@@ -57,7 +57,7 @@
   "decompilation/gameplay/tests_lua/walkthrough/driver.lua": 402,
   "decompilation/gameplay/tests_lua/walkthrough/route_w3.lua": 480,
   "decompilation/gameplay/tests_lua/world_content_tests.lua": 775,
-  "decompilation/gameplay/tests_lua/world_links_tests.lua": 484,
+  "decompilation/gameplay/tests_lua/world_links_tests.lua": 513,
   "decompilation/ghidra_conversion/include/shadowrun_ghidra/debug/frame_debugger.hpp": 714,
   "decompilation/ghidra_conversion/include/shadowrun_ghidra/entities/entity_action_math_conversion.hpp": 472,
   "decompilation/ghidra_conversion/include/shadowrun_ghidra/field/field_entity_render_batch_conversion.hpp": 458,
@@ -76,7 +76,7 @@
   "decompilation/ghidra_conversion/qt_runtime/src/field/field_interaction_runtime.cpp": 827,
   "decompilation/ghidra_conversion/qt_runtime/src/field/field_menu_text_catalog.cpp": 1223,
   "decompilation/ghidra_conversion/qt_runtime/src/field/field_scene_runtime.cpp": 21978,
-  "decompilation/ghidra_conversion/qt_runtime/src/field/field_scene_runtime.hpp": 3479,
+  "decompilation/ghidra_conversion/qt_runtime/src/field/field_scene_runtime.hpp": 3480,
   "decompilation/ghidra_conversion/qt_runtime/src/field/field_scene_runtime_command_overview.cpp": 2550,
   "decompilation/ghidra_conversion/qt_runtime/src/field/field_scene_runtime_debug.cpp": 2158,
   "decompilation/ghidra_conversion/qt_runtime/src/field/field_scene_runtime_player_actions.cpp": 1790,

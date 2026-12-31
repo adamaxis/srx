@@ -1471,6 +1471,8 @@ void FieldSceneRuntime::save_field_door_return_point() {
     field_door_return_point_.valid = true;
     field_door_return_point_.scene_id = static_cast<std::uint16_t>(
         state_.field_scene_buffers.scene_reference);
+    field_door_return_point_.return_side =
+        field_collision_probe_state_.selected_offset_bank;
     for (std::size_t index = 0U;
          index < field_door_return_point_.party.size(); ++index) {
         field_door_return_point_.party[index] = SceneRunnerPosition{
@@ -1505,6 +1507,12 @@ void FieldSceneRuntime::place_party_at_field_door_return_point() {
             FieldLocationReturnAnchor::collision_probe_lead
         ? std::string_view("collision_probe_lead")
         : std::string_view{};
+    constexpr std::array<std::string_view, 4> kReturnSides{
+        "north", "east", "south", "west"};
+    if (point.return_side >= kReturnSides.size()) {
+        failure_ = "field door return has an invalid formation side";
+        return;
+    }
     ScriptValue::Array party_input;
     party_input.reserve(point.party.size());
     for (const auto& runner : point.party) {
@@ -1525,6 +1533,8 @@ void FieldSceneRuntime::place_party_at_field_door_return_point() {
                     {"y", script_integer_value(point.camera_y)},
                 })},
             })},
+            {"return_side", script_text_value(
+                kReturnSides[point.return_side])},
             {"entry_bearing_degrees", script_number_value(entry_bearing)},
             {"return_anchor", script_text_value(return_anchor)},
             {"return_facing", script_text_value(facing_policy)},

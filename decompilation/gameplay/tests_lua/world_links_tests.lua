@@ -151,6 +151,7 @@ for _, exit_case in ipairs(building_service_exits) do
     }
     local returned = W.building_service_exit_return{
         point = point,
+        return_side = exit_case.return_side,
         entry_bearing_degrees = entry_bearing,
         return_anchor = policy.return_anchor,
         return_facing = policy.return_facing,
@@ -317,9 +318,15 @@ check(not pcall(W.door_contact, {
 local point = contact(15584, 10890, "south")
 local generic_exit = W.building_service_exit_return{
     point = point,
+    return_side = "south",
     entry_bearing_degrees = 0,
 }
-check(generic_exit.party == point.party and
+check(generic_exit.party[1].x == point.party[1].x and
+      generic_exit.party[1].y == point.party[1].y and
+      generic_exit.party[2].x == point.party[1].x + 320 and
+      generic_exit.party[2].y == point.party[1].y and
+      generic_exit.party[3].x == point.party[1].x - 320 and
+      generic_exit.party[3].y == point.party[1].y and
       generic_exit.camera == point.camera and
       generic_exit.bearing_degrees == 180 and
       generic_exit.return_anchor ==
@@ -329,6 +336,28 @@ check(generic_exit.party == point.party and
       generic_exit.return_music_policy ==
           E.FieldLocationMusicReturnPolicy.RESUME_SCENE_PROFILE,
       "generic building/service exit restores the saved point and faces out")
+for _, side in ipairs({ "north", "east", "south", "west" }) do
+    local entrance = W.door_contact{
+        outdoor_field = true,
+        lead = { x = 12000, y = 9000 },
+        camera = { x = 10000, y = 8000 },
+        return_side = side,
+    }
+    entrance.party[2] = { x = 30000, y = 30000 }
+    entrance.party[3] = { x = 31000, y = 31000 }
+    local returned = W.building_service_exit_return{
+        point = entrance,
+        return_side = side,
+        entry_bearing_degrees = 0,
+    }
+    local first = D.return_offsets[side][1]
+    for index = 1, 3 do
+        local offset = D.return_offsets[side][index]
+        check(returned.party[index].x == entrance.party[1].x + offset.x - first.x and
+              returned.party[index].y == entrance.party[1].y + offset.y - first.y,
+              side .. " exit places runner " .. index .. " relative to leader")
+    end
+end
 for _, bearing in ipairs({ 0, 90, 180, 270, 45, 315 }) do
     check(W.exit_bearing({
         facing_policy = E.FieldLocationReturnFacing.FACE_AWAY_FROM_ENTRY,
