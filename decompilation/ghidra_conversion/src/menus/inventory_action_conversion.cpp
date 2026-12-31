@@ -58,24 +58,6 @@ std::optional<SelectedInventoryItem> read_selected_inventory_item(
         slot, item_code, record.inventory_phase_bytes[slot]};
 }
 
-SelectedItemBranch classify_selected_item(
-    const std::uint8_t item_code,
-    const bool pending_medical_action) {
-    if (pending_medical_action && item_code >= 0x10U && item_code <= 0x12U) {
-        return SelectedItemBranch::first_aid;
-    }
-    // 0x121C0 is the source acknowledgement path for these utility and
-    // spell-focus item codes.
-    if (item_code == 0x13U || item_code == 0x14U || item_code == 0x16U ||
-        (item_code >= 0x18U && item_code < 0x2CU)) {
-        return SelectedItemBranch::automatic_use;
-    }
-    if (item_code < 0x18U) {
-        return SelectedItemBranch::weapon_or_gear;
-    }
-    return SelectedItemBranch::armor;
-}
-
 namespace {
 
 std::uint8_t wrap_action_selector(const std::uint8_t current,
@@ -109,12 +91,11 @@ InventoryActionResult advance_inventory_action_loop(
             record, state.column, state.row);
         if (!selected) {
             return {InventoryActionEvent::empty_cell, std::nullopt,
-                    std::nullopt, std::nullopt};
+                    std::nullopt};
         }
         state.open = true;
         state.action_selector = 2U;
-        return {InventoryActionEvent::opened, selected, std::nullopt,
-                std::nullopt};
+        return {InventoryActionEvent::opened, selected, std::nullopt};
     }
 
     const auto next_selector = wrap_action_selector(
@@ -122,14 +103,13 @@ InventoryActionResult advance_inventory_action_loop(
     if (next_selector != state.action_selector) {
         state.action_selector = next_selector;
         return {InventoryActionEvent::action_moved, std::nullopt,
-                choice_from_selector(state.action_selector), std::nullopt};
+                choice_from_selector(state.action_selector)};
     }
 
     if (input.cancel || input.start) {
         state.open = false;
         state.action_selector = 2U;
-        return {InventoryActionEvent::closed, std::nullopt, std::nullopt,
-                std::nullopt};
+        return {InventoryActionEvent::closed, std::nullopt, std::nullopt};
     }
     if (!input.confirm) {
         return {};
@@ -141,22 +121,19 @@ InventoryActionResult advance_inventory_action_loop(
         state.open = false;
         state.action_selector = 2U;
         return {InventoryActionEvent::empty_cell, std::nullopt,
-                std::nullopt, std::nullopt};
+                    std::nullopt};
     }
 
     const auto choice = choice_from_selector(state.action_selector);
     if (choice == InventoryActionChoice::cancel) {
         state.open = false;
         state.action_selector = 2U;
-        return {InventoryActionEvent::closed, selected, choice, std::nullopt};
+        return {InventoryActionEvent::closed, selected, choice};
     }
 
     state.open = false;
     state.action_selector = 2U;
-    const auto branch = choice == InventoryActionChoice::equip_or_use
-                            ? classify_selected_item(selected->item_code, true)
-                            : classify_selected_item(selected->item_code);
-    return {InventoryActionEvent::dispatched, selected, choice, branch};
+    return {InventoryActionEvent::dispatched, selected, choice};
 }
 
 std::uint8_t convert_equipped_ammo(const std::uint8_t old_rounds,
@@ -171,126 +148,6 @@ std::uint8_t convert_equipped_ammo(const std::uint8_t old_rounds,
               active_weapon_ammo_percent(old_rounds, old_factor));
     return scale_ammo_percent_to_capacity(
         static_cast<std::uint16_t>(normalized_percent), new_factor);
-}
-
-EquipmentMutation toggle_selected_equipment(
-    RunnerRecordFields& record,
-    const SelectedInventoryItem& selected,
-    const std::uint8_t old_item_factor,
-    const std::uint8_t selected_item_factor) {
-    if (selected.slot >= record.inventory_item_codes.size() ||
-        record.inventory_item_codes[selected.slot] != selected.item_code ||
-        selected.item_code == 0U) {
-        return EquipmentMutation::invalid_selection;
-    }
-
-    const auto branch = classify_selected_item(selected.item_code);
-    if (branch == SelectedItemBranch::armor) {
-        const auto armor_index = static_cast<std::uint8_t>(
-            selected.item_code - 0x2BU);
-        // ROM 0x1219C tests whether any armor is equipped. If so, this action
-        // clears +0x76 and the selected cell's +0x6E phase byte, even when the
-        // selected armor differs from the currently equipped armor. A later
-        // action equips the new armor through 0x121B0.
-        if (record.equipped_armor_index != 0U) {
-            record.equipped_armor_index = 0U;
-            record.inventory_phase_bytes[selected.slot] = 0U;
-            return EquipmentMutation::armor_unequipped;
-        }
-        record.equipped_armor_index = armor_index;
-        record.inventory_phase_bytes[selected.slot] = armor_index;
-        return EquipmentMutation::armor_equipped;
-    }
-    if (branch != SelectedItemBranch::weapon_or_gear) {
-        return EquipmentMutation::rejected_item_action;
-    }
-
-    const auto old_rounds_or_percent = record.ammo_rounds;
-    const auto equipped_slot = record.equipped_inventory_slot;
-    const bool current_slot_is_valid =
-        equipped_slot >= 0 &&
-        static_cast<std::size_t>(equipped_slot) <
-            record.inventory_item_codes.size();
-    const bool current_item_is_weapon =
-        current_slot_is_valid && record.equipped_item_code != 0U &&
-        record.equipped_item_code < 0x0DU;
-    const bool same_equipped_slot =
-        current_slot_is_valid &&
-        static_cast<std::size_t>(equipped_slot) == selected.slot;
-    const bool selected_item_is_weapon = selected.item_code < 0x0DU;
-
-    // 0x125FA saves the active magazine as a percentage and clears +0x4E.
-    // On the same-slot unequip path 0x12222 restores that percentage; it does
-    // not restore the original round count.
-    const auto carried_percent = current_item_is_weapon
-        ? static_cast<std::uint8_t>(active_weapon_ammo_percent(
-              old_rounds_or_percent, old_item_factor) & 0xFFU)
-        : old_rounds_or_percent;
-
-    if (same_equipped_slot) {
-        record.ammo_rounds = current_item_is_weapon
-            ? carried_percent
-            : old_rounds_or_percent;
-        record.equipped_inventory_slot = -1;
-        record.equipped_item_code = 0U;
-        return EquipmentMutation::unequipped;
-    }
-
-    if (selected_item_is_weapon) {
-        record.ammo_rounds = current_item_is_weapon
-            ? scale_ammo_percent_to_capacity(
-                  active_weapon_ammo_percent(old_rounds_or_percent,
-                                             old_item_factor),
-                  selected_item_factor)
-            : convert_equipped_ammo(carried_percent, 0U,
-                                    selected_item_factor);
-    } else {
-        // A weapon switching to gear leaves its normalized percentage in
-        // +0x4E; gear and unequipped states already carry that percentage.
-        record.ammo_rounds = carried_percent;
-    }
-    record.equipped_inventory_slot = static_cast<std::int8_t>(selected.slot);
-    record.equipped_item_code = selected.item_code;
-    return EquipmentMutation::equipped;
-}
-
-bool can_trade_selected_item(const std::uint8_t item_code) {
-    return item_code < 0x17U || item_code >= 0x2CU;
-}
-
-bool transfer_selected_item(
-    RunnerRecordFields& source,
-    const SelectedInventoryItem& selected,
-    RunnerRecordFields& recipient,
-    const std::size_t recipient_slot) {
-    if (selected.slot >= source.inventory_item_codes.size() ||
-        recipient_slot >= recipient.inventory_item_codes.size() ||
-        source.inventory_item_codes[selected.slot] != selected.item_code ||
-        selected.item_code == 0U ||
-        recipient.inventory_item_codes[recipient_slot] != 0U ||
-        !can_trade_selected_item(selected.item_code)) {
-        return false;
-    }
-
-    recipient.inventory_item_codes[recipient_slot] = selected.item_code;
-    recipient.inventory_phase_bytes[recipient_slot] =
-        selected.item_code >= 0x2CU ? 0U : selected.phase;
-
-    if (source.equipped_inventory_slot >= 0 &&
-        static_cast<std::size_t>(source.equipped_inventory_slot) ==
-            selected.slot) {
-        source.equipped_inventory_slot = -1;
-        source.equipped_item_code = 0U;
-        source.ammo_rounds = 0U;
-    }
-    if (selected.item_code >= 0x2CU &&
-        source.equipped_armor_index ==
-            static_cast<std::uint8_t>(selected.item_code - 0x2BU)) {
-        source.equipped_armor_index = 0U;
-    }
-    source.inventory_item_codes[selected.slot] = 0U;
-    source.inventory_phase_bytes[selected.slot] = 0U;
-    return true;
 }
 
 namespace {
@@ -354,8 +211,7 @@ InventoryTradeResult begin_inventory_trade(
         selected.slot >= records[source_slot].inventory_item_codes.size() ||
         records[source_slot].inventory_item_codes[selected.slot] !=
             selected.item_code ||
-        selected.item_code == 0U ||
-        !can_trade_selected_item(selected.item_code)) {
+        selected.item_code == 0U) {
         return inventory_trade_result(InventoryTradeEvent::transfer_failed,
                                       state);
     }
@@ -376,7 +232,7 @@ InventoryTradeResult begin_inventory_trade(
 }
 
 InventoryTradeResult advance_inventory_trade(
-    std::array<RunnerRecordFields, kInventoryTradePartySlotCount>& records,
+    const std::array<RunnerRecordFields, kInventoryTradePartySlotCount>& records,
     const std::array<bool, kInventoryTradePartySlotCount>& active_slots,
     InventoryTradeState& state,
     const InventoryTradeInput& input) {
@@ -407,14 +263,9 @@ InventoryTradeResult advance_inventory_trade(
         return inventory_trade_result(event, state);
     }
 
-    const auto transferred = transfer_selected_item(
-        records[state.source_slot], state.selected_item,
-        records[state.recipient_slot], state.recipient_inventory_slot);
     state.open = false;
-    return inventory_trade_result(
-        transferred ? InventoryTradeEvent::transferred
-                    : InventoryTradeEvent::transfer_failed,
-        state);
+    return inventory_trade_result(InventoryTradeEvent::transfer_requested,
+                                  state);
 }
 
 } // namespace shadowrun::ghidra_conversion

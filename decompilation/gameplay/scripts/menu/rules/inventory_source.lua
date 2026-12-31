@@ -1,5 +1,138 @@
 -- Adapt the packed source inventory representation at the shared model edge.
 local M = {}
+local ItemCatalog = require("items")
+local Items = ItemCatalog.catalog
+local Layout = require("data.inventory").layouts.player
+
+local function cell(slot)
+    return { column = slot % Layout.columns, row = slot // Layout.columns }
+end
+
+function M.transfer_source_item(selected_slot, selected_code, destination_slot,
+                                source_equipped_slot, source_equipped_code,
+                                source_rounds, source_armor, ...)
+    local values = { ... }
+    if #values ~= 48 or selected_slot < 0 or selected_slot >= 8 or
+       source_equipped_slot < -1 or source_equipped_slot >= 8 or
+       destination_slot < 0 or destination_slot >= 8 or
+       values[selected_slot + 1] ~= selected_code or
+       values[destination_slot + 25] ~= 0 then return { 0 } end
+    local definition = Items[selected_code]
+    if definition == nil then return { 0 } end
+    local selected_cell = cell(selected_slot)
+    local selected = {
+        id = definition.id,
+        source_inventory_code = selected_code,
+        source_phase = values[selected_slot + 9],
+        newly_purchased_firearm = values[selected_slot + 17] ~= 0,
+        cell = selected_cell,
+    }
+    local selected_equipped = source_equipped_slot == selected_slot
+    local equipped_definition = source_equipped_slot >= 0 and
+        values[source_equipped_slot + 1] == source_equipped_code and
+        Items[source_equipped_code] or nil
+    local armor_definition = source_armor > 0 and Items[0x2B + source_armor]
+    local source = {
+        dimensions = Layout,
+        stock = "depletes",
+        equipment = { selected },
+        rounds = source_rounds,
+        equipped_weapon_id = equipped_definition and equipped_definition.id,
+        equipped_weapon_cell = source_equipped_slot >= 0 and
+            cell(source_equipped_slot) or nil,
+        equipped_armor_id = armor_definition and armor_definition.id,
+    }
+    local destination = { dimensions = Layout, stock = "depletes", items = {} }
+    local Inventory = require("menu.rules.inventory")
+    if not Inventory.transfer(source, selected, destination,
+                              cell(destination_slot)) then
+        return { 0 }
+    end
+    if selected_equipped then source.rounds = 0 end
+    local received = Inventory.at_cell(destination, cell(destination_slot))
+    local source_weapon = source.equipped_weapon_id and
+        ItemCatalog.by_id[source.equipped_weapon_id]
+    local source_armor = source.equipped_armor_id and
+        ItemCatalog.by_id[source.equipped_armor_id]
+    local received_item = Items[received.source_inventory_code]
+    return {
+        1,
+        source.equipped_weapon_cell and
+            source.equipped_weapon_cell.row * Layout.columns +
+                source.equipped_weapon_cell.column or -1,
+        source_weapon and source_weapon.source_inventory_code or 0,
+        source.rounds,
+        source_armor and source_armor.source_inventory_code - 0x2B or 0,
+        received.source_inventory_code,
+        received_item.use_profile == "armor" and 0 or received.source_phase,
+        received.newly_purchased_firearm and 1 or 0,
+    }
+end
+
+function M.classify_source_item(item_code, pending_medical)
+    local item = Items[item_code]
+    if not item then return { 0 } end
+    local branch = require("menu.rules.inventory").classify(
+        { id = item.id }, pending_medical)
+    return { ({ first_aid = 1, automatic_use = 2,
+        weapon_or_gear = 3, armor = 4 })[branch] or 0 }
+end
+
+function M.can_trade_source_item(item_code)
+    local item = Items[item_code]
+    return { item and require("menu.rules.inventory").can_trade(
+        { id = item.id }) and 1 or 0 }
+end
+
+function M.toggle_source_equipment(selected_slot, item_code, equipped_slot,
+                                   equipped_code, rounds, armor, phase, purchase)
+    if selected_slot < 0 or selected_slot >= 8 then
+        return { 0 }
+    end
+    local item = Items[item_code]
+    if not item then return { 0 } end
+    local selected = { id = item.id, cell = cell(selected_slot) }
+    selected.source_inventory_code = item_code
+    selected.source_phase = phase
+    selected.newly_purchased_firearm = purchase ~= 0
+    selected.armor_marker_id = item.use_profile == "armor" and
+        phase ~= 0 and item.id or nil
+    local old_item = Items[equipped_code]
+    local runner = {
+        dimensions = Layout,
+        items = { selected },
+        rounds = rounds,
+        equipped_weapon_id = old_item and old_item.weapon and old_item.id,
+        equipped_weapon_cell = equipped_slot >= 0 and
+            cell(equipped_slot) or nil,
+        equipped_armor_id = armor > 0 and Items[0x2B + armor].id or nil,
+    }
+    local old_capacity = old_item and old_item.weapon and
+        old_item.weapon.magazine_capacity or 0
+    local new_capacity = item.weapon and item.weapon.magazine_capacity or 0
+    local status = require("menu.rules.inventory").toggle_equipment(
+        runner, selected, old_capacity, new_capacity)
+    local code = runner.equipped_weapon_id and
+        ItemCatalog.by_id[runner.equipped_weapon_id].source_inventory_code or 0
+    local source_armor = runner.equipped_armor_id and
+        ItemCatalog.by_id[runner.equipped_armor_id].source_inventory_code - 0x2B or 0
+    if item.use_profile == "armor" then
+        selected.source_phase = selected.armor_marker_id and
+            item_code - 0x2B or 0
+    end
+    return {
+        ({ invalid = 6, rejected = 5, armor_unequipped = 4,
+           armor_equipped = 3, unequipped = 2, equipped = 1 })[status] or 0,
+        runner.equipped_weapon_cell and
+            runner.equipped_weapon_cell.row * Layout.columns +
+                runner.equipped_weapon_cell.column or -1,
+        code,
+        runner.rounds,
+        source_armor,
+        selected.source_phase,
+        selected.newly_purchased_firearm and 1 or 0,
+    }
+end
 
 function M.first_empty_slot(items, dimensions)
     if type(items) ~= "table" then return nil end

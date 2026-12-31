@@ -159,6 +159,10 @@ def item_rows(data: bytes, profiles: dict[int, dict[str, str]]) -> str:
             semantic_fields.append(
                 f'value_property = "{profile["value_property"]}"'
             )
+        if profile["use_effect_profile"]:
+            semantic_fields.append(
+                f'use_effect_profile = "{profile["use_effect_profile"]}"'
+            )
         rows.append(
             f'    ["{runtime_id}"] = Item{{ id = "{runtime_id}", '
             f'name = "{source_text(data[base:base + 0x1A])}", '

@@ -1,4 +1,4 @@
-code	name	kind_repo	cat_ptr_1A	detail_ptr_1E	w22	b24	b25	b26	b27	w28	w2A	w2C	w2E	meaning	tradeable	discardable	use_profile	fixed_cell	value_property
+code	name	kind_repo	cat_ptr_1A	detail_ptr_1E	w22	b24	b25	b26	b27	w28	w2A	w2C	w2E	meaning	tradeable	discardable	use_profile	fixed_cell	value_property	use_effect_profile
 01	Streetline Special	firearm	0D17DC	000CCA4A	100	6	0	4	0	0000	0000	0000	0000	w22 price, b24 magazine/qty, b25 damage class (0x166AD4 idx), b26 power, b27 motion	true	true	equip		loaded_rounds
 02	Model 101T Light Pistol	firearm	0D17DC	000CCAA4	350	12	0	6	0	0000	0000	0000	0000	w22 price, b24 magazine/qty, b25 damage class (0x166AD4 idx), b26 power, b27 motion	true	true	equip		loaded_rounds
 03	American L36 Light Pistol	firearm	0D17DC	000CCAFE	300	11	0	6	0	0000	0000	0000	0000	w22 price, b24 magazine/qty, b25 damage class (0x166AD4 idx), b26 power, b27 motion	true	true	equip		loaded_rounds
@@ -14,9 +14,9 @@ code	name	kind_repo	cat_ptr_1A	detail_ptr_1E	w22	b24	b25	b26	b27	w28	w2A	w2C	w2E
 0D	Frag Grenade	grenade	0D180C	000CCE82	300	6	2	8	0	0000	0000	0000	0000	w22 price, b24 magazine/qty, b25 damage class (0x166AD4 idx), b26 power, b27 motion	true	true	equip		uses_remaining
 0E	Scatter Grenade	grenade	0D180C	000CCE82	180	6	1	6	0	0000	0000	0000	0000	w22 price, b24 magazine/qty, b25 damage class (0x166AD4 idx), b26 power, b27 motion	true	true	equip		uses_remaining
 0F	Concussion Grenade	grenade	0D180C	000CCE82	180	6	1	10	0	0000	0000	0000	0000	w22 price, b24 magazine/qty, b25 damage class (0x166AD4 idx), b26 power, b27 motion	true	true	equip		uses_remaining
-10	Medkit	medical_kit	0D1824	000CCEDC	200	6	0	0	0	0000	0000	0000	0000	w22 price	true	true	first_aid		uses_remaining
-11	Stim Patch	stim_patch	0D1830	000CCF36	300	6	0	0	0	0000	0000	0000	0000	w22 price	true	true	first_aid		uses_remaining
-12	Trauma Patch	trauma_patch	0D1830	000CCF36	300	6	0	0	0	0000	0000	0000	0000	w22 price	true	true	first_aid		uses_remaining
+10	Medkit	medical_kit	0D1824	000CCEDC	200	6	0	0	0	0000	0000	0000	0000	w22 price	true	true	first_aid		uses_remaining	medkit
+11	Stim Patch	stim_patch	0D1830	000CCF36	300	6	0	0	0	0000	0000	0000	0000	w22 price	true	true	first_aid		uses_remaining	stim_patch
+12	Trauma Patch	trauma_patch	0D1830	000CCF36	300	6	0	0	0	0000	0000	0000	0000	w22 price	true	true	first_aid		uses_remaining	trauma_patch
 13	Fetish	fetish	0D189C	000CCF90	500	0	0	0	0	0000	0000	0000	0000	w22 price	true	true	automatic_use		uses_remaining
 14	Maglock Passkey	passkey	0D1848	000CCFEA	10000	0	0	0	0	0000	0000	0000	0000	w22 price	true	true	automatic_use		rating
 15	Electronic Kit	electronic_kit	0D1854	000CD044	1000	0	0	0	0	0000	0000	0000	0000	w22 price	true	true	equip

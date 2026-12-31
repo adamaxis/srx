@@ -183,7 +183,7 @@ local function clear_equipped_weapon(runner)
 end
 
 function M.mark_newly_purchased(item)
-    if not is_firearm(item and item.id) then return false end
+    if not is_firearm(item) then return false end
     item.newly_purchased_firearm = true
     return true
 end
@@ -300,11 +300,11 @@ function M.remove_item(runner, selected, discard, preview)
     return M.set_cell(runner, item.cell, nil)
 end
 
-function M.consume_uses(items, item_id, remaining)
+function M.consume_uses(items, item_id, remaining, selected)
     local changed = false
     for index = #items, 1, -1 do
         local item = items[index]
-        if item.id == item_id then
+        if item.id == item_id and (selected == nil or item == selected) then
             local uses = item.uses_remaining or 0
             local consumed = math.min(remaining, uses)
             item.uses_remaining = uses - consumed

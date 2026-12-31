@@ -75144,15 +75144,7 @@ int main(int argc, char** argv) {
                                     source_weapon_capacity(target_item);
                                 auto candidate = profile;
                                 candidate.inventory_item_codes[0U] = old_item;
-                                candidate.inventory_item_codes[1U] =
-                                    target_item;
-                                candidate.inventory_phase_bytes[0U] = 0U;
-                                candidate.inventory_phase_bytes[1U] = 0U;
-                                candidate.equipped_inventory_slot = 0;
-                                candidate.equipped_item_code = old_item;
-                                candidate.ammo_rounds =
-                                    static_cast<std::uint8_t>(rounds);
-                                const auto before = candidate;
+                                candidate.inventory_item_codes[1U] = target_item;
                                 const auto selected =
                                     read_selected_inventory_item(candidate,
                                                                 1U, 0U);
@@ -75165,16 +75157,10 @@ int main(int argc, char** argv) {
                                         percent, target_capacity);
                                 if (!selected || selected->slot != 1U ||
                                     selected->item_code != target_item ||
-                                    toggle_selected_equipment(
-                                        candidate, *selected, old_capacity,
-                                        target_capacity) !=
-                                        EquipmentMutation::equipped ||
-                                    candidate.equipped_inventory_slot != 1 ||
-                                    candidate.equipped_item_code !=
-                                        target_item ||
-                                    candidate.ammo_rounds != expected_rounds ||
-                                    !profile_action_facts_unchanged(candidate,
-                                                                    before)) {
+                                    convert_equipped_ammo(
+                                        static_cast<std::uint8_t>(rounds),
+                                        old_capacity, target_capacity) !=
+                                        expected_rounds) {
                                     std::cerr
                                         << "field weapon ammo matrix: "
                                         << expected.slug << " old="
@@ -80747,23 +80733,6 @@ int main(int argc, char** argv) {
                               << l36_unequipped_matches << ")\n";
                     return 3;
                 }
-                const auto same_equipment_state =
-                    [](const RunnerRecordFields& left,
-                       const RunnerRecordFields& right,
-                       const std::size_t slot) {
-                        return left.equipped_inventory_slot ==
-                                   right.equipped_inventory_slot &&
-                               left.equipped_item_code ==
-                                   right.equipped_item_code &&
-                               left.equipped_armor_index ==
-                                   right.equipped_armor_index &&
-                               left.ammo_rounds == right.ammo_rounds &&
-                               left.inventory_item_codes[slot] ==
-                                   right.inventory_item_codes[slot] &&
-                               left.inventory_phase_bytes[slot] ==
-                                   right.inventory_phase_bytes[slot];
-                    };
-
                 // Seed two ROM-defined weapons to exercise the complete
                 // weapon -> stored percentage -> different weapon path. The
                 // US ROM's D4540 +0x24 values are 6 for item 1 and 12 for
@@ -80967,23 +80936,21 @@ int main(int argc, char** argv) {
                                  "disappeared before equip\n";
                     return 3;
                 }
-                auto expected_after_equip = before_equip;
-                const auto selected_branch = classify_selected_item(
-                    selected->item_code, true);
-                const auto expected_mutation =
-                    toggle_selected_equipment(
-                        expected_after_equip, *selected,
-                        item_factor(before_equip.equipped_item_code),
-                        item_factor(selected->item_code));
+                const auto old_capacity =
+                    item_factor(before_equip.equipped_item_code);
+                const auto expected_rounds = static_cast<std::uint8_t>(
+                    (static_cast<unsigned>(before_equip.ammo_rounds) * 100U +
+                     old_capacity - 1U) / old_capacity);
                 press(0x40U);
                 const auto& after_equip = field_scene.active_runner_record();
-                if ((selected_branch == SelectedItemBranch::weapon_or_gear ||
-                     selected_branch == SelectedItemBranch::armor) &&
-                    (expected_mutation == EquipmentMutation::invalid_selection ||
-                     expected_mutation == EquipmentMutation::rejected_item_action ||
-                     !same_equipment_state(after_equip,
-                                            expected_after_equip,
-                                            selected->slot))) {
+                if (after_equip.equipped_item_code != 0U ||
+                    after_equip.equipped_armor_index !=
+                        before_equip.equipped_armor_index ||
+                    after_equip.ammo_rounds != expected_rounds ||
+                    after_equip.inventory_item_codes[selected->slot] !=
+                        before_equip.inventory_item_codes[selected->slot] ||
+                    after_equip.inventory_phase_bytes[selected->slot] !=
+                        before_equip.inventory_phase_bytes[selected->slot]) {
                     std::cerr << "field action dump: equip mutation diverged "
                                  "from converted typed result\n";
                     return 3;
@@ -81004,10 +80971,6 @@ int main(int argc, char** argv) {
                               << ", selected-code="
                               << static_cast<int>(selected->item_code)
                               << ", selected-slot=" << selected->slot
-                              << ", branch="
-                              << static_cast<int>(selected_branch)
-                              << ", expected-mutation="
-                              << static_cast<int>(expected_mutation)
                               << ", before-equipped-slot="
                               << static_cast<int>(before_equip
                                                       .equipped_inventory_slot)
@@ -83290,14 +83253,18 @@ int main(int argc, char** argv) {
                     find_us_item_definition(ricky_equipped_item);
                 if (!ricky_item || ricky_item_definition == nullptr ||
                     ricky_item->item_code != ricky_equipped_item ||
-                    toggle_selected_equipment(
-                        ricky_unarmed, *ricky_item,
-                        ricky_item_definition->source_combat_factor,
-                        ricky_item_definition->source_combat_factor) !=
-                        EquipmentMutation::unequipped ||
-                    ricky_unarmed.equipped_inventory_slot != -1 ||
-                    ricky_unarmed.equipped_item_code != 0U ||
-                    ricky_unarmed.ammo_rounds == 0U ||
+                    ricky_equipped_slot < 0) {
+                    std::cerr << "field HUD party QA: Ricky's source weapon "
+                                 "is not selected for unequip\n";
+                    return 3;
+                }
+                ricky_unarmed.ammo_rounds = static_cast<std::uint8_t>(
+                    (static_cast<unsigned>(ricky_unarmed.ammo_rounds) * 100U +
+                     ricky_item_definition->source_combat_factor - 1U) /
+                    ricky_item_definition->source_combat_factor);
+                ricky_unarmed.equipped_inventory_slot = -1;
+                ricky_unarmed.equipped_item_code = 0U;
+                if (ricky_unarmed.ammo_rounds == 0U ||
                     ricky_unarmed.ammo_rounds >=
                         kFieldHudAmmoCounterCount) {
                     std::cerr << "field HUD party QA: Ricky's unarmed state "

@@ -48,26 +48,26 @@ function M.use(user, selected, t, roll)
        (item.uses_remaining or 0) <= 0 then
         return nil
     end
-    local kind = Items[item.id] and Items[item.id].kind
-    if kind == "medical_kit" then
+    local profile = Items[item.id] and Items[item.id].use_effect_profile
+    if profile == "medkit" then
         if t.physical == 10 and t.stun == 10 then return E.MenuMessage.NOT_INJURED end
         local s = roll(user.skills[E.RunnerSkill.BIOTECH], M.difficulty(t))
         local d = s == 0 and 1 or s
         phys(t, d); mental(t, d); revive(t)
         t.first_aid_continuation = M.REVIVED_CONTINUATION
-        Inventory.consume_uses(user.equipment, item.id, 1)
+        Inventory.consume_uses(user.equipment, item.id, 1, item)
         return E.MenuMessage.FIRST_AID_USED
     end
-    if kind == "stim_patch" then
+    if profile == "stim_patch" then
         if t.stun == 10 then return E.MenuMessage.NOT_INJURED end
         mental(t, 2); if t.physical ~= 0 then revive(t) end
-    elseif kind == "trauma_patch" then
+    elseif profile == "trauma_patch" then
         if t.physical == 10 then return E.MenuMessage.NOT_INJURED end
         phys(t, 2); if t.stun ~= 0 then revive(t) end
     else
         return nil
     end
-    Inventory.consume_uses(user.equipment, item.id, 1)
+    Inventory.consume_uses(user.equipment, item.id, 1, item)
     return E.MenuMessage.SLAP_PATCH_USED
 end
 return M

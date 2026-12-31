@@ -2009,147 +2009,6 @@ void FieldSceneRuntime::advance_command_overview_clips(
     refresh_command_overview_combat_bars();
 }
 
-void FieldSceneRuntime::dispatch_command_overview_inventory_action(
-    const InventoryActionResult& result) {
-    if (!result.item.has_value() || !result.choice.has_value()) {
-        source_boundary("field.command_overview.inventory_action.missing_dispatch");
-        command_overview_inventory_action_active_ = false;
-        command_overview_selected_inventory_item_.reset();
-        return;
-    }
-
-    command_overview_selected_inventory_item_ = result.item;
-    const auto source_choice = static_cast<std::uint8_t>(*result.choice);
-    if (source_choice < 2U) {
-        source_boundary(
-            "field.command_overview.inventory_action.choice_unresolved");
-        command_overview_inventory_action_active_ = false;
-        command_overview_selected_inventory_item_.reset();
-        return;
-    }
-    const auto choice_index = static_cast<std::size_t>(source_choice - 2U);
-    if (choice_index >=
-        field_menu_text_.inventory_action_choice_ids.size()) {
-        source_boundary(
-            "field.command_overview.inventory_action.choice_unresolved");
-        command_overview_inventory_action_active_ = false;
-        command_overview_selected_inventory_item_.reset();
-        return;
-    }
-    const auto& choice_id =
-        field_menu_text_.inventory_action_choice_ids[choice_index];
-    if (choice_id == "equip_or_use") {
-        const auto branch = result.branch.value_or(
-            classify_selected_item(result.item->item_code, true));
-        if (branch == SelectedItemBranch::weapon_or_gear ||
-            branch == SelectedItemBranch::armor) {
-            const auto item_factor = [this](const std::uint8_t item_code) {
-                return weapon_magazine_capacity_for_item(item_code)
-                    .value_or(0U);
-            };
-            const auto mutation = toggle_selected_equipment(
-                active_runner_record(), *result.item,
-                item_factor(active_runner_record().equipped_item_code),
-                item_factor(result.item->item_code));
-            if (mutation == EquipmentMutation::invalid_selection ||
-                mutation == EquipmentMutation::rejected_item_action) {
-                source_boundary(
-                    "field.command_overview.inventory_action.equipment_rejected");
-            } else {
-                source_boundary(
-                    "field.command_overview.inventory_action.equipment_mutated");
-                refresh_field_hud_runner_slot();
-                refresh_command_overview_combat_bars();
-                refresh_command_overview_item_detail();
-            }
-        } else if (branch == SelectedItemBranch::first_aid) {
-            begin_command_overview_first_aid();
-            // First Aid spans multiple controller frames, so its target and
-            // result states retain the selected slot until the nested menu
-            // returns. Other one-shot item actions clear it below.
-            command_overview_inventory_action_active_ = false;
-            return;
-        } else if (branch == SelectedItemBranch::automatic_use) {
-            command_overview_automatic_use_state_ =
-                CommandOverviewAutomaticUseState::result_wait;
-            command_overview_inventory_action_active_ = false;
-            source_boundary(
-                "field.command_overview.inventory_action.automatic_use_opened");
-            return;
-        }
-        command_overview_inventory_action_active_ = false;
-        command_overview_selected_inventory_item_.reset();
-        return;
-    }
-
-    if (choice_id == "discard") {
-        if (!discard_inventory_source_item(
-                game_scripts_, active_runner_record(), result.item->slot,
-                true).value_or(false)) {
-            command_overview_action_message_ =
-                CommandOverviewActionMessage::cannot_discard;
-            command_overview_inventory_action_active_ = false;
-            source_boundary(
-                "field.command_overview.inventory_action.discard_rejected");
-            return;
-        }
-        // ROM 0x12634 enters the source two-choice prompt before 0x1275C
-        // clears possession. The converted MenuConfirmationState is retained
-        // as typed host state; this is advanced one source frame at a time in
-        // the Qt loop instead of blocking the event loop.
-        command_overview_discard_confirmation_ = MenuConfirmationState{};
-        command_overview_discard_confirmation_active_ = true;
-        command_overview_inventory_action_active_ = true;
-        source_boundary(
-            "field.command_overview.inventory_action.discard_confirmation_opened");
-        return;
-    }
-
-    if (choice_id == "trade") {
-        if (!can_trade_selected_item(result.item->item_code)) {
-            command_overview_action_message_ =
-                CommandOverviewActionMessage::cannot_trade;
-            command_overview_inventory_action_active_ = false;
-            source_boundary(
-                "field.command_overview.inventory_action.trade_rejected");
-            return;
-        }
-
-        std::array<bool, kInventoryTradePartySlotCount> active_slots{};
-        for (std::size_t slot = 0; slot < active_slots.size(); ++slot) {
-            active_slots[slot] = field_party_roster_.slot_active(slot);
-        }
-        const auto trade = begin_inventory_trade(
-            field_party_roster_.records(), active_slots,
-            field_party_roster_.active_slot(), *result.item,
-            command_overview_inventory_trade_);
-        command_overview_inventory_action_active_ = false;
-        if (trade.event == InventoryTradeEvent::no_recipient) {
-            command_overview_selected_inventory_item_.reset();
-            source_boundary(
-                "field.command_overview.inventory_action.trade_no_recipient");
-            return;
-        }
-        if (trade.event != InventoryTradeEvent::recipient_opened) {
-            command_overview_selected_inventory_item_.reset();
-            source_boundary(
-                "field.command_overview.inventory_action.trade_open_failed");
-            return;
-        }
-        source_boundary(
-            trade.recipient_inventory_full
-                ? "field.command_overview.inventory_action.trade_recipient_full"
-                : "field.command_overview.inventory_action.trade_recipient_opened");
-        return;
-    }
-
-    if (choice_id != "cancel") {
-        source_boundary(
-            "field.command_overview.inventory_action.choice_unresolved");
-    }
-    command_overview_inventory_action_active_ = false;
-    command_overview_selected_inventory_item_.reset();
-}
 
 void FieldSceneRuntime::advance_command_overview_discard_confirmation(
     const std::uint16_t controller_events) {
@@ -2275,15 +2134,33 @@ void FieldSceneRuntime::advance_command_overview_inventory_trade(
         source_boundary(
             "field.command_overview.inventory_action.trade_finished");
         break;
-    case InventoryTradeEvent::transferred:
+    case InventoryTradeEvent::transfer_requested: {
+        auto& records = field_party_roster_.records();
+        const auto& selected = command_overview_inventory_trade_.selected_item;
+        const auto transferred = transfer_inventory_source_item(
+            game_scripts_,
+            records[command_overview_inventory_trade_.source_slot],
+            selected.slot, selected.item_code,
+            records[result.recipient_slot], result.recipient_inventory_slot);
+        if (!transferred.has_value()) {
+            failure_ = game_scripts_.failure();
+        }
+        if (transferred.has_value() && *transferred) {
+            command_overview_selected_inventory_item_.reset();
+            command_overview_inventory_action_active_ = false;
+            refresh_field_hud_runner_slot();
+            refresh_command_overview_combat_bars();
+            refresh_command_overview_item_detail();
+            source_boundary(
+                "field.command_overview.inventory_action.trade_transferred");
+            break;
+        }
         command_overview_selected_inventory_item_.reset();
         command_overview_inventory_action_active_ = false;
-        refresh_field_hud_runner_slot();
-        refresh_command_overview_combat_bars();
-        refresh_command_overview_item_detail();
         source_boundary(
-            "field.command_overview.inventory_action.trade_transferred");
+            "field.command_overview.inventory_action.trade_transfer_failed");
         break;
+    }
     case InventoryTradeEvent::transfer_failed:
         command_overview_selected_inventory_item_.reset();
         command_overview_inventory_action_active_ = false;

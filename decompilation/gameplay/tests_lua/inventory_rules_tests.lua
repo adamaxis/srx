@@ -47,7 +47,8 @@ check(Inventory.set_cell(member, cleared, nil) and
       "first free player cell follows row-major visual order")
 check(Inventory.percent(15, 30) == 50 and
       Inventory.percent(1, 6) == 17 and Inventory.scale(50, 30) == 15 and
-      Inventory.scale(100, 64) == 64 and Inventory.percent(12, 0) == 0,
+      Inventory.scale(100, 64) == 64 and Inventory.percent(12, 0) == 0 and
+      Inventory.percent(1, 7) == 15 and Inventory.scale(15, 50) == 8,
       "ammo ratios keep their exact integer results")
 check(table.concat(Inventory.consume_source_item(
           13, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0), ",") ==
@@ -91,6 +92,20 @@ check(Inventory.can_trade(first_aid_item) and
           protected_item, true, true),
       "action and removal rules read profiles and flags")
 
+local purchased_weapon = item("fixture", 0, 0, {
+    flags = { tradeable = true, discardable = true },
+    use_profile = "equip",
+    weapon = { magazine_capacity = 12 },
+})
+local weapon_stock = Inventory.offer_container({ purchased_weapon })
+local buyer = { dimensions = Layouts.player, equipment = {} }
+local purchase = Inventory.purchase_item(
+    weapon_stock, purchased_weapon, buyer, 500, 100)
+check(purchase.status == "purchased" and purchase.funds == 400 and
+      buyer.equipment[1].newly_purchased_firearm and
+      weapon_stock.items[1] == purchased_weapon,
+      "shop purchase marks only the copied firearm for first equip")
+
 local Items = require("items")
 local old_weapon = item("streetline", 0, 0)
 local next_weapon = item("model_101t", 1, 0)
@@ -108,4 +123,94 @@ check(Inventory.toggle_equipment(weapon_runner, next_weapon,
       weapon_runner.equipped_weapon_id == next_weapon.id and
       weapon_runner.rounds == 6,
       "weapon profile supplies capacity to the shared equipment rule")
+check(Inventory.toggle_equipment(weapon_runner, next_weapon,
+          next_capacity, next_capacity) == "unequipped" and
+      weapon_runner.rounds == 50 and
+      Inventory.toggle_equipment(weapon_runner, next_weapon,
+          0, next_capacity) == "equipped" and weapon_runner.rounds == 6,
+      "unequip and re-equip preserve the loaded percentage")
+
+local eleven_round = item("american_l36", 0, 0)
+local eleven_capacity = Items.by_id[eleven_round.id].weapon.magazine_capacity
+local eleven_runner = {
+    dimensions = Layouts.player,
+    items = { eleven_round },
+    equipped_weapon_id = eleven_round.id,
+    equipped_weapon_cell = eleven_round.cell,
+    rounds = 4,
+}
+check(Inventory.toggle_equipment(eleven_runner, eleven_round,
+          eleven_capacity, eleven_capacity) ==
+          "unequipped" and eleven_runner.rounds == 37 and
+      Inventory.toggle_equipment(eleven_runner, eleven_round,
+          0, eleven_capacity) ==
+          "equipped" and eleven_runner.rounds == 4,
+      "eleven-round magazines keep the ROM's rounded fill percentage")
+
+local seven_round = item("streetline", 0, 0)
+local fifty_round = item("security_500", 1, 0)
+local seven_capacity = Items.by_id[seven_round.id].weapon.magazine_capacity
+local fifty_capacity = Items.by_id[fifty_round.id].weapon.magazine_capacity
+local direct_switch = {
+    dimensions = Layouts.player,
+    items = { seven_round, fifty_round },
+    equipped_weapon_id = seven_round.id,
+    equipped_weapon_cell = seven_round.cell,
+    rounds = 1,
+}
+check(Inventory.toggle_equipment(direct_switch, fifty_round,
+          seven_capacity, fifty_capacity) ==
+          "equipped" and direct_switch.rounds == 4,
+      "direct firearm switching converts the carried fill percentage")
+
+local gear = item("electronic_kit", 1, 0)
+local gear_switch_target = item("security_500", 2, 0)
+local gear_switch = {
+    dimensions = Layouts.player,
+    items = { seven_round, gear, gear_switch_target },
+    equipped_weapon_id = seven_round.id,
+    equipped_weapon_cell = seven_round.cell,
+    rounds = 1,
+}
+check(Inventory.toggle_equipment(gear_switch, gear,
+          seven_capacity, 0) == "equipped" and gear_switch.rounds == 17 and
+      Inventory.toggle_equipment(gear_switch, gear_switch_target,
+          0, fifty_capacity) ==
+          "equipped" and gear_switch.rounds == 4,
+      "switching through gear preserves the carried fill percentage")
+
+local armor_one = item("fixture", 0, 0, {
+    flags = { tradeable = true, discardable = true }, use_profile = "armor",
+})
+local armor_two = item("fixture", 1, 0, {
+    flags = { tradeable = true, discardable = true }, use_profile = "armor",
+})
+local armor_runner = { dimensions = Layouts.player,
+    items = { armor_one, armor_two } }
+check(Inventory.toggle_equipment(armor_runner, armor_one, 0, 0) ==
+          "armor_equipped" and armor_one.armor_marker_id == armor_one.id and
+      Inventory.toggle_equipment(armor_runner, armor_two, 0, 0) ==
+          "armor_unequipped" and armor_runner.equipped_armor_id == nil and
+          armor_two.armor_marker_id == nil and
+      Inventory.toggle_equipment(armor_runner, armor_two, 0, 0) ==
+          "armor_equipped" and armor_runner.equipped_armor_id == armor_two.id,
+      "armor replacement clears then equips the selected cell")
+
+local FirstAid = require("menu.rules.first_aid")
+local function duplicate_aid_use(id, expected)
+    local selected, other = item(id, 0, 0), item(id, 1, 0)
+    selected.uses_remaining, other.uses_remaining = 2, 3
+    local user = { equipment = { selected, other },
+        skills = { [E.RunnerSkill.BIOTECH] = 1 } }
+    local patient = { runner_facts = { lifecycle = {
+        active = true, downed = false, dead = false,
+    } }, attributes = { body = 3 }, physical = 5, stun = 5 }
+    check(FirstAid.use(user, selected, patient, function() return 1 end) ==
+          expected and selected.uses_remaining == 1 and
+          other.uses_remaining == 3,
+          "first aid consumes the selected duplicate: " .. id)
+end
+duplicate_aid_use("medkit", E.MenuMessage.FIRST_AID_USED)
+duplicate_aid_use("stim_patch", E.MenuMessage.SLAP_PATCH_USED)
+duplicate_aid_use("trauma_patch", E.MenuMessage.SLAP_PATCH_USED)
 print("inventory rules tests: " .. checks .. "/" .. checks .. " passed")
