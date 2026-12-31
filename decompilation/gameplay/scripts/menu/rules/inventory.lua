@@ -291,21 +291,16 @@ local function remove(runner, item, discard)
     M.set_cell(runner, item.cell, nil)
 end
 
-function M.remove_item(runner, selected)
+function M.remove_item(runner, selected, discard)
     local item = selected and M.at_cell(runner, selected.cell)
-    if item == nil or item.id ~= selected.id then return false end
-    remove(runner, item, false)
-    return true
-end
-
-function M.discard(runner, selected)
-    local item = selected and M.at_cell(runner, selected.cell)
-    if item == nil or item.id ~= selected.id or not M.can_discard(item) then
+    if item == nil or item.id ~= selected.id or
+       (discard and not M.can_discard(item)) then
         return false
     end
-    remove(runner, item, true)
+    remove(runner, item, discard == true)
     return true
 end
+M.discard = M.remove_item
 
 function M.consume_uses(items, item_id, remaining)
     local changed = false
@@ -329,6 +324,10 @@ end
 function M.set_ammo(runner, rounds, clips)
     runner.rounds = rounds
     runner.clips = clips
+end
+
+function M.set_force(runner, force)
+    runner.force = force
 end
 
 function M.select_spell(runner, pending, force)

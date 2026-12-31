@@ -331,7 +331,7 @@ function Force.input(st, events, ctx)
     if delta ~= 0 then
         st.force = math.max(1, math.min(st.entry.force_limit, st.force + delta))
         local party = ctx.game.party()
-        party[ctx.game.active_slot()].force = st.force
+        Inventory.set_force(party[ctx.game.active_slot()], st.force)
         ctx.game.commit_party(party)
         force_view(st, ctx)
         ctx.redraw(R.SUBMENU)

@@ -282,7 +282,7 @@ r6:frame(P.LEFT); check(st(r6).sel.column == 2 and
       "FDFE cursor column offset uses 32-pixel stride [C]")
 r6:frame(P.DOWN); check(st(r6).sel.row == 0, "single row: no row move")
 r6:frame(P.A); check(top(r6) == S.MAGIC_FORCE and st(r6).force == 6, "force starts at limit")
-r6:frame(P.RIGHT); check(st(r6).force == 6, "force clamp hi"); r6:frame(P.LEFT); check(st(r6).force == 5, "force -1")
+r6:frame(P.RIGHT); check(st(r6).force == 6, "force clamp hi"); r6:frame(P.LEFT); check(st(r6).force == 5 and g6.party[0].force == 5, "force -1 updates runner through inventory model")
 r6:frame(P.DOWN); check(top(r6) == S.MAGIC_POSTURE, "down -> posture"); r6:frame(P.UP); check(top(r6) == S.MAGIC_FORCE, "up -> force")
 r6:frame(P.DOWN); r6:frame(P.A)
 check(top(r6) == S.MAGIC and g6.party[0].selected_spell_id == "hellblast" and g6.party[0].force == 5 and g6.party[0].equipped_weapon_id == nil and g6.party[0].rounds == 6, "spell equipped with initial force in rounds")
