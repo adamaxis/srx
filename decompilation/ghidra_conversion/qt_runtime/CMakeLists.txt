@@ -3808,11 +3808,8 @@ add_test(NAME shadowrun_ghidra_field_mode_text_runtime
 
 add_executable(shadowrun_ghidra_field_interaction_runtime_test
     tests/field/field_interaction_runtime_test.cpp
-    src/field/field_interaction_runtime.cpp
-    src/field/field_inventory_source.cpp
-    src/dialogue/dialogue_panel_presenter.cpp
-    src/dialogue/dialogue_panel.cpp
-    src/rendering/genesis_image_compositor.cpp
+    ${SHADOWRUN_GHIDRA_QT_GAME_SOURCES}
+    ${SHADOWRUN_GHIDRA_QT_QA_DIAGNOSTIC_SOURCES}
 )
 target_include_directories(shadowrun_ghidra_field_interaction_runtime_test
     PRIVATE ${SHADOWRUN_GHIDRA_QT_RUNTIME_INCLUDE_DIRS})
@@ -3826,7 +3823,8 @@ target_compile_definitions(shadowrun_ghidra_field_interaction_runtime_test PRIVA
     SHADOWRUN_GAMEPLAY_SCRIPT_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/scripts")
 target_link_libraries(shadowrun_ghidra_field_interaction_runtime_test
     PRIVATE shadowrun_gameplay_script_runtime
-            shadowrun_ghidra_conversion_runtime Qt6::Gui)
+            shadowrun_ghidra_conversion_runtime Qt6::Widgets
+            Qt6::Multimedia Qt6::Network)
 add_test(NAME shadowrun_ghidra_field_interaction_runtime
          COMMAND shadowrun_ghidra_field_interaction_runtime_test)
 
