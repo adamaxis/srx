@@ -1,9 +1,12 @@
 -- Runner equipment rules over named item identities and item-specific facts.
 -- The host translates source item records into this positioned equipment list.
 local E = require("enums")
+local Model = require("inventory.model")
 local Items = require("items").by_id
 local B = E.ItemBranch
-local M = { COLUMNS = 2, ROWS = 4 }
+local Layout = Model.PLAYER
+local M = { COLUMNS = Layout.columns, ROWS = Layout.rows }
+M.SHOP_OFFERS = Model.SHOP_OFFERS
 
 local FIRST_AID_KINDS = {
     medical_kit = true, stim_patch = true, trauma_patch = true,
@@ -21,58 +24,28 @@ local TRADEABLE_KINDS = {
 }
 
 function M.cell(column, row)
-    if column < 0 or column >= M.COLUMNS or row < 0 or row >= M.ROWS then
-        return nil
-    end
-    return { column = column, row = row }
+    return Model.cell(Layout, column, row)
 end
 
-function M.same_cell(left, right)
-    return left ~= nil and right ~= nil and
-           left.column == right.column and left.row == right.row
+M.same_cell = Model.same_cell
+M.capacity = Model.capacity
+M.container = function(runner)
+    return Model.container(Layout, runner.equipment)
 end
-
-local function cell_order(cell)
-    return cell.row * M.COLUMNS + cell.column
+M.offer_container = function(items)
+    return Model.container(Model.SHOP_OFFERS, items)
 end
+M.move_cursor = Model.move_cursor
 
 function M.at_cell(runner, cell)
-    if type(runner.equipment) ~= "table" then return nil end
-    for _, item in ipairs(runner.equipment) do
-        if M.same_cell(item.cell, cell) then return item end
-    end
-end
-
-local function equipment_index(runner, cell)
-    if type(runner.equipment) ~= "table" then return nil end
-    for index, item in ipairs(runner.equipment) do
-        if M.same_cell(item.cell, cell) then return index end
-    end
+    return Model.at(M.container(runner), cell)
 end
 
 function M.set_cell(runner, cell, item)
-    if cell == nil then return false end
-    runner.equipment = runner.equipment or {}
-    local index = equipment_index(runner, cell)
-    if item == nil then
-        if index ~= nil then table.remove(runner.equipment, index) end
-        return true
-    end
-
-    item.cell = { column = cell.column, row = cell.row }
-    if index ~= nil then
-        runner.equipment[index] = item
-        return true
-    end
-    local insert_at = #runner.equipment + 1
-    for current, existing in ipairs(runner.equipment) do
-        if cell_order(existing.cell) > cell_order(cell) then
-            insert_at = current
-            break
-        end
-    end
-    table.insert(runner.equipment, insert_at, item)
-    return true
+    local container = M.container(runner)
+    local updated = Model.set(container, cell, item)
+    runner.equipment = container.items
+    return updated
 end
 
 function M.selected(runner, column, row)
@@ -219,12 +192,7 @@ function M.discard(runner, selected)
 end
 
 function M.free_cell(runner)
-    for row = 0, M.ROWS - 1 do
-        for column = 0, M.COLUMNS - 1 do
-            local cell = M.cell(column, row)
-            if M.at_cell(runner, cell) == nil then return cell end
-        end
-    end
+    return Model.first_empty(M.container(runner))
 end
 
 function M.next_recipient(active, source, after)

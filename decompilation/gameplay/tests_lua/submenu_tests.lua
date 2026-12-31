@@ -190,7 +190,7 @@ r3:frame(P.A); r3:frame(P.LEFT); r3:frame(P.B); check(top(r3) == S.COMMAND, "ite
 
 end)
 section('inventory uses positioned item records', function()
-    local member = runner()
+    local member, offers = runner(), Inventory.offer_container({ { cell = { column = 0, row = 0 } }, { cell = { column = 1, row = 0 } }, { cell = { column = 2, row = 0 } }, { cell = { column = 3, row = 0 } }, { cell = { column = 4, row = 0 } }, { cell = { column = 5, row = 0 } } })
     local expected = 1
     for row = 0, Inventory.ROWS - 1 do
         for column = 0, Inventory.COLUMNS - 1 do
@@ -198,13 +198,13 @@ section('inventory uses positioned item records', function()
             Inventory.set_cell(member, position,
                 equipment_item("medkit", column, row))
             local selected = Inventory.selected(member, column, row)
-            check(selected ~= nil and selected.id == "medkit" and
-                  Inventory.same_cell(selected.cell, position),
+            check(selected ~= nil and selected.id == "medkit" and Inventory.same_cell(selected.cell, position) and
+                  Inventory.capacity(Inventory.container(member)) == 8 and Inventory.container(member).dimensions.rows == 4 and Inventory.container(member).dimensions.columns == 2 and Inventory.container(member).options.empty_selectable and (expected ~= 1 or Inventory.same_cell(Inventory.move_cursor(Inventory.container(member), position, "right"), { column = 1, row = 0 })),
                   "inventory cell round-trips at visual position " .. expected)
             expected = expected + 1
         end
     end
-    check(Inventory.free_cell(member) == nil, "full inventory has no free cell")
+    check(Inventory.free_cell(member) == nil and Inventory.capacity(offers) == 8 and offers.dimensions.rows == 1 and offers.dimensions.columns == 8 and not offers.options.empty_selectable and Inventory.same_cell(Inventory.move_cursor(offers, { column = 4, row = 0 }, "right"), { column = 5, row = 0 }) and Inventory.same_cell(Inventory.move_cursor(offers, { column = 5, row = 0 }, "right"), { column = 5, row = 0 }), "full inventory has no free cell")
     local cleared = cell(1, 2)
     Inventory.set_cell(member, cleared, nil)
     local free = Inventory.free_cell(member)
