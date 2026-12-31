@@ -271,11 +271,6 @@ function M.toggle_equipment(runner, selected, old_capacity, new_capacity)
     return "equipped"
 end
 
-function M.discard_source_item(preview, ...)
-    return Source.discard(
-        ItemCatalog.catalog, M.remove_item, PLAYER, preview, ...)
-end
-
 function M.can_trade(item)
     local data = definition(item)
     return data ~= nil and data.flags.tradeable == true

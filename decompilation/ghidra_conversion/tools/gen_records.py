@@ -163,6 +163,14 @@ def item_rows(data: bytes, profiles: dict[int, dict[str, str]]) -> str:
             semantic_fields.append(
                 f'use_effect_profile = "{profile["use_effect_profile"]}"'
             )
+        if profile["pickup_phase_minimum"] not in ("", "-"):
+            semantic_fields.append(
+                'pickup_phase = { '
+                f'minimum = {profile["pickup_phase_minimum"]}, '
+                f'maximum = {profile["pickup_phase_maximum"]}, '
+                f'source = "{profile["pickup_phase_source"]}", '
+                f'confidence = "{profile["pickup_phase_confidence"]}" }}'
+            )
         rows.append(
             f'    ["{runtime_id}"] = Item{{ id = "{runtime_id}", '
             f'name = "{source_text(data[base:base + 0x1A])}", '

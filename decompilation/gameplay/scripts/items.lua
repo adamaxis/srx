@@ -56,6 +56,7 @@ local function define_item(id, asset_index)
         flags = definition.flags,
         use_profile = definition.use_profile,
         use_effect_profile = definition.use_effect_profile,
+        pickup_phase = definition.pickup_phase,
         presentation = {
             icon_resource_key = "items." .. image_family ..
                 ".icons.item." .. image_suffix,

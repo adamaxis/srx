@@ -159,10 +159,24 @@ check(key(no_roll("dynamic_k0d_none00", { actor_kind = "gargoyle",
       "an unlisted profile falls back to the host sprite-kind rule")
 
 local inventory = { 1, 0, 0, 0, 0, 0, 0, 0 }
-check(DeathDrops.needs_pickup_phase_roll({ kind = "item", item_id = "medkit" }, inventory),
-      "0x13446 rolls a phase for every inventory code from Frag up")
-check(not DeathDrops.needs_pickup_phase_roll({ kind = "item", item_id = "predator" }, inventory),
-      "weapons take phase zero without a roll")
+local ItemCatalog = require("items")
+ItemCatalog.by_id.pickup_profile_probe = {
+    source_inventory_code = 0xF0,
+    pickup_phase = { minimum = 2, maximum = 6 },
+}
+ItemCatalog.by_id.fixed_phase_probe = { source_inventory_code = 0xF1 }
+check(DeathDrops.needs_pickup_phase_roll(
+          { kind = "item", item_id = "pickup_profile_probe" }, inventory),
+      "an item with a pickup phase profile requests its roll")
+check(not DeathDrops.needs_pickup_phase_roll(
+          { kind = "item", item_id = "fixed_phase_probe" }, inventory),
+      "an item without a pickup phase profile needs no roll")
+local probe_inventory = { 1, 0, 0, 0, 0, 0, 0, 0 }
+local profiled_pickup = DeathDrops.collect_pickup(
+    { kind = "item", item_id = "pickup_profile_probe" },
+    { inventory_item_codes = probe_inventory }, 4)
+check(profiled_pickup ~= nil and profiled_pickup.phase == 6,
+      "the declared pickup profile supplies its exact minimum and maximum")
 local item_result = DeathDrops.collect_pickup({ kind = "item", item_id = "frag" },
     { inventory_item_codes = inventory }, 3)
 check(item_result ~= nil and item_result.collected and item_result.phase == 5 and

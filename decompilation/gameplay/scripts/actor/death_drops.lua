@@ -3,6 +3,7 @@
 -- creature rules, gates, tables and weighted result; 0x133A6 collects.
 local DeathDrops = {}
 local Inventory = require("menu.rules.inventory")
+local PlayerLayout = require("data.inventory").layouts.player
 
 local MODE_RESOURCE_SCENE = "resource_scene"
 local MODE_ORDINARY = "ordinary"
@@ -15,8 +16,6 @@ local function source_code(item_id)
     return Items.by_id[item_id] and Items.by_id[item_id].source_inventory_code
 end
 
--- 0x13446: inventory codes from Frag (13) up get a rand(5)+2 phase byte.
-local PHASED_FIRST_SOURCE_CODE = 13
 local CLIP_COUNT_LIMIT = 20
 local NUYEN_WORD_MODULUS = 4294967296
 
@@ -202,9 +201,10 @@ end
 function DeathDrops.needs_pickup_phase_roll(pickup, inventory_item_codes)
     if type(pickup) ~= "table" or pickup.kind ~= "item" or
        type(pickup.item_id) ~= "string" then return false end
-    return (source_code(pickup.item_id) or 0) >= PHASED_FIRST_SOURCE_CODE and
+    local definition = Items.by_id[pickup.item_id]
+    return definition ~= nil and definition.pickup_phase ~= nil and
            Inventory.first_empty_slot(
-               inventory_item_codes, Inventory.PLAYER) ~= nil
+               inventory_item_codes, PlayerLayout) ~= nil
 end
 
 function DeathDrops.collect_pickup(pickup, runner, phase_roll)
@@ -214,18 +214,21 @@ function DeathDrops.collect_pickup(pickup, runner, phase_roll)
     if pickup.kind == "item" then
         local phase_bytes = runner.inventory_phase_bytes or
             { 0, 0, 0, 0, 0, 0, 0, 0 }
+        local definition = Items.by_id[pickup.item_id]
         local item_code = source_code(pickup.item_id)
         local slot = Inventory.first_empty_slot(
-            runner.inventory_item_codes, Inventory.PLAYER)
-        if item_code == nil then return nil end
+            runner.inventory_item_codes, PlayerLayout)
+        if item_code == nil or definition == nil then return nil end
         if slot == nil then return { collected = false, kind = "item" } end
         local phase = 0
-        if item_code >= PHASED_FIRST_SOURCE_CODE then
+        if definition.pickup_phase ~= nil then
+            local profile = definition.pickup_phase
+            local range = profile.maximum - profile.minimum + 1
             if type(phase_roll) ~= "number" or phase_roll < 0 or
-               phase_roll >= 5 then
+               phase_roll >= range then
                 return nil
             end
-            phase = phase_roll + 2
+            phase = phase_roll + profile.minimum
         end
         if not Inventory.set_source_item(runner.inventory_item_codes,
            phase_bytes, slot, item_code, phase) then
