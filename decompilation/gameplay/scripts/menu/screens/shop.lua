@@ -3,7 +3,7 @@
 local E = require("enums")
 local T = E.MenuTransition
 local Catalog = require("data.shop_catalog")
-local Accessories = require("data.accessories")
+local Inventory = require("menu.rules.inventory")
 
 local Shop = {}
 
@@ -16,23 +16,13 @@ local function install_accessory(menu, ctx)
     local runner = party[ctx.game.active_slot()]
     local funds = ctx.game.nuyen()
     local slot = menu.action_cursor
-    local cell = { column = slot % 2, row = slot // 2 }
-    local firearm
-    for _, item in ipairs(runner.equipment or {}) do
-        if item.cell and item.cell.column == cell.column and
-           item.cell.row == cell.row then
-            firearm = item
-            break
-        end
-    end
-    if firearm == nil then return "weapon_accessory_firearm_unavailable" end
-    local purchase = Accessories.purchase(
-        menu.weapon_accessory_id, firearm.id, firearm.accessories or 0,
-        funds, 1)
+    local cell = Inventory.cell(slot % Inventory.COLUMNS,
+                                slot // Inventory.COLUMNS)
+    local purchase = Inventory.attach_accessory(
+        runner, cell, menu.weapon_accessory_id, funds, 1)
     if purchase.status ~= "purchased" then
         return "weapon_accessory_" .. purchase.status
     end
-    firearm.accessories = purchase.phase
     ctx.game.set_nuyen(funds - purchase.cost)
     ctx.game.commit_party(party)
     menu.weapon_accessory_id = nil
@@ -48,18 +38,18 @@ function Shop.input(menu, controller_events, ctx)
         return { event = name }
     end
     local function move_cursor(delta)
-        local offers = definition.groups[menu.menu_result == 1 and 1 or menu.selected_action + 1].equipment_upgrade_offers
+        local group_index = menu.menu_result == 1 and 1 or
+                            (menu.selected_action or 0) + 1
+        local offers = definition.groups[group_index].equipment_upgrade_offers
         local maximum = menu.action_panel == 0 and (menu.menu_result == 0 and 3 or 5) or menu.weapon_accessory_id == nil and #offers > 0 and #offers - 1 or 7
-        local candidate = menu.action_cursor + delta
-        if candidate < 0 then
-            candidate = 0
-        elseif candidate > maximum then
-            candidate = maximum
-        end
-        if candidate == menu.action_cursor then return event("no_change") end
-        menu.action_cursor = candidate
+        local position = { column = menu.action_cursor, row = 0 }
+        local direction = delta < 0 and "left" or "right"
+        local moved = Inventory.move_cursor(
+            Inventory.offer_container(maximum + 1), position, direction)
+        if moved.column == menu.action_cursor then return event("no_change") end
+        menu.action_cursor = moved.column
         if menu.action_panel == 0 or menu.menu_result == 1 then
-            menu.selected_action = candidate
+            menu.selected_action = moved.column
         end
         return event("selection_moved")
     end

@@ -1,51 +1,158 @@
 -- Runner equipment rules over named item identities and item-specific facts.
 -- The host translates source item records into this positioned equipment list.
 local E = require("enums")
-local Model = require("inventory.model")
 local Items = require("items").by_id
+local Accessories = require("data.accessories")
+local Data = require("data.inventory")
 local B = E.ItemBranch
-local Layout = Model.PLAYER
-local M = { COLUMNS = Layout.columns, ROWS = Layout.rows }
-M.SHOP_OFFERS = Model.SHOP_OFFERS
-
-local FIRST_AID_KINDS = {
-    medical_kit = true, stim_patch = true, trauma_patch = true,
-}
-local AUTOMATIC_USE_KINDS = {
-    fetish = true, passkey = true, smart_goggles = true,
-    power_focus = true, spell_focus = true, talisman = true,
-    spell_lock = true, totem = true,
-}
-local TRADEABLE_KINDS = {
-    firearm = true, grenade = true, medical_kit = true,
-    stim_patch = true, trauma_patch = true, fetish = true,
-    passkey = true, electronic_kit = true, smart_goggles = true,
-    armor = true,
-}
+local PLAYER = Data.layouts.player
+local SHOP_OFFERS = Data.layouts.shop_offers
+local M = { COLUMNS = PLAYER.columns, ROWS = PLAYER.rows }
+M.PLAYER = PLAYER
+M.SHOP_OFFERS = SHOP_OFFERS
 
 function M.cell(column, row)
-    return Model.cell(Layout, column, row)
+    if column < 0 or column >= PLAYER.columns or
+       row < 0 or row >= PLAYER.rows then
+        return nil
+    end
+    return { column = column, row = row }
 end
 
-M.same_cell = Model.same_cell
-M.capacity = Model.capacity
-M.container = function(runner)
-    return Model.container(Layout, runner.equipment)
+function M.same_cell(left, right)
+    return left ~= nil and right ~= nil and
+           left.column == right.column and left.row == right.row
 end
-M.offer_container = function(items)
-    return Model.container(Model.SHOP_OFFERS, items)
+
+function M.capacity(container)
+    container = container.dimensions or container
+    return container.rows * container.columns
 end
-M.move_cursor = Model.move_cursor
+
+function M.container(runner)
+    return {
+        dimensions = PLAYER,
+        options = PLAYER.options,
+        items = runner.equipment or {},
+    }
+end
+
+function M.indexed_container(layout, count)
+    local placed = {}
+    for index = 0, count - 1 do
+        placed[index + 1] = {
+            cell = {
+                column = index % layout.columns,
+                row = index // layout.columns,
+            },
+        }
+    end
+    return {
+        dimensions = layout,
+        options = layout.options,
+        items = placed,
+    }
+end
+
+function M.offer_container(count)
+    return M.indexed_container(SHOP_OFFERS,
+        type(count) == "number" and count or #(count or {}))
+end
 
 function M.at_cell(runner, cell)
-    return Model.at(M.container(runner), cell)
+    for _, item in ipairs(runner.items or runner.equipment or {}) do
+        if M.same_cell(item.cell, cell) then return item end
+    end
+end
+
+function M.items(record)
+    if type(record.inventory) == "table" then return record.inventory end
+    return type(record.equipment) == "table" and record.equipment or {}
+end
+
+function M.at_slot(record, slot)
+    return M.find_item(record, nil, false, nil,
+        function(item) return item.slot == slot end)
+end
+
+function M.find_item(record, item_id, reverse, maximum_slot, accept)
+    local items = M.items(record)
+    for offset = 0, #items - 1 do
+        local item = items[reverse and #items - offset or offset + 1]
+        if (item_id == nil or item.id == item_id) and
+           (accept == nil or accept(item)) and
+           (maximum_slot == nil or item.slot <= maximum_slot) then
+            return item
+        end
+    end
 end
 
 function M.set_cell(runner, cell, item)
-    local container = M.container(runner)
-    local updated = Model.set(container, cell, item)
-    runner.equipment = container.items
-    return updated
+    if cell == nil then return false end
+    local equipment = runner.equipment or {}
+    runner.equipment = equipment
+    local cell_order = cell.row * M.COLUMNS + cell.column
+    for current, existing in ipairs(equipment) do
+        if M.same_cell(existing.cell, cell) then
+            if item == nil then
+                table.remove(equipment, current)
+            else
+                item.cell = { column = cell.column, row = cell.row }
+                equipment[current] = item
+            end
+            return true
+        end
+        local order = existing.cell.row * M.COLUMNS + existing.cell.column
+        if item ~= nil and order > cell_order then
+            item.cell = { column = cell.column, row = cell.row }
+            table.insert(equipment, current, item)
+            return true
+        end
+    end
+    if item ~= nil then
+        item.cell = { column = cell.column, row = cell.row }
+        table.insert(equipment, item)
+    end
+    return true
+end
+
+function M.free_cell(runner)
+    for row = 0, M.ROWS - 1 do
+        for column = 0, M.COLUMNS - 1 do
+            local cell = M.cell(column, row)
+            if M.at_cell(runner, cell) == nil then return cell end
+        end
+    end
+end
+
+function M.first_empty_slot(items, dimensions)
+    if type(items) ~= "table" then return nil end
+    for slot = 1, M.capacity(dimensions or PLAYER) do
+        if items[slot] == 0 then return slot end
+    end
+end
+
+function M.move_cursor(container, position, direction)
+    local move = Data.directions[direction]
+    if not move then return position end
+    local dimensions = container.dimensions
+    for step = 1, dimensions[move[3]] do
+        local column = position.column + move[1] * step
+        local row = position.row + move[2] * step
+        if container.options.wrap then
+            column = column % dimensions.columns
+            row = row % dimensions.rows
+        elseif column < 0 or column >= dimensions.columns or
+               row < 0 or row >= dimensions.rows then
+            return position
+        end
+        local cell = { column = column, row = row }
+        if container.options.empty_selectable or
+           M.at_cell(container, cell) ~= nil then
+            return cell
+        end
+    end
+    return position
 end
 
 function M.selected(runner, column, row)
@@ -59,10 +166,10 @@ end
 function M.classify(item, pending_medical)
     local data = definition(item)
     if data == nil then return nil end
-    if pending_medical and FIRST_AID_KINDS[data.kind] then
+    if pending_medical and Data.first_aid_kinds[data.kind] then
         return B.FIRST_AID
     end
-    if AUTOMATIC_USE_KINDS[data.kind] then return B.AUTOMATIC_USE end
+    if Data.automatic_use_kinds[data.kind] then return B.AUTOMATIC_USE end
     if data.kind == "armor" then return B.ARMOR end
     return B.WEAPON_OR_GEAR
 end
@@ -76,6 +183,19 @@ function M.mark_newly_purchased(item)
     if not is_firearm(item and item.id) then return false end
     item.newly_purchased_firearm = true
     return true
+end
+
+function M.attach_accessory(runner, cell, accessory_id, funds, shop)
+    local firearm = M.at_cell(runner, cell)
+    if firearm == nil then
+        return { status = "firearm_unavailable", cost = 0 }
+    end
+    local purchase = Accessories.purchase(
+        accessory_id, firearm.id, firearm.accessories or 0, funds, shop)
+    if purchase.status == "purchased" then
+        firearm.accessories = purchase.phase
+    end
+    return purchase
 end
 
 local function percent(rounds, capacity)
@@ -158,7 +278,7 @@ end
 
 function M.can_trade(item)
     local data = definition(item)
-    return data ~= nil and TRADEABLE_KINDS[data.kind] == true
+    return data ~= nil and Data.tradeable_kinds[data.kind] == true
 end
 
 local function remove(runner, item, discard)
@@ -189,10 +309,6 @@ function M.discard(runner, selected)
     end
     remove(runner, item, true)
     return true
-end
-
-function M.free_cell(runner)
-    return Model.first_empty(M.container(runner))
 end
 
 function M.next_recipient(active, source, after)

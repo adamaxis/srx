@@ -168,9 +168,11 @@ end
 -- 0x11506 [C]; returns a PUSH of the posture focus when the ROM would enter 0x119CE
 function M.step_row(st, d, events, ctx)
     if is_inventory_section(st.section) then
-        local r = st.selected_inventory_row + d
-        if r < 0 then r = 0 elseif r >= E.InventoryGrid.ROWS then r = E.InventoryGrid.ROWS - 1 end
-        st.selected_inventory_row = r
+        st.selected_inventory_row = Inv.move_cursor(
+            Inv.container(leader(ctx)),
+            { column = INVENTORY_COLUMN[st.section],
+              row = st.selected_inventory_row },
+            d < 0 and "up" or d > 0 and "down").row
         inventory_cursor(st, ctx)
         return nil
     end

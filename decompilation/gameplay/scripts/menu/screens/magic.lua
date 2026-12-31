@@ -5,6 +5,8 @@ local E = require("enums")
 local P, R, T = E.Pad, E.MenuRegion, E.MenuTransition
 local Posture = require("menu.screens.posture")
 local Rules = require("menu.rules.magic")
+local Inventory = require("menu.rules.inventory")
+local InventoryData = require("data.inventory")
 
 local function defense_panel(defense)
     -- ROM 0xFBA6 sends the complete C89C0 block to 0xC0DA at C31C:
@@ -132,34 +134,14 @@ end
 
 local M = { window = E.WindowPlane.SIDEBAR, CURSOR_FRAMES = 7 }
 
-function M.max_column(row, last_entry)
-    if row == 0 then return math.min(last_entry, 6) end
-    return last_entry - 7
-end
-
-function M.move_column(sel, delta, last_entry)
-    local maximum = M.max_column(sel.row, last_entry)
-    local next_column = sel.column + delta
-    if next_column < 0 then
-        sel.column = math.max(0, maximum)
-    elseif next_column <= maximum then
-        sel.column = next_column
-    else
-        sel.column = 0
-    end
-end
-
-function M.move_row(sel, delta, last_entry)
-    if last_entry - 7 < 0 then return end
-    local next_row = sel.row + delta
-    if next_row < 0 then
-        sel.row = 1
-    elseif next_row == 2 then
-        sel.row = 0
-    else
-        sel.row = next_row
-    end
-    if M.max_column(sel.row, last_entry) < sel.column then sel.row = 0 end
+local function move_spell_cursor(sel, delta, last_entry, axis)
+    if axis == "rows" and last_entry < 7 then return end
+    local moved = Inventory.move_cursor(
+        Inventory.indexed_container(
+            InventoryData.layouts.magic, last_entry + 1), sel,
+        delta < 0 and (axis == "rows" and "up" or "left") or
+            (axis == "rows" and "down" or "right"))
+    sel.column, sel.row = moved.column, moved.row
 end
 
 function M.selected(table_, sel)
@@ -228,16 +210,16 @@ function M.input(st, events, ctx)
     next_cursor(st)
     local moved = false
     if events & P.LEFT ~= 0 then
-        M.move_column(st.sel, -1, st.last_entry)
+        move_spell_cursor(st.sel, -1, st.last_entry, "columns")
         moved = true
     elseif events & P.RIGHT ~= 0 then
-        M.move_column(st.sel, 1, st.last_entry)
+        move_spell_cursor(st.sel, 1, st.last_entry, "columns")
         moved = true
     elseif events & P.UP ~= 0 then
-        M.move_row(st.sel, -1, st.last_entry)
+        move_spell_cursor(st.sel, -1, st.last_entry, "rows")
         moved = true
     elseif events & P.DOWN ~= 0 then
-        M.move_row(st.sel, 1, st.last_entry)
+        move_spell_cursor(st.sel, 1, st.last_entry, "rows")
         moved = true
     end
     if moved then

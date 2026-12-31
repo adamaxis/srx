@@ -1,10 +1,10 @@
 {
  "areas": {
   "shipping_cpp": 136750,
-  "shipping_lua_data": 19099,
-  "shipping_lua_logic": 34296,
+  "shipping_lua_data": 19135,
+  "shipping_lua_logic": 34293,
   "shipping_data": 17342,
-    "tests": 240839,
+  "tests": 240839,
   "build": 5115
  },
  "oversize_files": {

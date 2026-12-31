@@ -4,6 +4,7 @@
 -- Combat calculations use semantic counts and modifiers, not source-width words.
 local Combat = {}
 local E = require("enums")
+local Inventory = require("menu.rules.inventory")
 local SpellEffectKind = E.SpellEffectKind
 local SpellTuning = E.SpellTuning
 local SoundId = E.SoundId
@@ -35,52 +36,15 @@ local SpellDeath = {
     mana_blast = { animation_variant = "spell_death_e4" },
 }
 
-local function inventory_items(record)
-    if type(record.inventory) == "table" then
-        return record.inventory
-    end
-    return type(record.equipment) == "table" and record.equipment or {}
-end
-
 local function combat_cyberware(record)
     return type(record.cyberware) == "table" and record.cyberware or {}
-end
-
-local function inventory_item_at(record, slot)
-    for _, item in ipairs(inventory_items(record)) do
-        if item.slot == slot then
-            return item
-        end
-    end
-    return nil
-end
-
-local function find_inventory_item(record, item_id, reverse, maximum_slot)
-    local inventory = inventory_items(record)
-    if reverse then
-        for index = #inventory, 1, -1 do
-            local item = inventory[index]
-            if item.id == item_id and
-               (maximum_slot == nil or item.slot <= maximum_slot) then
-                return item
-            end
-        end
-    else
-        for _, item in ipairs(inventory) do
-            if item.id == item_id and
-               (maximum_slot == nil or item.slot <= maximum_slot) then
-                return item
-            end
-        end
-    end
-    return nil
 end
 
 local function command_average(record)
     local value = math.floor((record.attributes.quickness +
                               record.attributes.intelligence +
                               record.attributes.willpower) / 2)
-    local spell_lock = find_inventory_item(
+    local spell_lock = Inventory.find_item(
         record, Item.COMBAT_SENSE_SPELL_LOCK, false)
     if spell_lock ~= nil then
         return value + (spell_lock.command_bonus or 0)
@@ -98,7 +62,7 @@ local function item18_skill_value(record)
     local value = record.skills.sorcery
     -- 0x55F02 scans positions 1..7 from the last slot down; slot 8 belongs
     -- to the separate special-item path at 0x104F6.
-    local focus = find_inventory_item(
+    local focus = Inventory.find_item(
         record, Item.POWER_FOCUS, true, 7)
     if focus ~= nil then
         return value + (focus.sorcery_bonus or 0)
@@ -116,7 +80,7 @@ local function action_phase_modifier(value, record, spell_id)
        type(definition.spell_id) ~= "string" then
         return nil
     end
-    local focus = find_inventory_item(
+    local focus = Inventory.find_item(
         record, definition.focus_item_id, true, 7)
     if focus ~= nil then
         if type(focus.spell_action_bonus) ~= "number" then
@@ -125,7 +89,7 @@ local function action_phase_modifier(value, record, spell_id)
         value = value + focus.spell_action_bonus
     end
 
-    local totem = inventory_item_at(record, 8)
+    local totem = Inventory.at_slot(record, 8)
     if totem == nil or
        (totem.id ~= Item.RAT_TOTEM and totem.id ~= Item.GATOR_TOTEM and
         totem.id ~= Item.BEAR_TOTEM) then
@@ -339,7 +303,7 @@ local function defense_modifier(value, attacker)
     if attacker.actor_facts.interaction.defense_difficulty_reduction then
         return value - 2
     end
-    local talisman = find_inventory_item(
+    local talisman = Inventory.find_item(
         attacker, Item.PROTECTION_TALISMAN, false)
     if talisman ~= nil then
         return value - math.floor((talisman.rating or 0) / 2)
@@ -549,7 +513,7 @@ local function consume_fetish_residual(record, residual)
     local changed = false
     -- 0x10660 consumes fetish uses from the last occupied inventory slot
     -- toward the first. Other item quantities and firearm rounds are intact.
-    for index = #inventory_items(record), 1, -1 do
+    for index = #Inventory.items(record), 1, -1 do
         local item = record.inventory[index]
         if item.id == Item.FETISH then
             local uses = item.uses_remaining or 0
@@ -617,7 +581,7 @@ local function resolve_spell_action(context, target, allow_untargeted)
     -- item; the field host applies that header after the heartbeat.
     if attacker.mental_meter == 1 then
         if not attacker.is_party_member then
-            local first_item = inventory_item_at(attacker, 1)
+            local first_item = Inventory.at_slot(attacker, 1)
             result.next_action_kind = first_item == nil and "none" or "item"
             result.next_action_item_id = first_item and first_item.id or nil
             if type(context.profile_prefix) == "string" then
@@ -1217,7 +1181,7 @@ local function weapon_action_eligibility(difficulty, attacker, policy)
     if combat_cyberware(attacker).smartlink == true then
         return difficulty - 2
     end
-    if find_inventory_item(attacker, Item.SMART_GOGGLES, true) ~= nil then
+    if Inventory.find_item(attacker, Item.SMART_GOGGLES, true) ~= nil then
         return difficulty - 1
     end
     return difficulty

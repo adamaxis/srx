@@ -31,22 +31,12 @@ M.ITEM = {
     BEAR = "bear_totem",
 }
 
-local function find_last(runner, item_id, include)
-    for index = #(runner.equipment or {}), 1, -1 do
-        local item = runner.equipment[index]
-        if item.id == item_id and (include == nil or include(item)) then
-            return item
-        end
-    end
-end
-
 -- 0x55F02: Sorcery plus the first Power Focus bonus in positions 7..1.
 function M.item18_skill(r)
     local value = r.skills.sorcery or 0
     local totem_cell = Inventory.cell(1, Inventory.ROWS - 1)
-    local focus = find_last(r, M.ITEM.POWER_FOCUS, function(item)
-        return not Inventory.same_cell(item.cell, totem_cell)
-    end)
+    local focus = Inventory.find_item(r, M.ITEM.POWER_FOCUS, true, nil,
+        function(item) return not Inventory.same_cell(item.cell, totem_cell) end)
     if focus then value = value + focus.sorcery_bonus end
     return value
 end
@@ -56,12 +46,8 @@ end
 function M.combat_pool(r)
     local value = (r.attributes.quickness + r.attributes.intelligence +
                    r.attributes.willpower) // 2
-    for _, item in ipairs(r.equipment or {}) do
-        if item and item.id == M.ITEM.COMBAT_SENSE then
-            return value + item.command_bonus
-        end
-    end
-    return value
+    local item = Inventory.find_item(r, M.ITEM.COMBAT_SENSE)
+    return value + (item and item.command_bonus or 0)
 end
 
 function M.split(pool, posture)
@@ -78,9 +64,9 @@ end
 local function focus_and_totem(r, spell_id, value)
     local focus_id = M.ITEM.SPELL_FOCUS[spell_id]
     local totem_cell = Inventory.cell(1, Inventory.ROWS - 1)
-    local focus = focus_id and find_last(r, focus_id, function(item)
-        return not Inventory.same_cell(item.cell, totem_cell)
-    end) or nil
+    local focus = focus_id and Inventory.find_item(
+        r, focus_id, true, nil,
+        function(item) return not Inventory.same_cell(item.cell, totem_cell) end)
     if focus then value = value + focus.spell_action_bonus end
     local totem_item = Inventory.at_cell(r, totem_cell)
     local totem_definition = totem_item and Items[totem_item.id]

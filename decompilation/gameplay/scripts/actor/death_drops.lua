@@ -2,6 +2,7 @@
 -- The host supplies named facts and the source RNG; this module owns the
 -- creature rules, gates, tables and weighted result; 0x133A6 collects.
 local DeathDrops = {}
+local Inventory = require("menu.rules.inventory")
 
 local MODE_RESOURCE_SCENE = "resource_scene"
 local MODE_ORDINARY = "ordinary"
@@ -14,7 +15,6 @@ for code, item_id in ipairs(ITEM_IDS) do
     ITEM_SOURCE_CODES[item_id] = code
 end
 
-local ITEM_SLOT_COUNT = 8
 -- 0x13446: inventory codes from Frag (13) up get a rand(5)+2 phase byte.
 local PHASED_FIRST_SOURCE_CODE = 13
 local CLIP_COUNT_LIMIT = 20
@@ -201,18 +201,11 @@ end
 
 function DeathDrops.needs_pickup_phase_roll(pickup, inventory_item_codes)
     if type(pickup) ~= "table" or pickup.kind ~= "item" or
-       type(pickup.item_id) ~= "string" or
-       type(inventory_item_codes) ~= "table" then
-        return false
-    end
+       type(pickup.item_id) ~= "string" then return false end
     local source_code = ITEM_SOURCE_CODES[pickup.item_id]
-    if source_code == nil or source_code < PHASED_FIRST_SOURCE_CODE then
-        return false
-    end
-    for slot = 1, ITEM_SLOT_COUNT do
-        if inventory_item_codes[slot] == 0 then return true end
-    end
-    return false
+    return source_code ~= nil and source_code >= PHASED_FIRST_SOURCE_CODE and
+           Inventory.first_empty_slot(
+               inventory_item_codes, Inventory.PLAYER) ~= nil
 end
 
 function DeathDrops.collect_pickup(pickup, runner, phase_roll)
@@ -221,24 +214,20 @@ function DeathDrops.collect_pickup(pickup, runner, phase_roll)
     end
     if pickup.kind == "item" then
         local source_code = ITEM_SOURCE_CODES[pickup.item_id]
-        if source_code == nil or type(runner.inventory_item_codes) ~= "table" then
-            return nil
-        end
-        for slot = 1, ITEM_SLOT_COUNT do
-            if runner.inventory_item_codes[slot] == 0 then
-                local phase = 0
-                if source_code >= PHASED_FIRST_SOURCE_CODE then
-                    if type(phase_roll) ~= "number" or phase_roll < 0 or
-                       phase_roll >= 5 then
-                        return nil
-                    end
-                    phase = phase_roll + 2
-                end
-                return { collected = true, kind = "item", inventory_slot = slot,
-                         item_id = pickup.item_id, phase = phase }
+        local slot = Inventory.first_empty_slot(
+            runner.inventory_item_codes, Inventory.PLAYER)
+        if source_code == nil then return nil end
+        if slot == nil then return { collected = false, kind = "item" } end
+        local phase = 0
+        if source_code >= PHASED_FIRST_SOURCE_CODE then
+            if type(phase_roll) ~= "number" or phase_roll < 0 or
+               phase_roll >= 5 then
+                return nil
             end
+            phase = phase_roll + 2
         end
-        return { collected = false, kind = "item" }
+        return { collected = true, kind = "item", inventory_slot = slot,
+                 item_id = pickup.item_id, phase = phase }
     elseif pickup.kind == "clips" then
         local current = runner.clips
         local amount = pickup.amount
