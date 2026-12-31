@@ -63,16 +63,16 @@ def signed_word(value: int) -> int:
     return value - 0x10000 if value >= 0x8000 else value
 
 
-def load_kind_map(path: Path) -> dict[int, str]:
+def load_item_profiles(path: Path) -> dict[int, dict[str, str]]:
     with path.open(encoding="utf-8", newline="") as source:
         return {
-            int(row["code"], 16): row["kind_repo"]
+            int(row["code"], 16): row
             for row in csv.DictReader(source, delimiter="\t")
             if row.get("kind_repo")
         }
 
 
-def item_rows(data: bytes, kinds: dict[int, str]) -> str:
+def item_rows(data: bytes, profiles: dict[int, dict[str, str]]) -> str:
     rows = []
     # 0x12A8C uses live actor +0x6E detail values for item actions 0x0D+
     # instead of the row's +0x24. Keep those bytes out of static item data.
@@ -80,7 +80,8 @@ def item_rows(data: bytes, kinds: dict[int, str]) -> str:
                              data[0xC8AE0:0xC8AE0 + 14])
     for code in range(1, 0x33):
         base = 0xD4540 + 0x30 * (code - 1)
-        kind = kinds[code]
+        profile = profiles[code]
+        kind = profile["kind_repo"]
         runtime_id = ITEM_RUNTIME_IDS[code - 1]
         range_selector = data[base + 0x27]
         if range_selector >= len(ACTION_MOTION_RANGES):
@@ -141,6 +142,23 @@ def item_rows(data: bytes, kinds: dict[int, str]) -> str:
             f'has_detail_art = '
             f'{str(read_u32(data, base + 0x1E) != 0xFFFFFFFF).lower()}'
         )
+        fixed_cell = profile["fixed_cell"]
+        if fixed_cell:
+            column, row = fixed_cell.split(",")
+            fixed_cell = f"{{ column = {column}, row = {row} }}"
+        else:
+            fixed_cell = "false"
+        semantic_fields.extend((
+            "flags = { "
+            f'tradeable = {profile["tradeable"]}, '
+            f'discardable = {profile["discardable"]}, '
+            f'fixed_cell = {fixed_cell} }}, '
+            f'use_profile = "{profile["use_profile"]}"',
+        ))
+        if profile["value_property"]:
+            semantic_fields.append(
+                f'value_property = "{profile["value_property"]}"'
+            )
         rows.append(
             f'    ["{runtime_id}"] = Item{{ id = "{runtime_id}", '
             f'name = "{source_text(data[base:base + 0x1A])}", '
@@ -215,10 +233,10 @@ def main() -> None:
     if len(data) != 0x200000:
         raise SystemExit(f"expected a 2 MiB US Genesis ROM, got {len(data)} bytes")
     if args.record == "items":
-        kinds = load_kind_map(args.kind_map)
-        if any(code not in kinds for code in range(1, 0x33)):
-            raise SystemExit("item kind map must classify all 50 item rows")
-        result = item_rows(data, kinds)
+        profiles = load_item_profiles(args.kind_map)
+        if any(code not in profiles for code in range(1, 0x33)):
+            raise SystemExit("item source table must classify all 50 item rows")
+        result = item_rows(data, profiles)
     elif args.record == "spells":
         result = spell_rows(data)
     else:

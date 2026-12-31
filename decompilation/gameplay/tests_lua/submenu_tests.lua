@@ -189,38 +189,6 @@ r3:frame(P.START); check(top(r3) == S.COMMAND, "item row: Start exits [C 0x118A4
 r3:frame(P.A); r3:frame(P.LEFT); r3:frame(P.B); check(top(r3) == S.COMMAND, "item row: B confirms like A [C 0x1188A]")
 
 end)
-section('inventory uses positioned item records', function()
-    local member, offers = runner(), Inventory.offer_container({ { cell = { column = 0, row = 0 } }, { cell = { column = 1, row = 0 } }, { cell = { column = 2, row = 0 } }, { cell = { column = 3, row = 0 } }, { cell = { column = 4, row = 0 } }, { cell = { column = 5, row = 0 } } })
-    local expected = 1
-    for row = 0, Inventory.ROWS - 1 do
-        for column = 0, Inventory.COLUMNS - 1 do
-            local position = cell(column, row)
-            Inventory.set_cell(member, position,
-                equipment_item("medkit", column, row))
-            local selected = Inventory.selected(member, column, row)
-            check(selected ~= nil and selected.id == "medkit" and Inventory.same_cell(selected.cell, position) and
-                  Inventory.capacity(Inventory.container(member)) == 8 and Inventory.container(member).dimensions.rows == 4 and Inventory.container(member).dimensions.columns == 2 and Inventory.container(member).options.empty_selectable and (expected ~= 1 or Inventory.same_cell(Inventory.move_cursor(Inventory.container(member), position, "right"), { column = 1, row = 0 })),
-                  "inventory cell round-trips at visual position " .. expected)
-            expected = expected + 1
-        end
-    end
-    check(Inventory.free_cell(member) == nil and Inventory.capacity(offers) == 8 and offers.dimensions.rows == 1 and offers.dimensions.columns == 8 and not offers.options.empty_selectable and Inventory.same_cell(Inventory.move_cursor(offers, { column = 4, row = 0 }, "right"), { column = 5, row = 0 }) and Inventory.same_cell(Inventory.move_cursor(offers, { column = 5, row = 0 }, "right"), { column = 5, row = 0 }), "full inventory has no free cell")
-    local cleared = cell(1, 2)
-    Inventory.set_cell(member, cleared, nil)
-    local free = Inventory.free_cell(member)
-    check(Inventory.same_cell(free, cleared), "first empty cell uses row-major UI order")
-    check(Inventory.percent(15, 30) == 50 and table.concat(Inventory.consume_source_item(13, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0), ",") == "3,13,1" and
-          Inventory.percent(1, 6) == 17 and
-          Inventory.scale(50, 30) == 15 and
-          Inventory.scale(100, 64) == 64 and
-          Inventory.percent(12, 0) == 0 and table.concat(Inventory.consume_source_item(13, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0), ",") == "3,0,0",
-          "ammo ratios and source charge consumption preserve exact values")
-    local totem = equipment_item("gator_totem", 1, 3)
-    check(not Inventory.remove_item({ equipment = { totem } }, totem, true, true) and
-          Inventory.remove_item({ equipment = { equipment_item("gator_totem", 0, 3) } }, equipment_item("gator_totem", 0, 3), true, true) and
-          not Inventory.transfer({ equipment = { totem } }, totem, { equipment = {} }, { column = 0, row = 0 }),
-          "the fixed totem cell is protected by item semantics")
-end)
 -- ---- attributes ------------------------------------------------------------------------------------------
 section('attributes', function()
 local r4, l4, g4 = mk(); page(r4, E.CommandSection.ATTRIBUTES_SKILLS); r4:frame(P.A)

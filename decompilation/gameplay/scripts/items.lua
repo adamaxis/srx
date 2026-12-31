@@ -3,7 +3,6 @@
 local Items = {}
 local ItemDefinitions = require("data.items")
 local SourceWeaponRecords = require("data.weapons")
-local InventoryData = require("data.inventory")
 local E = require("enums")
 local ItemKind = E.ItemKind
 
@@ -21,15 +20,6 @@ local image_family_by_kind = {
     power_focus = "magic", spell_focus = "magic", talisman = "magic",
     spell_lock = "magic", totem = "magic", armor = "armor",
 }
-local inventory_value_property_by_kind = {
-    firearm = "loaded_rounds",
-    passkey = "rating",
-    power_focus = "sorcery_bonus",
-    spell_focus = "spell_action_bonus",
-    talisman = "rating",
-    spell_lock = "command_bonus",
-}
-
 local function item_image_suffix(asset_index)
     return asset_index < 10 and ("0" .. asset_index) or tostring(asset_index)
 end
@@ -57,14 +47,14 @@ local function define_item(id, asset_index)
     local item = {
         id = id,
         source_inventory_code = asset_index,
-        source_value_property = inventory_value_property_by_kind[kind] or
-            (InventoryData.first_aid_kinds[kind] or kind == "grenade" or
-             kind == "fetish") and "uses_remaining",
+        source_value_property = definition.value_property,
         kind = kind,
         name_key = "items.name." .. asset_index,
         category_key = "items.category." .. asset_index,
         target_motion_range = definition.target_motion_range,
         has_detail_art = definition.has_detail_art,
+        flags = definition.flags,
+        use_profile = definition.use_profile,
         presentation = {
             icon_resource_key = "items." .. image_family ..
                 ".icons.item." .. image_suffix,

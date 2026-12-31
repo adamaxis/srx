@@ -10,7 +10,6 @@ local B = E.ItemBranch
 local PLAYER = Data.layouts.player
 local SHOP_OFFERS = Data.layouts.shop_offers
 local M = { COLUMNS = PLAYER.columns, ROWS = PLAYER.rows }
-M.PLAYER = PLAYER
 
 function M.cell(column, row)
     if column < 0 or column >= PLAYER.columns or
@@ -154,20 +153,21 @@ function M.selected(runner, column, row)
 end
 
 local function definition(item)
-    return item and Items[item.id] or nil
+    return item and (item.definition or Items[item.id]) or nil
 end
 
 function M.classify(item, pending_medical)
     local data = definition(item)
     if data == nil then return nil end
-    return pending_medical and Data.first_aid_kinds[data.kind] and B.FIRST_AID or
-        Data.automatic_use_kinds[data.kind] and B.AUTOMATIC_USE or
-        data.kind == "armor" and B.ARMOR or B.WEAPON_OR_GEAR
+    return pending_medical and data.use_profile == "first_aid" and
+            B.FIRST_AID or
+        data.use_profile == "automatic_use" and B.AUTOMATIC_USE or
+        data.use_profile == "armor" and B.ARMOR or B.WEAPON_OR_GEAR
 end
 
-local function is_firearm(item_id)
-    local data = Items[item_id]
-    return data ~= nil and data.kind == "firearm"
+local function is_firearm(item)
+    local data = definition(item)
+    return data ~= nil and data.weapon ~= nil
 end
 
 local function copy_item(item)
@@ -245,7 +245,7 @@ function M.toggle_equipment(runner, selected, old_capacity, new_capacity)
 
     local old_rounds = runner.rounds
     local current_firearm = runner.equipped_weapon_cell ~= nil and
-                            is_firearm(runner.equipped_weapon_id)
+        is_firearm({ id = runner.equipped_weapon_id })
     local carried_rounds = current_firearm and
         percent(old_rounds, old_capacity) or old_rounds
     if M.same_cell(runner.equipped_weapon_cell, item.cell) then
@@ -255,11 +255,11 @@ function M.toggle_equipment(runner, selected, old_capacity, new_capacity)
         return "unequipped"
     end
 
-    if is_firearm(item.id) and item.newly_purchased_firearm then
+    if is_firearm(item) and item.newly_purchased_firearm then
         runner.rounds = new_capacity
         item.newly_purchased_firearm = nil
     else
-        runner.rounds = is_firearm(item.id) and
+        runner.rounds = is_firearm(item) and
             scale(carried_rounds, new_capacity) or carried_rounds
     end
     runner.equipped_weapon_id = item.id
@@ -278,15 +278,16 @@ end
 
 function M.can_trade(item)
     local data = definition(item)
-    return data ~= nil and Data.tradeable_kinds[data.kind] == true
+    return data ~= nil and data.flags.tradeable == true
 end
 
 function M.remove_item(runner, selected, discard, preview)
     local item = selected and M.at_cell(runner, selected.cell)
     local data = item and definition(item)
     if item == nil or item.id ~= selected.id or
-       (discard and data ~= nil and data.kind == "totem" and
-        M.same_cell(item.cell, M.cell(M.COLUMNS - 1, M.ROWS - 1))) then
+       (discard and data ~= nil and not data.flags.discardable) or
+       (discard and data ~= nil and data.flags.fixed_cell and
+        M.same_cell(item.cell, data.flags.fixed_cell)) then
         return false
     end
     if preview then return true end
