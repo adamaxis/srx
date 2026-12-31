@@ -2,7 +2,7 @@
  "areas": {
   "shipping_cpp": 136750,
   "shipping_lua_data": 19135,
-  "shipping_lua_logic": 34293,
+  "shipping_lua_logic": 34313,
   "shipping_data": 17342,
   "tests": 240839,
   "build": 5115
