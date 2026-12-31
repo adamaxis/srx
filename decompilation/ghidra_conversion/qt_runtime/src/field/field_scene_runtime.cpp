@@ -10415,18 +10415,11 @@ void FieldSceneRuntime::resolve_nearby_world_pickups() {
     };
     const auto pickup_object = [&string_value, &integer_value](
         const scripting::ScriptWorldPickupRequest& request) {
-        std::string kind;
-        switch (request.kind) {
-        case scripting::ScriptWorldPickupKind::item: kind = "item"; break;
-        case scripting::ScriptWorldPickupKind::nuyen: kind = "nuyen"; break;
-        case scripting::ScriptWorldPickupKind::clips: kind = "clips"; break;
-        case scripting::ScriptWorldPickupKind::gargoyle_horn:
-            kind = "gargoyle_horn";
-            break;
-        case scripting::ScriptWorldPickupKind::hell_hound_pelt:
-            kind = "hell_hound_pelt";
-            break;
-        }
+        constexpr std::array<const char*, 5U> pickup_kinds{
+            "item", "nuyen", "clips", "gargoyle_horn", "hell_hound_pelt"};
+        const auto kind_index = static_cast<std::size_t>(request.kind);
+        const auto kind = kind_index < pickup_kinds.size()
+            ? pickup_kinds[kind_index] : "";
         PersistentValue::Object object{
             {"kind", string_value(kind)},
             {"amount", integer_value(request.amount)},
@@ -10437,11 +10430,11 @@ void FieldSceneRuntime::resolve_nearby_world_pickups() {
         result.value = std::move(object);
         return result;
     };
-    const auto inventory_value = [this, &integer_value] {
+    const auto inventory_value = [&integer_value](const auto& source) {
         PersistentValue::Array inventory;
-        inventory.reserve(active_runner_record().inventory_item_codes.size());
-        for (const auto code : active_runner_record().inventory_item_codes) {
-            inventory.push_back(integer_value(code));
+        inventory.reserve(source.size());
+        for (const auto value : source) {
+            inventory.push_back(integer_value(value));
         }
         PersistentValue result;
         result.value = std::move(inventory);
@@ -10457,10 +10450,26 @@ void FieldSceneRuntime::resolve_nearby_world_pickups() {
         const PersistentValue::Object& object, const char* name)
         -> std::optional<std::int64_t> {
         const auto* field = read_field(object, name);
-        if (field == nullptr) return std::nullopt;
-        const auto* value = std::get_if<std::int64_t>(&field->value);
-        return value == nullptr ? std::nullopt
-                                : std::optional<std::int64_t>{*value};
+        const auto* value = field == nullptr ? nullptr
+            : std::get_if<std::int64_t>(&field->value);
+        return value ? std::optional<std::int64_t>{*value} : std::nullopt;
+    };
+    const auto read_byte_array = [&read_field](
+        const PersistentValue::Object& object, const char* name)
+        -> std::optional<std::array<std::uint8_t, 8U>> {
+        const auto* field = read_field(object, name);
+        const auto* values = field == nullptr ? nullptr
+            : std::get_if<PersistentValue::Array>(&field->value);
+        if (values == nullptr || values->size() != 8U) return std::nullopt;
+        std::array<std::uint8_t, 8U> result{};
+        for (std::size_t index = 0U; index < result.size(); ++index) {
+            const auto* value = std::get_if<std::int64_t>(&(*values)[index].value);
+            if (!value || *value < 0 || *value > 0xFF) {
+                return std::nullopt;
+            }
+            result[index] = static_cast<std::uint8_t>(*value);
+        }
+        return result;
     };
     for (std::size_t index = 0U; index < field_world_pickups_.size(); ++index) {
         auto& pickup = field_world_pickups_[index];
@@ -10469,7 +10478,8 @@ void FieldSceneRuntime::resolve_nearby_world_pickups() {
             continue;
         }
 
-        auto inventory = inventory_value();
+        auto inventory = inventory_value(
+            active_runner_record().inventory_item_codes);
         auto packed_pickup = pickup_object(pickup.request);
         const auto phase_policy = game_scripts_.call_value(
             "actor.death_drops", "needs_pickup_phase_roll",
@@ -10494,6 +10504,8 @@ void FieldSceneRuntime::resolve_nearby_world_pickups() {
         }
         PersistentValue::Object runner_fields{
             {"inventory_item_codes", std::move(inventory)},
+            {"inventory_phase_bytes", inventory_value(
+                active_runner_record().inventory_phase_bytes)},
             {"clips", integer_value(active_runner_record().ammo_clips)},
             {"nuyen", integer_value(field_funds_.value_or(0U))},
         };
@@ -10535,29 +10547,17 @@ void FieldSceneRuntime::resolve_nearby_world_pickups() {
         }
         switch (pickup.request.kind) {
         case scripting::ScriptWorldPickupKind::item: {
-            const auto slot_value = read_integer(*result, "inventory_slot");
-            const auto* item_field = read_field(*result, "item_id");
-            const auto* item_id = item_field == nullptr
-                ? nullptr : std::get_if<std::string>(&item_field->value);
-            const auto phase_value = read_integer(*result, "phase");
-            const auto item_code = item_id == nullptr
-                ? std::nullopt
-                : scripting::script_item_source_code_from_id(*item_id);
-            if (!slot_value.has_value() || *slot_value < 1 || *slot_value > 8 ||
-                !item_code.has_value() || !phase_value.has_value() ||
-                *phase_value < 0 || *phase_value > 6) {
+            const auto item_codes = read_byte_array(
+                *result, "inventory_item_codes");
+            const auto item_phases = read_byte_array(
+                *result, "inventory_phase_bytes");
+            if (!item_codes.has_value() || !item_phases.has_value()) {
                 source_boundary("field.pickup.item_result_invalid");
                 return;
             }
-            const auto slot = static_cast<std::size_t>(*slot_value - 1);
             auto& runner_record = active_runner_record();
-            if (runner_record.inventory_item_codes[slot] != 0U) {
-                source_boundary("field.pickup.item_slot_no_longer_empty");
-                return;
-            }
-            runner_record.inventory_item_codes[slot] = *item_code;
-            runner_record.inventory_phase_bytes[slot] =
-                static_cast<std::uint8_t>(*phase_value);
+            runner_record.inventory_item_codes = *item_codes;
+            runner_record.inventory_phase_bytes = *item_phases;
             refresh_field_hud_runner_slot();
             break;
         }

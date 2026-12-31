@@ -9,7 +9,6 @@ local PLAYER = Data.layouts.player
 local SHOP_OFFERS = Data.layouts.shop_offers
 local M = { COLUMNS = PLAYER.columns, ROWS = PLAYER.rows }
 M.PLAYER = PLAYER
-M.SHOP_OFFERS = SHOP_OFFERS
 
 function M.cell(column, row)
     if column < 0 or column >= PLAYER.columns or
@@ -97,9 +96,8 @@ function M.set_cell(runner, cell, item)
                 equipment[current] = item
             end
             return true
-        end
-        local order = existing.cell.row * M.COLUMNS + existing.cell.column
-        if item ~= nil and order > cell_order then
+        elseif item ~= nil and
+               existing.cell.row * M.COLUMNS + existing.cell.column > cell_order then
             item.cell = { column = cell.column, row = cell.row }
             table.insert(equipment, current, item)
             return true
@@ -126,6 +124,14 @@ function M.first_empty_slot(items, dimensions)
     for slot = 1, M.capacity(dimensions or PLAYER) do
         if items[slot] == 0 then return slot end
     end
+end
+
+function M.set_source_item(items, phases, slot, item_code, phase)
+    if type(items) ~= "table" or type(phases) ~= "table" or
+       slot == nil or items[slot] ~= 0 then return false end
+    items[slot] = item_code
+    phases[slot] = phase
+    return true
 end
 
 function M.move_cursor(container, position, direction)
@@ -243,18 +249,12 @@ function M.toggle_equipment(runner, selected, old_capacity, new_capacity)
         return "unequipped"
     end
 
-    if is_firearm(item.id) then
-        if item.newly_purchased_firearm then
-            runner.rounds = new_capacity
-            item.newly_purchased_firearm = nil
-        elseif current_firearm then
-            runner.rounds = scale(percent(old_rounds, old_capacity),
-                                  new_capacity)
-        else
-            runner.rounds = scale(carried_rounds, new_capacity)
-        end
+    if is_firearm(item.id) and item.newly_purchased_firearm then
+        runner.rounds = new_capacity
+        item.newly_purchased_firearm = nil
     else
-        runner.rounds = carried_rounds
+        runner.rounds = is_firearm(item.id) and
+            scale(carried_rounds, new_capacity) or carried_rounds
     end
     runner.equipped_weapon_id = item.id
     runner.equipped_weapon_cell = {

@@ -165,9 +165,9 @@ check(not DeathDrops.needs_pickup_phase_roll({ kind = "item", item_id = "predato
       "weapons take phase zero without a roll")
 local item_result = DeathDrops.collect_pickup({ kind = "item", item_id = "frag" },
     { inventory_item_codes = inventory }, 3)
-check(item_result ~= nil and item_result.collected == true and
-      item_result.inventory_slot == 2 and item_result.phase == 5,
-      "item pickup inserts into the first empty slot and stores draw plus two")
+check(item_result ~= nil and item_result.collected and item_result.phase == 5 and
+      item_result.inventory_item_codes[1] == 1 and item_result.inventory_item_codes[2] == 13 and
+      item_result.inventory_phase_bytes[2] == 5, "inventory model inserts picked item and phase at the first empty slot")
 local full = { 1, 1, 1, 1, 1, 1, 1, 1 }
 check(not DeathDrops.needs_pickup_phase_roll({ kind = "item", item_id = "frag" }, full),
       "a full inventory does not consume a phase roll")

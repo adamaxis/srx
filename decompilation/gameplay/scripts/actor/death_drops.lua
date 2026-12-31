@@ -213,6 +213,8 @@ function DeathDrops.collect_pickup(pickup, runner, phase_roll)
         return nil
     end
     if pickup.kind == "item" then
+        local phase_bytes = runner.inventory_phase_bytes or
+            { 0, 0, 0, 0, 0, 0, 0, 0 }
         local source_code = ITEM_SOURCE_CODES[pickup.item_id]
         local slot = Inventory.first_empty_slot(
             runner.inventory_item_codes, Inventory.PLAYER)
@@ -226,8 +228,14 @@ function DeathDrops.collect_pickup(pickup, runner, phase_roll)
             end
             phase = phase_roll + 2
         end
-        return { collected = true, kind = "item", inventory_slot = slot,
-                 item_id = pickup.item_id, phase = phase }
+        if not Inventory.set_source_item(runner.inventory_item_codes,
+           phase_bytes, slot, source_code, phase) then
+            return nil
+        end
+        return { collected = true, kind = "item",
+                 item_id = pickup.item_id, phase = phase,
+                 inventory_item_codes = runner.inventory_item_codes,
+                 inventory_phase_bytes = phase_bytes }
     elseif pickup.kind == "clips" then
         local current = runner.clips
         local amount = pickup.amount
