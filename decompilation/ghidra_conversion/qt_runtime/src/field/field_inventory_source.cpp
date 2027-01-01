@@ -55,8 +55,10 @@ std::optional<InventorySourcePurchaseResult> apply_inventory_source_purchase(
 
 std::optional<bool> consume_inventory_source_item(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
-    const std::uint8_t item_code) {
-    std::vector<std::int64_t> arguments{item_code};
+    const std::uint8_t item_code,
+    const std::optional<std::size_t> selected_slot) {
+    std::vector<std::int64_t> arguments{
+        item_code, selected_slot ? static_cast<std::int64_t>(*selected_slot) : -1};
     arguments.insert(arguments.end(), runner.inventory_item_codes.begin(),
                      runner.inventory_item_codes.end());
     arguments.insert(arguments.end(), runner.inventory_phase_bytes.begin(),

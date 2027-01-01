@@ -4,6 +4,10 @@ local ItemCatalog = require("items")
 local Items = ItemCatalog.catalog
 local Layout = require("data.inventory").layouts.player
 
+local function inventory_rules()
+    return require("menu.rules.inventory")
+end
+
 local function cell(slot)
     return { column = slot % Layout.columns, row = slot // Layout.columns }
 end
@@ -29,7 +33,7 @@ function M.purchase_item(item_code, phase, funds, price, funds_available, ...)
     if #values ~= 8 then return { 0 } end
     local definition = Items[item_code]
     if definition == nil then return { 0 } end
-    local inventory = require("menu.rules.inventory")
+    local inventory = inventory_rules()
     local slot = inventory.first_empty_slot(values, Layout)
     if slot == nil then return { 3 } end
     local runner = { dimensions = Layout, equipment = {} }
@@ -85,7 +89,7 @@ function M.transfer_source_item(selected_slot, selected_code, destination_slot,
         equipped_armor_id = armor_definition and armor_definition.id,
     }
     local destination = { dimensions = Layout, stock = "depletes", items = {} }
-    local Inventory = require("menu.rules.inventory")
+    local Inventory = inventory_rules()
     local received
     if destination_slot < 0 then
         if not Inventory.remove_item(source, selected, discard ~= 0, preview ~= 0) then
@@ -124,16 +128,14 @@ end
 function M.classify_source_item(item_code, pending_medical)
     local item = Items[item_code]
     if not item then return { 0 } end
-    local branch = require("menu.rules.inventory").classify(
-        { id = item.id }, pending_medical)
+    local branch = inventory_rules().classify({ id = item.id }, pending_medical)
     return { ({ first_aid = 1, automatic_use = 2,
         weapon_or_gear = 3, armor = 4 })[branch] or 0 }
 end
 
 function M.can_trade_source_item(item_code)
     local item = Items[item_code]
-    return { item and require("menu.rules.inventory").can_trade(
-        { id = item.id }) and 1 or 0 }
+    return { item and inventory_rules().can_trade({ id = item.id }) and 1 or 0 }
 end
 
 function M.toggle_source_equipment(selected_slot, item_code, equipped_slot,
@@ -162,7 +164,7 @@ function M.toggle_source_equipment(selected_slot, item_code, equipped_slot,
     local old_capacity = old_item and old_item.weapon and
         old_item.weapon.magazine_capacity or 0
     local new_capacity = item.weapon and item.weapon.magazine_capacity or 0
-    local status = require("menu.rules.inventory").toggle_equipment(
+    local status = inventory_rules().toggle_equipment(
         runner, selected, old_capacity, new_capacity)
     local code = runner.equipped_weapon_id and
         ItemCatalog.by_id[runner.equipped_weapon_id].source_inventory_code or 0
@@ -186,14 +188,17 @@ function M.toggle_source_equipment(selected_slot, item_code, equipped_slot,
     }
 end
 
-function M.consume(item_code, ...)
+function M.consume(item_code, selected_slot, ...)
     local values = { ... }
-    if #values ~= 16 then return {} end
+    if #values ~= 16 or selected_slot < -1 or selected_slot >= 8 then return {} end
     for index = 8, 1, -1 do
-        if values[index] == item_code then
-            local quantity = values[index + 8]
-            local remaining = quantity > 1 and quantity - 1 or 0
-            return { index, remaining > 0 and item_code or 0, remaining }
+        if values[index] == item_code and (selected_slot < 0 or index == selected_slot + 1) then
+            local definition = Items[item_code]
+            if definition == nil then return { 0, 0, 0 } end
+            local equipment = { { id = definition.id, uses_remaining = values[index + 8] } }
+            inventory_rules().consume_uses(equipment, definition.id, 1, equipment[1])
+            return { index, #equipment > 0 and item_code or 0,
+                #equipment > 0 and equipment[1].uses_remaining or 0 }
         end
     end
     return { 0, 0, 0 }

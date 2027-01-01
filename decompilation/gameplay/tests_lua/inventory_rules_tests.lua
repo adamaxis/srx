@@ -106,12 +106,16 @@ check(Inventory.percent(15, 30) == 50 and
       Inventory.percent(1, 7) == 15 and Inventory.scale(15, 50) == 8,
       "ammo ratios keep their exact integer results")
 check(table.concat(Inventory.consume_source_item(
-          13, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0), ",") ==
+          13, -1, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0), ",") ==
           "3,13,1" and
       table.concat(Inventory.consume_source_item(
-          13, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0), ",") ==
+          13, -1, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0), ",") ==
           "3,0,0",
       "source charge consumption keeps exact slot and remaining quantity")
+check(table.concat(Inventory.consume_source_item(
+          13, 0, 13, 13, 0, 0, 0, 0, 0, 0, 2, 3, 0, 0, 0, 0, 0, 0), ",") ==
+          "1,13,1",
+      "source charge consumption honors the selected duplicate slot")
 
 local fixed_definition = {
     flags = {

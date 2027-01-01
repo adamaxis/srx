@@ -2404,11 +2404,21 @@ void FieldSceneRuntime::advance_command_overview_first_aid(
             });
     };
 
-    auto& item_code = active_runner_record().inventory_item_codes[item.slot];
-    auto& item_phase = active_runner_record().inventory_phase_bytes[item.slot];
+    auto& runner = active_runner_record();
+    const auto selected_code = runner.inventory_item_codes[item.slot];
+    auto item_code = selected_code;
+    auto item_phase = runner.inventory_phase_bytes[item.slot];
     const auto resolution = use_first_aid_item(
         item_code, item_phase, user, target, roll_service);
     if (resolution.result == FirstAidItemResult::used) {
+        if (!consume_inventory_source_item(
+                game_scripts_, runner, selected_code, item.slot)
+                 .value_or(false)) {
+            failure_ = game_scripts_.failure();
+            source_boundary("field.command_overview.first_aid.inventory_failed");
+            finish_command_overview_first_aid();
+            return;
+        }
         target_record.delay_meter = target.physical_meter;
         target_record.behavior_meter = target.mental_meter;
         target_record.flags = static_cast<std::uint16_t>(
@@ -2431,8 +2441,10 @@ void FieldSceneRuntime::advance_command_overview_first_aid(
         return;
     }
 
-    command_overview_selected_inventory_item_->item_code = item_code;
-    command_overview_selected_inventory_item_->phase = item_phase;
+    command_overview_selected_inventory_item_->item_code =
+        runner.inventory_item_codes[item.slot];
+    command_overview_selected_inventory_item_->phase =
+        runner.inventory_phase_bytes[item.slot];
     command_overview_first_aid_state_ =
         CommandOverviewFirstAidState::result_wait;
 }

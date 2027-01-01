@@ -72,7 +72,8 @@ std::optional<InventorySourcePurchaseResult> apply_inventory_source_purchase(
 
 std::optional<bool> consume_inventory_source_item(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
-    std::uint8_t item_code);
+    std::uint8_t item_code,
+    std::optional<std::size_t> selected_slot = std::nullopt);
 
 std::optional<bool> remove_inventory_source_item(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
