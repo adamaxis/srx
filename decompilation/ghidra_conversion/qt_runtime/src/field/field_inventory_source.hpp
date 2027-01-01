@@ -43,7 +43,8 @@ inline void append_inventory_view(std::vector<std::int64_t>& arguments,
 void apply_inventory_source_view(
     RunnerRecordFields& runner,
     const std::array<std::uint8_t, 8>& item_codes,
-    const std::array<std::uint8_t, 8>& item_phases);
+    const std::array<std::uint8_t, 8>& item_phases,
+    const std::array<std::uint8_t, 8>* purchase_flags = nullptr);
 
 enum class InventorySourcePurchaseResult : std::uint8_t {
     purchased,

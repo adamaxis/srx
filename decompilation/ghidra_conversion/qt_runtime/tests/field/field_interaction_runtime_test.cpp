@@ -125,9 +125,9 @@ int main() {
         discard_source.equipped_inventory_slot != -1 ||
         discard_source.equipped_item_code != 0U ||
         discard_source.ammo_rounds != 0U) return 3;
-    discard_source.inventory_newly_purchased_firearms[1] = 1U;
-    discard_source.inventory_newly_purchased_firearms[2] = 1U;
-    apply_inventory_source_view(discard_source, {0U, 2U}, {0U, 7U});
+    const std::array<std::uint8_t, 8> purchase_flags{0U, 1U, 1U};
+    apply_inventory_source_view(discard_source, {0U, 2U}, {0U, 7U},
+                                &purchase_flags);
     if (discard_source.inventory_item_codes[1] != 2U ||
         discard_source.inventory_phase_bytes[1] != 7U ||
         discard_source.inventory_newly_purchased_firearms[1] != 1U ||

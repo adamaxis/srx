@@ -9,9 +9,13 @@ namespace shadowrun::ghidra_conversion::qt_runtime {
 void apply_inventory_source_view(
     RunnerRecordFields& runner,
     const std::array<std::uint8_t, 8>& item_codes,
-    const std::array<std::uint8_t, 8>& item_phases) {
+    const std::array<std::uint8_t, 8>& item_phases,
+    const std::array<std::uint8_t, 8>* purchase_flags) {
     runner.inventory_item_codes = item_codes;
     runner.inventory_phase_bytes = item_phases;
+    if (purchase_flags != nullptr) {
+        runner.inventory_newly_purchased_firearms = *purchase_flags;
+    }
     for (std::size_t slot = 0U; slot < item_codes.size(); ++slot) {
         if (item_codes[slot] == 0U) {
             runner.inventory_newly_purchased_firearms[slot] = 0U;

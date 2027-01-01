@@ -10494,8 +10494,7 @@ void FieldSceneRuntime::resolve_nearby_world_pickups() {
                 return;
             }
             auto& runner_record = active_runner_record();
-            runner_record.inventory_item_codes = *item_codes;
-            runner_record.inventory_phase_bytes = *item_phases;
+            apply_inventory_source_view(runner_record, *item_codes, *item_phases);
             refresh_field_hud_runner_slot();
             break;
         }
@@ -11093,10 +11092,9 @@ void FieldSceneRuntime::configure_field_menu_route() {
             record.cyberware_flags = member.cyberware_flags;
             record.magic_table_index = member.magic_table_index;
             record.first_aid_continuation = member.state_function;
-            record.inventory_item_codes = member.inventory;
-            record.inventory_phase_bytes = member.phase;
-            record.inventory_newly_purchased_firearms =
-                member.newly_purchased_firearms;
+            apply_inventory_source_view(
+                record, member.inventory, member.phase,
+                &member.newly_purchased_firearms);
             const auto source_stat = [](const int value) {
                 return static_cast<std::uint8_t>(
                     std::clamp(value, 0, 0xFF));
