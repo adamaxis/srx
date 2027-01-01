@@ -8,6 +8,22 @@ local function cell(slot)
     return { column = slot % Layout.columns, row = slot // Layout.columns }
 end
 
+function M.first_empty_slot(items, dimensions)
+    if type(items) ~= "table" then return nil end
+    for slot = 1, dimensions.rows * dimensions.columns do
+        if items[slot] == 0 then return slot end
+    end
+end
+
+function M.add_item(items, phases, item_code, phase, dimensions)
+    if type(phases) ~= "table" then return false end
+    local slot = M.first_empty_slot(items, dimensions)
+    if slot == nil then return false end
+    items[slot] = item_code
+    phases[slot] = phase
+    return true
+end
+
 function M.transfer_source_item(selected_slot, selected_code, destination_slot,
                                 source_equipped_slot, source_equipped_code,
                                 source_rounds, source_armor, ...)
@@ -132,21 +148,6 @@ function M.toggle_source_equipment(selected_slot, item_code, equipped_slot,
         selected.source_phase,
         selected.newly_purchased_firearm and 1 or 0,
     }
-end
-
-function M.first_empty_slot(items, dimensions)
-    if type(items) ~= "table" then return nil end
-    for slot = 1, dimensions.rows * dimensions.columns do
-        if items[slot] == 0 then return slot end
-    end
-end
-
-function M.set_item(items, phases, slot, item_code, phase)
-    if type(items) ~= "table" or type(phases) ~= "table" or
-       slot == nil or items[slot] ~= 0 then return false end
-    items[slot] = item_code
-    phases[slot] = phase
-    return true
 end
 
 function M.consume(item_code, ...)

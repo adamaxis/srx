@@ -126,7 +126,7 @@ function M.free_cell(runner)
     end
 end
 M.first_empty_slot = Source.first_empty_slot
-M.set_source_item = Source.set_item
+M.add_source_item = Source.add_item
 M.consume_source_item = Source.consume
 
 function M.move_cursor(container, position, direction)
