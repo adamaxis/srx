@@ -15,7 +15,7 @@ local function best_equipment()
     for _, id in ipairs(Items.catalog_order) do
         local item = Items.by_id[id]
         local w = Weapons.by_id[id]
-        if item.kind == E.ItemKind.FIREARM and
+        if w ~= nil and
            (gun == nil or w.damage_effect > gun.damage_effect or
             (w.damage_effect == gun.damage_effect and
              w.power_rating > gun.power_rating)) then
@@ -44,9 +44,9 @@ function Debug.max_runner(overrides)
     local gun, armor = best_equipment()
     if overrides.weapon ~= nil then
         local item = Items.by_id[overrides.weapon]
-        assert(item and item.kind == E.ItemKind.FIREARM,
-               "unknown firearm: " .. tostring(overrides.weapon))
         gun = Weapons.by_id[overrides.weapon]
+        assert(item and gun,
+               "unknown firearm: " .. tostring(overrides.weapon))
     end
     if overrides.armor ~= nil then
         armor = Items.by_id[overrides.armor]
@@ -63,7 +63,7 @@ function Debug.max_runner(overrides)
     for _, item in ipairs(gear) do
         if Inv.same_cell(r.equipped_weapon_cell, item.cell) and weapon.cell == nil then
             weapon.cell = item.cell
-        elseif Items.by_id[item.id].kind == E.ItemKind.ARMOR and coat.cell == nil then
+        elseif Items.by_id[item.id].armor and coat.cell == nil then
             coat.cell = item.cell
         end
     end

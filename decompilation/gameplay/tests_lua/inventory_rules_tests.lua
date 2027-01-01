@@ -235,5 +235,21 @@ for _, expected in ipairs({ { "warhawk", "item_spawn_requested" },
     check(result == expected[2],
           "item dispatch uses profile: " .. expected[1])
 end
+local debug_runner = {
+    equipment = {},
+    attributes = setmetatable({}, { __index = function() return 0 end }),
+    skills = {},
+    rounds = 0,
+    runner_facts = { lifecycle = {} },
+}
+game.party = function() return { [0] = debug_runner } end
+game.active_slot = function() return 0 end
+game.commit_party = function() end
+local definition = require("data.items").by_id.warhawk
+definition.kind = nil
+require("debug_console").max_runner({ weapon = "warhawk", armor = "light_combat_armor" })
+definition.kind = E.ItemKind.FIREARM
+assert(debug_runner.equipped_weapon_id == "warhawk" and
+       debug_runner.equipped_armor_id == "light_combat_armor", "profile loadout")
 
 print("inventory rules tests: " .. checks .. "/" .. checks .. " passed")
