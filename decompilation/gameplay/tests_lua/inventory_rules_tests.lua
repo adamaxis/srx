@@ -213,4 +213,27 @@ end
 duplicate_aid_use("medkit", E.MenuMessage.FIRST_AID_USED)
 duplicate_aid_use("stim_patch", E.MenuMessage.SLAP_PATCH_USED)
 duplicate_aid_use("trauma_patch", E.MenuMessage.SLAP_PATCH_USED)
+
+local Items = require("items")
+game = { actors = {}, modules = { items = Items, combat = require("combat"), magic = {} } }
+local dispatch = require("actor.actions").classify_item_dispatch
+for _, expected in ipairs({ { "warhawk", "item_spawn_requested" },
+                            { "frag", "item_effect" },
+                            { "medkit", "item_gated" } }) do
+    local item = Items.by_id[expected[1]]
+    local kind = item.kind
+    item.kind = "unclassified"
+    local result = dispatch(
+        { action_delay = -1,
+          actor_facts = { behavior = { in_target_band = false } } },
+        { source_projection_active = true, can_start_item_action = true,
+          action_line_clear = function() return true end,
+          action_item_id = expected[1], field_sequence_active = true,
+          ammunition_remaining = 1 },
+        { world_x = 0, world_y = 0, facing_degrees = 0 })
+    item.kind = kind
+    check(result == expected[2],
+          "item dispatch uses profile: " .. expected[1])
+end
+
 print("inventory rules tests: " .. checks .. "/" .. checks .. " passed")

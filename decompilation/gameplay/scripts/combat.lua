@@ -1165,8 +1165,7 @@ end
 
 local function source_weapon_action(item_id)
     for _, item in ipairs(game.modules.items.catalog or {}) do
-        if item.id == item_id and item.kind == "firearm" and
-           type(item.weapon) == "table" and
+        if item.id == item_id and type(item.weapon) == "table" and
            type(item.weapon.source_action) == "table" then
             return item.weapon.source_action
         end

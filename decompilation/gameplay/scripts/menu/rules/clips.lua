@@ -29,7 +29,7 @@ function M.gate(r, cmd)
     end
     local weapon = r.equipped_weapon_id and Items[r.equipped_weapon_id]
     if cmd == C.RELOAD and
-       (weapon == nil or weapon.kind ~= "firearm") then
+       (weapon == nil or weapon.weapon == nil) then
         return E.MenuMessage.ITEM_NO_CLIPS
     end
 end

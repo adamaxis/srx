@@ -4,7 +4,6 @@
 local E = require("enums")
 local Inv = require("menu.rules.inventory")
 local Items = require("items").by_id
-local ItemDefinitions = require("data.items").by_id
 local EquipmentStatus = require("menu.rules.command_equipment_status")
 local P, Section, R, T, S = E.Pad, E.CommandSection, E.MenuRegion, E.MenuTransition, E.MenuSound
 local SECTION_ORDER = {
@@ -55,7 +54,7 @@ local function leader(ctx) return ctx.game.party()[ctx.game.active_slot()] end
 local function picture_bank(item_id)
     local item = item_id and Items[item_id]
     if not item then return nil end
-    return item.kind == "firearm" and "weapon" or "non_weapon"
+    return item.weapon and "weapon" or "non_weapon"
 end
 
 local function mark_picture_bank(st, item_id)
@@ -198,8 +197,8 @@ end
 local function update_inventory_ammo_count(st, ctx)
     st.inventory_ammo_count = nil
     local selected = selected_inventory_item(st, ctx)
-    local definition = selected and ItemDefinitions[selected.id]
-    if definition and definition.kind == E.ItemKind.FIREARM then
+    local item = selected and Items[selected.id]
+    if item and item.weapon then
         -- ROM 0x12A8C draws the selected firearm's D4540 +0x24 magazine
         -- capacity in the main detail row. The portrait HUD independently
         -- shows live +0x4E through 0x36FC.

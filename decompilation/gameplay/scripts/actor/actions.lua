@@ -359,10 +359,10 @@ local function classify_item_dispatch(state, context, target)
     if type(item) ~= "table" then
         return "item_gated"
     end
-    if item.kind == "grenade" then
+    if item.throwable_action ~= nil then
         return "item_effect"
     end
-    if item.kind ~= "firearm" then
+    if type(item.weapon) ~= "table" then
         return "item_gated"
     end
     if type(target.facing_degrees) ~= "number" then

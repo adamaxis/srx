@@ -38,6 +38,7 @@ local function define_item(id, asset_index)
     local definition = ItemDefinitions.by_id[id]
     assert(definition ~= nil and definition.id == id,
            "item has no matching semantic definition: " .. id)
+    local template = SourceWeaponRecords.get(id)
     local kind = item_kind_by_value[definition.kind]
     assert(kind ~= nil, "item definition has an unknown kind: " .. id)
     local image_family = image_family_by_kind[kind]
@@ -74,14 +75,11 @@ local function define_item(id, asset_index)
         item.spell_action_modifiers = definition.totem_spell_modifiers
     end
     if definition.throwable_action ~= nil then
-        assert(kind == "grenade",
-               "only grenade items may define a throwable action")
         item.throwable_action = definition.throwable_action
     end
-    if kind == "firearm" then
+    if template ~= nil and template.fire_mode ~= nil then
         item.weapon = {}
     end
-    local template = SourceWeaponRecords.get(id)
     if template ~= nil then
         assert(template.id == id and
                template.purchase_base == definition.purchase_base,
@@ -119,13 +117,9 @@ local function define_item(id, asset_index)
                        item.weapon.reload_delay_scale ~= nil,
                    "firearm template is incomplete: " .. id)
         end
-    elseif kind == "firearm" then
-        error("firearm has no source weapon template: " .. id)
     end
 
-    if kind == "armor" then
-        assert(type(definition.armor) == "table",
-               "armor item has no modifier definition: " .. id)
+    if definition.armor ~= nil then
         item.armor = definition.armor
     end
     return item
