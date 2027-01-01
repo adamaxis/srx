@@ -6,18 +6,24 @@
 
 namespace shadowrun::ghidra_conversion::qt_runtime {
 
-std::optional<bool> apply_inventory_source_purchase(
+std::optional<InventorySourcePurchaseResult> apply_inventory_source_purchase(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
     std::optional<std::uint32_t>& funds, const std::uint8_t item_code,
-    const std::uint8_t phase, const std::uint32_t new_funds) {
-    if (!funds.has_value() || new_funds > *funds) return false;
+    const std::uint8_t phase, const std::uint32_t price) {
+    if (!funds.has_value()) return std::nullopt;
     const auto result = request_inventory_source_purchase(
-        scripts, runner, funds, item_code, phase, *funds - new_funds);
+        scripts, runner, funds, item_code, phase, price);
     if (!result.has_value() || result->empty()) return std::nullopt;
-    if (result->at(0U) == 2 || result->at(0U) == 3) return false;
+    if (result->size() == 1U && result->at(0U) == 2) {
+        return InventorySourcePurchaseResult::insufficient_funds;
+    }
+    if (result->size() == 1U && result->at(0U) == 3) {
+        return InventorySourcePurchaseResult::inventory_full;
+    }
     if (result->size() != 4U || result->at(0U) != 1 ||
-        result->at(1U) != new_funds || result->at(2U) < 0 ||
-        result->at(2U) >= 8 || result->at(3U) < 0 || result->at(3U) > 1) {
+        price > *funds || result->at(1U) != *funds - price ||
+        result->at(2U) < 0 || result->at(2U) >= 8 ||
+        result->at(3U) < 0 || result->at(3U) > 1) {
         return std::nullopt;
     }
     const auto slot = static_cast<std::size_t>(result->at(2U));
@@ -26,8 +32,8 @@ std::optional<bool> apply_inventory_source_purchase(
     runner.inventory_phase_bytes[slot] = phase;
     runner.inventory_newly_purchased_firearms[slot] =
         static_cast<std::uint8_t>(result->at(3U));
-    *funds = new_funds;
-    return true;
+    *funds = static_cast<std::uint32_t>(result->at(1U));
+    return InventorySourcePurchaseResult::purchased;
 }
 
 std::optional<bool> consume_inventory_source_item(

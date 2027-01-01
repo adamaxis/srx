@@ -39,6 +39,12 @@ inline void append_inventory_view(std::vector<std::int64_t>& arguments,
         runner.inventory_newly_purchased_firearms.end());
 }
 
+enum class InventorySourcePurchaseResult : std::uint8_t {
+    purchased,
+    insufficient_funds,
+    inventory_full,
+};
+
 inline std::optional<std::vector<std::int64_t>>
 request_inventory_source_purchase(
     scripting::GameScriptRuntime& scripts, const RunnerRecordFields& runner,
@@ -52,10 +58,10 @@ request_inventory_source_purchase(
         "menu.rules.inventory_source", "purchase_item", arguments);
 }
 
-std::optional<bool> apply_inventory_source_purchase(
+std::optional<InventorySourcePurchaseResult> apply_inventory_source_purchase(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
     std::optional<std::uint32_t>& funds, std::uint8_t item_code,
-    std::uint8_t phase, std::uint32_t new_funds);
+    std::uint8_t phase, std::uint32_t price);
 
 std::optional<bool> consume_inventory_source_item(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
