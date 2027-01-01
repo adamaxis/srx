@@ -18,6 +18,16 @@ namespace {
 
 using namespace shadowrun::ghidra_conversion;
 
+FieldHudAmmoMeterState ammo_state(
+    const std::uint16_t slot_word, const std::uint8_t flags,
+    const std::int8_t equipped_slot, const std::uint8_t source_type,
+    const std::uint8_t ammo, const FieldHudAmmoValueProfile profile,
+    const std::uint8_t capacity = 0U,
+    const std::uint8_t service_rounds = 1U) {
+    return {slot_word, flags, equipped_slot, source_type, ammo, profile,
+            capacity, service_rounds, {}, {}};
+}
+
 std::uint16_t read_be16(const std::vector<std::uint8_t>& rom,
                         const std::size_t offset) {
     return static_cast<std::uint16_t>(
@@ -58,11 +68,11 @@ int main() {
     }
 
     const auto& item_catalog = us_item_catalog();
-    for (std::size_t item = 0; item < kFieldHudAmmoTypeCaps.size(); ++item) {
+    constexpr std::size_t kFirearmCount = 12U;
+    for (std::size_t item = 0; item < kFirearmCount; ++item) {
         const auto capacity_offset = kItemTable + item * 0x30U + 0x24U;
         const auto source_capacity = rom[capacity_offset];
-        if (source_capacity != kFieldHudAmmoTypeCaps[item] ||
-            source_capacity != item_catalog[item].source_combat_factor) {
+        if (source_capacity != item_catalog[item].source_combat_factor) {
             return fail("HUD capacity disagrees with ROM/catalog at item " +
                         std::to_string(item + 1U))
                        ? 0
@@ -85,18 +95,16 @@ int main() {
     constexpr std::array<std::int8_t, 5> kDeltas{{-3, -1, 0, 1, 3}};
     constexpr std::array<std::uint16_t, 3> kPartyRecordTypes{{0U, 1U, 2U}};
     std::size_t firearm_cases = 0U;
-    for (std::size_t item = 0; item < kFieldHudAmmoTypeCaps.size(); ++item) {
+    for (std::size_t item = 0; item < kFirearmCount; ++item) {
         const auto code = static_cast<std::uint8_t>(item + 1U);
-        const auto capacity = kFieldHudAmmoTypeCaps[item];
+        const auto capacity = item_catalog[item].source_combat_factor;
         for (const auto slot_word : kPartyRecordTypes) {
             for (unsigned ammo = 0; ammo <= 0xFFU; ++ammo) {
                 for (const auto delta : kDeltas) {
-                    FieldHudAmmoMeterState state{};
-                    state.slot_word = slot_word;
-                    state.flags_byte = 0x01U;
-                    state.equipped_inventory_slot = 0;
-                    state.source_type = code;
-                    state.ammo = static_cast<std::uint8_t>(ammo);
+                    auto state = ammo_state(
+                        slot_word, 0x01U, 0, code,
+                        static_cast<std::uint8_t>(ammo),
+                        FieldHudAmmoValueProfile::loaded_rounds, capacity);
                     const auto plan = advance_field_hud_ammo_meter(state, delta);
                     const auto positive = expected_positive_or_zero(
                         static_cast<std::uint8_t>(ammo), delta);
@@ -122,17 +130,16 @@ int main() {
     std::size_t inactive_cases = 0U;
     constexpr std::array<std::uint8_t, 2> kInactiveFlags{{0U, 0xFEU}};
     constexpr std::array<std::int8_t, 2> kUnarmedSlots{{-1, 0x7F}};
-    for (std::size_t item = 0; item < kFieldHudAmmoTypeCaps.size(); ++item) {
+    for (std::size_t item = 0; item < kFirearmCount; ++item) {
         for (unsigned ammo = 0; ammo <= 0xFFU; ++ammo) {
             for (const auto slot_word : kPartyRecordTypes) {
                 for (const auto flags : kInactiveFlags) {
                     for (const auto equipped_slot : kUnarmedSlots) {
-                        FieldHudAmmoMeterState state{};
-                        state.slot_word = slot_word;
-                        state.flags_byte = flags;
-                        state.equipped_inventory_slot = equipped_slot;
-                        state.source_type = static_cast<std::uint8_t>(item + 1U);
-                        state.ammo = static_cast<std::uint8_t>(ammo);
+                        auto state = ammo_state(
+                            slot_word, flags, equipped_slot,
+                            static_cast<std::uint8_t>(item + 1U),
+                            static_cast<std::uint8_t>(ammo),
+                            FieldHudAmmoValueProfile::none);
                         const auto before = state.ammo;
                         const auto plan = advance_field_hud_ammo_meter(state, -1);
                         if (state.ammo != before || plan.displayed != 0U ||
@@ -153,13 +160,10 @@ int main() {
     for (std::uint8_t code = 0x10U; code <= kUsItemDefinitionCount; ++code) {
         for (std::uint8_t slot = 0U; slot < 8U; ++slot) {
             for (unsigned ammo = 0U; ammo <= 0xFFU; ++ammo) {
-                FieldHudAmmoMeterState state{};
-                state.slot_word = 1U;
-                state.flags_byte = 0x01U;
-                state.equipped_inventory_slot =
-                    static_cast<std::int8_t>(slot);
-                state.source_type = code;
-                state.ammo = static_cast<std::uint8_t>(ammo);
+                auto state = ammo_state(
+                    1U, 0x01U, static_cast<std::int8_t>(slot), code,
+                    static_cast<std::uint8_t>(ammo),
+                    FieldHudAmmoValueProfile::none);
                 state.clip_counts[slot] = 5U;
                 state.clip_aux[slot] = code;
                 const auto plan = advance_field_hud_ammo_meter(state, -1);
@@ -177,15 +181,16 @@ int main() {
 
     std::size_t firing_service_cases = 0U;
     for (std::uint8_t code = 1U; code <= 12U; ++code) {
-        const auto delta = code >= 8U && code < 0x0BU ? -3 : -1;
+        const auto rounds = code >= 8U && code < 0x0BU ? 3U : 1U;
+        const auto delta = -static_cast<std::int8_t>(rounds);
         for (const auto slot_word : kPartyRecordTypes) {
             for (unsigned ammo = 0U; ammo <= 0xFFU; ++ammo) {
-                FieldHudAmmoMeterState state{};
-                state.slot_word = slot_word;
-                state.flags_byte = 0x01U;
-                state.equipped_inventory_slot = 0;
-                state.source_type = code;
-                state.ammo = static_cast<std::uint8_t>(ammo);
+                auto state = ammo_state(
+                    slot_word, 0x01U, 0, code,
+                    static_cast<std::uint8_t>(ammo),
+                    FieldHudAmmoValueProfile::loaded_rounds,
+                    item_catalog[code - 1U].source_combat_factor,
+                    static_cast<std::uint8_t>(rounds));
                 const auto plan = service_field_hud_ammo(state);
                 const auto expected_nametable = slot_word == 0U
                     ? 0xF4C4U
@@ -200,7 +205,8 @@ int main() {
                     const auto positive = expected_positive_or_zero(
                         static_cast<std::uint8_t>(ammo), delta);
                     const auto expected = std::min(
-                        positive, kFieldHudAmmoTypeCaps[code - 1U]);
+                        positive,
+                        item_catalog[code - 1U].source_combat_factor);
                     if (state.ammo != expected || plan.displayed != expected ||
                         plan.tiles != kFieldHudAmmoMeterTiles[expected] ||
                         plan.nametable != expected_nametable ||
@@ -224,13 +230,10 @@ int main() {
                         if (count == 30U && delta > 0) {
                             continue; // source digit table ends at 30.
                         }
-                        FieldHudAmmoMeterState state{};
-                        state.slot_word = slot_word;
-                        state.flags_byte = 0x01U;
-                        state.equipped_inventory_slot =
-                            static_cast<std::int8_t>(slot);
-                        state.source_type = code;
-                        state.ammo = 1U;
+                        auto state = ammo_state(
+                            slot_word, 0x01U, static_cast<std::int8_t>(slot),
+                            code, 1U,
+                            FieldHudAmmoValueProfile::uses_remaining);
                         state.clip_counts[slot] =
                             static_cast<std::uint8_t>(count);
                         state.clip_aux[slot] = code;
@@ -279,13 +282,9 @@ int main() {
     for (std::uint8_t code = 0x0DU; code <= 0x0FU; ++code) {
         for (std::uint8_t slot = 0U; slot < 8U; ++slot) {
             for (unsigned count = 0U; count <= 30U; ++count) {
-                FieldHudAmmoMeterState state{};
-                state.slot_word = 0U;
-                state.flags_byte = 0x01U;
-                state.equipped_inventory_slot =
-                    static_cast<std::int8_t>(slot);
-                state.source_type = code;
-                state.ammo = 1U;
+                auto state = ammo_state(
+                    0U, 0x01U, static_cast<std::int8_t>(slot), code, 1U,
+                    FieldHudAmmoValueProfile::uses_remaining);
                 state.clip_counts[slot] = static_cast<std::uint8_t>(count);
                 state.clip_aux[slot] = code;
                 const auto plan = service_field_hud_ammo(state);

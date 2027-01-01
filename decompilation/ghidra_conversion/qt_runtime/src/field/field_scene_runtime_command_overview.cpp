@@ -117,6 +117,22 @@ std::optional<std::uint8_t> inventory_action_selector_from_id(
     return std::nullopt;
 }
 
+void set_ammo_value_profile(
+    FieldHudAmmoMeterState& state,
+    const FieldMenuTextCatalog& catalog) {
+    if (state.source_type == 0U || state.source_type > catalog.items.size()) {
+        return;
+    }
+    const auto& item = catalog.items[state.source_type - 1U].definition;
+    if (item.weapon.has_value()) {
+        state.value_profile = FieldHudAmmoValueProfile::loaded_rounds;
+        state.capacity = item.weapon->magazine_capacity;
+        state.service_rounds = item.weapon->rounds_per_action;
+    } else if (item.throwable_animation_resource.has_value()) {
+        state.value_profile = FieldHudAmmoValueProfile::uses_remaining;
+    }
+}
+
 } // namespace
 
 void FieldSceneRuntime::synchronize_command_overview_magic_from_route(
@@ -956,6 +972,7 @@ FieldHudSlotState FieldSceneRuntime::field_hud_slot_state(
     ammo_meter.flags_byte = slot.flags_byte;
     ammo_meter.equipped_inventory_slot = record.equipped_inventory_slot;
     ammo_meter.source_type = record.equipped_item_code;
+    set_ammo_value_profile(ammo_meter, field_menu_text_);
     ammo_meter.ammo = record.ammo_rounds;
     ammo_meter.clip_counts = record.inventory_phase_bytes;
     ammo_meter.clip_aux = record.inventory_item_codes;
@@ -1037,6 +1054,7 @@ void FieldSceneRuntime::refresh_field_hud_runner_slot() {
         ammo.flags_byte = static_cast<std::uint8_t>(record.flags >> 8U);
         ammo.equipped_inventory_slot = record.equipped_inventory_slot;
         ammo.source_type = record.equipped_item_code;
+        set_ammo_value_profile(ammo, field_menu_text_);
         ammo.ammo = record.ammo_rounds;
         ammo.clip_counts = record.inventory_phase_bytes;
         ammo.clip_aux = record.inventory_item_codes;

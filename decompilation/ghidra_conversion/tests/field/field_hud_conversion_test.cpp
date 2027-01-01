@@ -9,6 +9,15 @@ bool expect(const bool condition) {
     return condition;
 }
 
+shadowrun::ghidra_conversion::FieldHudAmmoMeterState ammo_state(
+    const shadowrun::ghidra_conversion::FieldHudAmmoValueProfile profile,
+    const std::uint8_t source_type, const std::uint8_t capacity = 0U,
+    const std::uint8_t service_rounds = 1U,
+    const std::uint16_t slot_word = 0U, const std::uint8_t ammo = 0U) {
+    return {slot_word, 0x01U, 0, source_type, ammo, profile, capacity,
+            service_rounds, {}, {}};
+}
+
 } // namespace
 
 int main() {
@@ -366,10 +375,7 @@ int main() {
         return 23;
     }
 
-    FieldHudAmmoMeterState ammo{};
-    ammo.flags_byte = 0x01U;
-    ammo.equipped_inventory_slot = 0;
-    ammo.source_type = 1;
+    auto ammo = ammo_state(FieldHudAmmoValueProfile::loaded_rounds, 1U, 6U);
     auto ammo_plan = advance_field_hud_ammo_meter(ammo, 4);
     if (!expect(ammo.ammo == 4 && ammo_plan.nametable == 0xF4C4U &&
                 ammo_plan.tiles == kFieldHudAmmoMeterTiles[4] &&
@@ -381,10 +387,8 @@ int main() {
                 ammo_plan.tiles == kFieldHudAmmoMeterTiles[6])) {
         return 25;
     }
-    ammo = FieldHudAmmoMeterState{};
+    ammo = ammo_state(FieldHudAmmoValueProfile::loaded_rounds, 2U, 12U);
     ammo.flags_byte = 0x0FU;
-    ammo.equipped_inventory_slot = 0;
-    ammo.source_type = 2U;
     ammo.ammo = 32U;
     ammo_plan = advance_field_hud_ammo_meter(ammo, 0);
     if (!expect(ammo.ammo == 12U && ammo_plan.displayed == 12U &&
@@ -398,10 +402,8 @@ int main() {
                 ammo_plan.tiles == kFieldHudAmmoMeterTiles[0])) {
         return 26;
     }
-    ammo = FieldHudAmmoMeterState{};
-    ammo.flags_byte = 0x01U;
+    ammo = ammo_state(FieldHudAmmoValueProfile::uses_remaining, 0x0EU);
     ammo.equipped_inventory_slot = 2;
-    ammo.source_type = 0x0EU;
     ammo.clip_counts[2] = 3;
     ammo.slot_word = 1;
     ammo_plan = advance_field_hud_ammo_meter(ammo, -1);
@@ -413,6 +415,7 @@ int main() {
     if (!expect(ammo.clip_counts[2] == 0 &&
                 ammo.equipped_inventory_slot == static_cast<std::int8_t>(0x7F) &&
                 ammo.source_type == 0U && ammo_plan.reload_assets &&
+                ammo.value_profile == FieldHudAmmoValueProfile::none &&
                 ammo_plan.tiles == kFieldHudAmmoMeterTiles[0])) {
         return 28;
     }
@@ -441,31 +444,28 @@ int main() {
         return 31;
     }
 
-    FieldHudAmmoMeterState fired{};
-    fired.flags_byte = 0x01U;
-    fired.equipped_inventory_slot = 0;
-    fired.source_type = 1;
+    auto fired = ammo_state(FieldHudAmmoValueProfile::loaded_rounds, 1U, 6U);
     fired.ammo = 5;
     auto fired_plan = service_field_hud_ammo(fired);
     if (!expect(fired.ammo == 4 &&
                 fired_plan.tiles == kFieldHudAmmoMeterTiles[4])) {
         return 32;
     }
-    fired.source_type = 8;
+    fired = ammo_state(FieldHudAmmoValueProfile::loaded_rounds, 8U, 30U, 3U);
     fired.ammo = 5;
     fired_plan = service_field_hud_ammo(fired);
     if (!expect(fired.ammo == 2 &&
                 fired_plan.tiles == kFieldHudAmmoMeterTiles[2])) {
         return 33;
     }
-    fired.source_type = 0;
+    fired = ammo_state(FieldHudAmmoValueProfile::none, 0U);
     fired.ammo = 5;
     fired_plan = service_field_hud_ammo(fired);
     if (!expect(fired.ammo == 5 && fired_plan.displayed == 0)) {
         return 34;
     }
-    fired.source_type = 1;
-    fired.slot_word = 3;
+    fired = ammo_state(FieldHudAmmoValueProfile::loaded_rounds, 1U, 6U,
+                       1U, 3U, 5U);
     fired_plan = service_field_hud_ammo(fired);
     if (!expect(fired.ammo == 4 && fired_plan.displayed == 4)) {
         return 35;
@@ -477,9 +477,8 @@ int main() {
     meters[0].mental.flags_byte = 0x01U;
     meters[0].mental.meter = 3;
     meters[0].mental.primary_runner = true;
-    meters[0].ammo.flags_byte = 0x01U;
-    meters[0].ammo.equipped_inventory_slot = 0;
-    meters[0].ammo.source_type = 1;
+    meters[0].ammo = ammo_state(
+        FieldHudAmmoValueProfile::loaded_rounds, 1U, 6U);
     meters[0].ammo.ammo = 6;
     const auto triplet = refresh_field_hud_meter_triplet(meters);
     if (!expect(meters[0].delay.meter == 4 && meters[0].mental.meter == 3 &&

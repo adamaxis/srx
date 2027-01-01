@@ -317,7 +317,7 @@ FieldHudAmmoMeterPlan advance_field_hud_ammo_meter(
         plan.tiles = kFieldHudAmmoMeterTiles[0];
         return plan;
     }
-    if (state.source_type < 0x0DU) {
+    if (state.value_profile == FieldHudAmmoValueProfile::loaded_rounds) {
         state.ammo = static_cast<std::uint8_t>(
             static_cast<std::int8_t>(state.ammo) + delta);
         if (static_cast<std::int8_t>(state.ammo) <= 0) {
@@ -325,18 +325,14 @@ FieldHudAmmoMeterPlan advance_field_hud_ammo_meter(
             plan.tiles = kFieldHudAmmoMeterTiles[0];
             return plan;
         }
-        if (state.source_type >= 1U &&
-            state.source_type <= kFieldHudAmmoTypeCaps.size()) {
-            const auto cap = kFieldHudAmmoTypeCaps[state.source_type - 1U];
-            if (state.ammo > cap) {
-                state.ammo = cap;
-            }
+        if (state.capacity > 0U && state.ammo > state.capacity) {
+            state.ammo = state.capacity;
         }
         plan.displayed = state.ammo;
         plan.tiles = ammo_tiles_for(plan.displayed);
         return plan;
     }
-    if (state.source_type >= 0x10U) {
+    if (state.value_profile != FieldHudAmmoValueProfile::uses_remaining) {
         plan.tiles = kFieldHudAmmoMeterTiles[0];
         return plan;
     }
@@ -353,6 +349,7 @@ FieldHudAmmoMeterPlan advance_field_hud_ammo_meter(
         state.clip_aux[slot] = 0U;
         state.equipped_inventory_slot = static_cast<std::int8_t>(0x7F);
         state.source_type = 0U;
+        state.value_profile = FieldHudAmmoValueProfile::none;
         plan.reload_assets = true;
         plan.tiles = kFieldHudAmmoMeterTiles[0];
         return plan;
@@ -412,9 +409,8 @@ FieldHudAmmoMeterPlan service_field_hud_ammo(FieldHudAmmoMeterState& state) {
         plan.displayed = state.ammo;
         return plan;
     }
-    const auto delta =
-        (state.source_type >= 8U && state.source_type < 0x0BU) ? -3 : -1;
-    return advance_field_hud_ammo_meter(state, static_cast<std::int8_t>(delta));
+    const auto delta = -static_cast<std::int8_t>(state.service_rounds);
+    return advance_field_hud_ammo_meter(state, delta);
 }
 
 FieldHudMeterTripletPlan refresh_field_hud_meter_triplet(
