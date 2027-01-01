@@ -113,10 +113,10 @@ int main() {
     discard_source.equipped_inventory_slot = 0;
     discard_source.equipped_item_code = 1U;
     discard_source.ammo_rounds = 12U;
-    if (discard_inventory_source_item(
-            gameplay_scripts, discard_source, 0U, true) != true ||
-        discard_inventory_source_item(
-            gameplay_scripts, discard_source, 0U, false) != true ||
+    if (remove_inventory_source_item(
+            gameplay_scripts, discard_source, 0U, true, true) != true ||
+        remove_inventory_source_item(
+            gameplay_scripts, discard_source, 0U, true, false) != true ||
         discard_source.inventory_item_codes[0] != 0U ||
         discard_source.inventory_phase_bytes[0] != 0U ||
         discard_source.inventory_newly_purchased_firearms[0] != 0U ||

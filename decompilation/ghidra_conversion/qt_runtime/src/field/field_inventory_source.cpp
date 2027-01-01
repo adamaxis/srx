@@ -66,14 +66,15 @@ std::optional<bool> consume_inventory_source_item(
     return true;
 }
 
-std::optional<bool> discard_inventory_source_item(
+std::optional<bool> remove_inventory_source_item(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
-    const std::size_t slot, const bool preview) {
+    const std::size_t slot, const bool discard, const bool preview) {
     if (slot >= runner.inventory_item_codes.size()) return false;
     std::vector<std::int64_t> arguments{
         static_cast<std::int64_t>(slot), runner.inventory_item_codes[slot], -1,
         runner.equipped_inventory_slot, runner.equipped_item_code,
-        runner.ammo_rounds, runner.equipped_armor_index, preview ? 1 : 0};
+        runner.ammo_rounds, runner.equipped_armor_index, preview ? 1 : 0,
+        discard ? 1 : 0};
     append_inventory_view(arguments, runner);
     RunnerRecordFields empty{};
     append_inventory_view(arguments, empty);
@@ -115,7 +116,7 @@ std::optional<bool> transfer_inventory_source_item(
         static_cast<std::int64_t>(source_slot), item_code,
         static_cast<std::int64_t>(destination_slot),
         source.equipped_inventory_slot, source.equipped_item_code,
-        source.ammo_rounds, source.equipped_armor_index, 0};
+        source.ammo_rounds, source.equipped_armor_index, 0, 0};
     append_inventory_view(arguments, source);
     append_inventory_view(arguments, destination);
     const auto result = scripts.call_integers(
@@ -287,9 +288,9 @@ void FieldSceneRuntime::dispatch_command_overview_inventory_action(
     }
 
     if (choice_id == "discard") {
-        if (!discard_inventory_source_item(
+        if (!remove_inventory_source_item(
                 game_scripts_, active_runner_record(), result.item->slot,
-                true).value_or(false)) {
+                true, true).value_or(false)) {
             command_overview_action_message_ =
                 CommandOverviewActionMessage::cannot_discard;
             command_overview_inventory_action_active_ = false;

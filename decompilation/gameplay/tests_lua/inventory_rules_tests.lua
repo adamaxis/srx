@@ -66,7 +66,7 @@ for slot = 18, 48 do
     discard_view[slot] = 0
 end
 local discard_result = SourceInventory.transfer_source_item(
-    0, firearm_code, -1, 0, firearm_code, 9, 0, 0,
+    0, firearm_code, -1, 0, firearm_code, 9, 0, 0, 1,
     table.unpack(discard_view))
 check(#discard_result == 8 and discard_result[1] == 1 and
       discard_result[2] == -1 and discard_result[3] == 0 and
@@ -74,6 +74,19 @@ check(#discard_result == 8 and discard_result[1] == 1 and
       discard_result[6] == 0 and discard_result[7] == 0 and
       discard_result[8] == 0,
       "shared discard removes the selected item and clears its equipment state")
+local sale_result = SourceInventory.transfer_source_item(
+    0, firearm_code, -1, 0, firearm_code, 9, 0, 0, 0,
+    table.unpack(discard_view))
+check(sale_result[1] == 1 and sale_result[2] == -1 and
+      sale_result[3] == 0 and sale_result[4] == 0,
+      "shared sale removal clears only the equipped firearm")
+local transfer_result = SourceInventory.transfer_source_item(
+    0, firearm_code, 0, 0, firearm_code, 9, 0, 0, 0,
+    table.unpack(discard_view))
+check(transfer_result[1] == 1 and transfer_result[2] == -1 and
+      transfer_result[4] == 0 and transfer_result[6] == firearm_code and
+      transfer_result[8] == 1,
+      "shared transfer moves the equipped item and purchase marker")
 check(Inventory.free_cell(member) == nil and
       Inventory.same_cell(Inventory.move_cursor(stock, cell(4, 0), "right"),
           cell(5, 0)) and
@@ -133,6 +146,21 @@ check(Inventory.can_trade(first_aid_item) and
       not Inventory.remove_item({ equipment = { protected_item } },
           protected_item, true, true),
       "action and removal rules read profiles and flags")
+local sale_item = item("fixture", 0, 0, {
+    flags = { tradeable = true, discardable = false },
+    use_profile = "equip",
+    weapon = { magazine_capacity = 12 },
+})
+local sale_runner = {
+    equipment = { sale_item },
+    equipped_weapon_id = sale_item.id,
+    equipped_weapon_cell = sale_item.cell,
+    rounds = 9,
+}
+check(Inventory.remove_item(sale_runner, sale_item, false, false) and
+      sale_runner.equipment[1] == nil and
+      sale_runner.equipped_weapon_id == nil and sale_runner.rounds == 0,
+      "sale removes tradeable items without requiring discard permission")
 
 local purchased_weapon = item("fixture", 0, 0, {
     flags = { tradeable = true, discardable = true },

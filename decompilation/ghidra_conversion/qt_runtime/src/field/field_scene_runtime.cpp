@@ -1131,26 +1131,6 @@ std::optional<MagicSpellTable> spell_table_after_equipment_upgrade(
     return result;
 }
 
-void apply_sale_state(const RunnerActionRemovalState& state,
-                      RunnerRecordFields& runner) {
-    runner.inventory_item_codes = state.runner.action_codes;
-    runner.inventory_phase_bytes = state.runner.companion_values;
-    for (std::size_t slot = 0U;
-         slot < runner.inventory_newly_purchased_firearms.size(); ++slot) {
-        if (runner.inventory_item_codes[slot] == 0U) {
-            runner.inventory_newly_purchased_firearms[slot] = 0U;
-        }
-    }
-    runner.equipped_armor_index = state.action_suffix_marker;
-    if (state.menu_selection_cleared) {
-        runner.equipped_inventory_slot = -1;
-        runner.equipped_item_code = 0U;
-        // ROM 0x56DC4 sets FFF098 when the sold row is +0x56; 0x1275C then
-        // clears the active record's +0x4E loaded rounds with +0x56/+0x57.
-        runner.ammo_rounds = 0U;
-    }
-}
-
 std::string command_overview_item_alias(
     const scripting::ScriptItemDefinition& item,
     const std::uint8_t palette_variant) {
@@ -16406,7 +16386,20 @@ void FieldSceneRuntime::advance_frame() {
                 shop_boundary("purchase_applied");
             } else if (transaction_event ==
                        ShopTransactionEvent::sale_applied) {
-                apply_sale_state(sale_state, active_runner_record());
+                auto& runner = active_runner_record();
+                const auto removed = sale_state.runner_slot <
+                        sale_state.runner.action_codes.size() &&
+                    sale_state.runner.action_codes[sale_state.runner_slot] == 0U
+                        ? remove_inventory_source_item(
+                              game_scripts_, runner, sale_state.runner_slot,
+                              false, false)
+                        : std::optional<bool>(false);
+                if (!removed.has_value() || !*removed) {
+                    failure_ = game_scripts_.failure();
+                    shop_boundary("shared_inventory_sale_failed");
+                    return;
+                }
+                runner.equipped_armor_index = sale_state.action_suffix_marker;
                 field_funds_ = sale_state.funds;
                 refresh_field_hud_runner_slot();
                 shop_boundary("sale_applied");

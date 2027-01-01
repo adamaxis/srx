@@ -67,9 +67,9 @@ std::optional<bool> consume_inventory_source_item(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
     std::uint8_t item_code);
 
-std::optional<bool> discard_inventory_source_item(
+std::optional<bool> remove_inventory_source_item(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
-    std::size_t slot, bool preview);
+    std::size_t slot, bool discard, bool preview);
 
 std::optional<bool> transfer_inventory_source_item(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& source,

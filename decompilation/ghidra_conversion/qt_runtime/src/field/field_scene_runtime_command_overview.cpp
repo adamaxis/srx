@@ -2074,8 +2074,8 @@ void FieldSceneRuntime::advance_command_overview_discard_confirmation(
     const auto& choice_id =
         field_menu_text_.confirmation_choice_ids[choice_index];
     if (choice_id == "yes") {
-        const auto mutation = discard_inventory_source_item(
-            game_scripts_, active_runner_record(), selected->slot, false);
+        const auto mutation = remove_inventory_source_item(
+            game_scripts_, active_runner_record(), selected->slot, true, false);
         if (mutation == true) {
             refresh_field_hud_runner_slot();
             refresh_command_overview_combat_bars();
