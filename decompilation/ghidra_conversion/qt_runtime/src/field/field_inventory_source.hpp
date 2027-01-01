@@ -52,6 +52,11 @@ request_inventory_source_purchase(
         "menu.rules.inventory_source", "purchase_item", arguments);
 }
 
+std::optional<bool> apply_inventory_source_purchase(
+    scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
+    std::optional<std::uint32_t>& funds, std::uint8_t item_code,
+    std::uint8_t phase, std::uint32_t new_funds);
+
 std::optional<bool> consume_inventory_source_item(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
     std::uint8_t item_code);

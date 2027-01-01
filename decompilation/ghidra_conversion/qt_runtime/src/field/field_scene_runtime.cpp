@@ -1043,18 +1043,6 @@ std::optional<bool> set_sale_item_profile(
     return true;
 }
 
-void apply_purchase_state(const FieldActionPurchaseState& state,
-                          RunnerRecordFields& runner) {
-    runner.inventory_item_codes = state.runner.action_codes;
-    runner.inventory_phase_bytes = state.runner.companion_values;
-    runner.ammo_clips = state.runner.special_action_count;
-}
-
-
-
-
-
-
 std::optional<MagicSpellTable> spell_table_from_field_progression(
     const FieldActionProgressionPurchaseState& state) {
     if (state.ledger.source_record_count_word >=
@@ -16412,25 +16400,23 @@ void FieldSceneRuntime::advance_frame() {
             }
 
             if (transaction_event == ShopTransactionEvent::purchase_applied) {
-                std::optional<bool> newly_purchased_firearm;
                 if (purchase_state.purchased_slot <
                     purchase_state.runner.action_codes.size()) {
                     const auto slot = purchase_state.purchased_slot;
-                    newly_purchased_firearm =
-                        game_scripts_.mark_newly_purchased_firearm(
-                            purchase_state.runner.action_codes[slot]);
-                    if (!newly_purchased_firearm.has_value()) {
-                        shop_boundary("purchase_firearm_rule_unavailable");
+                    const auto applied = apply_inventory_source_purchase(
+                        game_scripts_, active_runner_record(), field_funds_,
+                        purchase_state.runner.action_codes[slot],
+                        purchase_state.runner.companion_values[slot],
+                        purchase_state.funds);
+                    if (!applied.value_or(false)) {
+                        shop_boundary("shared_inventory_purchase_failed");
                         return;
                     }
+                } else {
+                    active_runner_record().ammo_clips =
+                        purchase_state.runner.special_action_count;
+                    field_funds_ = purchase_state.funds;
                 }
-                apply_purchase_state(purchase_state, active_runner_record());
-                if (newly_purchased_firearm.has_value()) {
-                    active_runner_record().inventory_newly_purchased_firearms[
-                        purchase_state.purchased_slot] =
-                        *newly_purchased_firearm ? 1U : 0U;
-                }
-                field_funds_ = purchase_state.funds;
                 refresh_field_hud_runner_slot();
                 shop_boundary("purchase_applied");
             } else if (transaction_event ==

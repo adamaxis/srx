@@ -3,7 +3,6 @@ package.path = "decompilation/gameplay/scripts/?.lua;decompilation/gameplay/scri
 local E = require("enums")
 local Items = require("items").by_id
 local Inventory = require("menu.rules.inventory")
-local Shop = require("shop")
 local ItemAction = require("menu.screens.item_action").ItemAction
 local checks, failures, active, commits = 0, 0
 local function check(value, label)
@@ -26,12 +25,21 @@ local function equip(runner, weapon)
     return ItemAction.input(state, E.Pad.A, context), commits
 end
 
+local function purchase_firearm(runner)
+    local stock = Inventory.offer_container({ {
+        id = "model_101t", accessories = 0,
+    } })
+    local purchase = Inventory.purchase_item(
+        stock, stock.items[1], runner, 1000, 500)
+    return purchase, Inventory.at_cell(runner, Inventory.cell(0, 0))
+end
+
 for _, clips in ipairs({ 3, 0 }) do
-    local bought = { id = "model_101t", accessories = 0,
-        cell = { column = 0, row = 0 } }
-    check(Shop.mark_purchased_item(bought),
-          "purchase rule marks a firearm from item definitions")
-    local runner = { equipment = { bought }, rounds = 0, clips = clips }
+    local runner = { equipment = {}, rounds = 0, clips = clips }
+    local purchase, bought = purchase_firearm(runner)
+    check(purchase.status == "purchased" and purchase.funds == 500 and
+          bought.newly_purchased_firearm == true,
+          "shared stock purchase marks a firearm as newly purchased")
     local result, count = equip(runner, bought)
     check(result.transition == E.MenuTransition.POP and count == 1 and
           runner.equipped_weapon_id == "model_101t" and
@@ -63,13 +71,14 @@ check(back.transition == E.MenuTransition.POP and back_count == 1 and
       switching.rounds == 3 and switching.clips == 2,
       "Model 101T 6/12 switches back to Streetline 3/6, clips 2")
 
-local bought = { id = "model_101t", accessories = 0,
-    cell = { column = 1, row = 0 } }
-Shop.mark_purchased_item(bought)
+local bought_from = { equipment = {} }
+local purchase = purchase_firearm(bought_from)
+local bought = Inventory.at_cell(bought_from, Inventory.cell(0, 0))
 local destination = { equipment = { streetline },
     equipped_weapon_id = "streetline", equipped_weapon_cell = streetline.cell,
     rounds = 3, clips = 2 }
-local moved_ok = Inventory.transfer({ equipment = { bought } }, bought,
+local moved_ok = purchase.status == "purchased" and
+    Inventory.transfer(bought_from, bought,
                                     destination, Inventory.cell(1, 0))
 local moved = Inventory.at_cell(destination, Inventory.cell(1, 0)) or bought
 local moved_result, moved_commits = equip(destination, moved)

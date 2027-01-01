@@ -69,10 +69,6 @@ function Shop.reset_menu()
     return menu_snapshot(menu, true, "no_change")
 end
 
-function Shop.mark_purchased_item(item)
-    return require("menu.rules.inventory").mark_newly_purchased(item)
-end
-
 function Shop.close_menu()
     game.shop_menu = nil
 end

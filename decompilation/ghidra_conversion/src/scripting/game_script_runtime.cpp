@@ -12475,32 +12475,6 @@ std::optional<ScriptShopMenuSnapshot> GameScriptRuntime::reset_shop_menu() {
     return snapshot;
 }
 
-std::optional<bool> GameScriptRuntime::mark_newly_purchased_firearm(
-    const std::uint8_t item_code) {
-    auto* state = impl_->state;
-    const auto item_id = script_item_id_from_source_code(item_code);
-    if (state == nullptr || !item_id.has_value() ||
-        !impl_->push_module("shop")) {
-        return std::nullopt;
-    }
-    const auto stack_base = lua_gettop(state) - 1;
-    lua_getfield(state, -1, "mark_purchased_item");
-    lua_remove(state, -2);
-    lua_createtable(state, 0, 1);
-    lua_pushlstring(state, item_id->data(), item_id->size());
-    lua_setfield(state, -2, "id");
-    if (lua_pcall(state, 1, 1, 0) != LUA_OK ||
-        !lua_isboolean(state, -1)) {
-        lua_settop(state, stack_base);
-        impl_->failure = "shop firearm classification failed";
-        return std::nullopt;
-    }
-    const bool result = lua_toboolean(state, -1);
-    lua_settop(state, stack_base);
-    impl_->failure.clear();
-    return result;
-}
-
 std::optional<ScriptShopCyberdeckRatingUpgradeQuote>
 GameScriptRuntime::shop_cyberdeck_rating_upgrade_quote(
     const ScriptShopCyberdeckRatingUpgradeStat stat, const std::int8_t model,

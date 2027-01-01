@@ -3195,7 +3195,6 @@ public:
         std::uint16_t controller_events,
         bool transaction_active = false);
     std::optional<ScriptShopMenuSnapshot> reset_shop_menu();
-    std::optional<bool> mark_newly_purchased_firearm(std::uint8_t item_code);
     std::optional<ScriptShopCyberdeckRatingUpgradeQuote>
     shop_cyberdeck_rating_upgrade_quote(
         ScriptShopCyberdeckRatingUpgradeStat stat, std::int8_t model,
