@@ -1373,11 +1373,6 @@ struct ScriptItemDefinition {
         std::string detail_resource_key;
     };
 
-    struct Detail {
-        std::string kind;
-        std::uint8_t value = 0;
-    };
-
     std::uint8_t code = 0;
     ScriptTargetMotionRange target_motion_range{};
     std::string id;
@@ -1387,7 +1382,7 @@ struct ScriptItemDefinition {
     std::optional<Pricing> pricing;
     Presentation presentation{};
     bool has_detail_art = false;
-    std::optional<Detail> detail;
+    std::optional<std::uint8_t> throwable_animation_resource;
     std::optional<ScriptWeaponTemplate> weapon;
     std::optional<ScriptArmorTemplate> armor;
 };

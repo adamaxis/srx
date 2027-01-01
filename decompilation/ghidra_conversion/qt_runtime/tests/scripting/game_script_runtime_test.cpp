@@ -13741,9 +13741,17 @@ int main() {
             const auto expected_detail_key = std::string("items.") +
                 image_family + ".detail.item." + item_number;
             const bool is_totem = index >= 40U && index <= 42U;
+            const auto expected_throwable_animation =
+                item.id == "frag" || item.id == "scatter"
+                    ? std::optional<std::uint8_t>{12U}
+                    : item.id == "concussion"
+                          ? std::optional<std::uint8_t>{16U}
+                          : std::nullopt;
             full_catalog_matches =
                 full_catalog_matches && item.code == index + 1U &&
                 item.id == kItemIds[index] &&
+                item.throwable_animation_resource ==
+                    expected_throwable_animation &&
                 item.value_property ==
                     (index < 12U ? "loaded_rounds"
                      : index <= 18U ? "uses_remaining"
@@ -13806,7 +13814,7 @@ int main() {
                         kAttackDelayScales[index] &&
                     weapon->reload_delay_scale ==
                         kReloadDelayScales[index] &&
-                    !item.detail.has_value() && !item.armor.has_value();
+                    !item.armor.has_value();
             } else if (index >= 43U) {
                 const auto* armor = find_us_armor_definition_for_item_code(
                     item.code);
@@ -13818,14 +13826,14 @@ int main() {
                     item.armor->primary_modifier == armor->primary_modifier &&
                     item.armor->secondary_modifier ==
                         armor->secondary_modifier &&
-                    !item.detail.has_value() && !item.weapon.has_value();
+                    !item.weapon.has_value();
             } else if (index >= 40U && index <= 42U) {
                 full_catalog_matches =
-                    full_catalog_matches && !item.detail.has_value() &&
+                    full_catalog_matches &&
                     !item.weapon.has_value() && !item.armor.has_value();
             } else {
                 full_catalog_matches =
-                    full_catalog_matches && !item.detail.has_value() &&
+                    full_catalog_matches &&
                     !item.weapon.has_value() && !item.armor.has_value();
             }
         }

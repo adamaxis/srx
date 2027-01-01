@@ -1,4 +1,4 @@
-code	name	kind_repo	cat_ptr_1A	detail_ptr_1E	w22	b24	b25	b26	b27	w28	w2A	w2C	w2E	meaning	tradeable	discardable	use_profile	fixed_cell	value_property	use_effect_profile	pickup_phase_minimum	pickup_phase_maximum	pickup_phase_source	pickup_phase_confidence
+code	name	kind_repo	cat_ptr_1A	detail_ptr_1E	w22	b24	b25	b26	b27	w28	w2A	w2C	w2E	meaning	tradeable	discardable	use_profile	fixed_cell	value_property	use_effect_profile	pickup_phase_minimum	pickup_phase_maximum	pickup_phase_source	pickup_phase_confidence	throwable_base_effect	throwable_blast_extent	throwable_damage_track	throwable_projectile_animation
 01	Streetline Special	firearm	0D17DC	000CCA4A	100	6	0	4	0	0000	0000	0000	0000	w22 price, b24 magazine/qty, b25 damage class (0x166AD4 idx), b26 power, b27 motion	true	true	equip		loaded_rounds		-	-	-	-
 02	Model 101T Light Pistol	firearm	0D17DC	000CCAA4	350	12	0	6	0	0000	0000	0000	0000	w22 price, b24 magazine/qty, b25 damage class (0x166AD4 idx), b26 power, b27 motion	true	true	equip		loaded_rounds		-	-	-	-
 03	American L36 Light Pistol	firearm	0D17DC	000CCAFE	300	11	0	6	0	0000	0000	0000	0000	w22 price, b24 magazine/qty, b25 damage class (0x166AD4 idx), b26 power, b27 motion	true	true	equip		loaded_rounds		-	-	-	-
@@ -11,9 +11,9 @@ code	name	kind_repo	cat_ptr_1A	detail_ptr_1E	w22	b24	b25	b26	b27	w28	w2A	w2C	w2E
 0A	Mach 22 SMG	firearm	0D17F4	000CCD74	800	24	1	6	0	0000	0000	0000	0000	w22 price, b24 magazine/qty, b25 damage class (0x166AD4 idx), b26 power, b27 motion	true	true	equip		loaded_rounds		-	-	-	-
 0B	Allegiance Shotgun	firearm	0D1800	000CCE28	1400	5	2	10	0	0000	0000	0000	0000	w22 price, b24 magazine/qty, b25 damage class (0x166AD4 idx), b26 power, b27 motion	true	true	equip		loaded_rounds		-	-	-	-
 0C	Roomsweeper Shotgun	firearm	0D1800	000CCDCE	1000	8	2	9	0	0000	0000	0000	0000	w22 price, b24 magazine/qty, b25 damage class (0x166AD4 idx), b26 power, b27 motion	true	true	equip		loaded_rounds		-	-	-	-
-0D	Frag Grenade	grenade	0D180C	000CCE82	300	6	2	8	0	0000	0000	0000	0000	w22 price, b24 magazine/qty, b25 damage class (0x166AD4 idx), b26 power, b27 motion	true	true	equip		uses_remaining		2	6	-	-
-0E	Scatter Grenade	grenade	0D180C	000CCE82	180	6	1	6	0	0000	0000	0000	0000	w22 price, b24 magazine/qty, b25 damage class (0x166AD4 idx), b26 power, b27 motion	true	true	equip		uses_remaining		2	6	-	-
-0F	Concussion Grenade	grenade	0D180C	000CCE82	180	6	1	10	0	0000	0000	0000	0000	w22 price, b24 magazine/qty, b25 damage class (0x166AD4 idx), b26 power, b27 motion	true	true	equip		uses_remaining		2	6	-	-
+0D	Frag Grenade	grenade	0D180C	000CCE82	300	6	2	8	0	0000	0000	0000	0000	w22 price, b24 magazine/qty, b25 damage class (0x166AD4 idx), b26 power, b27 motion	true	true	equip		uses_remaining		2	6	-	-	6	640	physical	12
+0E	Scatter Grenade	grenade	0D180C	000CCE82	180	6	1	6	0	0000	0000	0000	0000	w22 price, b24 magazine/qty, b25 damage class (0x166AD4 idx), b26 power, b27 motion	true	true	equip		uses_remaining		2	6	-	-	3	320	physical	12
+0F	Concussion Grenade	grenade	0D180C	000CCE82	180	6	1	10	0	0000	0000	0000	0000	w22 price, b24 magazine/qty, b25 damage class (0x166AD4 idx), b26 power, b27 motion	true	true	equip		uses_remaining		2	6	-	-	3	640	mental	16
 10	Medkit	medical_kit	0D1824	000CCEDC	200	6	0	0	0	0000	0000	0000	0000	w22 price	true	true	first_aid		uses_remaining	medkit	2	6	-	-
 11	Stim Patch	stim_patch	0D1830	000CCF36	300	6	0	0	0	0000	0000	0000	0000	w22 price	true	true	first_aid		uses_remaining	stim_patch	2	6	-	-
 12	Trauma Patch	trauma_patch	0D1830	000CCF36	300	6	0	0	0	0000	0000	0000	0000	w22 price	true	true	first_aid		uses_remaining	trauma_patch	2	6	-	-

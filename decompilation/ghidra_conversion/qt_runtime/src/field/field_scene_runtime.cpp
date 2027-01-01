@@ -13864,16 +13864,16 @@ void FieldSceneRuntime::service_player_throwable_action(
 
     const auto item_code = runner.equipped_item_code;
     const auto inventory_slot = runner.equipped_inventory_slot;
-    const auto item_id = scripting::script_item_id_from_source_code(item_code);
-    if (!item_id.has_value() || item_code < 13U || item_code > 15U) {
+    if (item_code == 0U || item_code > field_menu_text_.items.size()) {
         source_boundary("field.combat.throwable_item_unresolved");
         return;
     }
-    // ROM 0x15354 selects sprite animation 12 for item actions 13/15 and 16
-    // for item E (action 14). The extracted clips are host assets; gameplay
-    // does not decode the original sprite table at runtime.
-    const auto selector = static_cast<std::uint16_t>(
-        item_code == 14U ? 16U : 12U);
+    const auto& item = field_menu_text_.items[item_code - 1U].definition;
+    if (!item.throwable_animation_resource.has_value()) {
+        source_boundary("field.combat.throwable_item_unresolved");
+        return;
+    }
+    const auto selector = *item.throwable_animation_resource;
     const auto animation_index = static_cast<std::size_t>(selector / 4U);
     if (animation_index >= field_weapon_projectile_images_.size() ||
         field_weapon_projectile_images_[animation_index].empty()) {
@@ -13947,7 +13947,7 @@ void FieldSceneRuntime::service_player_throwable_action(
     spawn.shooter_facts = script_combatant_facts(runner);
     spawn.shooter_party_slot = field_party_roster_.active_slot();
     spawn.throwable_action = scripting::ScriptThrowableActionFacts{
-        std::string(*item_id),
+        item.id,
         static_cast<std::uint16_t>(
             runner.skills[static_cast<std::size_t>(RunnerSkillIndex::throwing)] /
             2U)};
@@ -13980,8 +13980,7 @@ void FieldSceneRuntime::service_player_throwable_action(
     spawn.primary_attack_seed_resolved = true;
     spawn.primary_slot = child_slot;
     field_weapon_projectiles_.push_back(std::move(spawn));
-    source_boundary("field.combat.player_throwable_spawned:" +
-                    std::string(*item_id));
+    source_boundary("field.combat.player_throwable_spawned:" + item.id);
 }
 
 void FieldSceneRuntime::service_player_weapon_action(

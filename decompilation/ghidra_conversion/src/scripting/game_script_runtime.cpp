@@ -12786,6 +12786,11 @@ std::optional<ScriptItemCatalog> GameScriptRuntime::item_catalog() {
         if (!base_fields_valid) {
             return fail("items.catalog contains an incomplete item record");
         }
+        if (!read_optional_field_integer(
+                state, item_index, "throwable_animation_resource", 0xFFU,
+                item.throwable_animation_resource)) {
+            return fail("items.catalog contains invalid throwable art");
+        }
         const auto source_item_code = script_item_source_code_from_id(item.id);
         if (!source_item_code.has_value()) {
             return fail("items.catalog contains an unknown semantic item ID");
@@ -12847,25 +12852,6 @@ std::optional<ScriptItemCatalog> GameScriptRuntime::item_catalog() {
                                item.presentation.detail_resource_key) ||
             !valid_identifier(item.presentation.detail_resource_key)) {
             return fail("item presentation is incomplete");
-        }
-        lua_pop(state, 1);
-
-        lua_getfield(state, item_index, "detail");
-        if (!lua_isnil(state, -1)) {
-            if (!lua_istable(state, -1)) {
-                return fail("item detail must be a record");
-            }
-            const auto detail_index = lua_absindex(state, -1);
-            std::uint32_t value = 0U;
-            ScriptItemDefinition::Detail detail;
-            if (!read_field_string(state, detail_index, "kind", detail.kind) ||
-                !valid_identifier(detail.kind) || detail.kind != "uses" ||
-                !read_field_integer(state, detail_index, "value", 255U,
-                                    value)) {
-                return fail("item detail has an unsupported kind or value");
-            }
-            detail.value = static_cast<std::uint8_t>(value);
-            item.detail = std::move(detail);
         }
         lua_pop(state, 1);
 
@@ -12992,8 +12978,7 @@ std::optional<ScriptItemCatalog> GameScriptRuntime::item_catalog() {
         // ROM 0x12A8C reads live actor detail for the extended item-action
         // bands. Static Lua definitions must not freeze those counts here.
         const bool content_shape_valid =
-            !item.detail.has_value() &&
-            (!item.weapon.has_value() || !item.armor.has_value());
+            !item.weapon.has_value() || !item.armor.has_value();
         if (!content_shape_valid ||
             !item_codes.insert(item.code).second ||
             !item_ids.insert(item.id).second ||
