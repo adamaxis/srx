@@ -1062,8 +1062,7 @@ void FieldSceneRuntime::refresh_field_hud_runner_slot() {
         record.ammo_rounds = ammo.ammo;
         record.equipped_inventory_slot = ammo.equipped_inventory_slot;
         record.equipped_item_code = ammo.source_type;
-        record.inventory_phase_bytes = ammo.clip_counts;
-        record.inventory_item_codes = ammo.clip_aux;
+        apply_inventory_source_view(record, ammo.clip_aux, ammo.clip_counts);
         if (ammo_plan.reload_assets) {
             source_boundary("field.hud.ammo_refresh.cleared_depleted_item");
         }

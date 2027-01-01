@@ -125,6 +125,13 @@ int main() {
         discard_source.equipped_inventory_slot != -1 ||
         discard_source.equipped_item_code != 0U ||
         discard_source.ammo_rounds != 0U) return 3;
+    discard_source.inventory_newly_purchased_firearms[1] = 1U;
+    discard_source.inventory_newly_purchased_firearms[2] = 1U;
+    apply_inventory_source_view(discard_source, {0U, 2U}, {0U, 7U});
+    if (discard_source.inventory_item_codes[1] != 2U ||
+        discard_source.inventory_phase_bytes[1] != 7U ||
+        discard_source.inventory_newly_purchased_firearms[1] != 1U ||
+        discard_source.inventory_newly_purchased_firearms[2] != 0U) return 5;
 
     std::vector<std::uint16_t> audio_events;
     std::vector<std::uint16_t> stopped_audio_resources;

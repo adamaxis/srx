@@ -1,5 +1,6 @@
 #include "field_scene_runtime.hpp"
 #include "field_scene_runtime_internal.hpp"
+#include "field_inventory_source.hpp"
 #include "enums.hpp"
 #include "genesis_image_compositor.hpp"
 #include "numeric_visual_renderer.hpp"
@@ -1066,8 +1067,8 @@ void FieldSceneRuntime::service_player_spell_cast(
         }
         // 0x1033E writes the caster's +0x9C meter and 0x10660 fetish cells.
         runner.behavior_meter = resolution.mental_meter;
-        runner.inventory_item_codes = resolution.item_codes;
-        runner.inventory_phase_bytes = resolution.item_phases;
+        apply_inventory_source_view(
+            runner, resolution.item_codes, resolution.item_phases);
         if (decision.audio_event.has_value() && source_audio_event_callback_) {
             source_audio_event_callback_(*decision.audio_event);
         }

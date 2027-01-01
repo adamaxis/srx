@@ -4,6 +4,7 @@
 #include "shadowrun_ghidra/menus/inventory_action_conversion.hpp"
 #include "shadowrun_ghidra/scripting/game_script_runtime.hpp"
 
+#include <array>
 #include <cstdint>
 #include <cstddef>
 #include <optional>
@@ -38,6 +39,11 @@ inline void append_inventory_view(std::vector<std::int64_t>& arguments,
         arguments.end(), runner.inventory_newly_purchased_firearms.begin(),
         runner.inventory_newly_purchased_firearms.end());
 }
+
+void apply_inventory_source_view(
+    RunnerRecordFields& runner,
+    const std::array<std::uint8_t, 8>& item_codes,
+    const std::array<std::uint8_t, 8>& item_phases);
 
 enum class InventorySourcePurchaseResult : std::uint8_t {
     purchased,
