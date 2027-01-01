@@ -859,6 +859,13 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
               : stock_is_progression
                     ? field_shop_menu_.progression_offer_count(stock_group)
                     : field_shop_menu_.offer_count(stock_group);
+    const auto draw_item_icon = [this, &painter](std::uint8_t item_code,
+                                                  std::size_t slot) {
+        if (item_code == 0U ||
+            item_code > command_overview_inventory_icons_.size()) return;
+        painter.drawImage(16 + static_cast<int>(slot) * 32, 168,
+                          command_overview_inventory_icons_[item_code - 1U][0]);
+    };
     for (std::size_t index = 0; index < count && index < 8U; ++index) {
         if (stock_is_wire_upgrade) {
             if (stock_is_ares_accessory && index < 6U) {
@@ -927,21 +934,17 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
         if (stock_is_sell) {
             const auto item_code =
                 active_runner_record().inventory_item_codes[index];
-            if (item_code > 0U &&
-                item_code <= command_overview_inventory_icons_.size()) {
-                painter.drawImage(
-                    16 + static_cast<int>(index) * 32, 168,
-                    command_overview_inventory_icons_[item_code - 1U][0]);
-            }
+            draw_item_icon(item_code, index);
             continue;
         }
         if (stock_is_ares_firearm_selector) {
             const auto item_code =
                 active_runner_record().inventory_item_codes[index];
-            if (item_code > 0U && item_code <= 12U) {
-                painter.drawImage(
-                    16 + static_cast<int>(index) * 32, 168,
-                    command_overview_inventory_icons_[item_code - 1U][0]);
+            if (item_code > 0U &&
+                item_code <= field_menu_text_.items.size() &&
+                field_menu_text_.items[item_code - 1U]
+                    .definition.weapon.has_value()) {
+                draw_item_icon(item_code, index);
             }
             continue;
         }
@@ -971,12 +974,7 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
             continue;
         }
         const auto item_code = static_cast<std::uint8_t>(offer->type + 1U);
-        if (item_code > 0U &&
-            item_code <= command_overview_inventory_icons_.size()) {
-            painter.drawImage(
-                16 + static_cast<int>(index) * 32, 168,
-                command_overview_inventory_icons_[item_code - 1U][0]);
-        }
+        draw_item_icon(item_code, index);
     }
 
     if (field_shop_menu_.offers_panel_active()) {
