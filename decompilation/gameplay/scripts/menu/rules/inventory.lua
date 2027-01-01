@@ -116,8 +116,12 @@ function M.set_cell(runner, cell, item)
 end
 
 function M.free_cell(runner)
-    for slot = 0, M.ROWS * M.COLUMNS - 1 do
-        local cell = M.cell(slot % M.COLUMNS, slot // M.COLUMNS)
+    local dimensions = runner.dimensions or PLAYER
+    for slot = 0, M.capacity(dimensions) - 1 do
+        local cell = {
+            column = slot % dimensions.columns,
+            row = slot // dimensions.columns,
+        }
         if M.at_cell(runner, cell) == nil then return cell end
     end
 end

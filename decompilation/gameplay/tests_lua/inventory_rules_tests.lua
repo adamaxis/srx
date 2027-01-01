@@ -45,6 +45,8 @@ local cleared = cell(1, 2)
 check(Inventory.set_cell(member, cleared, nil) and
       Inventory.same_cell(Inventory.free_cell(member), cleared),
       "first free player cell follows row-major visual order")
+check(Inventory.free_cell({ dimensions = { rows = 1, columns = 3 },
+      items = { item("fixture", 0, 0), item("fixture", 1, 0) } }).column == 2, "declared width sets the free cell")
 check(Inventory.percent(15, 30) == 50 and
       Inventory.percent(1, 6) == 17 and Inventory.scale(50, 30) == 15 and
       Inventory.scale(100, 64) == 64 and Inventory.percent(12, 0) == 0 and
