@@ -99,17 +99,8 @@ std::optional<bool> transfer_inventory_source_item(
         static_cast<std::int64_t>(destination_slot),
         source.equipped_inventory_slot, source.equipped_item_code,
         source.ammo_rounds, source.equipped_armor_index};
-    const auto append_items = [&arguments](const RunnerRecordFields& runner) {
-        arguments.insert(arguments.end(), runner.inventory_item_codes.begin(),
-                         runner.inventory_item_codes.end());
-        arguments.insert(arguments.end(), runner.inventory_phase_bytes.begin(),
-                         runner.inventory_phase_bytes.end());
-        arguments.insert(
-            arguments.end(), runner.inventory_newly_purchased_firearms.begin(),
-            runner.inventory_newly_purchased_firearms.end());
-    };
-    append_items(source);
-    append_items(destination);
+    append_inventory_view(arguments, source);
+    append_inventory_view(arguments, destination);
     const auto result = scripts.call_integers(
         "menu.rules.inventory_source", "transfer_source_item", arguments);
     if (!result.has_value() || result->empty()) return std::nullopt;

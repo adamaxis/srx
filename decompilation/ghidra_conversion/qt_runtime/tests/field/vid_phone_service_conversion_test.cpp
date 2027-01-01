@@ -171,61 +171,37 @@ int main() {
     std::optional<std::uint32_t> funds = 500U;
     std::optional<std::uint32_t> contacts = 0U;
 
-    auto result = apply_vid_phone_service(
+    constexpr std::array<VidPhoneServiceAction, 10> kItemOffers{{
         VidPhoneServiceAction::purchase_frag_grenades,
-        funds, items, phases, contacts);
-    if (!expect(result == VidPhoneServiceResult::purchased &&
-                    funds == 100U &&
-                    items[0] == frag_grenade->item_code &&
-                    phases[0] == 6U,
-                "Frag Grenade purchase did not charge 400 and grant six uses")) {
-        return 1;
-    }
-
-    items = {};
-    phases = {};
-    funds = 399U;
-    result = apply_vid_phone_service(
-        VidPhoneServiceAction::purchase_frag_grenades,
-        funds, items, phases, contacts);
-    if (!expect(result == VidPhoneServiceResult::insufficient_funds &&
-                    funds == 399U && items[0] == 0U && phases[0] == 0U,
-                "failed grenade purchase mutated runner state")) {
-        return 2;
-    }
-
-    items.fill(1U);
-    phases.fill(8U);
-    funds = 2000U;
-    result = apply_vid_phone_service(
         VidPhoneServiceAction::purchase_hk227_s,
-        funds, items, phases, contacts);
-    if (!expect(result == VidPhoneServiceResult::inventory_full &&
-                    funds == 2000U && items[0] == 1U && phases[0] == 8U,
-                "full inventory purchase charged credits or overwrote an item")) {
-        return 3;
-    }
-
-    items = {};
-    phases = {};
-    funds = 1000U;
-    result = apply_vid_phone_service(
-        VidPhoneServiceAction::purchase_hk227_s,
-        funds, items, phases, contacts);
-    if (!expect(result == VidPhoneServiceResult::purchased &&
-                    funds == 0U &&
-                    items[0] == hk227_s->item_code &&
-                    phases[0] == hk227_s_offer->item_phase,
-                "HK227-S purchase did not charge 1000 and install its "
-                "source accessory flags")) {
-        return 4;
+        VidPhoneServiceAction::purchase_maglock_passkey_level_3,
+        VidPhoneServiceAction::purchase_maglock_passkey_level_5,
+        VidPhoneServiceAction::purchase_smart_goggles,
+        VidPhoneServiceAction::purchase_power_focus,
+        VidPhoneServiceAction::purchase_max_hk227_s,
+        VidPhoneServiceAction::purchase_ak97,
+        VidPhoneServiceAction::purchase_max_maglock_passkey_level_4,
+        VidPhoneServiceAction::purchase_max_maglock_passkey_level_5,
+    }};
+    for (const auto action : kItemOffers) {
+        items = {};
+        phases = {};
+        funds = 50000U;
+        const auto delegated = apply_vid_phone_service(
+            action, funds, items, phases, contacts, nullptr, std::int8_t{0});
+        if (!expect(delegated ==
+                        VidPhoneServiceResult::inventory_api_required &&
+                        funds == 50000U && items[0] == 0U && phases[0] == 0U,
+                    "Vid-Phone item purchase bypassed the shared inventory API")) {
+            return 1;
+        }
     }
 
     constexpr std::uint32_t kSceneTwentyEntryFlag = 1U << 26U;
     constexpr std::uint32_t kHollywoodAccessFlag = 1U << 28U;
     funds = 2800U;
     contacts = kSceneTwentyEntryFlag | kHollywoodAccessFlag;
-    result = apply_vid_phone_service(
+    auto result = apply_vid_phone_service(
         VidPhoneServiceAction::hire_sharkey,
         funds, items, phases, contacts);
     const auto sharkey_mask = static_cast<std::uint32_t>(
@@ -259,29 +235,12 @@ int main() {
         return 7;
     }
 
-    funds = 10000U;
-    contacts = 0U;
-    items = {};
-    phases = {};
     result = apply_vid_phone_service(
         VidPhoneServiceAction::purchase_maglock_passkey_level_3,
         funds, items, phases, contacts);
-    if (!expect(result == VidPhoneServiceResult::purchased && funds == 0U &&
-                    items[0] == maglock_passkey->item_code && phases[0] == 3U,
-                "Alesandro's level-3 passkey did not charge 10000 or preserve level 3")) {
+    if (!expect(result == VidPhoneServiceResult::inventory_api_required,
+                "Alesandro's passkeys did not delegate inventory mutation")) {
         return 10;
-    }
-
-    funds = 20000U;
-    items = {};
-    phases = {};
-    result = apply_vid_phone_service(
-        VidPhoneServiceAction::purchase_maglock_passkey_level_5,
-        funds, items, phases, contacts);
-    if (!expect(result == VidPhoneServiceResult::purchased && funds == 0U &&
-                    items[0] == maglock_passkey->item_code && phases[0] == 5U,
-                "Alesandro's level-5 passkey did not charge 20000 or preserve level 5")) {
-        return 11;
     }
 
     funds = 8000U;
@@ -317,28 +276,12 @@ int main() {
         return 9;
     }
 
-    items = {};
-    phases = {};
-    funds = 3000U;
     result = apply_vid_phone_service(
         VidPhoneServiceAction::purchase_smart_goggles,
         funds, items, phases, contacts);
-    if (!expect(result == VidPhoneServiceResult::purchased && funds == 0U &&
-                    items[0] == smart_goggles->item_code && phases[0] == 0U,
-                "Smart Goggles purchase did not charge 3,000 or grant item 22")) {
+    if (!expect(result == VidPhoneServiceResult::inventory_api_required,
+                "Smart Goggles purchase bypassed shared inventory")) {
         return 14;
-    }
-
-    items.fill(1U);
-    phases.fill(7U);
-    funds = 4000U;
-    result = apply_vid_phone_service(
-        VidPhoneServiceAction::purchase_smart_goggles,
-        funds, items, phases, contacts);
-    if (!expect(result == VidPhoneServiceResult::inventory_full &&
-                    funds == 4000U && items[0] == 1U && phases[0] == 7U,
-                "full inventory did not reject goggles before charging")) {
-        return 15;
     }
 
     const auto salish_request = parse_vid_phone_passage_request(
@@ -649,76 +592,40 @@ int main() {
     gregory = apply_vid_phone_service(
         VidPhoneServiceAction::purchase_power_focus, funds, item_codes,
         item_phases, badge_flags, nullptr, std::int8_t{1});
-    if (!expect(gregory == VidPhoneServiceResult::purchased && funds == 0U &&
-                    item_codes[0] == 24U && item_phases[0] == 2U,
-                "eligible Power Focus purchase did not write item 24/phase 2")) {
+    if (!expect(gregory ==
+                    VidPhoneServiceResult::inventory_api_required &&
+                    funds == 50000U && item_codes[0] == 0U,
+                "eligible Power Focus bypassed shared inventory")) {
         return 44;
     }
-    item_codes.fill(1U);
-    item_phases.fill(7U);
-    funds = 50000U;
     gregory = apply_vid_phone_service(
         VidPhoneServiceAction::purchase_power_focus, funds, item_codes,
         item_phases, badge_flags, nullptr, std::int8_t{0});
-    if (!expect(gregory == VidPhoneServiceResult::inventory_full &&
-                    funds == 50000U && item_codes[0] == 1U &&
-                    item_phases[0] == 7U &&
-                    vid_phone_service_script_result(gregory) == "out_of_stock",
-                "full inventory changed funds/items during Power Focus purchase")) {
+    if (!expect(gregory ==
+                    VidPhoneServiceResult::inventory_api_required &&
+                    funds == 50000U && item_codes[0] == 0U,
+                "Power Focus inventory mutation remained in C++")) {
         return 45;
     }
 
-    struct MaxItemOfferCase {
-        VidPhoneServiceAction action;
-        UsItemCode item_code;
-        std::uint32_t price;
-        std::uint8_t phase;
-    };
-    constexpr std::array<MaxItemOfferCase, 4> kMaxOffers{{
-        {VidPhoneServiceAction::purchase_max_hk227_s,
-         UsItemCode::hk227_s_smg, 1500U, 0x1CU},
-        {VidPhoneServiceAction::purchase_ak97,
-         UsItemCode::ak97_smg, 2000U, 0x25U},
-        {VidPhoneServiceAction::purchase_max_maglock_passkey_level_4,
-         UsItemCode::maglock_passkey, 30000U, 4U},
-        {VidPhoneServiceAction::purchase_max_maglock_passkey_level_5,
-         UsItemCode::maglock_passkey, 42000U, 5U},
+    constexpr std::array<VidPhoneServiceAction, 4> kMaxOffers{{
+        VidPhoneServiceAction::purchase_max_hk227_s,
+        VidPhoneServiceAction::purchase_ak97,
+        VidPhoneServiceAction::purchase_max_maglock_passkey_level_4,
+        VidPhoneServiceAction::purchase_max_maglock_passkey_level_5,
     }};
-    for (const auto& offer : kMaxOffers) {
+    for (const auto action : kMaxOffers) {
         item_codes = {};
         item_phases = {};
-        funds = offer.price;
-        auto max_purchase = apply_vid_phone_service(
-            offer.action, funds, item_codes, item_phases, badge_flags);
-        const auto* definition = find_us_item_definition(offer.item_code);
-        if (!expect(definition != nullptr &&
-                        max_purchase == VidPhoneServiceResult::purchased &&
-                        funds == 0U && item_codes[0] == definition->item_code &&
-                        item_phases[0] == offer.phase,
-                    "Max's ROM item offer did not charge and install its exact item/phase")) {
-            return 46;
-        }
-        funds = offer.price - 1U;
-        item_codes = {};
-        item_phases = {};
-        max_purchase = apply_vid_phone_service(
-            offer.action, funds, item_codes, item_phases, badge_flags);
-        if (!expect(max_purchase == VidPhoneServiceResult::insufficient_funds &&
-                        funds == offer.price - 1U && item_codes[0] == 0U &&
+        funds = 50000U;
+        const auto max_purchase = apply_vid_phone_service(
+            action, funds, item_codes, item_phases, badge_flags);
+        if (!expect(max_purchase ==
+                        VidPhoneServiceResult::inventory_api_required &&
+                        funds == 50000U && item_codes[0] == 0U &&
                         item_phases[0] == 0U,
-                    "Max's short-balance branch mutated nuyen or inventory")) {
-            return 47;
-        }
-        funds = offer.price;
-        item_codes.fill(1U);
-        item_phases.fill(7U);
-        max_purchase = apply_vid_phone_service(
-            offer.action, funds, item_codes, item_phases, badge_flags);
-        if (!expect(max_purchase == VidPhoneServiceResult::inventory_full &&
-                        funds == offer.price && item_codes[0] == 1U &&
-                        item_phases[0] == 7U,
-                    "Max's full-inventory branch charged or overwrote an item")) {
-            return 48;
+                    "Max's item offer bypassed the shared inventory API")) {
+            return 46;
         }
     }
 

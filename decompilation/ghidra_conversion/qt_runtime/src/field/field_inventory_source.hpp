@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstddef>
 #include <optional>
+#include <vector>
 
 namespace shadowrun::ghidra_conversion::qt_runtime {
 
@@ -26,6 +27,30 @@ enum class SelectedItemBranch : std::uint8_t {
     weapon_or_gear,
     armor,
 };
+
+inline void append_inventory_view(std::vector<std::int64_t>& arguments,
+                                  const RunnerRecordFields& runner) {
+    arguments.insert(arguments.end(), runner.inventory_item_codes.begin(),
+                     runner.inventory_item_codes.end());
+    arguments.insert(arguments.end(), runner.inventory_phase_bytes.begin(),
+                     runner.inventory_phase_bytes.end());
+    arguments.insert(
+        arguments.end(), runner.inventory_newly_purchased_firearms.begin(),
+        runner.inventory_newly_purchased_firearms.end());
+}
+
+inline std::optional<std::vector<std::int64_t>>
+request_inventory_source_purchase(
+    scripting::GameScriptRuntime& scripts, const RunnerRecordFields& runner,
+    std::optional<std::uint32_t>& funds, const std::uint8_t item_code,
+    const std::uint8_t phase, const std::uint32_t price) {
+    std::vector<std::int64_t> arguments{
+        item_code, phase, funds.value_or(0U), price, funds.has_value() ? 1 : 0};
+    arguments.insert(arguments.end(), runner.inventory_item_codes.begin(),
+                     runner.inventory_item_codes.end());
+    return scripts.call_integers(
+        "menu.rules.inventory_source", "purchase_item", arguments);
+}
 
 std::optional<bool> consume_inventory_source_item(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,

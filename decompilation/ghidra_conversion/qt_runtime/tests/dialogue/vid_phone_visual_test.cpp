@@ -1,4 +1,5 @@
 #include "field_dialogue_runtime.hpp"
+#include "field_inventory_source.hpp"
 
 #include "shadowrun_ghidra/core/asset_catalog_conversion.hpp"
 #include "shadowrun_ghidra/field/vid_phone_service_conversion.hpp"
@@ -114,6 +115,11 @@ bool panel_contains_text(FieldDialogueRuntime& runtime,
     return false;
 }
 
+void report_failure(FieldDialogueRuntime& runtime,
+                    const std::string_view source_boundary = {}) {
+    report_failure(runtime, source_boundary);
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -146,10 +152,6 @@ int main(int argc, char** argv) {
     }
 
     std::string source_boundary;
-    FieldDialogueRuntime runtime(
-        [&source_boundary](const std::string_view reason) {
-            source_boundary.assign(reason);
-        });
     std::optional<std::uint32_t> phone_funds = 3200U;
     std::optional<std::uint32_t> phone_contacts_flags = 0U;
     std::optional<std::uint8_t> phone_feature_flags = 0U;
@@ -158,10 +160,23 @@ int main(int argc, char** argv) {
     std::optional<CyberdeckRecord> phone_deck;
     std::array<std::uint8_t, 8> phone_item_codes{};
     std::array<std::uint8_t, 8> phone_item_phases{};
+    scripting::GameScriptRuntime scripts;
+    if (!expect(scripts.load_package(
+                    SHADOWRUN_GAMEPLAY_SCRIPT_ROOT,
+                    std::filesystem::path(SHADOWRUN_GHIDRA_ASSET_ROOT) /
+                        "dialogue" / "script-text.json"),
+                "Vid-Phone Lua package did not load")) {
+        std::cerr << scripts.failure() << '\n';
+        return 2;
+    }
+    FieldDialogueRuntime runtime(
+        [&source_boundary](const std::string_view reason) {
+            source_boundary.assign(reason);
+        });
     runtime.set_native_script_service_callback(
         [&phone_funds, &phone_contacts_flags, &phone_item_codes,
          &phone_item_phases, &phone_pending_destination, &phone_deck,
-         &phone_feature_flags, &phone_archetype_status](
+         &phone_feature_flags, &phone_archetype_status, &scripts](
             const std::string_view service_id)
             -> std::optional<std::string> {
             if (service_id.rfind("dialogue_exit.", 0U) == 0U) {
@@ -197,25 +212,50 @@ int main(int argc, char** argv) {
             if (!action.has_value()) {
                 return std::nullopt;
             }
-            const auto result = apply_vid_phone_service(
+            auto result = apply_vid_phone_service(
                 *action, phone_funds, phone_item_codes, phone_item_phases,
                 phone_contacts_flags, &phone_feature_flags,
                 phone_archetype_status);
+            if (result == VidPhoneServiceResult::inventory_api_required) {
+                const auto offer = vid_phone_supply_offer(*action);
+                if (offer.has_value()) {
+                    RunnerRecordFields runner;
+                    runner.inventory_item_codes = phone_item_codes;
+                    const auto purchase = request_inventory_source_purchase(
+                        scripts, runner, phone_funds,
+                        static_cast<std::uint8_t>(offer->item_code),
+                        offer->item_phase, offer->price);
+                    if (!purchase.has_value() || purchase->empty()) {
+                        result = VidPhoneServiceResult::unavailable;
+                    } else if (purchase->at(0U) == 1U &&
+                               purchase->size() == 4U &&
+                               purchase->at(2U) >= 0 &&
+                               purchase->at(2U) < 8) {
+                        const auto slot = static_cast<std::size_t>(
+                            purchase->at(2U));
+                        phone_item_codes[slot] =
+                            static_cast<std::uint8_t>(offer->item_code);
+                        phone_item_phases[slot] = offer->item_phase;
+                        phone_funds = static_cast<std::uint32_t>(
+                            purchase->at(1U));
+                        result = VidPhoneServiceResult::purchased;
+                    } else if (purchase->at(0U) == 2U) {
+                        result = VidPhoneServiceResult::insufficient_funds;
+                    } else if (purchase->at(0U) == 3U) {
+                        result = VidPhoneServiceResult::inventory_full;
+                    } else {
+                        result = VidPhoneServiceResult::unavailable;
+                    }
+                } else {
+                    result = VidPhoneServiceResult::unavailable;
+                }
+            }
             const auto script_result = vid_phone_service_script_result(result);
             return script_result.has_value()
                        ? std::optional<std::string>{
                              std::string(*script_result)}
                        : std::nullopt;
         });
-    scripting::GameScriptRuntime scripts;
-    if (!expect(scripts.load_package(
-                    SHADOWRUN_GAMEPLAY_SCRIPT_ROOT,
-                    std::filesystem::path(SHADOWRUN_GHIDRA_ASSET_ROOT) /
-                        "dialogue" / "script-text.json"),
-                "Vid-Phone Lua package did not load")) {
-        std::cerr << scripts.failure() << '\n';
-        return 2;
-    }
     for (const auto contact_id : kContactIds) {
         const auto profile = scripts.speaker_profile(
             "vid_phone_" + std::string(contact_id));
@@ -229,7 +269,7 @@ int main(int argc, char** argv) {
     runtime.set_script_runtime(&scripts);
     if (!expect(runtime.load_assets(assets.catalog),
                 "Vid-Phone panel assets did not load")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 3;
     }
 
@@ -244,7 +284,7 @@ int main(int argc, char** argv) {
                 "ordinary field terminal does not show its four choices") ||
         !expect(save_panel(runtime, output_root, "01-field-menu"),
                 "could not save ordinary terminal screen")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 4;
     }
 
@@ -263,7 +303,7 @@ int main(int argc, char** argv) {
                 "could not save empty contact list screen") ||
         !advance(runtime, 0x4000U,
                  "A did not return from the no-contact message")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 5;
     }
 
@@ -289,7 +329,7 @@ int main(int argc, char** argv) {
                 "contact page one does not show seven contacts and Next") ||
         !expect(save_panel(runtime, output_root, "04-contact-page-1"),
                 "could not save contact page one")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 6;
     }
     if (!expect(runtime.advance_controller_events(0x2000U) ==
@@ -297,13 +337,13 @@ int main(int argc, char** argv) {
                 "C incorrectly changed the contact list page") ||
         !expect(runtime.panel().option_count == 8U,
                 "ignored C input changed the contact list choices")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 6;
     }
     for (unsigned row = 0U; row < 7U; ++row) {
         if (!advance(runtime, 0x0200U,
                      "Down did not select the Next Screen row")) {
-            std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
             return 6;
         }
     }
@@ -317,7 +357,7 @@ int main(int argc, char** argv) {
                 "page two selected contact cursor is not visible") ||
         !expect(save_panel(runtime, output_root, "05-contact-page-2"),
                 "could not save contact page two")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 6;
     }
 
@@ -331,7 +371,7 @@ int main(int argc, char** argv) {
                 "Henry call did not show Services and Goodbye") ||
         !expect(save_panel(runtime, output_root, "06-henry-first-call"),
                 "could not save Henry call screen")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 7;
     }
     const auto henry_call_screen = render_panel(runtime);
@@ -376,10 +416,7 @@ int main(int argc, char** argv) {
                 "ending the call did not restore the four field choices") ||
         !expect(save_panel(runtime, output_root, "11-return-to-field-menu"),
                 "could not save the field terminal after the call")) {
-        std::cerr << runtime.failure() << '\n';
-        if (!source_boundary.empty()) {
-            std::cerr << source_boundary << '\n';
-        }
+        report_failure(runtime, source_boundary);
         return 8;
     }
 
@@ -395,7 +432,7 @@ int main(int argc, char** argv) {
                     runtime.panel().option_count == 2U,
                 "Captain Quinton call screen has the wrong speaker or choices") ||
         !save_panel(runtime, output_root, "08-quinton-first-call")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 9;
     }
     if (!advance(runtime, 0x4000U,
@@ -406,10 +443,7 @@ int main(int argc, char** argv) {
                         "dialogue.portraits.vid.phone.capt.quinton.jaymes",
                 "Quinton Services menu did not redraw with his profile") ||
         !save_panel(runtime, output_root, "09-quinton-services")) {
-        std::cerr << runtime.failure() << '\n';
-        if (!source_boundary.empty()) {
-            std::cerr << source_boundary << '\n';
-        }
+        report_failure(runtime, source_boundary);
         return 10;
     }
 
@@ -438,7 +472,7 @@ int main(int argc, char** argv) {
         !save_panel(runtime, output_root, "13-quinton-weller-advice") ||
         !advance(runtime, 0x4000U,
                  "A did not return to Quinton's Services menu")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 11;
     }
 
@@ -464,10 +498,7 @@ int main(int argc, char** argv) {
                     phone_item_phases[0] == 6U,
                 "grenade purchase did not update state and show its success panel") ||
         !save_panel(runtime, output_root, "16-quinton-purchase-result")) {
-        std::cerr << runtime.failure() << '\n';
-        if (!source_boundary.empty()) {
-            std::cerr << source_boundary << '\n';
-        }
+        report_failure(runtime, source_boundary);
         return 11;
     }
 
@@ -495,10 +526,7 @@ int main(int argc, char** argv) {
                     runtime.panel().actor_name.empty(),
                 "the field menu retained Quinton's call portrait or buttons") ||
         !save_panel(runtime, output_root, "19-return-to-field-menu")) {
-        std::cerr << runtime.failure() << '\n';
-        if (!source_boundary.empty()) {
-            std::cerr << source_boundary << '\n';
-        }
+        report_failure(runtime, source_boundary);
         return 12;
     }
 
@@ -523,10 +551,7 @@ int main(int argc, char** argv) {
         !save_panel(runtime, output_root, "20-quinton-insufficient-funds") ||
         !advance(runtime, 0x4000U,
                  "A did not dismiss the low-funds response")) {
-        std::cerr << runtime.failure() << '\n';
-        if (!source_boundary.empty()) {
-            std::cerr << source_boundary << '\n';
-        }
+        report_failure(runtime, source_boundary);
         return 14;
     }
 
@@ -558,10 +583,7 @@ int main(int argc, char** argv) {
                     runtime.panel().actor_name.empty(),
                 "return after failed purchase retained dialogue graphics") ||
         !save_panel(runtime, output_root, "22-return-after-failed-purchase")) {
-        std::cerr << runtime.failure() << '\n';
-        if (!source_boundary.empty()) {
-            std::cerr << source_boundary << '\n';
-        }
+        report_failure(runtime, source_boundary);
         return 15;
     }
 
@@ -597,10 +619,7 @@ int main(int argc, char** argv) {
                     runtime.panel().actor_name.empty(),
                 "the field menu retained Quinton UI after the HK227-S purchase") ||
         !save_panel(runtime, output_root, "24-hk227-return-to-field-menu")) {
-        std::cerr << runtime.failure() << '\n';
-        if (!source_boundary.empty()) {
-            std::cerr << source_boundary << '\n';
-        }
+        report_failure(runtime, source_boundary);
         return 16;
     }
 
@@ -693,10 +712,7 @@ int main(int argc, char** argv) {
                     runtime.panel().actor_name.empty(),
                 "Alesandro graphics remained after returning to the field") ||
         !save_panel(runtime, output_root, "34-alesandro-return-to-field-menu")) {
-        std::cerr << runtime.failure() << '\n';
-        if (!source_boundary.empty()) {
-            std::cerr << source_boundary << '\n';
-        }
+        report_failure(runtime, source_boundary);
         return 17;
     }
 
@@ -705,7 +721,7 @@ int main(int argc, char** argv) {
                     FieldDialogueAdvanceResult::returned_to_field,
                 "Start did not leave the field terminal after the phone call") ||
         !expect(!runtime.open(), "Vid-Phone panel did not clear on exit")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 13;
     }
 
@@ -713,7 +729,7 @@ int main(int argc, char** argv) {
                     scripting::ScriptDialogueSource::vid_phone,
                     "field_activities", "vid_phone"),
                 "could not reopen the phonebook for Sharkey QA")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 18;
     }
     if (!advance(runtime, 0x0200U, "Down did not select Alesandro") ||
@@ -757,10 +773,7 @@ int main(int argc, char** argv) {
                          ? std::string(runtime.panel().text_segments[0])
                          : std::string("empty"))) ||
         !save_panel(runtime, output_root, "38-sharkey-salish-result")) {
-        std::cerr << runtime.failure() << '\n';
-        if (!source_boundary.empty()) {
-            std::cerr << source_boundary << '\n';
-        }
+        report_failure(runtime, source_boundary);
         return 19;
     }
     const auto passage_advance = runtime.advance_controller_events(0x4000U);
@@ -777,7 +790,7 @@ int main(int argc, char** argv) {
                 "passage acknowledgement lost its typed scene-6 destination") ||
         !expect(!runtime.open(),
                 "passage acknowledgement left Sharkey's old panel on screen")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 20;
     }
 
@@ -785,7 +798,7 @@ int main(int argc, char** argv) {
                     scripting::ScriptDialogueSource::field_menu,
                     "field_activities", "ordinary_field_terminal"),
                 "could not restore the field terminal after travel QA")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 21;
     }
     if (!advance(runtime, 0x0200U,
@@ -822,10 +835,7 @@ int main(int argc, char** argv) {
         !save_panel(runtime, output_root, "40-sharkey-smart-goggles-result") ||
         !advance(runtime, 0x4000U,
                  "A did not return to Sharkey's Services")) {
-        std::cerr << runtime.failure() << '\n';
-        if (!source_boundary.empty()) {
-            std::cerr << source_boundary << '\n';
-        }
+        report_failure(runtime, source_boundary);
         return 22;
     }
 
@@ -854,10 +864,7 @@ int main(int argc, char** argv) {
                 "Other Subject did not clear Sharkey and restore field menu") ||
         !save_panel(runtime, output_root,
                     "42-sharkey-return-to-field-menu")) {
-        std::cerr << runtime.failure() << '\n';
-        if (!source_boundary.empty()) {
-            std::cerr << source_boundary << '\n';
-        }
+        report_failure(runtime, source_boundary);
         return 23;
     }
 
@@ -905,10 +912,7 @@ int main(int argc, char** argv) {
                     runtime.panel().option_count == 4U &&
                     runtime.panel().portrait_alias.empty(),
                 "Excalibur disconnect did not return to the field menu")) {
-        std::cerr << runtime.failure() << '\n';
-        if (!source_boundary.empty()) {
-            std::cerr << source_boundary << '\n';
-        }
+        report_failure(runtime, source_boundary);
         return 24;
     }
 
@@ -966,10 +970,7 @@ int main(int argc, char** argv) {
                     runtime.panel().option_count == 4U &&
                     runtime.panel().portrait_alias.empty(),
                 "Wilma's sign-off did not return to the field menu")) {
-        std::cerr << runtime.failure() << '\n';
-        if (!source_boundary.empty()) {
-            std::cerr << source_boundary << '\n';
-        }
+        report_failure(runtime, source_boundary);
         return 25;
     }
 
@@ -1013,10 +1014,7 @@ int main(int argc, char** argv) {
                     runtime.panel().option_count == 4U &&
                     runtime.panel().portrait_alias.empty(),
                 "Macklemann's gate line did not return to the field menu")) {
-        std::cerr << runtime.failure() << '\n';
-        if (!source_boundary.empty()) {
-            std::cerr << source_boundary << '\n';
-        }
+        report_failure(runtime, source_boundary);
         return 26;
     }
 
@@ -1056,7 +1054,7 @@ int main(int argc, char** argv) {
                     panel_contains_text(runtime, "paranormal creatures"),
                 "Gregory Services did not use his source copy and portrait") ||
         !save_panel(runtime, output_root, "58-gregory-services")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 27;
     }
     if (!advance(runtime, 0x4000U,
@@ -1083,13 +1081,13 @@ int main(int argc, char** argv) {
         !save_panel(runtime, output_root, "62-gregory-creature-page-4") ||
         !advance(runtime, 0x4000U,
                  "A did not return from the creature lesson to Services")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 28;
     }
 
     if (!advance(runtime, 0x2000U,
                  "C did not select the discount service")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 29;
     }
     if (!save_panel(runtime, output_root, "63-gregory-discount-offer") ||
@@ -1110,7 +1108,7 @@ int main(int argc, char** argv) {
                 "declining the discount did not return to Gregory's Services") ||
         !advance(runtime, 0x2000U,
                  "C did not reselect the discount service")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 30;
     }
     phone_funds = 3999U;
@@ -1124,7 +1122,7 @@ int main(int argc, char** argv) {
                     "64-gregory-discount-insufficient-funds") ||
         !advance(runtime, 0x4000U,
                  "A did not dismiss Gregory's discount refusal")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 31;
     }
 
@@ -1147,7 +1145,7 @@ int main(int argc, char** argv) {
         !save_panel(runtime, output_root, "66-gregory-discount-goodbye") ||
         !advance(runtime, 0x4000U,
                  "A did not return from Gregory's discount call")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 32;
     }
 
@@ -1172,7 +1170,7 @@ int main(int argc, char** argv) {
                     "68-gregory-power-focus-ineligible") ||
         !advance(runtime, 0x4000U,
                  "A did not dismiss Gregory's eligibility response")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 33;
     }
 
@@ -1191,7 +1189,7 @@ int main(int argc, char** argv) {
                     "69-gregory-power-focus-insufficient-funds") ||
         !advance(runtime, 0x4000U,
                  "A did not dismiss the Power Focus balance response")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 34;
     }
 
@@ -1212,7 +1210,7 @@ int main(int argc, char** argv) {
                     "70-gregory-power-focus-inventory-full") ||
         !advance(runtime, 0x4000U,
                  "A did not dismiss Gregory's inventory warning")) {
-        std::cerr << runtime.failure() << '\n';
+        report_failure(runtime);
         return 35;
     }
 
@@ -1237,10 +1235,7 @@ int main(int argc, char** argv) {
                     "72-gregory-power-focus-goodbye") ||
         !advance(runtime, 0x4000U,
                  "A did not return to the field menu after Power Focus")) {
-        std::cerr << runtime.failure() << '\n';
-        if (!source_boundary.empty()) {
-            std::cerr << source_boundary << '\n';
-        }
+        report_failure(runtime, source_boundary);
         return 36;
     }
 
@@ -1328,10 +1323,7 @@ int main(int argc, char** argv) {
         !save_panel(runtime, output_root, "79-max-goodbye") ||
         !advance(runtime, 0x4000U,
                  "A did not return to the field menu after Max")) {
-        std::cerr << runtime.failure() << '\n';
-        if (!source_boundary.empty()) {
-            std::cerr << source_boundary << '\n';
-        }
+        report_failure(runtime, source_boundary);
         return 37;
     }
 
@@ -1377,10 +1369,7 @@ int main(int argc, char** argv) {
         !expect(runtime.panel().option_count == 4U,
                 "Professor call did not restore the ordinary field terminal") ||
         !save_panel(runtime, output_root, "87-professor-field-terminal")) {
-        std::cerr << runtime.failure() << '\n';
-        if (!source_boundary.empty()) {
-            std::cerr << source_boundary << '\n';
-        }
+        report_failure(runtime, source_boundary);
         return 38;
     }
     return 0;

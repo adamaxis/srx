@@ -24,6 +24,32 @@ function M.add_item(items, phases, item_code, phase, dimensions)
     return true
 end
 
+function M.purchase_item(item_code, phase, funds, price, funds_available, ...)
+    local values = { ... }
+    if #values ~= 8 then return { 0 } end
+    local definition = Items[item_code]
+    if definition == nil then return { 0 } end
+    local inventory = require("menu.rules.inventory")
+    local slot = inventory.first_empty_slot(values, Layout)
+    if slot == nil then return { 3 } end
+    local runner = { dimensions = Layout, equipment = {} }
+    for index = 1, slot - 1 do
+        runner.equipment[index] = { cell = cell(index - 1) }
+    end
+    local stock = inventory.offer_container({ {
+        id = definition.id, source_inventory_code = item_code,
+        source_phase = phase,
+    } })
+    local purchase = inventory.purchase_item(
+        stock, stock.items[1], runner,
+        funds_available ~= 0 and funds or nil, price)
+    if purchase.status ~= "purchased" then
+        return { purchase.status == "insufficient" and 2 or 0 }
+    end
+    return { 1, purchase.funds, slot - 1,
+        runner.equipment[slot].newly_purchased_firearm and 1 or 0 }
+end
+
 function M.transfer_source_item(selected_slot, selected_code, destination_slot,
                                 source_equipped_slot, source_equipped_code,
                                 source_rounds, source_armor, ...)
@@ -161,40 +187,6 @@ function M.consume(item_code, ...)
         end
     end
     return { 0, 0, 0 }
-end
-
-function M.discard(catalog, remove_item, layout, preview, slot, equipped_slot,
-                   equipped_code, rounds, armor_index, ...)
-    local values = { ... }
-    local capacity = layout.rows * layout.columns
-    if #values ~= capacity * 2 or slot < 0 or slot >= capacity or
-       equipped_slot < -1 or equipped_slot >= capacity then return { 0 } end
-    local definition = catalog[values[slot + 1]]
-    if definition == nil then return { 0 } end
-    local item = {
-        id = definition.id,
-        cell = { column = slot % layout.columns,
-                 row = slot // layout.columns },
-    }
-    local equipped = equipped_slot == slot
-    local armor = armor_index > 0 and catalog[armor_index + 0x2B]
-    local runner = {
-        equipment = { item },
-        rounds = rounds,
-        equipped_weapon_id = equipped and item.id,
-        equipped_weapon_cell = equipped and item.cell,
-        equipped_armor_id = armor and armor.id,
-    }
-    if not remove_item(runner, item, true) then return { 0 } end
-    if preview ~= 0 then return { 1 } end
-    values[slot + 1] = 0
-    values[slot + capacity + 1] = 0
-    values[#values + 1] = equipped and -1 or equipped_slot
-    values[#values + 1] = equipped and 0 or equipped_code
-    values[#values + 1] = runner.rounds
-    values[#values + 1] = armor and armor.id == item.id and
-        runner.equipped_armor_id == nil and 0 or armor_index
-    return { 1, table.unpack(values) }
 end
 
 return M

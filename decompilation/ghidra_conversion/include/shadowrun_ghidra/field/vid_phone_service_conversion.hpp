@@ -108,6 +108,7 @@ inline std::optional<std::string_view> vid_phone_passage_script_result(
 
 enum class VidPhoneServiceResult : std::uint8_t {
     purchased,
+    inventory_api_required,
     hired,
     badge_issued,
     insufficient_funds,
@@ -177,56 +178,28 @@ inline std::optional<VidPhoneSupplyOffer> vid_phone_supply_offer(
 
 inline std::optional<VidPhoneServiceAction> vid_phone_service_action_for_id(
     const std::string_view service_id) noexcept {
-    if (service_id == "vid_phone.purchase_frag_grenades") {
-        return VidPhoneServiceAction::purchase_frag_grenades;
-    }
-    if (service_id == "vid_phone.purchase_hk227_s") {
-        return VidPhoneServiceAction::purchase_hk227_s;
-    }
-    if (service_id == "vid_phone.purchase_maglock_passkey_level_3") {
-        return VidPhoneServiceAction::purchase_maglock_passkey_level_3;
-    }
-    if (service_id == "vid_phone.purchase_maglock_passkey_level_5") {
-        return VidPhoneServiceAction::purchase_maglock_passkey_level_5;
-    }
-    if (service_id == "vid_phone.purchase_smart_goggles") {
-        return VidPhoneServiceAction::purchase_smart_goggles;
-    }
-    if (service_id == "vid_phone.purchase_merlins_lore_discount") {
-        return VidPhoneServiceAction::purchase_merlins_lore_discount;
-    }
-    if (service_id == "vid_phone.purchase_power_focus") {
-        return VidPhoneServiceAction::purchase_power_focus;
-    }
-    if (service_id == "vid_phone.purchase_riannons_discount") {
-        return VidPhoneServiceAction::purchase_riannons_discount;
-    }
-    if (service_id == "vid_phone.purchase_max_hk227_s") {
-        return VidPhoneServiceAction::purchase_max_hk227_s;
-    }
-    if (service_id == "vid_phone.purchase_ak97") {
-        return VidPhoneServiceAction::purchase_ak97;
-    }
-    if (service_id == "vid_phone.purchase_max_maglock_passkey_level_4") {
-        return VidPhoneServiceAction::purchase_max_maglock_passkey_level_4;
-    }
-    if (service_id == "vid_phone.purchase_max_maglock_passkey_level_5") {
-        return VidPhoneServiceAction::purchase_max_maglock_passkey_level_5;
-    }
-    if (service_id == "vid_phone.hire_sharkey") {
-        return VidPhoneServiceAction::hire_sharkey;
-    }
-    if (service_id == "vid_phone.hire_macklemann") {
-        return VidPhoneServiceAction::hire_macklemann;
-    }
-    if (service_id == "vid_phone.hire_gregory_wilns") {
-        return VidPhoneServiceAction::hire_gregory_wilns;
-    }
-    if (service_id == "vid_phone.issue_hollywood_badge") {
-        return VidPhoneServiceAction::issue_hollywood_badge;
-    }
-    if (service_id == "vid_phone.issue_max_corporate_badge") {
-        return VidPhoneServiceAction::issue_max_corporate_badge;
+    constexpr std::array<std::pair<std::string_view, VidPhoneServiceAction>, 17>
+        kActions{{
+            {"vid_phone.purchase_frag_grenades", VidPhoneServiceAction::purchase_frag_grenades},
+            {"vid_phone.purchase_hk227_s", VidPhoneServiceAction::purchase_hk227_s},
+            {"vid_phone.purchase_maglock_passkey_level_3", VidPhoneServiceAction::purchase_maglock_passkey_level_3},
+            {"vid_phone.purchase_maglock_passkey_level_5", VidPhoneServiceAction::purchase_maglock_passkey_level_5},
+            {"vid_phone.purchase_smart_goggles", VidPhoneServiceAction::purchase_smart_goggles},
+            {"vid_phone.purchase_merlins_lore_discount", VidPhoneServiceAction::purchase_merlins_lore_discount},
+            {"vid_phone.purchase_power_focus", VidPhoneServiceAction::purchase_power_focus},
+            {"vid_phone.purchase_riannons_discount", VidPhoneServiceAction::purchase_riannons_discount},
+            {"vid_phone.purchase_max_hk227_s", VidPhoneServiceAction::purchase_max_hk227_s},
+            {"vid_phone.purchase_ak97", VidPhoneServiceAction::purchase_ak97},
+            {"vid_phone.purchase_max_maglock_passkey_level_4", VidPhoneServiceAction::purchase_max_maglock_passkey_level_4},
+            {"vid_phone.purchase_max_maglock_passkey_level_5", VidPhoneServiceAction::purchase_max_maglock_passkey_level_5},
+            {"vid_phone.hire_sharkey", VidPhoneServiceAction::hire_sharkey},
+            {"vid_phone.hire_macklemann", VidPhoneServiceAction::hire_macklemann},
+            {"vid_phone.hire_gregory_wilns", VidPhoneServiceAction::hire_gregory_wilns},
+            {"vid_phone.issue_hollywood_badge", VidPhoneServiceAction::issue_hollywood_badge},
+            {"vid_phone.issue_max_corporate_badge", VidPhoneServiceAction::issue_max_corporate_badge},
+        }};
+    for (const auto& [id, action] : kActions) {
+        if (service_id == id) return action;
     }
     return std::nullopt;
 }
@@ -235,6 +208,7 @@ inline std::optional<std::string_view> vid_phone_service_script_result(
     const VidPhoneServiceResult result) noexcept {
     switch (result) {
     case VidPhoneServiceResult::purchased: return "purchased";
+    case VidPhoneServiceResult::inventory_api_required: return std::nullopt;
     case VidPhoneServiceResult::hired: return "hired";
     case VidPhoneServiceResult::badge_issued: return "badge_issued";
     case VidPhoneServiceResult::insufficient_funds: return "insufficient";
@@ -252,8 +226,8 @@ inline std::optional<std::string_view> vid_phone_service_script_result(
 inline VidPhoneServiceResult apply_vid_phone_service(
     const VidPhoneServiceAction action,
     std::optional<std::uint32_t>& funds,
-    std::array<std::uint8_t, 8>& inventory_item_codes,
-    std::array<std::uint8_t, 8>& inventory_phase_bytes,
+    std::array<std::uint8_t, 8>&,
+    std::array<std::uint8_t, 8>&,
     std::optional<std::uint32_t>& notebook_contacts_flags,
     std::optional<std::uint8_t>* runner_feature_flags = nullptr,
     std::optional<std::int8_t> runner_archetype_status = std::nullopt,
@@ -324,6 +298,10 @@ inline VidPhoneServiceResult apply_vid_phone_service(
         }
     }
 
+    if (vid_phone_supply_offer(action).has_value()) {
+        return VidPhoneServiceResult::inventory_api_required;
+    }
+
     const auto contact_offer = [&action]()
         -> std::optional<std::pair<std::uint32_t, VidPhoneContactIndex>> {
         switch (action) {
@@ -353,38 +331,7 @@ inline VidPhoneServiceResult apply_vid_phone_service(
         return VidPhoneServiceResult::hired;
     }
 
-    if (!funds.has_value()) {
-        return VidPhoneServiceResult::unavailable;
-    }
-
-    const auto free_slot = [&inventory_item_codes]() -> std::size_t {
-        for (std::size_t slot = 0U; slot < inventory_item_codes.size(); ++slot) {
-            if (inventory_item_codes[slot] == 0U) {
-                return slot;
-            }
-        }
-        return inventory_item_codes.size();
-    }();
-    if (free_slot == inventory_item_codes.size()) {
-        return VidPhoneServiceResult::inventory_full;
-    }
-
-    const auto offer = vid_phone_supply_offer(action);
-    if (!offer.has_value()) {
-        return VidPhoneServiceResult::unavailable;
-    }
-    const auto* item = find_us_item_definition(offer->item_code);
-    if (item == nullptr) {
-        return VidPhoneServiceResult::unavailable;
-    }
-    if (*funds < offer->price) {
-        return VidPhoneServiceResult::insufficient_funds;
-    }
-
-    *funds -= offer->price;
-    inventory_item_codes[free_slot] = item->item_code;
-    inventory_phase_bytes[free_slot] = offer->item_phase;
-    return VidPhoneServiceResult::purchased;
+    return VidPhoneServiceResult::unavailable;
 }
 
 // Kipp David, contact record 0x10AD8A. Commands 0x71-0x73 are handlers

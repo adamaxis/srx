@@ -35,12 +35,28 @@ check(Inventory.capacity(Inventory.container(member)) == 8 and
       Inventory.capacity(stock) == 8 and stock.stock == "unlimited" and
       not stock.options.empty_selectable,
       "player and offer containers retain their declared layout rules")
+local SourceInventory = require("menu.rules.inventory_source")
+local source_codes = { 0, 0, 0, 0, 0, 0, 0, 0 }
+local first_source_buy = SourceInventory.purchase_item(
+    13, 6, 500, 400, 1, table.unpack(source_codes))
+source_codes[1] = 13
+local second_source_buy = SourceInventory.purchase_item(
+    13, 6, 500, 400, 1, table.unpack(source_codes))
+source_codes[2] = 13
+for slot = 3, 8 do source_codes[slot] = 13 end
+local full_source_buy = SourceInventory.purchase_item(
+    13, 6, 500, 400, 1, table.unpack(source_codes))
+check(first_source_buy[1] == 1 and first_source_buy[3] == 0 and
+      first_source_buy[2] == 100 and second_source_buy[3] == 1 and
+      full_source_buy[1] == 3,
+      "shared source purchase fills free slots and refuses a full runner")
 check(Inventory.free_cell(member) == nil and
       Inventory.same_cell(Inventory.move_cursor(stock, cell(4, 0), "right"),
           cell(5, 0)) and
       Inventory.same_cell(Inventory.move_cursor(stock, cell(5, 0), "right"),
           cell(5, 0)),
       "full player inventory and offer cursor obey container dimensions")
+
 local cleared = cell(1, 2)
 check(Inventory.set_cell(member, cleared, nil) and
       Inventory.same_cell(Inventory.free_cell(member), cleared),

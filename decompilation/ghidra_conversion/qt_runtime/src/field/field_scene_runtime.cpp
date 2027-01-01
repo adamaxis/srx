@@ -1862,13 +1862,58 @@ FieldSceneRuntime::FieldSceneRuntime(
                     return std::nullopt;
                 }
                 auto& runner = field_party_roster_.active_record();
-                const auto result = apply_vid_phone_service(
+                auto result = apply_vid_phone_service(
                     *vid_phone_action, field_funds_,
                     runner.inventory_item_codes,
                     runner.inventory_phase_bytes,
                     notebook_contacts_flags_, &field_runner_feature_flags_,
                     static_cast<std::int8_t>(runner.archetype_index),
                     &group_item_flags_);
+                if (result ==
+                    VidPhoneServiceResult::inventory_api_required) {
+                    const auto offer = vid_phone_supply_offer(
+                        *vid_phone_action);
+                    if (offer.has_value()) {
+                        const auto purchase = request_inventory_source_purchase(
+                            game_scripts_, runner, field_funds_,
+                            static_cast<std::uint8_t>(offer->item_code),
+                            offer->item_phase, offer->price);
+                        if (!purchase.has_value() || purchase->empty()) {
+                            result = VidPhoneServiceResult::unavailable;
+                        } else if (purchase->at(0U) == 2 &&
+                                   purchase->size() == 1U) {
+                            result = VidPhoneServiceResult::insufficient_funds;
+                        } else if (purchase->at(0U) == 3 &&
+                                   purchase->size() == 1U) {
+                            result = VidPhoneServiceResult::inventory_full;
+                        } else if (purchase->at(0U) == 1U &&
+                                   purchase->size() == 4U &&
+                                   purchase->at(1U) >= 0 &&
+                                   purchase->at(1U) <= 0xFFFFFFFFLL &&
+                                   purchase->at(2U) >= 0 &&
+                                   purchase->at(2U) < 8 &&
+                                   purchase->at(3U) >= 0 &&
+                                   purchase->at(3U) <= 1 &&
+                                   runner.inventory_item_codes[
+                                       purchase->at(2U)] == 0U) {
+                            const auto slot = static_cast<std::size_t>(
+                                purchase->at(2U));
+                            runner.inventory_item_codes[slot] =
+                                static_cast<std::uint8_t>(offer->item_code);
+                            runner.inventory_phase_bytes[slot] =
+                                offer->item_phase;
+                            runner.inventory_newly_purchased_firearms[slot] =
+                                static_cast<std::uint8_t>(purchase->at(3U));
+                            field_funds_ = static_cast<std::uint32_t>(
+                                purchase->at(1U));
+                            result = VidPhoneServiceResult::purchased;
+                        } else {
+                            result = VidPhoneServiceResult::unavailable;
+                        }
+                    } else {
+                        result = VidPhoneServiceResult::unavailable;
+                    }
+                }
                 if (result == VidPhoneServiceResult::purchased) {
                     refresh_field_hud_runner_slot();
                     refresh_command_overview_combat_bars();
