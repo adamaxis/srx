@@ -293,7 +293,7 @@ function M.remove_item(runner, selected, discard, preview)
     if M.same_cell(runner.equipped_weapon_cell, item.cell) and
        runner.equipped_weapon_id == item.id then
         clear_equipped_weapon(runner)
-        runner.rounds = 0
+        if discard then runner.rounds = 0 end
     end
     if runner.equipped_armor_id == item.id then runner.equipped_armor_id = nil end
     return M.set_cell(runner, item.cell, nil)
