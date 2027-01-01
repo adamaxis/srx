@@ -1,6 +1,7 @@
 #include "field_scene_runtime.hpp"
 #include "field_scene_runtime_internal.hpp"
 #include "field_combat_meter_target.hpp"
+#include "field_inventory_source.hpp"
 
 #include "enums.hpp"
 #include "shadowrun_ghidra/field/scene_profile_conversion.hpp"
@@ -1029,6 +1030,17 @@ RunnerActionRemovalState make_sale_state(
     state.action_suffix_marker = runner.equipped_armor_index;
     state.funds = funds;
     return state;
+}
+
+std::optional<bool> set_sale_item_profile(
+    scripting::GameScriptRuntime& scripts, RunnerActionRemovalState& state) {
+    if (state.runner_slot >= state.runner.action_codes.size()) return true;
+    const auto item_code = state.runner.action_codes[state.runner_slot];
+    if (item_code == 0U) return true;
+    const auto tradeable = can_trade_inventory_source_item(scripts, item_code);
+    if (!tradeable.has_value()) return std::nullopt;
+    state.selected_item_tradeable = *tradeable;
+    return true;
 }
 
 void apply_purchase_state(const FieldActionPurchaseState& state,
@@ -16327,6 +16339,10 @@ void FieldSceneRuntime::advance_frame() {
             auto sale_state = make_sale_state(
                 active_runner_record(), field_shop_menu_.selected_cursor(),
                 *field_funds_);
+            if (!set_sale_item_profile(game_scripts_, sale_state).has_value()) {
+                failure_ = game_scripts_.failure();
+                return;
+            }
             const auto cost_context = field_shop_cost_context(
                 field_shop_menu_.menu_mode(), active_runner_record(),
                 field_runner_feature_flags_.value_or(0U));
@@ -16473,6 +16489,11 @@ void FieldSceneRuntime::advance_frame() {
                 auto sale_state = make_sale_state(
                     active_runner_record(), field_shop_menu_.selected_cursor(),
                     *field_funds_);
+                if (!set_sale_item_profile(game_scripts_, sale_state)
+                         .has_value()) {
+                    failure_ = game_scripts_.failure();
+                    return;
+                }
                 const auto cost_context = field_shop_cost_context(
                     field_shop_menu_.menu_mode(), active_runner_record(),
                     field_runner_feature_flags_.value_or(0U));

@@ -1101,8 +1101,7 @@ ShopSaleOutcome ShopTransactionService::sell(
     }
 
     const auto item_code = state.runner.action_codes[state.runner_slot];
-    if (item_code == 0U || item_code == 0x29U || item_code == 0x2AU ||
-        item_code == 0x2BU) {
+    if (item_code == 0U || !state.selected_item_tradeable) {
         RunnerActionRemovalCallbacks callbacks{};
         callbacks.confirm_removal = [confirmed] { return confirmed; };
         switch (remove_runner_action(state, callbacks)) {

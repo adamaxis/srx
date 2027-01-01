@@ -16,8 +16,7 @@ RunnerActionRemovalResult remove_runner_action(
     if (action_code == 0U) {
         return RunnerActionRemovalResult::empty_slot;
     }
-    if (action_code == 0x29U || action_code == 0x2AU ||
-        action_code == 0x2BU) {
+    if (!state.selected_item_tradeable) {
         if (callbacks.show_protected_action) {
             callbacks.show_protected_action();
         }

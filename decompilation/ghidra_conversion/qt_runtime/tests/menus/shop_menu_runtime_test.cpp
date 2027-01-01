@@ -3,12 +3,25 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <optional>
 
 namespace {
 
+using shadowrun::ghidra_conversion::RunnerActionRemovalState;
+
 bool expect(const bool condition) {
     return condition;
+}
+
+RunnerActionRemovalState sale_state(const std::uint8_t item_code,
+                                    const bool tradeable) {
+    RunnerActionRemovalState state{};
+    state.runner.action_codes[0] = item_code;
+    state.runner_slot = 0U;
+    state.funds = 50U;
+    state.selected_item_tradeable = tradeable;
+    return state;
 }
 
 } // namespace
@@ -947,12 +960,9 @@ int main() {
         return 24;
     }
 
-    RunnerActionRemovalState sale{};
-    sale.runner.action_codes[0] = 2U;
+    auto sale = sale_state(2U, true);
     sale.runner.companion_values[0] = 0x44U;
-    sale.runner_slot = 0U;
     sale.selected_runner_slot = 0U;
-    sale.funds = 50U;
     const auto sale_result = transactions.sell(cost_context, sale, true);
     if (!expect(sale_result.result == ShopSaleOutcome::Result::removed) ||
         !expect(sale_result.quoted_refund == 180U) ||
@@ -963,23 +973,16 @@ int main() {
         return 12;
     }
 
-    RunnerActionRemovalState protected_sale{};
-    protected_sale.runner.action_codes[0] = 0x29U;
-    protected_sale.runner_slot = 0U;
-    protected_sale.funds = 50U;
+    auto protected_sale = sale_state(2U, false);
     const auto protected_result =
         transactions.sell(cost_context, protected_sale, true);
-    if (!expect(protected_result.result ==
-                ShopSaleOutcome::Result::protected_action) ||
+    if (!expect(protected_result.result == ShopSaleOutcome::Result::protected_action) ||
         !expect(protected_sale.funds == 50U) ||
-        !expect(protected_sale.runner.action_codes[0] == 0x29U)) {
+        !expect(protected_sale.runner.action_codes[0] == 2U)) {
         return 13;
     }
 
-    RunnerActionRemovalState cancelled_sale{};
-    cancelled_sale.runner.action_codes[0] = 2U;
-    cancelled_sale.runner_slot = 0U;
-    cancelled_sale.funds = 50U;
+    auto cancelled_sale = sale_state(2U, true);
     const auto cancelled_result =
         transactions.sell(cost_context, cancelled_sale, false);
     if (!expect(cancelled_result.result ==
@@ -1113,10 +1116,7 @@ int main() {
                     "sale_selected")) == ShopMenuEvent::sale_selected)) {
         return 25;
     }
-    RunnerActionRemovalState live_sale{};
-    live_sale.runner.action_codes[0] = 2U;
-    live_sale.runner_slot = 0U;
-    live_sale.funds = 50U;
+    auto live_sale = sale_state(2U, true);
     if (!expect(sale_menu.begin_sale(cost_context, live_sale) ==
                 ShopTransactionEvent::confirmation_opened) ||
         !expect(sale_menu.transaction_amount() == 180U) ||

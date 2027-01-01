@@ -19,6 +19,7 @@ int main() {
     state.action_suffix_marker = 1U;
     state.refund = 250U;
     state.funds = 100U;
+    state.selected_item_tradeable = true;
     int panels = 0;
     int protected_messages = 0;
     int refund_renders = 0;
@@ -46,15 +47,6 @@ int main() {
         return 1;
     }
 
-    state.runner.action_codes[2U] = 0x29U;
-    state.runner.companion_values[2U] = 0x04U;
-    if (!expect(remove_runner_action(state, callbacks) ==
-                    RunnerActionRemovalResult::protected_action &&
-                protected_messages == 1 && state.funds == 350U &&
-                state.runner.companion_values[2U] == 0x04U)) {
-        return 2;
-    }
-
     state.runner.action_codes[2U] = 0x18U;
     state.runner.companion_values[2U] = 0x02U;
     const RunnerActionRemovalCallbacks cancel_callbacks{
@@ -63,8 +55,16 @@ int main() {
                     RunnerActionRemovalResult::cancelled &&
                 state.funds == 350U &&
                 state.runner.action_codes[2U] == 0x18U)) {
-        return 3;
+        return 2;
     }
+
+    state.runner.action_codes[2U] = 2U;
+    state.runner.companion_values[2U] = 0x04U;
+    state.selected_item_tradeable = false;
+    if (!expect(remove_runner_action(state, callbacks) == RunnerActionRemovalResult::protected_action &&
+                protected_messages == 1 && state.funds == 350U &&
+                state.runner.companion_values[2U] == 0x04U))
+        return 3;
 
     state.runner_slot = 7U;
     if (!expect(remove_runner_action(state, callbacks) ==

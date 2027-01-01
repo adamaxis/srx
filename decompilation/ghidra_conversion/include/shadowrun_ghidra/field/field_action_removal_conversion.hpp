@@ -14,6 +14,7 @@ struct RunnerActionRemovalState {
     std::uint8_t action_suffix_marker = 0; // active record +0x76
     std::uint32_t refund = 0; // FFF0BE
     std::uint32_t funds = 0; // FFFBFE
+    bool selected_item_tradeable = false;
     bool menu_selection_cleared = false; // FFF098/0x1275C effect
 };
 
