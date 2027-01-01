@@ -20570,12 +20570,11 @@ void FieldSceneRuntime::paint_command_overview(QPainter& painter) const {
                 return;
             }
             std::optional<std::size_t> label_index;
-            if (item_code < 0x0DU) {
+            if (item.value_property == "loaded_rounds") {
                 label_index = 0U;
-            } else if (item_code < 0x14U) {
+            } else if (item.value_property == "uses_remaining") {
                 label_index = 1U;
-            } else if (item_code == 0x14U ||
-                       (item_code >= 0x18U && item_code < 0x29U)) {
+            } else if (!item.value_property.empty()) {
                 label_index = 2U;
             }
             if (!label_index.has_value()) {

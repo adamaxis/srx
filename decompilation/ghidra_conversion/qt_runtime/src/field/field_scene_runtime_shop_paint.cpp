@@ -680,6 +680,7 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                      selected_item_code <= field_menu_text_.items.size()) {
                 const auto item_index =
                     static_cast<std::size_t>(selected_item_code - 1U);
+                const auto& item = field_menu_text_.items[item_index].definition;
                 const auto& item_name = field_menu_text_.items[item_index].name;
                 const auto& item_category =
                     field_menu_text_.items[item_index].category;
@@ -728,14 +729,12 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                         weapon_capacity.has_value() ? 0U : 1U;
                     // ROM 0x130C0 and 0x13228: purchases show stock counts;
                     // sales show the owned item's remaining uses or rating.
-                    const bool rated =
-                        selected_item_code == 0x14U ||
-                        (selected_item_code >= 0x18U &&
-                         selected_item_code < 0x29U);
+                    const bool rated = !item.value_property.empty() &&
+                        item.value_property != "loaded_rounds" &&
+                        item.value_property != "uses_remaining";
+                    const bool uses = item.value_property == "uses_remaining";
                     if (!weapon_capacity.has_value() &&
-                        (rated || (sell_group &&
-                                   selected_item_code >= 0x0DU &&
-                                   selected_item_code < 0x14U))) {
+                        (rated || (sell_group && uses))) {
                         label_index = rated ? 2U : 1U;
                         if (sell_group) {
                             count = active_runner_record()
