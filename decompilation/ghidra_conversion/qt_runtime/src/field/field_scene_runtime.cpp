@@ -1830,36 +1830,34 @@ FieldSceneRuntime::FieldSceneRuntime(
                     return std::nullopt;
                 }
                 auto& runner = field_party_roster_.active_record();
-                auto result = apply_vid_phone_service(
-                    *vid_phone_action, field_funds_,
-                    runner.inventory_item_codes,
-                    runner.inventory_phase_bytes,
-                    notebook_contacts_flags_, &field_runner_feature_flags_,
-                    static_cast<std::int8_t>(runner.archetype_index),
-                    &group_item_flags_);
-                if (result ==
-                    VidPhoneServiceResult::inventory_api_required) {
-                    const auto offer = vid_phone_supply_offer(
-                        *vid_phone_action);
-                    if (offer.has_value()) {
-                        const auto purchase = apply_inventory_source_purchase(
-                            game_scripts_, runner, field_funds_,
-                            static_cast<std::uint8_t>(offer->item_code),
-                            offer->item_phase, offer->price);
-                        if (!purchase.has_value()) {
-                            result = VidPhoneServiceResult::unavailable;
-                        } else if (*purchase ==
-                                   InventorySourcePurchaseResult::insufficient_funds) {
-                            result = VidPhoneServiceResult::insufficient_funds;
-                        } else if (*purchase ==
-                                   InventorySourcePurchaseResult::inventory_full) {
-                            result = VidPhoneServiceResult::inventory_full;
-                        } else {
-                            result = VidPhoneServiceResult::purchased;
-                        }
-                    } else {
-                        result = VidPhoneServiceResult::unavailable;
+                const auto offer = inventory_source_phone_offer(
+                    game_scripts_, service_id,
+                    static_cast<std::int8_t>(runner.archetype_index));
+                auto result = VidPhoneServiceResult::unavailable;
+                if (offer.has_value() &&
+                    offer->status == InventorySourceOfferStatus::offered) {
+                    const auto purchase = apply_inventory_source_purchase(
+                        game_scripts_, runner, field_funds_,
+                        static_cast<std::uint8_t>(offer->values[0]),
+                        static_cast<std::uint8_t>(offer->values[1]),
+                        offer->values[2]);
+                    if (purchase == InventorySourcePurchaseResult::purchased) {
+                        result = VidPhoneServiceResult::purchased;
+                    } else if (purchase ==
+                               InventorySourcePurchaseResult::insufficient_funds) {
+                        result = VidPhoneServiceResult::insufficient_funds;
+                    } else if (purchase ==
+                               InventorySourcePurchaseResult::inventory_full) {
+                        result = VidPhoneServiceResult::inventory_full;
                     }
+                } else if (offer.has_value() &&
+                           offer->status == InventorySourceOfferStatus::ineligible) {
+                    result = VidPhoneServiceResult::ineligible;
+                } else {
+                    result = apply_vid_phone_service(
+                        *vid_phone_action, field_funds_,
+                        notebook_contacts_flags_, &field_runner_feature_flags_,
+                        &group_item_flags_);
                 }
                 if (result == VidPhoneServiceResult::purchased) {
                     refresh_field_hud_runner_slot();

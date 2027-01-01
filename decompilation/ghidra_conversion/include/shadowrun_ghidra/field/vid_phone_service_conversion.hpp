@@ -1,7 +1,6 @@
 #pragma once
 
 #include "shadowrun_ghidra/core/item_catalog_conversion.hpp"
-#include "shadowrun_ghidra/core/weapon_accessory_conversion.hpp"
 #include "shadowrun_ghidra/cyberspace/cyberdeck_record.hpp"
 #include "shadowrun_ghidra/cyberspace/matrix_storage_conversion.hpp"
 
@@ -108,7 +107,6 @@ inline std::optional<std::string_view> vid_phone_passage_script_result(
 
 enum class VidPhoneServiceResult : std::uint8_t {
     purchased,
-    inventory_api_required,
     hired,
     badge_issued,
     insufficient_funds,
@@ -123,58 +121,6 @@ enum class VidPhoneContactIndex : std::uint8_t {
     macklemann = 5U,
     gregory_wilns = 6U,
 };
-
-struct VidPhoneSupplyOffer {
-    UsItemCode item_code;
-    std::uint32_t price;
-    // Source service commands set the inventory phase byte. For weapons it
-    // stores attachment flags; this is not the loaded-round counter.
-    std::uint8_t item_phase;
-};
-
-inline std::optional<VidPhoneSupplyOffer> vid_phone_supply_offer(
-    const VidPhoneServiceAction action) noexcept {
-    switch (action) {
-    case VidPhoneServiceAction::purchase_frag_grenades:
-        return VidPhoneSupplyOffer{UsItemCode::frag_grenade, 400U, 6U};
-    case VidPhoneServiceAction::purchase_hk227_s: {
-        constexpr std::uint8_t hk227_accessories = static_cast<std::uint8_t>(
-            weapon_accessory_flag(UsWeaponAccessory::laser_sight) |
-            weapon_accessory_flag(UsWeaponAccessory::gas_vent_ii));
-        return VidPhoneSupplyOffer{
-            UsItemCode::hk227_s_smg, 1000U, hk227_accessories};
-    }
-    case VidPhoneServiceAction::purchase_maglock_passkey_level_3:
-        return VidPhoneSupplyOffer{UsItemCode::maglock_passkey, 10000U, 3U};
-    case VidPhoneServiceAction::purchase_maglock_passkey_level_5:
-        return VidPhoneSupplyOffer{UsItemCode::maglock_passkey, 20000U, 5U};
-    case VidPhoneServiceAction::purchase_smart_goggles:
-        return VidPhoneSupplyOffer{UsItemCode::smart_goggles, 3000U, 0U};
-    case VidPhoneServiceAction::purchase_max_hk227_s:
-        // Max command 0x86, ROM 0x22E52: H&K with source accessory byte 0x1C.
-        return VidPhoneSupplyOffer{UsItemCode::hk227_s_smg, 1500U, 0x1CU};
-    case VidPhoneServiceAction::purchase_ak97:
-        // Max command 0x87, ROM 0x22E8C: AK-97 with phase byte 0x25.
-        return VidPhoneSupplyOffer{UsItemCode::ak97_smg, 2000U, 0x25U};
-    case VidPhoneServiceAction::purchase_max_maglock_passkey_level_4:
-        return VidPhoneSupplyOffer{UsItemCode::maglock_passkey, 30000U, 4U};
-    case VidPhoneServiceAction::purchase_max_maglock_passkey_level_5:
-        return VidPhoneSupplyOffer{UsItemCode::maglock_passkey, 42000U, 5U};
-    case VidPhoneServiceAction::purchase_power_focus:
-        // Gregory Wilns, command 0x78 at ROM 0x22C46. Item 0x18 is the
-        // Power Focus; the transaction initializes its phase/charge byte to 2.
-        return VidPhoneSupplyOffer{UsItemCode::power_focus, 50000U, 2U};
-    case VidPhoneServiceAction::purchase_merlins_lore_discount:
-    case VidPhoneServiceAction::purchase_riannons_discount:
-    case VidPhoneServiceAction::hire_sharkey:
-    case VidPhoneServiceAction::hire_macklemann:
-    case VidPhoneServiceAction::hire_gregory_wilns:
-    case VidPhoneServiceAction::issue_hollywood_badge:
-    case VidPhoneServiceAction::issue_max_corporate_badge:
-        return std::nullopt;
-    }
-    return std::nullopt;
-}
 
 inline std::optional<VidPhoneServiceAction> vid_phone_service_action_for_id(
     const std::string_view service_id) noexcept {
@@ -208,7 +154,6 @@ inline std::optional<std::string_view> vid_phone_service_script_result(
     const VidPhoneServiceResult result) noexcept {
     switch (result) {
     case VidPhoneServiceResult::purchased: return "purchased";
-    case VidPhoneServiceResult::inventory_api_required: return std::nullopt;
     case VidPhoneServiceResult::hired: return "hired";
     case VidPhoneServiceResult::badge_issued: return "badge_issued";
     case VidPhoneServiceResult::insufficient_funds: return "insufficient";
@@ -220,17 +165,12 @@ inline std::optional<std::string_view> vid_phone_service_script_result(
     return std::nullopt;
 }
 
-// The contact-services commands use a fixed one-time price and write into the
-// active runner's eight ordinary item slots. These inputs are views of the
-// current typed game state, not ROM-addressed records.
+// Non-inventory contact services operate on the typed game state.
 inline VidPhoneServiceResult apply_vid_phone_service(
     const VidPhoneServiceAction action,
     std::optional<std::uint32_t>& funds,
-    std::array<std::uint8_t, 8>&,
-    std::array<std::uint8_t, 8>&,
     std::optional<std::uint32_t>& notebook_contacts_flags,
     std::optional<std::uint8_t>* runner_feature_flags = nullptr,
-    std::optional<std::int8_t> runner_archetype_status = std::nullopt,
     std::optional<std::uint32_t>* group_item_flags = nullptr) noexcept {
     // Max's command 0x83 charges 6,000 and sets FFFC22 bit 10. This is a
     // typed host transaction because the item/flag word belongs to C++ state.
@@ -285,21 +225,6 @@ inline VidPhoneServiceResult apply_vid_phone_service(
         **runner_feature_flags |=
             static_cast<std::uint8_t>(1U << discount_bit);
         return VidPhoneServiceResult::discount_enabled;
-    }
-
-    // Command 0x78 (ROM 0x22C46) permits only +0x9B values below 2,
-    // then checks for a free ordinary inventory record before charging.
-    if (action == VidPhoneServiceAction::purchase_power_focus) {
-        if (!runner_archetype_status.has_value()) {
-            return VidPhoneServiceResult::unavailable;
-        }
-        if (*runner_archetype_status >= 2) {
-            return VidPhoneServiceResult::ineligible;
-        }
-    }
-
-    if (vid_phone_supply_offer(action).has_value()) {
-        return VidPhoneServiceResult::inventory_api_required;
     }
 
     const auto contact_offer = [&action]()

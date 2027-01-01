@@ -3775,7 +3775,7 @@ set_target_properties(shadowrun_vid_phone_visual_test PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}"
     RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}")
 target_compile_definitions(shadowrun_vid_phone_visual_test PRIVATE
-    SHADOWRUN_GHIDRA_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../../assets"
+    SHADOWRUN_GHIDRA_ASSET_ROOT="${SHADOWRUN_ASSET_DIR}"
     SHADOWRUN_GAMEPLAY_SCRIPT_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../../gameplay/scripts")
 target_link_libraries(shadowrun_vid_phone_visual_test
     PRIVATE shadowrun_gameplay_script_runtime

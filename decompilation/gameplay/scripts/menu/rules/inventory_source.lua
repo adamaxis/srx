@@ -8,8 +8,25 @@ local function inventory_rules()
     return require("menu.rules.inventory")
 end
 
+function M.vid_phone_supply_offer(service_id, archetype_status)
+    local offer = require("data.vid_phone_supply_offers")[service_id]
+    local item = offer and ItemCatalog.by_id[offer.item]
+    return item == nil and { 0 } or
+        archetype_status > (offer.maximum_archetype_status or archetype_status) and
+        { 2 } or { 1, item.source_inventory_code, offer.phase, offer.price }
+end
+
 local function cell(slot)
     return { column = slot % Layout.columns, row = slot // Layout.columns }
+end
+
+local function source_item(code, phase, purchased, slot)
+    local definition = Items[code]
+    return definition, definition and {
+        id = definition.id, source_inventory_code = code,
+        source_phase = phase, newly_purchased_firearm = purchased ~= 0,
+        cell = cell(slot),
+    }
 end
 
 function M.first_empty_slot(items, dimensions)
@@ -30,28 +47,24 @@ end
 
 function M.purchase_item(item_code, phase, funds, price, funds_available, ...)
     local values = { ... }
-    if #values ~= 8 then return { 0 } end
-    local definition = Items[item_code]
-    if definition == nil then return { 0 } end
+    if #values ~= 24 then return { 0 } end
+    local definition, selected = source_item(item_code, phase, 0, 0)
     local inventory = inventory_rules()
     local slot = inventory.first_empty_slot(values, Layout)
     if slot == nil then return { 3 } end
     local runner = { dimensions = Layout, equipment = {} }
-    for index = 1, slot - 1 do
-        runner.equipment[index] = { cell = cell(index - 1) }
-    end
-    local stock = inventory.offer_container({ {
-        id = definition.id, source_inventory_code = item_code,
-        source_phase = phase,
-    } })
+    local stock = inventory.offer_container({ selected })
     local purchase = inventory.purchase_item(
         stock, stock.items[1], runner,
-        funds_available ~= 0 and funds or nil, price)
+        funds_available ~= 0 and funds or nil, price, cell(slot - 1))
     if purchase.status ~= "purchased" then
         return { purchase.status == "insufficient" and 2 or 0 }
     end
-    return { 1, purchase.funds, slot - 1,
-        runner.equipment[slot].newly_purchased_firearm and 1 or 0 }
+    local item = inventory.at_cell(runner, cell(slot - 1))
+    values[slot], values[slot + 8], values[slot + 16] =
+        item.source_inventory_code, item.source_phase,
+        item.newly_purchased_firearm and 1 or 0
+    return { 1, purchase.funds, table.unpack(values) }
 end
 
 function M.transfer_source_item(selected_slot, selected_code, destination_slot,
@@ -65,15 +78,9 @@ function M.transfer_source_item(selected_slot, selected_code, destination_slot,
        (destination_slot >= 0 and values[destination_slot + 25] ~= 0) then
         return { 0 }
     end
-    local definition = Items[selected_code]
-    if definition == nil then return { 0 } end
-    local selected = {
-        id = definition.id,
-        source_inventory_code = selected_code,
-        source_phase = values[selected_slot + 9],
-        newly_purchased_firearm = values[selected_slot + 17] ~= 0,
-        cell = cell(selected_slot),
-    }
+    local definition, selected = source_item(
+        selected_code, values[selected_slot + 9],
+        values[selected_slot + 17], selected_slot)
     local equipped_definition = source_equipped_slot >= 0 and
         values[source_equipped_slot + 1] == source_equipped_code and
         Items[source_equipped_code] or nil
@@ -125,17 +132,14 @@ function M.transfer_source_item(selected_slot, selected_code, destination_slot,
     }
 end
 
-function M.classify_source_item(item_code, pending_medical)
+function M.inspect_source_item(item_code, pending_medical)
     local item = Items[item_code]
-    if not item then return { 0 } end
-    local branch = inventory_rules().classify({ id = item.id }, pending_medical)
+    if not item then return { 0, 0 } end
+    local rules = inventory_rules()
     return { ({ first_aid = 1, automatic_use = 2,
-        weapon_or_gear = 3, armor = 4 })[branch] or 0 }
-end
-
-function M.can_trade_source_item(item_code)
-    local item = Items[item_code]
-    return { item and inventory_rules().can_trade({ id = item.id }) and 1 or 0 }
+        weapon_or_gear = 3, armor = 4 })[
+            rules.classify({ id = item.id }, pending_medical)] or 0,
+        rules.can_trade({ id = item.id }) and 1 or 0 }
 end
 
 function M.toggle_source_equipment(selected_slot, item_code, equipped_slot,
@@ -143,12 +147,8 @@ function M.toggle_source_equipment(selected_slot, item_code, equipped_slot,
     if selected_slot < 0 or selected_slot >= 8 then
         return { 0 }
     end
-    local item = Items[item_code]
+    local item, selected = source_item(item_code, phase, purchase, selected_slot)
     if not item then return { 0 } end
-    local selected = { id = item.id, cell = cell(selected_slot) }
-    selected.source_inventory_code = item_code
-    selected.source_phase = phase
-    selected.newly_purchased_firearm = purchase ~= 0
     selected.armor_marker_id = item.use_profile == "armor" and
         phase ~= 0 and item.id or nil
     local old_item = Items[equipped_code]

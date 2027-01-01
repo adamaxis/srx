@@ -192,13 +192,13 @@ function M.mark_newly_purchased(item)
     return true
 end
 
-function M.purchase_item(stock, selected, runner, funds, price)
+function M.purchase_item(stock, selected, runner, funds, price, destination_cell)
     if type(stock) ~= "table" or stock.stock ~= "unlimited" or
        type(runner) ~= "table" or selected == nil or
        type(funds) ~= "number" or type(price) ~= "number" then
         return { status = "service_unavailable" }
     end
-    local cell = M.free_cell(runner)
+    local cell = destination_cell or M.free_cell(runner)
     if cell == nil then return { status = "inventory_full" } end
     if funds < price then return { status = "insufficient" } end
     if not M.transfer(stock, selected, M.container(runner), cell) then
@@ -280,7 +280,7 @@ function M.can_trade(item)
     return data ~= nil and data.flags.tradeable == true
 end
 
-function M.remove_item(runner, selected, discard, preview)
+function M.remove_item(runner, selected, discard, preview, preserve_rounds)
     local item = selected and M.at_cell(runner, selected.cell)
     local data = item and definition(item)
     if item == nil or item.id ~= selected.id or
@@ -293,7 +293,7 @@ function M.remove_item(runner, selected, discard, preview)
     if M.same_cell(runner.equipped_weapon_cell, item.cell) and
        runner.equipped_weapon_id == item.id then
         clear_equipped_weapon(runner)
-        if discard then runner.rounds = 0 end
+        if not preserve_rounds then runner.rounds = 0 end
     end
     if runner.equipped_armor_id == item.id then runner.equipped_armor_id = nil end
     return M.set_cell(runner, item.cell, nil)
@@ -390,7 +390,7 @@ function M.transfer(source, selected, destination, destination_cell)
         return false
     end
     local unlimited = source.stock == "unlimited"
-    if not unlimited and not M.remove_item(source, item, false) then return false end
+    if not unlimited and not M.remove_item(source, item, false, false, true) then return false end
     local transferred = unlimited and copy_item(item) or item
     if unlimited then M.mark_newly_purchased(transferred) end
     return M.set_cell(destination, destination_cell, transferred)

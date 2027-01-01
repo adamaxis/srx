@@ -6,53 +6,6 @@
 
 namespace shadowrun::ghidra_conversion::qt_runtime {
 
-void apply_inventory_source_view(
-    RunnerRecordFields& runner,
-    const std::array<std::uint8_t, 8>& item_codes,
-    const std::array<std::uint8_t, 8>& item_phases,
-    const std::array<std::uint8_t, 8>* purchase_flags) {
-    runner.inventory_item_codes = item_codes;
-    runner.inventory_phase_bytes = item_phases;
-    if (purchase_flags != nullptr) {
-        runner.inventory_newly_purchased_firearms = *purchase_flags;
-    }
-    for (std::size_t slot = 0U; slot < item_codes.size(); ++slot) {
-        if (item_codes[slot] == 0U) {
-            runner.inventory_newly_purchased_firearms[slot] = 0U;
-        }
-    }
-}
-
-std::optional<InventorySourcePurchaseResult> apply_inventory_source_purchase(
-    scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
-    std::optional<std::uint32_t>& funds, const std::uint8_t item_code,
-    const std::uint8_t phase, const std::uint32_t price) {
-    if (!funds.has_value()) return std::nullopt;
-    const auto result = request_inventory_source_purchase(
-        scripts, runner, funds, item_code, phase, price);
-    if (!result.has_value() || result->empty()) return std::nullopt;
-    if (result->size() == 1U && result->at(0U) == 2) {
-        return InventorySourcePurchaseResult::insufficient_funds;
-    }
-    if (result->size() == 1U && result->at(0U) == 3) {
-        return InventorySourcePurchaseResult::inventory_full;
-    }
-    if (result->size() != 4U || result->at(0U) != 1 ||
-        price > *funds || result->at(1U) != *funds - price ||
-        result->at(2U) < 0 || result->at(2U) >= 8 ||
-        result->at(3U) < 0 || result->at(3U) > 1) {
-        return std::nullopt;
-    }
-    const auto slot = static_cast<std::size_t>(result->at(2U));
-    if (runner.inventory_item_codes[slot] != 0U) return std::nullopt;
-    runner.inventory_item_codes[slot] = item_code;
-    runner.inventory_phase_bytes[slot] = phase;
-    runner.inventory_newly_purchased_firearms[slot] =
-        static_cast<std::uint8_t>(result->at(3U));
-    *funds = static_cast<std::uint32_t>(result->at(1U));
-    return InventorySourcePurchaseResult::purchased;
-}
-
 std::optional<bool> consume_inventory_source_item(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
     const std::uint8_t item_code,
@@ -172,10 +125,10 @@ std::optional<SelectedItemBranch> classify_inventory_source_item(
     scripting::GameScriptRuntime& scripts, const std::uint8_t item_code,
     const bool pending_medical) {
     const auto result = scripts.call_integers(
-        "menu.rules.inventory_source", "classify_source_item",
+        "menu.rules.inventory_source", "inspect_source_item",
         {item_code, pending_medical ? 1 : 0});
-    if (!result.has_value() || result->size() != 1U) return std::nullopt;
-    switch (result->front()) {
+    if (!result.has_value() || result->size() != 2U) return std::nullopt;
+    switch (result->at(0U)) {
     case 1: return SelectedItemBranch::first_aid;
     case 2: return SelectedItemBranch::automatic_use;
     case 3: return SelectedItemBranch::weapon_or_gear;
@@ -187,12 +140,12 @@ std::optional<SelectedItemBranch> classify_inventory_source_item(
 std::optional<bool> can_trade_inventory_source_item(
     scripting::GameScriptRuntime& scripts, const std::uint8_t item_code) {
     const auto result = scripts.call_integers(
-        "menu.rules.inventory_source", "can_trade_source_item", {item_code});
-    if (!result.has_value() || result->size() != 1U ||
-        result->front() < 0 || result->front() > 1) {
+        "menu.rules.inventory_source", "inspect_source_item", {item_code, 0});
+    if (!result.has_value() || result->size() != 2U ||
+        result->at(1U) < 0 || result->at(1U) > 1) {
         return std::nullopt;
     }
-    return result->front() != 0;
+    return result->at(1U) != 0;
 }
 
 std::optional<EquipmentMutation> toggle_inventory_source_equipment(

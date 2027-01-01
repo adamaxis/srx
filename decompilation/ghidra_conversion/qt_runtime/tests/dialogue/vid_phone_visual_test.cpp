@@ -143,10 +143,8 @@ int main(int argc, char** argv) {
         find_us_item_definition(UsItemCode::frag_grenade);
     const auto* hk227_item =
         find_us_item_definition(UsItemCode::hk227_s_smg);
-    const auto hk227_offer = vid_phone_supply_offer(
-        VidPhoneServiceAction::purchase_hk227_s);
     if (!expect(frag_item != nullptr && hk227_item != nullptr &&
-                    hk227_offer.has_value(),
+                    hk227_item->item_code != 0U,
                 "Quinton service items did not resolve from the US catalog")) {
         return 1;
     }
@@ -160,6 +158,7 @@ int main(int argc, char** argv) {
     std::optional<CyberdeckRecord> phone_deck;
     std::array<std::uint8_t, 8> phone_item_codes{};
     std::array<std::uint8_t, 8> phone_item_phases{};
+    std::array<std::uint8_t, 8> phone_purchase_flags{};
     scripting::GameScriptRuntime scripts;
     if (!expect(scripts.load_package(
                     SHADOWRUN_GAMEPLAY_SCRIPT_ROOT,
@@ -175,7 +174,8 @@ int main(int argc, char** argv) {
         });
     runtime.set_native_script_service_callback(
         [&phone_funds, &phone_contacts_flags, &phone_item_codes,
-         &phone_item_phases, &phone_pending_destination, &phone_deck,
+         &phone_item_phases, &phone_purchase_flags,
+         &phone_pending_destination, &phone_deck,
          &phone_feature_flags, &phone_archetype_status, &scripts](
             const std::string_view service_id)
             -> std::optional<std::string> {
@@ -212,43 +212,39 @@ int main(int argc, char** argv) {
             if (!action.has_value()) {
                 return std::nullopt;
             }
-            auto result = apply_vid_phone_service(
-                *action, phone_funds, phone_item_codes, phone_item_phases,
-                phone_contacts_flags, &phone_feature_flags,
-                phone_archetype_status);
-            if (result == VidPhoneServiceResult::inventory_api_required) {
-                const auto offer = vid_phone_supply_offer(*action);
-                if (offer.has_value()) {
-                    RunnerRecordFields runner;
-                    runner.inventory_item_codes = phone_item_codes;
-                    const auto purchase = request_inventory_source_purchase(
-                        scripts, runner, phone_funds,
-                        static_cast<std::uint8_t>(offer->item_code),
-                        offer->item_phase, offer->price);
-                    if (!purchase.has_value() || purchase->empty()) {
-                        result = VidPhoneServiceResult::unavailable;
-                    } else if (purchase->at(0U) == 1U &&
-                               purchase->size() == 4U &&
-                               purchase->at(2U) >= 0 &&
-                               purchase->at(2U) < 8) {
-                        const auto slot = static_cast<std::size_t>(
-                            purchase->at(2U));
-                        phone_item_codes[slot] =
-                            static_cast<std::uint8_t>(offer->item_code);
-                        phone_item_phases[slot] = offer->item_phase;
-                        phone_funds = static_cast<std::uint32_t>(
-                            purchase->at(1U));
-                        result = VidPhoneServiceResult::purchased;
-                    } else if (purchase->at(0U) == 2U) {
-                        result = VidPhoneServiceResult::insufficient_funds;
-                    } else if (purchase->at(0U) == 3U) {
-                        result = VidPhoneServiceResult::inventory_full;
-                    } else {
-                        result = VidPhoneServiceResult::unavailable;
-                    }
-                } else {
-                    result = VidPhoneServiceResult::unavailable;
+            const auto offer = inventory_source_phone_offer(
+                scripts, service_id, phone_archetype_status);
+            auto result = VidPhoneServiceResult::unavailable;
+            if (offer.has_value() &&
+                offer->status == InventorySourceOfferStatus::offered) {
+                RunnerRecordFields runner;
+                runner.inventory_item_codes = phone_item_codes;
+                runner.inventory_phase_bytes = phone_item_phases;
+                runner.inventory_newly_purchased_firearms = phone_purchase_flags;
+                const auto purchase = apply_inventory_source_purchase(
+                    scripts, runner, phone_funds,
+                    static_cast<std::uint8_t>(offer->values[0]),
+                    static_cast<std::uint8_t>(offer->values[1]),
+                    offer->values[2]);
+                phone_item_codes = runner.inventory_item_codes;
+                phone_item_phases = runner.inventory_phase_bytes;
+                phone_purchase_flags = runner.inventory_newly_purchased_firearms;
+                if (purchase == InventorySourcePurchaseResult::purchased) {
+                    result = VidPhoneServiceResult::purchased;
+                } else if (purchase ==
+                           InventorySourcePurchaseResult::insufficient_funds) {
+                    result = VidPhoneServiceResult::insufficient_funds;
+                } else if (purchase ==
+                           InventorySourcePurchaseResult::inventory_full) {
+                    result = VidPhoneServiceResult::inventory_full;
                 }
+            } else if (offer.has_value() &&
+                       offer->status == InventorySourceOfferStatus::ineligible) {
+                result = VidPhoneServiceResult::ineligible;
+            } else {
+                result = apply_vid_phone_service(
+                    *action, phone_funds, phone_contacts_flags,
+                    &phone_feature_flags);
             }
             const auto script_result = vid_phone_service_script_result(result);
             return script_result.has_value()
@@ -608,7 +604,7 @@ int main(int argc, char** argv) {
                         std::string_view::npos &&
                     phone_funds == 0U &&
                     phone_item_codes[0] == hk227_item->item_code &&
-                    phone_item_phases[0] == hk227_offer->item_phase,
+                    phone_item_phases[0] == 24U,
                 "HK227-S transaction did not write the catalog item and "
                 "source accessory phase" ) ||
         !save_panel(runtime, output_root, "23-quinton-hk227-purchase-result") ||

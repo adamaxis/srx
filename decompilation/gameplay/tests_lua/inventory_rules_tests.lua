@@ -37,20 +37,44 @@ check(Inventory.capacity(Inventory.container(member)) == 8 and
       Inventory.capacity(stock) == 8 and stock.stock == "unlimited" and
       not stock.options.empty_selectable,
       "player and offer containers retain their declared layout rules")
-local source_codes = { 0, 0, 0, 0, 0, 0, 0, 0 }
+local source_view = {}
+for index = 1, 24 do source_view[index] = 0 end
 local first_source_buy = SourceInventory.purchase_item(
-    13, 6, 500, 400, 1, table.unpack(source_codes))
-source_codes[1] = 13
+    13, 6, 500, 400, 1, table.unpack(source_view))
+source_view[1] = 13
 local second_source_buy = SourceInventory.purchase_item(
-    13, 6, 500, 400, 1, table.unpack(source_codes))
-source_codes[2] = 13
-for slot = 3, 8 do source_codes[slot] = 13 end
+    13, 6, 500, 400, 1, table.unpack(source_view))
+source_view[2] = 13
+for slot = 3, 8 do source_view[slot] = 13 end
 local full_source_buy = SourceInventory.purchase_item(
-    13, 6, 500, 400, 1, table.unpack(source_codes))
-check(first_source_buy[1] == 1 and first_source_buy[3] == 0 and
-      first_source_buy[2] == 100 and second_source_buy[3] == 1 and
+    13, 6, 500, 400, 1, table.unpack(source_view))
+check(first_source_buy[1] == 1 and first_source_buy[2] == 100 and
+      first_source_buy[3] == 13 and first_source_buy[11] == 6 and
+      second_source_buy[4] == 13 and
       full_source_buy[1] == 3,
       "shared source purchase fills free slots and refuses a full runner")
+for _, expected in ipairs({
+    { "frag_grenades", "frag", 400, 6 },
+    { "hk227_s", "hk227_s", 1000, 24 },
+    { "maglock_passkey_level_3", "maglock_passkey", 10000, 3 },
+    { "maglock_passkey_level_5", "maglock_passkey", 20000, 5 },
+    { "smart_goggles", "smart_goggles", 3000, 0 },
+    { "power_focus", "power_focus", 50000, 2 },
+    { "max_hk227_s", "hk227_s", 1500, 28 },
+    { "ak97", "ak_97", 2000, 37 },
+    { "max_maglock_passkey_level_4", "maglock_passkey", 30000, 4 },
+    { "max_maglock_passkey_level_5", "maglock_passkey", 42000, 5 },
+}) do
+    local item = ItemCatalog.by_id[expected[2]]
+    local offer = SourceInventory.vid_phone_supply_offer(
+        "vid_phone.purchase_" .. expected[1], 0)
+    check(offer[1] == 1 and offer[2] == item.source_inventory_code and
+          offer[3] == expected[4] and offer[4] == expected[3],
+          "Vid-Phone supply uses the shared offer data")
+end
+check(SourceInventory.vid_phone_supply_offer(
+          "vid_phone.purchase_power_focus", 2)[1] == 2,
+      "Power Focus offer respects its archetype requirement")
 local firearm_code = ItemCatalog.by_id.warhawk.source_inventory_code
 local discard_view = { firearm_code }
 discard_view[2] = ItemCatalog.by_id.medkit.source_inventory_code
@@ -84,9 +108,9 @@ local transfer_result = SourceInventory.transfer_source_item(
     0, firearm_code, 0, 0, firearm_code, 9, 0, 0, 0,
     table.unpack(discard_view))
 check(transfer_result[1] == 1 and transfer_result[2] == -1 and
-      transfer_result[4] == 0 and transfer_result[6] == firearm_code and
+      transfer_result[4] == 9 and transfer_result[6] == firearm_code and
       transfer_result[8] == 1,
-      "shared transfer moves the equipped item and purchase marker")
+      "shared transfer preserves rounds and moves the item and purchase marker")
 check(Inventory.free_cell(member) == nil and
       Inventory.same_cell(Inventory.move_cursor(stock, cell(4, 0), "right"),
           cell(5, 0)) and
