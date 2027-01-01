@@ -866,6 +866,11 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
         painter.drawImage(16 + static_cast<int>(slot) * 32, 168,
                           command_overview_inventory_icons_[item_code - 1U][0]);
     };
+    const auto is_firearm = [this](std::uint8_t item_code) {
+        return item_code > 0U && item_code <= field_menu_text_.items.size() &&
+            field_menu_text_.items[item_code - 1U]
+                .definition.weapon.has_value();
+    };
     for (std::size_t index = 0; index < count && index < 8U; ++index) {
         if (stock_is_wire_upgrade) {
             if (stock_is_ares_accessory && index < 6U) {
@@ -940,10 +945,7 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
         if (stock_is_ares_firearm_selector) {
             const auto item_code =
                 active_runner_record().inventory_item_codes[index];
-            if (item_code > 0U &&
-                item_code <= field_menu_text_.items.size() &&
-                field_menu_text_.items[item_code - 1U]
-                    .definition.weapon.has_value()) {
+            if (is_firearm(item_code)) {
                 draw_item_icon(item_code, index);
             }
             continue;
@@ -987,8 +989,8 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
             stock_is_cyberdeck_rating_upgrade ||
             (stock_is_ares_firearm_selector &&
              cursor < active_runner_record().inventory_item_codes.size() &&
-             active_runner_record().inventory_item_codes[cursor] <= 12U &&
-             active_runner_record().inventory_item_codes[cursor] != 0U) ||
+             is_firearm(
+                 active_runner_record().inventory_item_codes[cursor])) ||
             !sell_group ||
             (cursor < active_runner_record().inventory_item_codes.size() &&
              active_runner_record().inventory_item_codes[cursor] != 0U);
