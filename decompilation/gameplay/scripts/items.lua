@@ -60,6 +60,7 @@ local function define_item(id, asset_index)
         throwable_animation_resource =
             definition.throwable_animation_resource,
         pickup_phase = definition.pickup_phase,
+        own_weapon_drop = definition.own_weapon_drop,
         presentation = {
             icon_resource_key = "items." .. image_family ..
                 ".icons.item." .. image_suffix,

@@ -99,8 +99,6 @@ CREATURES[Creature.HELL_HOUND].rule = Rule.HELL_HOUND_PELT
 CREATURES[Creature.WENDIGO].rule = Rule.NEVER
 local FALLBACK_RULES = { gargoyle = Rule.GARGOYLE_HORN,
     hell_hound = Rule.HELL_HOUND_PELT, wendigo = Rule.NEVER }
-local OWN_WEAPON_LAST_SOURCE_CODE = 14
-
 function DeathDrops.creature_for_profile(profile_id)
     if type(profile_id) ~= "string" then return nil end
     return profile_id:match("^(.-)_k%x%x_%l+%x%x$")
@@ -116,9 +114,9 @@ end
 -- code that 0x1343C increments again, so the ROM drops the next item.
 local function own_weapon_drop(context)
     if context.action_kind ~= "item" then return nil end
-    local code = source_code(context.action_item_id)
-    if code == nil or code > OWN_WEAPON_LAST_SOURCE_CODE then return nil end
-    return Items.catalog[code + 1].id
+    local item = Items.by_id[context.action_item_id]
+    return item and item.own_weapon_drop and
+        item.own_weapon_drop.item_id or nil
 end
 
 local function weighted_entry(entries, roll)

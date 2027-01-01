@@ -170,6 +170,13 @@ def item_rows(data: bytes, profiles: dict[int, dict[str, str]]) -> str:
                 f'source = "{profile["pickup_phase_source"]}", '
                 f'confidence = "{profile["pickup_phase_confidence"]}" }}'
             )
+        if profile.get("own_weapon_drop_item_id"):
+            semantic_fields.append(
+                'own_weapon_drop = { '
+                f'item_id = "{profile["own_weapon_drop_item_id"]}", '
+                f'source = "{profile["own_weapon_drop_source"]}", '
+                f'confidence = "{profile["own_weapon_drop_confidence"]}" }}'
+            )
         rows.append(
             f'    ["{runtime_id}"] = Item{{ id = "{runtime_id}", '
             f'name = "{source_text(data[base:base + 0x1A])}", '
