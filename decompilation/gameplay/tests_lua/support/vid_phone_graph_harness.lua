@@ -201,8 +201,8 @@ function Harness:expect_purchase_transaction(operation)
     local definition = item and require("items").by_id[item.id]
     assert(self.purchase_commits == 1 and item ~= nil and
            definition.source_inventory_code == tonumber(item_code) and
-           (definition.source_value_property == nil or
-            item[definition.source_value_property] == tonumber(phase)) and
+           (definition.value_property == nil or
+            item[definition.value_property] == tonumber(phase)) and
            self.funds == 30000 - tonumber(amount),
         "Agira purchase did not apply through the Lua inventory model")
 end

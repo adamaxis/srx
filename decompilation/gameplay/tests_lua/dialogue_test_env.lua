@@ -48,7 +48,7 @@ function M.inventory_runner(character_class, codes, phases)
                 id = definition.id,
                 cell = { column = slot % 2, row = slot // 2 },
             }
-            local property = definition.source_value_property
+            local property = definition.value_property
             if property ~= nil then item[property] = phases[slot] or 0 end
             runner.equipment[#runner.equipment + 1] = item
         end
@@ -66,7 +66,7 @@ function M.inventory_slots(runner)
         local slot = item.cell.row * 2 + item.cell.column
         local definition = Items.by_id[item.id]
         codes[slot] = definition.source_inventory_code
-        local property = definition.source_value_property
+        local property = definition.value_property
         if property ~= nil then phases[slot] = item[property] end
     end
     return codes, phases

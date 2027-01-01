@@ -1381,7 +1381,7 @@ struct ScriptItemDefinition {
     std::uint8_t code = 0;
     ScriptTargetMotionRange target_motion_range{};
     std::string id;
-    std::string kind;
+    std::string value_property;
     std::string name_key;
     std::string category_key;
     std::optional<Pricing> pricing;

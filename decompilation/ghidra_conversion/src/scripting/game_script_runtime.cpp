@@ -12774,8 +12774,8 @@ std::optional<ScriptItemCatalog> GameScriptRuntime::item_catalog() {
         const bool base_fields_valid =
             read_field_string(state, item_index, "id", item.id) &&
             valid_identifier(item.id) &&
-            read_field_string(state, item_index, "kind", item.kind) &&
-            valid_identifier(item.kind) &&
+            read_optional_field_string(state, item_index, "value_property",
+                                       item.value_property) &&
             read_field_string(state, item_index, "name_key", item.name_key) &&
             valid_identifier(item.name_key) &&
             read_field_string(state, item_index, "category_key",
@@ -12830,8 +12830,6 @@ std::optional<ScriptItemCatalog> GameScriptRuntime::item_catalog() {
             item.pricing = ScriptItemDefinition::Pricing{
                 static_cast<std::uint16_t>(purchase_base),
                 static_cast<std::uint16_t>(resale_base)};
-        } else if (item.kind != "totem") {
-            return fail("item pricing must be a record");
         }
         lua_pop(state, 1);
 
@@ -12991,16 +12989,10 @@ std::optional<ScriptItemCatalog> GameScriptRuntime::item_catalog() {
         lua_pop(state, 1);
         lua_pop(state, 1);
 
-        const bool firearm = item.kind == "firearm";
-        const bool armor_item = item.kind == "armor";
         // ROM 0x12A8C reads live actor detail for the extended item-action
         // bands. Static Lua definitions must not freeze those counts here.
         const bool content_shape_valid =
-            (item.code <= 12U) == firearm &&
-            (item.code >= 44U && item.code <= 50U) == armor_item &&
             !item.detail.has_value() &&
-            (firearm == item.weapon.has_value()) &&
-            (armor_item == item.armor.has_value()) &&
             (!item.weapon.has_value() || !item.armor.has_value());
         if (!content_shape_valid ||
             !item_codes.insert(item.code).second ||

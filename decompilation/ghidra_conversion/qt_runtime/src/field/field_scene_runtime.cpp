@@ -17882,10 +17882,7 @@ std::optional<std::uint8_t> FieldSceneRuntime::selected_shop_item_uses() const {
     }
     const auto& item = field_menu_text_.items[
         static_cast<std::size_t>(*item_code - 1U)].definition;
-    if (item.code != *item_code ||
-        (item.kind != "grenade" && item.kind != "medical_kit" &&
-         item.kind != "stim_patch" && item.kind != "trauma_patch" &&
-         item.kind != "fetish") ||
+    if (item.code != *item_code || item.value_property != "uses_remaining" ||
         field_shop_menu_.selected_group() == ShopActionGroup::sell) {
         return std::nullopt;
     }

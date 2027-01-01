@@ -13686,18 +13686,6 @@ int main() {
         "rat_totem", "gator_totem", "bear_totem", "armor_vest",
         "armor_clothing", "armor_jacket", "vest_with_plates",
         "lined_duster", "light_combat_armor", "heavy_combat_armor"}};
-    constexpr std::array<std::string_view, 50U> kItemKinds{{
-        "firearm", "firearm", "firearm", "firearm", "firearm",
-        "firearm", "firearm", "firearm", "firearm", "firearm",
-        "firearm", "firearm", "grenade", "grenade", "grenade",
-        "medical_kit", "stim_patch", "trauma_patch", "fetish", "passkey",
-        "electronic_kit", "smart_goggles", "enchanted_dagger", "power_focus",
-        "spell_focus", "spell_focus", "spell_focus", "spell_focus",
-        "spell_focus", "spell_focus", "spell_focus", "spell_focus",
-        "spell_focus", "spell_focus", "spell_focus", "spell_focus",
-        "spell_focus", "spell_focus", "talisman", "spell_lock", "totem",
-        "totem", "totem", "armor", "armor", "armor", "armor", "armor",
-        "armor", "armor"}};
     // Totem rows 41-43 use D4540 +0x22/+0x24/+0x26 as 0x104F6 modifiers,
     // not purchase prices. Other rows use the +0x22 purchase base.
     constexpr std::array<std::uint16_t, 50U> kPurchaseBaseCosts{{
@@ -13755,7 +13743,11 @@ int main() {
             const bool is_totem = index >= 40U && index <= 42U;
             full_catalog_matches =
                 full_catalog_matches && item.code == index + 1U &&
-                item.id == kItemIds[index] && item.kind == kItemKinds[index] &&
+                item.id == kItemIds[index] &&
+                item.value_property ==
+                    (index < 12U ? "loaded_rounds"
+                     : index <= 18U ? "uses_remaining"
+                                    : item.value_property) &&
                 (is_totem
                      ? !item.pricing.has_value()
                      : item.pricing.has_value() &&

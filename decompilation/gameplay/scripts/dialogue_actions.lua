@@ -50,8 +50,8 @@ local function request_building_item_purchase(offer)
         return E.BuildingPurchaseResult.SERVICE_UNAVAILABLE
     end
     local item = { id = definition.id }
-    if definition.source_value_property ~= nil then
-        item[definition.source_value_property] = offer.phase
+    if definition.value_property ~= nil then
+        item[definition.value_property] = offer.phase
     end
     local stock = Inventory.offer_container({ item })
     local purchase = Inventory.purchase_item(

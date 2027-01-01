@@ -48,7 +48,7 @@ local function define_item(id, asset_index)
     local item = {
         id = id,
         source_inventory_code = asset_index,
-        source_value_property = definition.value_property,
+        value_property = definition.value_property,
         kind = kind,
         name_key = "items.name." .. asset_index,
         category_key = "items.category." .. asset_index,
