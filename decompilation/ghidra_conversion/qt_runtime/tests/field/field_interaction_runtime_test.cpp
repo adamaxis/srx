@@ -107,6 +107,9 @@ int main() {
     RunnerRecordFields discard_source;
     discard_source.inventory_item_codes[0] = 1U;
     discard_source.inventory_phase_bytes[0] = 3U;
+    discard_source.inventory_newly_purchased_firearms[0] = 1U;
+    discard_source.inventory_item_codes[1] = 2U;
+    discard_source.inventory_phase_bytes[1] = 7U;
     discard_source.equipped_inventory_slot = 0;
     discard_source.equipped_item_code = 1U;
     discard_source.ammo_rounds = 12U;
@@ -116,6 +119,9 @@ int main() {
             gameplay_scripts, discard_source, 0U, false) != true ||
         discard_source.inventory_item_codes[0] != 0U ||
         discard_source.inventory_phase_bytes[0] != 0U ||
+        discard_source.inventory_newly_purchased_firearms[0] != 0U ||
+        discard_source.inventory_item_codes[1] != 2U ||
+        discard_source.inventory_phase_bytes[1] != 7U ||
         discard_source.equipped_inventory_slot != -1 ||
         discard_source.equipped_item_code != 0U ||
         discard_source.ammo_rounds != 0U) return 3;

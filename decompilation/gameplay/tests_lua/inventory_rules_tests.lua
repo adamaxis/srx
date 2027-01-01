@@ -1,6 +1,8 @@
 package.path = "decompilation/gameplay/scripts/?.lua;decompilation/gameplay/scripts/?/init.lua;" .. package.path
 local E = require("enums")
 local Inventory = require("menu.rules.inventory")
+local SourceInventory = require("menu.rules.inventory_source")
+local ItemCatalog = require("items")
 local Layouts = require("data.inventory").layouts
 local function cell(column, row)
     return { column = column, row = row }
@@ -35,7 +37,6 @@ check(Inventory.capacity(Inventory.container(member)) == 8 and
       Inventory.capacity(stock) == 8 and stock.stock == "unlimited" and
       not stock.options.empty_selectable,
       "player and offer containers retain their declared layout rules")
-local SourceInventory = require("menu.rules.inventory_source")
 local source_codes = { 0, 0, 0, 0, 0, 0, 0, 0 }
 local first_source_buy = SourceInventory.purchase_item(
     13, 6, 500, 400, 1, table.unpack(source_codes))
@@ -50,6 +51,29 @@ check(first_source_buy[1] == 1 and first_source_buy[3] == 0 and
       first_source_buy[2] == 100 and second_source_buy[3] == 1 and
       full_source_buy[1] == 3,
       "shared source purchase fills free slots and refuses a full runner")
+local firearm_code = ItemCatalog.by_id.warhawk.source_inventory_code
+local discard_view = { firearm_code }
+discard_view[2] = ItemCatalog.by_id.medkit.source_inventory_code
+for slot = 3, 8 do
+    discard_view[slot] = 0
+end
+for slot = 9, 16 do
+    discard_view[slot] = 0
+end
+discard_view[9] = 4
+discard_view[17] = 1
+for slot = 18, 48 do
+    discard_view[slot] = 0
+end
+local discard_result = SourceInventory.transfer_source_item(
+    0, firearm_code, -1, 0, firearm_code, 9, 0, 0,
+    table.unpack(discard_view))
+check(#discard_result == 8 and discard_result[1] == 1 and
+      discard_result[2] == -1 and discard_result[3] == 0 and
+      discard_result[4] == 0 and discard_result[5] == 0 and
+      discard_result[6] == 0 and discard_result[7] == 0 and
+      discard_result[8] == 0,
+      "shared discard removes the selected item and clears its equipment state")
 check(Inventory.free_cell(member) == nil and
       Inventory.same_cell(Inventory.move_cursor(stock, cell(4, 0), "right"),
           cell(5, 0)) and

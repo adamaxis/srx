@@ -52,24 +52,26 @@ end
 
 function M.transfer_source_item(selected_slot, selected_code, destination_slot,
                                 source_equipped_slot, source_equipped_code,
-                                source_rounds, source_armor, ...)
+                                source_rounds, source_armor, preview, ...)
     local values = { ... }
     if #values ~= 48 or selected_slot < 0 or selected_slot >= 8 or
        source_equipped_slot < -1 or source_equipped_slot >= 8 or
-       destination_slot < 0 or destination_slot >= 8 or
+       destination_slot < -1 or destination_slot >= 8 or
        values[selected_slot + 1] ~= selected_code or
-       values[destination_slot + 25] ~= 0 then return { 0 } end
+       (destination_slot >= 0 and values[destination_slot + 25] ~= 0) then
+        return { 0 }
+    end
     local definition = Items[selected_code]
     if definition == nil then return { 0 } end
-    local selected_cell = cell(selected_slot)
     local selected = {
         id = definition.id,
         source_inventory_code = selected_code,
         source_phase = values[selected_slot + 9],
         newly_purchased_firearm = values[selected_slot + 17] ~= 0,
-        cell = selected_cell,
+        cell = cell(selected_slot),
     }
-    local selected_equipped = source_equipped_slot == selected_slot
+    local selected_equipped = source_equipped_slot == selected_slot and
+        source_equipped_code == selected_code
     local equipped_definition = source_equipped_slot >= 0 and
         values[source_equipped_slot + 1] == source_equipped_code and
         Items[source_equipped_code] or nil
@@ -86,17 +88,29 @@ function M.transfer_source_item(selected_slot, selected_code, destination_slot,
     }
     local destination = { dimensions = Layout, stock = "depletes", items = {} }
     local Inventory = require("menu.rules.inventory")
-    if not Inventory.transfer(source, selected, destination,
-                              cell(destination_slot)) then
-        return { 0 }
+    local received
+    if destination_slot < 0 then
+        if not Inventory.remove_item(source, selected, true, preview ~= 0) then
+            return { 0 }
+        end
+        if preview ~= 0 then
+            return { 1 }
+        end
+    else
+        if not Inventory.transfer(source, selected, destination,
+                                  cell(destination_slot)) then
+            return { 0 }
+        end
+        received = Inventory.at_cell(destination, cell(destination_slot))
     end
-    if selected_equipped then source.rounds = 0 end
-    local received = Inventory.at_cell(destination, cell(destination_slot))
+    if selected_equipped and destination_slot >= 0 then
+        source.rounds = 0
+    end
     local source_weapon = source.equipped_weapon_id and
         ItemCatalog.by_id[source.equipped_weapon_id]
     local source_armor = source.equipped_armor_id and
         ItemCatalog.by_id[source.equipped_armor_id]
-    local received_item = Items[received.source_inventory_code]
+    local received_item = received and Items[received.source_inventory_code]
     return {
         1,
         source.equipped_weapon_cell and
@@ -105,9 +119,10 @@ function M.transfer_source_item(selected_slot, selected_code, destination_slot,
         source_weapon and source_weapon.source_inventory_code or 0,
         source.rounds,
         source_armor and source_armor.source_inventory_code - 0x2B or 0,
-        received.source_inventory_code,
-        received_item.use_profile == "armor" and 0 or received.source_phase,
-        received.newly_purchased_firearm and 1 or 0,
+        received and received.source_inventory_code or 0,
+        received and received_item.use_profile == "armor" and 0 or
+            received and received.source_phase or 0,
+        received and received.newly_purchased_firearm and 1 or 0,
     }
 end
 

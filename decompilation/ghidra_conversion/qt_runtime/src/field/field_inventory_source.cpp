@@ -71,48 +71,35 @@ std::optional<bool> discard_inventory_source_item(
     const std::size_t slot, const bool preview) {
     if (slot >= runner.inventory_item_codes.size()) return false;
     std::vector<std::int64_t> arguments{
-        preview ? 1 : 0, static_cast<std::int64_t>(slot),
-        runner.equipped_inventory_slot,
-        runner.equipped_item_code, runner.ammo_rounds,
-        runner.equipped_armor_index};
-    arguments.insert(arguments.end(), runner.inventory_item_codes.begin(),
-                     runner.inventory_item_codes.end());
-    arguments.insert(arguments.end(), runner.inventory_phase_bytes.begin(),
-                     runner.inventory_phase_bytes.end());
+        static_cast<std::int64_t>(slot), runner.inventory_item_codes[slot], -1,
+        runner.equipped_inventory_slot, runner.equipped_item_code,
+        runner.ammo_rounds, runner.equipped_armor_index, preview ? 1 : 0};
+    append_inventory_view(arguments, runner);
+    RunnerRecordFields empty{};
+    append_inventory_view(arguments, empty);
     const auto result = scripts.call_integers(
-        "menu.rules.inventory", "discard_source_item", arguments);
+        "menu.rules.inventory_source", "transfer_source_item", arguments);
     if (!result.has_value() || result->empty()) return std::nullopt;
     if (result->at(0U) == 0) return false;
     if (result->at(0U) != 1) return std::nullopt;
     if (preview) return result->size() == 1U
                           ? std::optional<bool>(true)
                           : std::nullopt;
-    if (result->size() != 21U || result->at(17U) < -1 ||
-        result->at(17U) > 7 || result->at(18U) < 0 ||
-        result->at(18U) > 0xFF || result->at(19U) < 0 ||
-        result->at(19U) > 0xFF || result->at(20U) < 0 ||
-        result->at(20U) > 0xFF) {
+    if (result->size() != 8U || result->at(1U) < -1 ||
+        result->at(1U) > 7 || result->at(2U) < 0 ||
+        result->at(2U) > 0xFF || result->at(3U) < 0 ||
+        result->at(3U) > 0xFF || result->at(4U) < 0 ||
+        result->at(4U) > 0xFF || result->at(5U) != 0 ||
+        result->at(6U) != 0 || result->at(7U) != 0) {
         return std::nullopt;
     }
-    for (std::size_t index = 0; index < runner.inventory_item_codes.size();
-         ++index) {
-        if (result->at(index + 1U) < 0 || result->at(index + 1U) > 0xFF ||
-            result->at(index + 9U) < 0 || result->at(index + 9U) > 0xFF) {
-            return std::nullopt;
-        }
-    }
-    for (std::size_t index = 0; index < runner.inventory_item_codes.size();
-         ++index) {
-        runner.inventory_item_codes[index] =
-            static_cast<std::uint8_t>(result->at(index + 1U));
-        runner.inventory_phase_bytes[index] =
-            static_cast<std::uint8_t>(result->at(index + 9U));
-    }
-    runner.equipped_inventory_slot =
-        static_cast<std::int8_t>(result->at(17U));
-    runner.equipped_item_code = static_cast<std::uint8_t>(result->at(18U));
-    runner.ammo_rounds = static_cast<std::uint8_t>(result->at(19U));
-    runner.equipped_armor_index = static_cast<std::uint8_t>(result->at(20U));
+    runner.inventory_item_codes[slot] = 0U;
+    runner.inventory_phase_bytes[slot] = 0U;
+    runner.inventory_newly_purchased_firearms[slot] = 0U;
+    runner.equipped_inventory_slot = static_cast<std::int8_t>(result->at(1U));
+    runner.equipped_item_code = static_cast<std::uint8_t>(result->at(2U));
+    runner.ammo_rounds = static_cast<std::uint8_t>(result->at(3U));
+    runner.equipped_armor_index = static_cast<std::uint8_t>(result->at(4U));
     return true;
 }
 
@@ -128,7 +115,7 @@ std::optional<bool> transfer_inventory_source_item(
         static_cast<std::int64_t>(source_slot), item_code,
         static_cast<std::int64_t>(destination_slot),
         source.equipped_inventory_slot, source.equipped_item_code,
-        source.ammo_rounds, source.equipped_armor_index};
+        source.ammo_rounds, source.equipped_armor_index, 0};
     append_inventory_view(arguments, source);
     append_inventory_view(arguments, destination);
     const auto result = scripts.call_integers(
