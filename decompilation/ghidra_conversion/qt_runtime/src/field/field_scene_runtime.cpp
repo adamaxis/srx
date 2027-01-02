@@ -20559,8 +20559,10 @@ void FieldSceneRuntime::paint_command_overview(QPainter& painter) const {
         painter.fillRect(QRect(96, 160, 168, 24), QColor(0, 0, 0));
     }
 
+    const auto paint_inventory = published_inventory_view(
+        active_runner_record());
     const auto draw_item_detail_rows =
-        [this, &painter](const std::uint8_t item_code,
+        [this, &painter, &paint_inventory](const std::uint8_t item_code,
                          const std::optional<std::size_t> selected_slot,
                          const bool include_art) {
             if (item_code == 0U || item_code > field_menu_text_.items.size()) {
@@ -20639,8 +20641,7 @@ void FieldSceneRuntime::paint_command_overview(QPainter& painter) const {
                     painter, 112, 48,
                     field_menu_text_.item_detail_labels[*label_index],
                     cram_text_tint(2118U));
-                const auto phase = active_runner_record()
-                                       .inventory_phase_bytes[*selected_slot];
+                const auto phase = paint_inventory.item_phases[*selected_slot];
                 if (phase < command_overview_detail_values_.size()) {
                     painter.drawImage(120, 56,
                                       command_overview_detail_values_[phase]);
@@ -20931,9 +20932,8 @@ void FieldSceneRuntime::paint_command_overview(QPainter& painter) const {
                !command_overview_inventory_detail_pending_) {
         const auto slot = view.source_state.secondary_page * 2U +
                           view.source_state.primary_page;
-        if (slot < active_runner_record().inventory_item_codes.size()) {
-            const auto item_code =
-                active_runner_record().inventory_item_codes[slot];
+        if (slot < paint_inventory.item_codes.size()) {
+            const auto item_code = paint_inventory.item_codes[slot];
             if (item_code >= 1U && item_code <= field_menu_text_.items.size()) {
                 const auto& selected_item = field_menu_text_.items[
                     static_cast<std::size_t>(item_code - 1U)].definition;
@@ -21043,11 +21043,8 @@ void FieldSceneRuntime::paint_command_overview(QPainter& painter) const {
                                    active_runner_record())
                                    ? 1U
                                    : 0U;
-    for (std::size_t slot = 0;
-         slot < active_runner_record().inventory_item_codes.size();
-         ++slot) {
-        const auto item_code = active_runner_record().inventory_item_codes[
-            slot];
+    for (std::size_t slot = 0; slot < paint_inventory.item_codes.size(); ++slot) {
+        const auto item_code = paint_inventory.item_codes[slot];
         if (item_code == 0U || item_code > 50U) {
             continue;
         }
