@@ -974,8 +974,8 @@ FieldHudSlotState FieldSceneRuntime::field_hud_slot_state(
     ammo_meter.source_type = record.equipped_item_code;
     set_ammo_value_profile(ammo_meter, field_menu_text_);
     ammo_meter.ammo = record.ammo_rounds;
-    ammo_meter.clip_counts = record.inventory_phase_bytes;
-    ammo_meter.clip_aux = record.inventory_item_codes;
+    ammo_meter.clip_counts = published_inventory_view(record).item_phases;
+    ammo_meter.clip_aux = published_inventory_view(record).item_codes;
     // The displayed counter is the 0x36FC D2 result, not always the live
     // +0x4E value. In particular, an unequipped record keeps its ammo
     // percentage in +0x4E while the ROM draws the zero counter beside the
@@ -1056,8 +1056,8 @@ void FieldSceneRuntime::refresh_field_hud_runner_slot() {
         ammo.source_type = record.equipped_item_code;
         set_ammo_value_profile(ammo, field_menu_text_);
         ammo.ammo = record.ammo_rounds;
-        ammo.clip_counts = record.inventory_phase_bytes;
-        ammo.clip_aux = record.inventory_item_codes;
+        ammo.clip_counts = published_inventory_view(record).item_phases;
+        ammo.clip_aux = published_inventory_view(record).item_codes;
         const auto ammo_plan = advance_field_hud_ammo_meter(ammo, 0);
         record.ammo_rounds = ammo.ammo;
         record.equipped_inventory_slot = ammo.equipped_inventory_slot;
@@ -2381,7 +2381,7 @@ void FieldSceneRuntime::advance_command_overview_first_aid(
 
     auto& target_record = field_party_roster_.records()[target_index];
     const auto item = *command_overview_selected_inventory_item_;
-    if (item.slot >= active_runner_record().inventory_item_codes.size()) {
+    if (item.slot >= published_inventory_view(active_runner_record()).item_codes.size()) {
         source_boundary("field.command_overview.first_aid.item_slot_invalid");
         finish_command_overview_first_aid();
         return;
@@ -2405,7 +2405,7 @@ void FieldSceneRuntime::advance_command_overview_first_aid(
     };
 
     auto& runner = active_runner_record();
-    const auto selected_code = runner.inventory_item_codes[item.slot];
+    const auto selected_code = published_inventory_view(runner).item_codes[item.slot];
     const auto item_profile = inspect_inventory_source_item(
         game_scripts_, selected_code, true);
     if (!item_profile.has_value()) {
@@ -2414,8 +2414,8 @@ void FieldSceneRuntime::advance_command_overview_first_aid(
         return;
     }
     const auto resolution = use_first_aid_item(
-        item_profile->effect, runner.inventory_phase_bytes[item.slot], user, target,
-        roll_service);
+        item_profile->effect, published_inventory_view(runner).item_phases[item.slot], user,
+        target, roll_service);
     if (resolution.result == FirstAidItemResult::used) {
         if (!consume_inventory_source_item(
                 game_scripts_, runner, selected_code, item.slot)
@@ -2448,9 +2448,9 @@ void FieldSceneRuntime::advance_command_overview_first_aid(
     }
 
     command_overview_selected_inventory_item_->item_code =
-        runner.inventory_item_codes[item.slot];
+        published_inventory_view(runner).item_codes[item.slot];
     command_overview_selected_inventory_item_->phase =
-        runner.inventory_phase_bytes[item.slot];
+        published_inventory_view(runner).item_phases[item.slot];
     command_overview_first_aid_state_ =
         CommandOverviewFirstAidState::result_wait;
 }
