@@ -1,7 +1,6 @@
 #include "field_scene_runtime.hpp"
 #include "field_scene_runtime_internal.hpp"
 #include "field_combat_meter_target.hpp"
-#include "field_inventory_source.hpp"
 
 #include "enums.hpp"
 #include "shadowrun_ghidra/field/scene_profile_conversion.hpp"
@@ -13516,8 +13515,13 @@ FieldSceneRuntime::heartbeat_field_player(
             runner.equipped_inventory_slot >= 0 &&
             static_cast<std::size_t>(runner.equipped_inventory_slot) <
                 runner.inventory_phase_bytes.size();
+        const auto inventory_profile = inspect_inventory_source_item(
+            game_scripts_, runner.equipped_item_code, false);
         const auto combat_action_kind = classify_field_combat_action(
-            runner.equipped_inventory_slot, runner.equipped_item_code);
+            runner.equipped_inventory_slot, runner.equipped_item_code,
+            inventory_profile.has_value()
+                ? inventory_profile->combat_action
+                : FieldCombatActionKind::unsupported);
         const auto* player_weapon =
             weapon_template_for_item_code(runner.equipped_item_code);
         const bool weapon_action_available =
@@ -13543,8 +13547,7 @@ FieldSceneRuntime::heartbeat_field_player(
         // B-selected record is the +0xA2 link it aims at.
         actor_context.player_spell_available =
             (runner.flags & 0x0300U) == 0x0300U &&
-            classify_field_combat_action(runner.equipped_inventory_slot,
-                                         runner.equipped_item_code) ==
+            combat_action_kind ==
                 FieldCombatActionKind::magic_spell;
         // ROM 0xAD86 -> 0xB1DC: non-negative +0x56 and +0x57 == 0.
         // The unarmed live record has action code zero and no inventory slot;
@@ -14003,8 +14006,13 @@ void FieldSceneRuntime::service_player_weapon_action(
     // A negative equipped slot selects a D4EA0 spell row. Spell codes overlap
     // D4540 weapon codes, so classify the signed slot and code together and
     // return before either empty-magazine reload or ammo service.
+    const auto inventory_profile = inspect_inventory_source_item(
+        game_scripts_, runner.equipped_item_code, false);
     const auto action_kind = classify_field_combat_action(
-        runner.equipped_inventory_slot, runner.equipped_item_code);
+        runner.equipped_inventory_slot, runner.equipped_item_code,
+        inventory_profile.has_value()
+            ? inventory_profile->combat_action
+            : FieldCombatActionKind::unsupported);
     if (action_kind == FieldCombatActionKind::magic_spell) {
         return;
     }

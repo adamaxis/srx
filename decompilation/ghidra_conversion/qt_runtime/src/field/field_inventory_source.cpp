@@ -121,37 +121,37 @@ std::optional<bool> transfer_inventory_source_item(
     return true;
 }
 
-std::optional<SelectedItemBranch> classify_inventory_source_item(
+std::optional<InventorySourceItemProfile> inspect_inventory_source_item(
     scripting::GameScriptRuntime& scripts, const std::uint8_t item_code,
-    const bool pending_medical, FirstAidItemEffect* effect) {
+    const bool pending_medical) {
     const auto result = scripts.call_integers(
         "menu.rules.inventory_source", "inspect_source_item",
         {item_code, pending_medical ? 1 : 0});
     if (!result.has_value() || result->size() != 4U ||
-        result->at(3U) < 0 || result->at(3U) > 3) return std::nullopt;
-    if (effect != nullptr) {
-        *effect = static_cast<FirstAidItemEffect>(result->at(3U));
-    }
-    switch (result->at(0U)) {
-    case 1: return SelectedItemBranch::first_aid;
-    case 2: return SelectedItemBranch::automatic_use;
-    case 3: return SelectedItemBranch::weapon_or_gear;
-    case 4: return SelectedItemBranch::armor;
-    default: return std::nullopt;
-    }
+        result->at(0U) < 1 || result->at(0U) > 4 ||
+        result->at(1U) < 0 || result->at(1U) > 1 ||
+        result->at(2U) < 0 || result->at(2U) > 1 ||
+        result->at(3U) < 0 || result->at(3U) > 5) return std::nullopt;
+    const auto combat_action = result->at(0U) == 3 && result->at(3U) == 4
+        ? FieldCombatActionKind::weapon_ammo
+        : result->at(0U) == 3 && result->at(3U) == 5
+            ? FieldCombatActionKind::throwable
+            : FieldCombatActionKind::unsupported;
+    return InventorySourceItemProfile{
+        static_cast<SelectedItemBranch>(result->at(0U) - 1),
+        result->at(0U) == 1
+            ? static_cast<FirstAidItemEffect>(result->at(3U))
+            : FirstAidItemEffect::none,
+        combat_action,
+        result->at(1U) != 0, result->at(2U) != 0};
 }
 
 std::optional<bool> can_trade_inventory_source_item(
     scripting::GameScriptRuntime& scripts, const std::uint8_t item_code,
     const bool selling) {
-    const auto result = scripts.call_integers(
-        "menu.rules.inventory_source", "inspect_source_item", {item_code, 0});
-    const auto index = selling ? 2U : 1U;
-    if (!result.has_value() || result->size() != 4U ||
-        result->at(index) < 0 || result->at(index) > 1) {
-        return std::nullopt;
-    }
-    return result->at(index) != 0;
+    const auto item = inspect_inventory_source_item(scripts, item_code, false);
+    if (!item.has_value()) return std::nullopt;
+    return selling ? item->sellable : item->tradeable;
 }
 
 std::optional<EquipmentMutation> toggle_inventory_source_equipment(
@@ -217,16 +217,16 @@ void FieldSceneRuntime::dispatch_command_overview_inventory_action(
     const auto& choice_id =
         field_menu_text_.inventory_action_choice_ids[choice_index];
     if (choice_id == "equip_or_use") {
-        const auto branch = classify_inventory_source_item(
+        const auto item = inspect_inventory_source_item(
             game_scripts_, result.item->item_code, true);
-        if (!branch.has_value()) {
+        if (!item.has_value()) {
             failure_ = game_scripts_.failure();
             command_overview_inventory_action_active_ = false;
             command_overview_selected_inventory_item_.reset();
             return;
         }
-        if (*branch == SelectedItemBranch::weapon_or_gear ||
-            *branch == SelectedItemBranch::armor) {
+        if (item->branch == SelectedItemBranch::weapon_or_gear ||
+            item->branch == SelectedItemBranch::armor) {
             const auto mutation = toggle_inventory_source_equipment(
                 game_scripts_, active_runner_record(), result.item->slot,
                 result.item->item_code);
@@ -245,14 +245,14 @@ void FieldSceneRuntime::dispatch_command_overview_inventory_action(
                 refresh_command_overview_combat_bars();
                 refresh_command_overview_item_detail();
             }
-        } else if (*branch == SelectedItemBranch::first_aid) {
+        } else if (item->branch == SelectedItemBranch::first_aid) {
             begin_command_overview_first_aid();
             // First Aid spans multiple controller frames, so its target and
             // result states retain the selected slot until the nested menu
             // returns. Other one-shot item actions clear it below.
             command_overview_inventory_action_active_ = false;
             return;
-        } else if (*branch == SelectedItemBranch::automatic_use) {
+        } else if (item->branch == SelectedItemBranch::automatic_use) {
             command_overview_automatic_use_state_ =
                 CommandOverviewAutomaticUseState::result_wait;
             command_overview_inventory_action_active_ = false;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "shadowrun_ghidra/session/runner_record_access_conversion.hpp"
+#include "shadowrun_ghidra/entities/entity_combat_conversion.hpp"
 #include "shadowrun_ghidra/menus/inventory_action_conversion.hpp"
 #include "shadowrun_ghidra/menus/first_aid_conversion.hpp"
 #include "shadowrun_ghidra/scripting/game_script_runtime.hpp"
@@ -30,6 +31,14 @@ enum class SelectedItemBranch : std::uint8_t {
     automatic_use,
     weapon_or_gear,
     armor,
+};
+
+struct InventorySourceItemProfile {
+    SelectedItemBranch branch;
+    FirstAidItemEffect effect;
+    FieldCombatActionKind combat_action;
+    bool tradeable;
+    bool sellable;
 };
 
 struct PublishedInventoryView {
@@ -185,9 +194,9 @@ std::optional<bool> transfer_inventory_source_item(
     std::size_t source_slot, std::uint8_t item_code,
     RunnerRecordFields& destination, std::size_t destination_slot);
 
-std::optional<SelectedItemBranch> classify_inventory_source_item(
+std::optional<InventorySourceItemProfile> inspect_inventory_source_item(
     scripting::GameScriptRuntime& scripts, std::uint8_t item_code,
-    bool pending_medical, FirstAidItemEffect* effect = nullptr);
+    bool pending_medical);
 
 std::optional<bool> can_trade_inventory_source_item(
     scripting::GameScriptRuntime& scripts, std::uint8_t item_code,

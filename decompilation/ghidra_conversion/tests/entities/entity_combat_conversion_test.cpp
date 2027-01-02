@@ -52,51 +52,28 @@ int main() {
         }
     }
 
-    // ROM 0x14D6A selects spell codes 1..14 for a negative equipped slot;
-    // nonnegative item action codes 1..12 use weapons; codes 13..15 dispatch
-    // through the throwable path at 0x15646.
-    for (std::uint8_t action_code = 1U; action_code <= 12U; ++action_code) {
-        if (!expect(classify_field_combat_action(0, action_code) ==
-                    FieldCombatActionKind::weapon_ammo)) {
-            return 9;
-        }
-    }
+    // A negative slot selects a spell; item actions arrive as Lua profiles.
     for (std::uint8_t spell_code = 1U; spell_code <= 14U; ++spell_code) {
-        if (!expect(classify_field_combat_action(-1, spell_code) ==
+        if (!expect(classify_field_combat_action(
+                        -1, spell_code, FieldCombatActionKind::unsupported) ==
                     FieldCombatActionKind::magic_spell)) {
             return 10;
         }
     }
-    for (std::uint8_t item_code = 13U; item_code <= 15U; ++item_code) {
-        if (!expect(classify_field_combat_action(0, item_code) ==
-                    FieldCombatActionKind::throwable)) {
-            return 11;
-        }
-    }
-    if (!expect(classify_field_combat_action(-1, 15U) ==
+    if (!expect(classify_field_combat_action(
+                    -1, 15U, FieldCombatActionKind::unsupported) ==
                     FieldCombatActionKind::unsupported &&
-                classify_field_combat_action(0, 0U) ==
+                classify_field_combat_action(
+                    0, 250U, FieldCombatActionKind::weapon_ammo) ==
+                    FieldCombatActionKind::weapon_ammo &&
+                classify_field_combat_action(
+                    7, 0U, FieldCombatActionKind::throwable) ==
+                    FieldCombatActionKind::throwable &&
+                classify_field_combat_action(
+                    0, 16U, FieldCombatActionKind::unsupported) ==
                     FieldCombatActionKind::unsupported &&
-                classify_field_combat_action(0, 16U) ==
-                    FieldCombatActionKind::unsupported)) {
-        return 12;
-    }
-
-    if (!expect(classify_field_combat_action(0, 1U) ==
-                    FieldCombatActionKind::weapon_ammo &&
-                classify_field_combat_action(7, 12U) ==
-                    FieldCombatActionKind::weapon_ammo &&
-                classify_field_combat_action(-1, 1U) ==
-                    FieldCombatActionKind::magic_spell &&
-                classify_field_combat_action(-1, 13U) ==
-                    FieldCombatActionKind::magic_spell &&
-                classify_field_combat_action(-1, 14U) ==
-                    FieldCombatActionKind::magic_spell &&
-                classify_field_combat_action(0, 13U) ==
-                    FieldCombatActionKind::throwable &&
-                classify_field_combat_action(0, 15U) ==
-                    FieldCombatActionKind::throwable &&
-                classify_field_combat_action(0, 16U) ==
+                classify_field_combat_action(
+                    -1, 0U, FieldCombatActionKind::weapon_ammo) ==
                     FieldCombatActionKind::unsupported)) {
         return 1;
     }

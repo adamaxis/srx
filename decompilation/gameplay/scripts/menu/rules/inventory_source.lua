@@ -165,13 +165,13 @@ function M.inspect_source_item(item_code, pending_medical)
     local item = Items[item_code]
     if not item then return { 0, 0 } end
     local rules = inventory_rules()
-    local effect = item.use_profile == "first_aid" and
-        ({ medkit = 1, stim_patch = 2, trauma_patch = 3 })[
-            item.use_effect_profile] or 0
+    local profile = ({ medkit = 1, stim_patch = 2, trauma_patch = 3 })[
+        item.use_effect_profile] or item.weapon and 4 or
+        item.throwable_action and 5 or 0
     return { rules.classify({ id = item.id }, pending_medical) or 0,
         rules.has_flag({ id = item.id }, "tradeable") and 1 or 0,
         rules.has_flag({ id = item.id }, "sellable") and 1 or 0,
-        effect }
+        profile }
 end
 
 function M.toggle_source_equipment(selected_slot, item_code, equipped_slot,

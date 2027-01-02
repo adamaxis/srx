@@ -1,9 +1,7 @@
 #include "field_scene_runtime.hpp"
 #include "field_scene_runtime_internal.hpp"
-#include "shadowrun_ghidra/core/magic_spell_catalog_conversion.hpp"
 
 #include <algorithm>
-#include <cmath>
 #include <variant>
 
 namespace shadowrun::ghidra_conversion::qt_runtime {
@@ -160,8 +158,10 @@ void FieldSceneRuntime::advance_party_companions() {
         const auto& comp = field_party_companions_[slot];
         const auto p1 = compute_formation_point(field_entity_.world_position, slot, leader_slot, field_movement_state_.heading, false);
         const auto p2 = compute_formation_point(field_entity_.world_position, slot, leader_slot, field_movement_state_.heading, true);
-        const bool has_ranged = classify_field_combat_action(
-            rec.equipped_inventory_slot, rec.equipped_item_code) == FieldCombatActionKind::weapon_ammo;
+        const auto item_profile = inspect_inventory_source_item(
+            game_scripts_, rec.equipped_item_code, false);
+        const bool has_ranged = item_profile.has_value() &&
+            item_profile->combat_action == FieldCombatActionKind::weapon_ammo;
         const auto mag_cap = weapon_magazine_capacity_for_item(rec.equipped_item_code).value_or(10U);
         ScriptVal::Array known_spells;
         if (const auto* tbl = field_magic_spell_table(rec.magic_table_index)) {

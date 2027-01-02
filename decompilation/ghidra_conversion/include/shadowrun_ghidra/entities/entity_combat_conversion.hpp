@@ -25,13 +25,11 @@ enum class FieldCombatActionKind {
     throwable,
 };
 
-// ROM 0x14D6A selects the D4EA0 spell table when the equipped-slot field is
-// negative, even though its one-based spell code overlaps ordinary item
-// action codes. Nonnegative slots use the D4540 item/action families; codes
-// 13..15 dispatch through the throwable effect path at 0x15646.
+// The negative equipped-slot field selects the spell branch. For owned
+// inventory items, Lua supplies the action profile from the item definition.
 FieldCombatActionKind classify_field_combat_action(
-    std::int16_t equipped_inventory_slot,
-    std::uint8_t action_code);
+    std::int16_t equipped_inventory_slot, std::uint8_t action_code,
+    FieldCombatActionKind inventory_action);
 
 // ROM 0x38AC: service one entity's current ammo value. Player runner records
 // use the equipped Lua weapon template's rounds_per_action; the original

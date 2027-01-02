@@ -16,6 +16,7 @@
 #include "numeric_visual_renderer.hpp"
 
 #include "field_scene_runtime.hpp"
+#include "field_inventory_source.hpp"
 
 namespace shadowrun::ghidra_conversion::qt_runtime::field_scene_detail {
 

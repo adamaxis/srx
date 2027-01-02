@@ -4,30 +4,19 @@ namespace shadowrun::ghidra_conversion {
 
 FieldCombatActionKind classify_field_combat_action(
     const std::int16_t equipped_inventory_slot,
-    const std::uint8_t action_code) {
-    constexpr std::uint8_t kFirstActionCode = 1U;
-    constexpr std::uint8_t kLastWeaponActionCode = 12U;
-    // Spell action 14 is Barrier; ROM 0x15830 dispatches both action 7 and 14
-    // to the field-barrier branch before the ordinary target effect path [C].
+    const std::uint8_t action_code,
+    const FieldCombatActionKind inventory_action) {
     constexpr std::uint8_t kLastSpellActionCode = 14U;
-    constexpr std::uint8_t kFirstThrowableCode = 13U;
-    constexpr std::uint8_t kLastThrowableCode = 15U;
 
     if (equipped_inventory_slot < 0) {
-        return action_code >= kFirstActionCode &&
-                       action_code <= kLastSpellActionCode
+        return action_code != 0U && action_code <= kLastSpellActionCode
                    ? FieldCombatActionKind::magic_spell
                    : FieldCombatActionKind::unsupported;
     }
-    if (action_code >= kFirstActionCode &&
-        action_code <= kLastWeaponActionCode) {
-        return FieldCombatActionKind::weapon_ammo;
-    }
-    if (action_code >= kFirstThrowableCode &&
-        action_code <= kLastThrowableCode) {
-        return FieldCombatActionKind::throwable;
-    }
-    return FieldCombatActionKind::unsupported;
+    return inventory_action == FieldCombatActionKind::weapon_ammo ||
+                   inventory_action == FieldCombatActionKind::throwable
+               ? inventory_action
+               : FieldCombatActionKind::unsupported;
 }
 
 EntityAmmoServiceAction service_entity_ammo(

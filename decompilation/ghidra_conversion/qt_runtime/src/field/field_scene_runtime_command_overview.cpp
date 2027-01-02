@@ -2406,16 +2406,15 @@ void FieldSceneRuntime::advance_command_overview_first_aid(
 
     auto& runner = active_runner_record();
     const auto selected_code = runner.inventory_item_codes[item.slot];
-    FirstAidItemEffect effect = FirstAidItemEffect::none;
-    const auto item_branch = classify_inventory_source_item(
-        game_scripts_, selected_code, true, &effect);
-    if (!item_branch.has_value()) {
+    const auto item_profile = inspect_inventory_source_item(
+        game_scripts_, selected_code, true);
+    if (!item_profile.has_value()) {
         failure_ = game_scripts_.failure();
         finish_command_overview_first_aid();
         return;
     }
     const auto resolution = use_first_aid_item(
-        effect, runner.inventory_phase_bytes[item.slot], user, target,
+        item_profile->effect, runner.inventory_phase_bytes[item.slot], user, target,
         roll_service);
     if (resolution.result == FirstAidItemResult::used) {
         if (!consume_inventory_source_item(
