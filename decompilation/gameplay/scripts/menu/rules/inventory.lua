@@ -274,9 +274,9 @@ function M.toggle_equipment(runner, selected, old_capacity, new_capacity)
     return "equipped"
 end
 
-function M.can_trade(item)
+function M.has_flag(item, flag)
     local data = definition(item)
-    return data ~= nil and data.flags.tradeable == true
+    return data ~= nil and data.flags[flag] == true
 end
 
 function M.remove_item(runner, selected, discard, preview, preserve_rounds)
@@ -378,7 +378,8 @@ function M.transfer(source, selected, destination, destination_cell)
     local item = selected and M.at_cell(source, selected.cell)
     if item == nil or item.id ~= selected.id or destination.stock == "unlimited" or
        destination_cell == nil or M.at_cell(destination, destination_cell) ~= nil or
-       (source.stock ~= "unlimited" and not M.can_trade(item)) then
+       (source.stock ~= "unlimited" and
+        not M.has_flag(item, "tradeable")) then
         return false
     end
 

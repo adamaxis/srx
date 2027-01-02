@@ -154,7 +154,7 @@ local fixed_definition = {
 }
 local fixed_item = item("fixture", 1, 3, fixed_definition)
 local fixed_elsewhere = item("fixture", 0, 3, fixed_definition)
-check(not Inventory.can_trade(fixed_item) and
+check(not Inventory.has_flag(fixed_item, "tradeable") and
       not Inventory.remove_item({ equipment = { fixed_item } },
           fixed_item, true, true) and
       Inventory.remove_item({ equipment = { fixed_elsewhere } },
@@ -162,6 +162,15 @@ check(not Inventory.can_trade(fixed_item) and
       not Inventory.transfer({ equipment = { fixed_item } }, fixed_item,
           { equipment = {} }, cell(0, 0)),
       "flags control trade and fixed-cell removal")
+local protected_but_sellable = item("fixture", 0, 0, {
+    flags = { tradeable = false, sellable = true, discardable = true },
+    use_profile = "automatic_use",
+})
+check(not Inventory.has_flag(protected_but_sellable, "tradeable") and
+      Inventory.has_flag(protected_but_sellable, "sellable") and
+      not Inventory.transfer({ equipment = { protected_but_sellable } },
+          protected_but_sellable, { equipment = {} }, cell(0, 0)),
+      "sale permission is independent from party-transfer permission")
 local first_aid_item = item("fixture", 0, 0, {
     flags = { tradeable = true, discardable = true },
     use_profile = "first_aid",
@@ -170,7 +179,7 @@ local protected_item = item("fixture", 0, 0, {
     flags = { tradeable = true, discardable = false },
     use_profile = "automatic_use",
 })
-check(Inventory.can_trade(first_aid_item) and
+check(Inventory.has_flag(first_aid_item, "tradeable") and
       Inventory.classify(first_aid_item, true) == E.ItemBranch.FIRST_AID and
       Inventory.classify(first_aid_item, false) == E.ItemBranch.WEAPON_OR_GEAR and
       Inventory.classify(protected_item, true) == E.ItemBranch.AUTOMATIC_USE and

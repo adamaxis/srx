@@ -141,7 +141,8 @@ function M.inspect_source_item(item_code, pending_medical)
     return { ({ first_aid = 1, automatic_use = 2,
         weapon_or_gear = 3, armor = 4 })[
             rules.classify({ id = item.id }, pending_medical)] or 0,
-        rules.can_trade({ id = item.id }) and 1 or 0 }
+        rules.has_flag({ id = item.id }, "tradeable") and 1 or 0,
+        rules.has_flag({ id = item.id }, "sellable") and 1 or 0 }
 end
 
 function M.toggle_source_equipment(selected_slot, item_code, equipped_slot,

@@ -127,7 +127,7 @@ std::optional<SelectedItemBranch> classify_inventory_source_item(
     const auto result = scripts.call_integers(
         "menu.rules.inventory_source", "inspect_source_item",
         {item_code, pending_medical ? 1 : 0});
-    if (!result.has_value() || result->size() != 2U) return std::nullopt;
+    if (!result.has_value() || result->size() != 3U) return std::nullopt;
     switch (result->at(0U)) {
     case 1: return SelectedItemBranch::first_aid;
     case 2: return SelectedItemBranch::automatic_use;
@@ -138,14 +138,16 @@ std::optional<SelectedItemBranch> classify_inventory_source_item(
 }
 
 std::optional<bool> can_trade_inventory_source_item(
-    scripting::GameScriptRuntime& scripts, const std::uint8_t item_code) {
+    scripting::GameScriptRuntime& scripts, const std::uint8_t item_code,
+    const bool selling) {
     const auto result = scripts.call_integers(
         "menu.rules.inventory_source", "inspect_source_item", {item_code, 0});
-    if (!result.has_value() || result->size() != 2U ||
-        result->at(1U) < 0 || result->at(1U) > 1) {
+    const auto index = selling ? 2U : 1U;
+    if (!result.has_value() || result->size() != 3U ||
+        result->at(index) < 0 || result->at(index) > 1) {
         return std::nullopt;
     }
-    return result->at(1U) != 0;
+    return result->at(index) != 0;
 }
 
 std::optional<EquipmentMutation> toggle_inventory_source_equipment(

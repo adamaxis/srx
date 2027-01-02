@@ -189,7 +189,8 @@ std::optional<SelectedItemBranch> classify_inventory_source_item(
     bool pending_medical);
 
 std::optional<bool> can_trade_inventory_source_item(
-    scripting::GameScriptRuntime& scripts, std::uint8_t item_code);
+    scripting::GameScriptRuntime& scripts, std::uint8_t item_code,
+    bool selling = false);
 
 std::optional<EquipmentMutation> toggle_inventory_source_equipment(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,

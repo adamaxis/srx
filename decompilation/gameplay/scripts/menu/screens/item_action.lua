@@ -114,7 +114,7 @@ function M.input(st, events, ctx)
         return { transition = T.REPLACE, screen = E.MenuScreen.DISCARD_CONFIRM, args = { sel = sel } }
     end
     -- TRADE
-    if not Inv.can_trade(sel) then return { transition = T.REPLACE, screen = E.MenuScreen.MESSAGE, args = { message = E.MenuMessage.CANNOT_TRADE, data = { sel = sel } } } end
+    if not Inv.has_flag(sel, "tradeable") then return { transition = T.REPLACE, screen = E.MenuScreen.MESSAGE, args = { message = E.MenuMessage.CANNOT_TRADE, data = { sel = sel } } } end
     local active = ctx.game.slot_active_set()
     local src = ctx.game.active_slot()
     local rec = Inv.next_recipient(active, src, src)

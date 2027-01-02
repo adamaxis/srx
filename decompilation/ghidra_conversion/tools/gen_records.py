@@ -111,7 +111,8 @@ def item_rows(data: bytes, profiles: dict[int, dict[str, str]]) -> str:
             semantic_fields.append(
                 'armor = { '
                 f'primary_modifier = {data[base + 0x25]}, '
-                f'secondary_modifier = {data[base + 0x26]} }}'
+                f'secondary_modifier = {data[base + 0x26]}, '
+                f'equipment_index = {profile["armor_equipment_index"]} }}'
             )
         if kind == "grenade":
             # ROM 0x55900 supplies each grenade's base effect while the
@@ -150,6 +151,7 @@ def item_rows(data: bytes, profiles: dict[int, dict[str, str]]) -> str:
         semantic_fields.extend((
             "flags = { "
             f'tradeable = {profile["tradeable"]}, '
+            f'sellable = {profile["sellable"]}, '
             f'discardable = {profile["discardable"]}, '
             f'fixed_cell = {fixed_cell} }}, '
             f'use_profile = "{profile["use_profile"]}"',
