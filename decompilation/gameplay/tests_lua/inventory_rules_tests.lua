@@ -186,18 +186,6 @@ check(Inventory.has_flag(first_aid_item, "tradeable") and
       not Inventory.remove_item({ equipment = { protected_item } },
           protected_item, true, true),
       "action and removal rules read profiles and flags")
-local first_aid_effects = {
-    medkit = 1, stim_patch = 2, trauma_patch = 3,
-}
-for _, definition in ipairs(ItemCatalog.catalog) do
-    if definition.use_profile == "first_aid" then
-        local inspected = SourceInventory.inspect_source_item(
-            definition.source_inventory_code, 1)
-        check(inspected[1] == 1 and
-              inspected[4] == first_aid_effects[definition.use_effect_profile],
-              "first-aid effect comes from the item use profile")
-    end
-end
 local sale_item = item("fixture", 0, 0, {
     flags = { tradeable = true, discardable = false },
     use_profile = "equip",
@@ -353,7 +341,6 @@ end
 duplicate_aid_use("medkit", E.MenuMessage.FIRST_AID_USED)
 duplicate_aid_use("stim_patch", E.MenuMessage.SLAP_PATCH_USED)
 duplicate_aid_use("trauma_patch", E.MenuMessage.SLAP_PATCH_USED)
-
 local Items = require("items")
 game = { actors = {}, modules = { items = Items, combat = require("combat"), magic = {} } }
 local dispatch = require("actor.actions").classify_item_dispatch

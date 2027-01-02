@@ -17,7 +17,7 @@ std::optional<bool> consume_inventory_source_item(
     arguments.insert(arguments.end(), runner.inventory_phase_bytes.begin(),
                      runner.inventory_phase_bytes.end());
     const auto result = scripts.call_integers(
-        "menu.rules.inventory", "consume_source_item", arguments);
+        "menu.rules.inventory_source", "consume_source_item", arguments);
     if (!result.has_value() || result->size() != 3U ||
         result->at(0U) < 0 || result->at(0U) > 8 ||
         result->at(1U) < 0 || result->at(1U) > 0xFF ||

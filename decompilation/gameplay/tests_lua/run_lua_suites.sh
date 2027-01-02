@@ -35,6 +35,8 @@ for t in menu_tests menu_b_policy_tests matrix_bypass_program_tests pocket_secre
 done
 run "inventory_rules_tests" \
   "decompilation/gameplay/tests_lua/inventory_rules_tests.lua"
+run "inventory_source_tests" \
+  "decompilation/gameplay/tests_lua/inventory_source_tests.lua"
 run "startup_title_intro_final_projection_tests" \
   "decompilation/gameplay/tests_lua/startup_title_intro_final_projection_tests.lua"
 run "startup_title_intro_sequence_tests" \

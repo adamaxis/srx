@@ -13885,10 +13885,9 @@ void FieldSceneRuntime::service_player_throwable_action(
     // 0x15646 consumes one item before trying to allocate its child/effect
     // records. Capture identity first because the final item clears the live
     // equipped code as part of the same typed inventory operation.
-    const auto inventory_result = advance_entity_asset_meter(
-        runner, -1, us_item_catalog());
-    if (inventory_result != RunnerAssetOperationResult::inventory_phase_changed &&
-        inventory_result != RunnerAssetOperationResult::equipment_cleared) {
+    if (!consume_inventory_source_item(
+            game_scripts_, runner, item_code,
+            static_cast<std::size_t>(inventory_slot)).value_or(false)) {
         source_boundary("field.combat.throwable_inventory_consume_failed");
         return;
     }

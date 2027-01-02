@@ -1181,10 +1181,10 @@ E.InventoryAction = {
     CANCEL = "cancel",
 }
 E.ItemBranch = {
-    FIRST_AID = "first_aid",
-    AUTOMATIC_USE = "automatic_use",
-    WEAPON_OR_GEAR = "weapon_or_gear",
-    ARMOR = "armor",
+    FIRST_AID = 1,
+    AUTOMATIC_USE = 2,
+    WEAPON_OR_GEAR = 3,
+    ARMOR = 4,
 }
 E.WeaponSelectionState = {
     EMPTY = "empty",

@@ -29,6 +29,32 @@ local function source_item(code, phase, purchased, slot)
     }
 end
 
+local function source_runner(item, rounds, weapon, weapon_slot, armor)
+    return { items = { item }, rounds = rounds, equipped_weapon_id = weapon,
+        equipped_weapon_cell = weapon_slot >= 0 and cell(weapon_slot) or nil,
+        equipped_armor_id = armor }
+end
+
+local function equipment_result(status, runner, item, phase, include_item_code)
+    local weapon = ItemCatalog.by_id[runner.equipped_weapon_id]
+    local armor = ItemCatalog.by_id[runner.equipped_armor_id]
+    local result = {
+        status,
+        runner.equipped_weapon_cell and
+            runner.equipped_weapon_cell.row * Layout.columns +
+                runner.equipped_weapon_cell.column or -1,
+        weapon and weapon.source_inventory_code or 0,
+        runner.rounds,
+        armor and armor.armor and armor.armor.equipment_index or 0,
+    }
+    if include_item_code then
+        result[#result + 1] = item and item.source_inventory_code or 0
+    end
+    result[#result + 1] = phase or 0
+    result[#result + 1] = item and item.newly_purchased_firearm and 1 or 0
+    return result
+end
+
 function M.first_empty_slot(items, dimensions)
     if type(items) ~= "table" then return nil end
     for slot = 1, dimensions.rows * dimensions.columns do
@@ -43,6 +69,31 @@ function M.add_item(items, phases, item_code, phase, dimensions)
     items[slot] = item_code
     phases[slot] = phase
     return true
+end
+
+function M.consume_source_item(item_code, selected_slot, ...)
+    local values = { ... }
+    local definition, selected = source_item(
+        item_code, values[selected_slot + 9], values[selected_slot + 17],
+        selected_slot)
+    if selected_slot < 0 then
+        for slot = 0, 7 do
+            if values[slot + 1] == item_code then
+                selected_slot = slot
+                break
+            end
+        end
+    end
+    if #values ~= 16 or definition == nil or selected_slot < 0 or
+       selected_slot >= 8 or values[selected_slot + 1] ~= item_code then
+        return { 0, 0, 0 }
+    end
+    selected.uses_remaining = values[selected_slot + 9]
+    local items = { selected }
+    if inventory_rules().consume_uses(items, selected.id, 1, selected) ~=
+       "consumed" then return { 0, 0, 0 } end
+    return { selected_slot + 1, #items > 0 and item_code or 0,
+             selected.uses_remaining }
 end
 
 function M.purchase_item(item_code, phase, funds, price, funds_available, ...)
@@ -73,9 +124,7 @@ function M.transfer_source_item(selected_slot, selected_code, destination_slot,
     local values = { ... }
     if #values ~= 48 or selected_slot < 0 or selected_slot >= 8 or
        source_equipped_slot < -1 or source_equipped_slot >= 8 or
-       destination_slot < -1 or destination_slot >= 8 or
-       values[selected_slot + 1] ~= selected_code or
-       (destination_slot >= 0 and values[destination_slot + 25] ~= 0) then
+       destination_slot < -1 or destination_slot >= 8 then
         return { 0 }
     end
     local definition, selected = source_item(
@@ -84,19 +133,12 @@ function M.transfer_source_item(selected_slot, selected_code, destination_slot,
     local equipped_definition = source_equipped_slot >= 0 and
         values[source_equipped_slot + 1] == source_equipped_code and
         Items[source_equipped_code] or nil
-    local armor_definition = source_armor > 0 and
-        ItemCatalog.by_armor_equipment_index[source_armor] or nil
-    local source = {
-        dimensions = Layout,
-        stock = "depletes",
-        equipment = { selected },
-        rounds = source_rounds,
-        equipped_weapon_id = equipped_definition and equipped_definition.id,
-        equipped_weapon_cell = source_equipped_slot >= 0 and
-            cell(source_equipped_slot) or nil,
-        equipped_armor_id = armor_definition and armor_definition.id or nil,
-    }
-    local destination = { dimensions = Layout, stock = "depletes", items = {} }
+    local armor_definition = ItemCatalog.by_armor_equipment_index[source_armor]
+    local source = source_runner(
+        selected, source_rounds,
+        equipped_definition and equipped_definition.id, source_equipped_slot,
+        armor_definition and armor_definition.id)
+    local destination = { stock = "depletes" }
     local Inventory = inventory_rules()
     local received
     if destination_slot < 0 then
@@ -113,25 +155,10 @@ function M.transfer_source_item(selected_slot, selected_code, destination_slot,
         end
         received = Inventory.at_cell(destination, cell(destination_slot))
     end
-    local source_weapon = source.equipped_weapon_id and
-        ItemCatalog.by_id[source.equipped_weapon_id]
-    local source_armor = source.equipped_armor_id and
-        ItemCatalog.by_id[source.equipped_armor_id]
     local received_item = received and Items[received.source_inventory_code]
-    return {
-        1,
-        source.equipped_weapon_cell and
-            source.equipped_weapon_cell.row * Layout.columns +
-                source.equipped_weapon_cell.column or -1,
-        source_weapon and source_weapon.source_inventory_code or 0,
-        source.rounds,
-        source_armor and source_armor.armor and
-            source_armor.armor.equipment_index or 0,
-        received and received.source_inventory_code or 0,
-        received and received_item.use_profile == "armor" and 0 or
-            received and received.source_phase or 0,
-        received and received.newly_purchased_firearm and 1 or 0,
-    }
+    local phase = received and received_item.use_profile == "armor" and 0 or
+        received and received.source_phase or 0
+    return equipment_result(1, source, received, phase, true)
 end
 
 function M.inspect_source_item(item_code, pending_medical)
@@ -141,9 +168,7 @@ function M.inspect_source_item(item_code, pending_medical)
     local effect = item.use_profile == "first_aid" and
         ({ medkit = 1, stim_patch = 2, trauma_patch = 3 })[
             item.use_effect_profile] or 0
-    return { ({ first_aid = 1, automatic_use = 2,
-        weapon_or_gear = 3, armor = 4 })[
-            rules.classify({ id = item.id }, pending_medical)] or 0,
+    return { rules.classify({ id = item.id }, pending_medical) or 0,
         rules.has_flag({ id = item.id }, "tradeable") and 1 or 0,
         rules.has_flag({ id = item.id }, "sellable") and 1 or 0,
         effect }
@@ -159,44 +184,23 @@ function M.toggle_source_equipment(selected_slot, item_code, equipped_slot,
     selected.armor_marker_id = item.use_profile == "armor" and
         phase ~= 0 and item.id or nil
     local old_item = Items[equipped_code]
-    local equipped_armor = armor > 0 and
-        ItemCatalog.by_armor_equipment_index[armor] or nil
-    local runner = {
-        dimensions = Layout,
-        items = { selected },
-        rounds = rounds,
-        equipped_weapon_id = old_item and old_item.weapon and old_item.id,
-        equipped_weapon_cell = equipped_slot >= 0 and
-            cell(equipped_slot) or nil,
-        equipped_armor_id = equipped_armor and equipped_armor.id or nil,
-    }
+    local equipped_armor = ItemCatalog.by_armor_equipment_index[armor]
+    local runner = source_runner(
+        selected, rounds, old_item and old_item.weapon and old_item.id,
+        equipped_slot, equipped_armor and equipped_armor.id)
     local old_capacity = old_item and old_item.weapon and
         old_item.weapon.magazine_capacity or 0
     local new_capacity = item.weapon and item.weapon.magazine_capacity or 0
     local status = inventory_rules().toggle_equipment(
         runner, selected, old_capacity, new_capacity)
-    local code = runner.equipped_weapon_id and
-        ItemCatalog.by_id[runner.equipped_weapon_id].source_inventory_code or 0
-    local armor_item = runner.equipped_armor_id and
-        ItemCatalog.by_id[runner.equipped_armor_id]
-    local source_armor = armor_item and armor_item.armor and
-        armor_item.armor.equipment_index or 0
     if item.use_profile == "armor" then
         selected.source_phase = selected.armor_marker_id and
             item.armor.equipment_index or 0
     end
-    return {
+    return equipment_result(
         ({ invalid = 6, rejected = 5, armor_unequipped = 4,
            armor_equipped = 3, unequipped = 2, equipped = 1 })[status] or 0,
-        runner.equipped_weapon_cell and
-            runner.equipped_weapon_cell.row * Layout.columns +
-                runner.equipped_weapon_cell.column or -1,
-        code,
-        runner.rounds,
-        source_armor,
-        selected.source_phase,
-        selected.newly_purchased_firearm and 1 or 0,
-    }
+        runner, selected, selected.source_phase)
 end
 
 return M
