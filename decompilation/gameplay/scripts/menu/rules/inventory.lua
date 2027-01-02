@@ -390,7 +390,7 @@ function M.transfer(source, selected, destination, destination_cell)
         return false
     end
     local unlimited = source.stock == "unlimited"
-    if not unlimited and not M.remove_item(source, item, false, false) then return false end
+    if not unlimited and not M.remove_item(source, item, false, false, true) then return false end
     local transferred = unlimited and copy_item(item) or item
     if unlimited then M.mark_newly_purchased(transferred) end
     return M.set_cell(destination, destination_cell, transferred)
