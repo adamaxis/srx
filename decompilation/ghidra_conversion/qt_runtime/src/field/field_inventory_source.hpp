@@ -193,6 +193,7 @@ std::optional<bool> can_trade_inventory_source_item(
 
 std::optional<EquipmentMutation> toggle_inventory_source_equipment(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
-    std::size_t selected_slot, std::uint8_t item_code);
+    std::size_t selected_slot, std::uint8_t item_code,
+    std::optional<std::int8_t> meter_delta = std::nullopt);
 
 } // namespace shadowrun::ghidra_conversion::qt_runtime

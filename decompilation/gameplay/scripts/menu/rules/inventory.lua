@@ -27,10 +27,6 @@ function M.capacity(container)
     return container.rows * container.columns
 end
 
-function M.container(runner)
-    return M.indexed_container(PLAYER, 0, runner.equipment or {}, "depletes")
-end
-
 function M.indexed_container(layout, count, items, stock)
     local placed = items or {}
     for index = 0, count - 1 do
@@ -125,7 +121,6 @@ function M.free_cell(runner)
         if M.at_cell(runner, cell) == nil then return cell end
     end
 end
-M.first_empty_slot = Source.first_empty_slot
 M.add_source_item = Source.add_item
 
 function M.move_cursor(container, position, direction)
@@ -185,12 +180,6 @@ local function clear_equipped_weapon(runner)
     runner.equipped_weapon_state = E.WeaponSelectionState.EMPTY
 end
 
-function M.mark_newly_purchased(item)
-    if not is_firearm(item) then return false end
-    item.newly_purchased_firearm = true
-    return true
-end
-
 function M.purchase_item(stock, selected, runner, funds, price, destination_cell)
     if type(stock) ~= "table" or stock.stock ~= "unlimited" or
        type(runner) ~= "table" or selected == nil or
@@ -200,7 +189,8 @@ function M.purchase_item(stock, selected, runner, funds, price, destination_cell
     local cell = destination_cell or M.free_cell(runner)
     if cell == nil then return { status = "inventory_full" } end
     if funds < price then return { status = "insufficient" } end
-    if not M.transfer(stock, selected, M.container(runner), cell) then
+    if not M.transfer(stock, selected, M.indexed_container(
+        PLAYER, 0, runner.equipment or {}, "depletes"), cell) then
         return { status = "service_unavailable" }
     end
     return { status = "purchased", funds = funds - price }
@@ -322,10 +312,6 @@ function M.set_ammo(runner, rounds, clips)
     runner.clips = clips
 end
 
-function M.set_force(runner, force)
-    runner.force = force
-end
-
 function M.select_spell(runner, pending, force)
     runner.rounds = pending and pending.rounds or runner.rounds
     runner.selected_spell_id = pending and pending.id or runner.selected_spell_id
@@ -391,7 +377,9 @@ function M.transfer(source, selected, destination, destination_cell)
     local unlimited = source.stock == "unlimited"
     if not unlimited and not M.remove_item(source, item, false, false, true) then return false end
     local transferred = unlimited and copy_item(item) or item
-    if unlimited then M.mark_newly_purchased(transferred) end
+    if unlimited and is_firearm(transferred) then
+        transferred.newly_purchased_firearm = true
+    end
     return M.set_cell(destination, destination_cell, transferred)
 end
 

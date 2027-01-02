@@ -1,8 +1,10 @@
 -- ROM 0x36FC displays loaded rounds; reserve clips are separate.
 package.path = "decompilation/gameplay/scripts/?.lua;decompilation/gameplay/scripts/?/init.lua;" .. package.path
 local E = require("enums")
-local Items = require("items").by_id
+local ItemCatalog = require("items")
+local Items = ItemCatalog.by_id
 local Inventory = require("menu.rules.inventory")
+local SourceInventory = require("menu.rules.inventory_source")
 local ItemAction = require("menu.screens.item_action").ItemAction
 local checks, failures, active, commits = 0, 0
 local function check(value, label)
@@ -87,6 +89,38 @@ check(moved_ok and moved_result.transition == E.MenuTransition.POP and
       destination.rounds == Items.model_101t.weapon.magazine_capacity and
       moved.newly_purchased_firearm == nil,
       "transferred purchase loads full when another gun is equipped")
+
+local firearm
+local throwable
+for _, definition in ipairs(ItemCatalog.catalog) do
+    if firearm == nil and definition.weapon ~= nil then firearm = definition end
+    if throwable == nil and definition.use_profile == "equip" and
+       definition.throwable_animation_resource ~= nil then
+        throwable = definition
+    end
+end
+assert(firearm ~= nil and throwable ~= nil,
+       "item data has weapon and charge-use profiles")
+local firearm_meter = SourceInventory.toggle_source_equipment(
+    3, firearm.source_inventory_code, 3, firearm.source_inventory_code,
+    firearm.weapon.magazine_capacity + 1, 0, 0, 0, 0)
+check(firearm_meter[1] == 1 and
+      firearm_meter[4] == firearm.weapon.magazine_capacity and
+      firearm_meter[3] == firearm.source_inventory_code,
+      "shared item meter clamps loaded rounds from the firearm profile")
+local remaining_throwable = SourceInventory.toggle_source_equipment(
+    2, throwable.source_inventory_code, 2, throwable.source_inventory_code,
+    0, 0, 2, 0, -1)
+check(remaining_throwable[1] == 1 and remaining_throwable[2] == 2 and
+      remaining_throwable[3] == throwable.source_inventory_code and
+      remaining_throwable[6] == 1,
+      "shared item meter keeps an equipped charge item with remaining uses")
+local spent_throwable = SourceInventory.toggle_source_equipment(
+    2, throwable.source_inventory_code, 2, throwable.source_inventory_code,
+    0, 0, 1, 0, -1)
+check(spent_throwable[1] == 2 and spent_throwable[4] == 0 and
+      spent_throwable[3] == 0 and spent_throwable[6] == 0,
+      "shared item meter removes an exhausted item and clears equipment")
 
 io.write(checks - failures, "/", checks, " passed\n")
 if failures > 0 then os.exit(1) end
