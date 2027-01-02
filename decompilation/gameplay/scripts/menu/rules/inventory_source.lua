@@ -77,7 +77,7 @@ function M.consume_source_item(item_code, selected_slot, ...)
         item_code, values[selected_slot + 9], values[selected_slot + 17],
         selected_slot)
     if selected_slot < 0 then
-        for slot = 0, 7 do
+        for slot = 7, 0, -1 do -- ROM 0x2177E..0x21796
             if values[slot + 1] == item_code then
                 selected_slot = slot
                 break
@@ -124,7 +124,9 @@ function M.transfer_source_item(selected_slot, selected_code, destination_slot,
     local values = { ... }
     if #values ~= 48 or selected_slot < 0 or selected_slot >= 8 or
        source_equipped_slot < -1 or source_equipped_slot >= 8 or
-       destination_slot < -1 or destination_slot >= 8 then
+       destination_slot < -1 or destination_slot >= 8 or
+       values[selected_slot + 1] ~= selected_code or
+       (destination_slot >= 0 and values[destination_slot + 25] ~= 0) then
         return { 0 }
     end
     local definition, selected = source_item(

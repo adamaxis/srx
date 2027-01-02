@@ -160,8 +160,8 @@ void FieldSceneRuntime::advance_party_companions() {
         const auto p2 = compute_formation_point(field_entity_.world_position, slot, leader_slot, field_movement_state_.heading, true);
         const auto item_profile = inspect_inventory_source_item(
             game_scripts_, rec.equipped_item_code, false);
-        const bool has_ranged = item_profile.has_value() &&
-            item_profile->combat_action == FieldCombatActionKind::weapon_ammo;
+        const bool has_ranged = classify_field_combat_action(rec.equipped_inventory_slot, rec.equipped_item_code,
+            item_profile.has_value() ? item_profile->combat_action : FieldCombatActionKind::unsupported) == FieldCombatActionKind::weapon_ammo;
         const auto mag_cap = weapon_magazine_capacity_for_item(rec.equipped_item_code).value_or(10U);
         ScriptVal::Array known_spells;
         if (const auto* tbl = field_magic_spell_table(rec.magic_table_index)) {

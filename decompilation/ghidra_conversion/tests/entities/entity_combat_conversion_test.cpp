@@ -60,6 +60,16 @@ int main() {
             return 10;
         }
     }
+    for (std::uint8_t spell_code = 1U; spell_code <= 14U; ++spell_code) {
+        if (!expect(classify_field_combat_action(
+                        -1, spell_code, FieldCombatActionKind::weapon_ammo) ==
+                        FieldCombatActionKind::magic_spell &&
+                    classify_field_combat_action(
+                        0, spell_code, FieldCombatActionKind::weapon_ammo) ==
+                        FieldCombatActionKind::weapon_ammo)) {
+            return 1;
+        }
+    }
     if (!expect(classify_field_combat_action(
                     -1, 15U, FieldCombatActionKind::unsupported) ==
                     FieldCombatActionKind::unsupported &&
