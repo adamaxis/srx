@@ -108,9 +108,9 @@ local transfer_result = SourceInventory.transfer_source_item(
     0, firearm_code, 0, 0, firearm_code, 9, 0, 0, 0,
     table.unpack(discard_view))
 check(transfer_result[1] == 1 and transfer_result[2] == -1 and
-      transfer_result[4] == 9 and transfer_result[6] == firearm_code and
+      transfer_result[4] == 0 and transfer_result[6] == firearm_code and
       transfer_result[8] == 1,
-      "shared transfer preserves rounds and moves the item and purchase marker")
+      "shared transfer clears equipped rounds and moves item and purchase marker")
 check(Inventory.free_cell(member) == nil and
       Inventory.same_cell(Inventory.move_cursor(stock, cell(4, 0), "right"),
           cell(5, 0)) and
