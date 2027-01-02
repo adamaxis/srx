@@ -28,6 +28,11 @@ checks = checks + 1
 local frag = Items.by_id.frag.source_inventory_code
 local thrown = { frag, frag, 0, 0, 0, 0, 0, 0,
     3, 1, 0, 0, 0, 0, 0, 0 }
+assert(Source.first_empty_slot({ 1, 2, 0, 0, 0, 0, 0, 0 },
+    { rows = 4, columns = 2 }) == 3)
+assert(Source.first_empty_slot({ 1, 2, 3, 4, 5, 6, 7, 8 },
+    { rows = 4, columns = 2 }) == nil)
+checks = checks + 2
 local spent = Source.consume_source_item(frag, 1, table.unpack(thrown))
 assert(spent[1] == 2 and spent[2] == 0 and spent[3] == 0)
 checks = checks + 1

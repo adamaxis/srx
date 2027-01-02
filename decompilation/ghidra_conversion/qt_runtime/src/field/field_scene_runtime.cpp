@@ -1010,10 +1010,20 @@ FieldActionPurchaseState make_purchase_state(
     const RunnerRecordFields& runner, const std::uint32_t funds) {
     FieldActionPurchaseState state{};
     state.funds = funds;
-    state.runner.action_codes = runner.inventory_item_codes;
-    state.runner.companion_values = runner.inventory_phase_bytes;
-    state.runner.special_action_count = runner.ammo_clips;
+    state.special_action_count = runner.ammo_clips;
     return state;
+}
+
+bool prepare_purchase_destination_slot(
+    scripting::GameScriptRuntime& scripts, const RunnerRecordFields& runner,
+    const FieldActionCostRecord& offer, FieldActionPurchaseState& state) {
+    if (offer.type == static_cast<std::uint8_t>('E')) return true;
+    const auto slot = inventory_source_first_empty_slot(scripts, runner);
+    if (!slot.has_value()) return false;
+    if (*slot >= 0) {
+        state.destination_slot = static_cast<std::uint8_t>(*slot);
+    }
+    return true;
 }
 
 RunnerActionRemovalState make_sale_state(
@@ -16349,6 +16359,16 @@ void FieldSceneRuntime::advance_frame() {
             const auto cost_context = field_shop_cost_context(
                 field_shop_menu_.menu_mode(), active_runner_record(),
                 field_runner_feature_flags_.value_or(0U));
+            const auto pending_purchase = field_shop_menu_.pending_action();
+            if (pending_purchase.has_value() &&
+                pending_purchase->offer.has_value() &&
+                !prepare_purchase_destination_slot(
+                    game_scripts_, active_runner_record(),
+                    *pending_purchase->offer, purchase_state)) {
+                failure_ = game_scripts_.failure();
+                shop_boundary("inventory_slot_check_failed");
+                return;
+            }
             const auto confirmation_was_open =
                 field_shop_menu_.transaction_confirmation_open();
             const auto transaction_event =
@@ -16370,9 +16390,13 @@ void FieldSceneRuntime::advance_frame() {
             }
 
             if (transaction_event == ShopTransactionEvent::purchase_applied) {
-                if (purchase_state.purchased_slot <
-                    purchase_state.runner.action_codes.size()) {
-                    const auto slot = purchase_state.purchased_slot;
+                if (!pending_purchase.has_value() ||
+                    !pending_purchase->offer.has_value()) {
+                    shop_boundary("shared_inventory_purchase_failed");
+                    return;
+                }
+                const auto& offer = *pending_purchase->offer;
+                if (offer.type != static_cast<std::uint8_t>('E')) {
                     if (!field_funds_.has_value() ||
                         purchase_state.funds > *field_funds_) {
                         shop_boundary("shared_inventory_purchase_failed");
@@ -16380,8 +16404,8 @@ void FieldSceneRuntime::advance_frame() {
                     }
                     const auto applied = apply_inventory_source_purchase(
                         game_scripts_, active_runner_record(), field_funds_,
-                        purchase_state.runner.action_codes[slot],
-                        purchase_state.runner.companion_values[slot],
+                        static_cast<std::uint8_t>(offer.type + 1U),
+                        offer.value,
                         *field_funds_ - purchase_state.funds);
                     if (!applied.has_value() ||
                         *applied != InventorySourcePurchaseResult::purchased) {
@@ -16390,7 +16414,7 @@ void FieldSceneRuntime::advance_frame() {
                     }
                 } else {
                     active_runner_record().ammo_clips =
-                        purchase_state.runner.special_action_count;
+                        purchase_state.special_action_count;
                     field_funds_ = purchase_state.funds;
                 }
                 refresh_field_hud_runner_slot();
@@ -16481,6 +16505,14 @@ void FieldSceneRuntime::advance_frame() {
                 field_funds_.has_value()) {
                 auto purchase_state = make_purchase_state(
                     active_runner_record(), *field_funds_);
+                if (!prepare_purchase_destination_slot(
+                        game_scripts_, active_runner_record(),
+                        *field_shop_menu_.pending_action()->offer,
+                        purchase_state)) {
+                    failure_ = game_scripts_.failure();
+                    shop_boundary("inventory_slot_check_failed");
+                    return;
+                }
                 const auto cost_context = field_shop_cost_context(
                     field_shop_menu_.menu_mode(), active_runner_record(),
                     field_runner_feature_flags_.value_or(0U));

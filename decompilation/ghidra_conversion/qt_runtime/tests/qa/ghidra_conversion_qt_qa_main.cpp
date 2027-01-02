@@ -8,6 +8,7 @@
 #include "matrix_map_presenter.hpp"
 #include "shadowrun_ghidra/core/asset_catalog_conversion.hpp"
 #include "shadowrun_ghidra/core/item_catalog_conversion.hpp"
+#include "shadowrun_ghidra/core/weapon_accessory_conversion.hpp"
 #include "shadowrun_ghidra/core/random_conversion.hpp"
 #include "shadowrun_ghidra/entities/movement_metric_conversion.hpp"
 #include "shadowrun_ghidra/field/vid_phone_service_conversion.hpp"
@@ -67579,11 +67580,11 @@ int main(int argc, char** argv) {
                                  "sounds\n";
                     return 3;
                 }
+                #include "field_shop_accessory_qa.inc"
                 // E-coded clips increment the runner's special-action count
                 // instead of writing an ordinary inventory slot.
                 press_field_input(0x01U); // Return to service categories.
-                press_field_input(0x08U); // Armor.
-                press_field_input(0x08U); // Equipment/other items.
+                press_field_input(0x04U); // Equipment/other items.
                 press_field_input(0x02U); // Open the offer panel.
                 if (field_scene.shop_menu_group() !=
                         ShopActionGroup::other_items ||
@@ -80050,6 +80051,12 @@ int main(int argc, char** argv) {
                             }
 
                             const auto patch_result_scene = render_scene();
+                            const bool patch_scene_saved = save_scene(
+                                profile_prefix + "-" + std::string(item_name) +
+                                    (expected_phase_after == 0U
+                                         ? "-final-use"
+                                         : expect_no_injury ? "-no-use" : "-used"),
+                                patch_result_scene);
                             const auto patch_profile_frame =
                                 field_inventory_selector_survives(
                                     patch_result_scene,
@@ -80061,9 +80068,13 @@ int main(int argc, char** argv) {
                                     patch_result_scene, asset_root,
                                     physical_after_patch,
                                     mental_after_patch, true) &&
-                                detail_value_matches(
-                                    patch_result_scene,
-                                    expected_phase_after) &&
+                                (expected_phase_after == 0U
+                                     ? !detail_value_matches(
+                                           patch_result_scene,
+                                           phase_before_patch)
+                                     : detail_value_matches(
+                                           patch_result_scene,
+                                           expected_phase_after)) &&
                                 (expect_no_injury
                                      ? region_has_green_ink(
                                            patch_result_scene,
@@ -80074,11 +80085,7 @@ int main(int argc, char** argv) {
                                      : region_has_green_ink(
                                            patch_result_scene,
                                            QRect(104, 104, 152, 8))) &&
-                                save_scene(
-                                    profile_prefix + "-" +
-                                        std::string(item_name) + "-" +
-                                        (expect_no_injury ? "no-use" : "used"),
-                                    patch_result_scene);
+                                patch_scene_saved;
                             if (!patch_profile_frame) {
                                 std::cerr << "field First Aid dump: patch "
                                              "result frame failed for "
@@ -80091,6 +80098,10 @@ int main(int argc, char** argv) {
 
                             press(0x40U);
                             const auto patch_return_scene = render_scene();
+                            const bool patch_return_saved = save_scene(
+                                profile_prefix + "-" + std::string(item_name) +
+                                    "-return",
+                                patch_return_scene);
                             const auto& after_patch_return =
                                 field_scene.active_runner_record();
                             if (field_scene.first_aid_open() ||
@@ -80110,9 +80121,14 @@ int main(int argc, char** argv) {
                                 field_inventory_selector_survives(
                                     patch_return_scene,
                                     patch_column, patch_row) ||
-                                !detail_value_matches(
-                                    patch_return_scene,
-                                    expected_phase_after)) {
+                                (expected_phase_after == 0U
+                                     ? detail_value_matches(
+                                           patch_return_scene,
+                                           phase_before_patch)
+                                     : !detail_value_matches(
+                                           patch_return_scene,
+                                           expected_phase_after)) ||
+                                !patch_return_saved) {
                                 std::cerr << "field First Aid dump: patch "
                                              "return did not preserve the "
                                              "result for "
@@ -80180,6 +80196,8 @@ int main(int argc, char** argv) {
                             const std::size_t item_slot) {
                             const auto source_phase =
                                 source_inventory_phases[item_slot];
+                            // Profile zero covers final use for both patches.
+                            if (profile_index == 0U) return std::uint8_t{1U};
                             return source_inventory_item_codes[item_slot] ==
                                            item_code &&
                                        source_phase >= 2U
