@@ -8,6 +8,7 @@
 #include "matrix_map_presenter.hpp"
 #include "shadowrun_ghidra/core/asset_catalog_conversion.hpp"
 #include "shadowrun_ghidra/core/item_catalog_conversion.hpp"
+#include "shadowrun_ghidra/core/weapon_accessory_conversion.hpp"
 #include "shadowrun_ghidra/core/random_conversion.hpp"
 #include "shadowrun_ghidra/entities/movement_metric_conversion.hpp"
 #include "shadowrun_ghidra/field/vid_phone_service_conversion.hpp"
@@ -67579,11 +67580,11 @@ int main(int argc, char** argv) {
                                  "sounds\n";
                     return 3;
                 }
+                #include "field_shop_accessory_qa.inc"
                 // E-coded clips increment the runner's special-action count
                 // instead of writing an ordinary inventory slot.
                 press_field_input(0x01U); // Return to service categories.
-                press_field_input(0x08U); // Armor.
-                press_field_input(0x08U); // Equipment/other items.
+                press_field_input(0x04U); // Equipment/other items.
                 press_field_input(0x02U); // Open the offer panel.
                 if (field_scene.shop_menu_group() !=
                         ShopActionGroup::other_items ||
