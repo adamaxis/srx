@@ -132,34 +132,20 @@ std::size_t advance_first_aid_target_cursor(
     return row;
 }
 
-namespace {
-
-void consume_first_aid_phase(std::uint8_t& item_code,
-                             std::uint8_t& phase) {
-    if (phase > 1U) {
-        --phase;
-        return;
-    }
-    item_code = 0U;
-    phase = 0U;
-}
-
-} // namespace
-
 FirstAidItemResolution use_first_aid_item(
-    std::uint8_t& item_code,
-    std::uint8_t& phase,
+    const FirstAidItemEffect effect,
+    const std::uint8_t phase,
     const FirstAidUserState& user,
     FirstAidTargetState& target,
     const FirstAidRollService& roll_service) {
-    if (item_code < 0x10U || item_code > 0x12U) {
+    if (effect == FirstAidItemEffect::none) {
         return {FirstAidItemResult::invalid_item, FirstAidMessage::none, 0U};
     }
     if (phase == 0U) {
         return {FirstAidItemResult::empty_item, FirstAidMessage::none, 0U};
     }
 
-    if (item_code == 0x10U) {
+    if (effect == FirstAidItemEffect::medkit) {
         const auto resolution = apply_first_aid_menu_effect(
             user, target, roll_service);
         if (resolution.result == FirstAidResult::target_already_full) {
@@ -170,12 +156,11 @@ FirstAidItemResolution use_first_aid_item(
             return {FirstAidItemResult::roll_service_unavailable,
                     FirstAidMessage::none, 0U};
         }
-        consume_first_aid_phase(item_code, phase);
         return {FirstAidItemResult::used, FirstAidMessage::medkit_used,
                 resolution.applied_delta};
     }
 
-    if (item_code == 0x11U) {
+    if (effect == FirstAidItemEffect::stim_patch) {
         if (target.mental_meter == 10U) {
             return {FirstAidItemResult::target_not_injured,
                     FirstAidMessage::target_not_injured, 0U};
@@ -197,7 +182,6 @@ FirstAidItemResolution use_first_aid_item(
         }
     }
 
-    consume_first_aid_phase(item_code, phase);
     return {FirstAidItemResult::used, FirstAidMessage::slap_patch_used, 2U};
 }
 

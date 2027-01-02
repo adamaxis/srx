@@ -87,6 +87,13 @@ enum class FirstAidItemResult {
     roll_service_unavailable,
 };
 
+enum class FirstAidItemEffect : std::uint8_t {
+    none,
+    medkit,
+    stim_patch,
+    trauma_patch,
+};
+
 enum class FirstAidMessage {
     none,
     medkit_used,
@@ -100,13 +107,11 @@ struct FirstAidItemResolution {
     std::uint8_t applied_delta = 0;
 };
 
-// ROM 0x12466/0x1247E/0x124AE plus the 0x1253E medkit leaf. Item codes
-// 0x10..0x12 are the source First Aid entries. A phase byte is consumed
-// only after a target effect succeeds; a final phase clears the item code as
-// 0x1275C does for a medical cell.
+// A phase byte is consumed only after a target effect succeeds; a final phase
+// clears the selected item through the shared inventory path.
 FirstAidItemResolution use_first_aid_item(
-    std::uint8_t& item_code,
-    std::uint8_t& phase,
+    FirstAidItemEffect effect,
+    std::uint8_t phase,
     const FirstAidUserState& user,
     FirstAidTargetState& target,
     const FirstAidRollService& roll_service);

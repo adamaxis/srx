@@ -2,6 +2,7 @@
 
 #include "shadowrun_ghidra/session/runner_record_access_conversion.hpp"
 #include "shadowrun_ghidra/menus/inventory_action_conversion.hpp"
+#include "shadowrun_ghidra/menus/first_aid_conversion.hpp"
 #include "shadowrun_ghidra/scripting/game_script_runtime.hpp"
 
 #include <array>
@@ -186,7 +187,7 @@ std::optional<bool> transfer_inventory_source_item(
 
 std::optional<SelectedItemBranch> classify_inventory_source_item(
     scripting::GameScriptRuntime& scripts, std::uint8_t item_code,
-    bool pending_medical);
+    bool pending_medical, FirstAidItemEffect* effect = nullptr);
 
 std::optional<bool> can_trade_inventory_source_item(
     scripting::GameScriptRuntime& scripts, std::uint8_t item_code,

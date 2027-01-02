@@ -300,92 +300,74 @@ int main() {
     }
 
     FirstAidTargetState mental_target{4U, 7U, 0U, 0x51U, 0U};
-    std::uint8_t mental_item = 0x11U;
-    std::uint8_t mental_phase = 2U;
     const auto mental_patch = use_first_aid_item(
-        mental_item, mental_phase, user, mental_target, {});
+        FirstAidItemEffect::stim_patch, 2U, user,
+        mental_target, {});
     if (!expect(mental_patch.result == FirstAidItemResult::used &&
                 mental_patch.message == FirstAidMessage::slap_patch_used &&
                 mental_patch.applied_delta == 2U &&
-                mental_target.mental_meter == 9U && mental_item == 0x11U &&
-                mental_phase == 1U)) {
+                mental_target.mental_meter == 9U)) {
         return 7;
     }
 
     FirstAidTargetState physical_target{7U, 3U, 0U, 0x51U, 0U};
-    std::uint8_t physical_item = 0x12U;
-    std::uint8_t physical_phase = 1U;
     const auto physical_patch = use_first_aid_item(
-        physical_item, physical_phase, user, physical_target, {});
+        FirstAidItemEffect::trauma_patch, 1U, user, physical_target, {});
     if (!expect(physical_patch.result == FirstAidItemResult::used &&
-                physical_target.physical_meter == 9U && physical_item == 0U &&
-                physical_phase == 0U)) {
+                physical_target.physical_meter == 9U)) {
         return 8;
     }
 
     FirstAidTargetState medkit_target{2U, 2U, 3U, 0x01U, 0U};
-    std::uint8_t medkit_item = 0x10U;
-    std::uint8_t medkit_phase = 2U;
     const auto no_success_roll = [](const std::uint8_t, const std::uint8_t) {
         return 0U;
     };
     const auto medkit_first_use = use_first_aid_item(
-        medkit_item, medkit_phase, user, medkit_target, no_success_roll);
+        FirstAidItemEffect::medkit, 2U, user, medkit_target, no_success_roll);
     if (!expect(medkit_first_use.result == FirstAidItemResult::used &&
-                medkit_first_use.applied_delta == 1U && medkit_item == 0x10U &&
-                medkit_phase == 1U && medkit_target.physical_meter == 3U &&
+                medkit_first_use.applied_delta == 1U &&
+                medkit_target.physical_meter == 3U &&
                 medkit_target.mental_meter == 3U)) {
         return 9;
     }
     const auto medkit_final_use = use_first_aid_item(
-        medkit_item, medkit_phase, user, medkit_target, no_success_roll);
+        FirstAidItemEffect::medkit, 1U, user, medkit_target, no_success_roll);
     if (!expect(medkit_final_use.result == FirstAidItemResult::used &&
-                medkit_item == 0U && medkit_phase == 0U &&
                 medkit_target.physical_meter == 4U &&
                 medkit_target.mental_meter == 4U)) {
         return 10;
     }
 
     FirstAidTargetState already_healed{10U, 10U, 3U, 0x01U, 0U};
-    std::uint8_t full_medkit_item = 0x10U;
-    std::uint8_t full_medkit_phase = 3U;
     bool medkit_roll_called = false;
     const auto full_medkit = use_first_aid_item(
-        full_medkit_item, full_medkit_phase, user, already_healed,
+        FirstAidItemEffect::medkit, 3U,
+        user, already_healed,
         [&medkit_roll_called](const std::uint8_t, const std::uint8_t) {
             medkit_roll_called = true;
             return 1U;
         });
     if (!expect(full_medkit.result == FirstAidItemResult::target_not_injured &&
-                full_medkit_item == 0x10U && full_medkit_phase == 3U &&
                 !medkit_roll_called)) {
         return 11;
     }
 
     FirstAidTargetState no_mental_need{4U, 10U, 0U, 0x01U, 0U};
-    std::uint8_t no_mental_item = 0x11U;
-    std::uint8_t no_mental_phase = 4U;
     const auto no_mental = use_first_aid_item(
-        no_mental_item, no_mental_phase, user, no_mental_need, {});
-    if (!expect(no_mental.result == FirstAidItemResult::target_not_injured &&
-                no_mental_phase == 4U && no_mental_item == 0x11U)) {
+        FirstAidItemEffect::stim_patch, 4U, user, no_mental_need, {});
+    if (!expect(no_mental.result == FirstAidItemResult::target_not_injured)) {
         return 12;
     }
 
-    std::uint8_t invalid_item = 0x0FU;
-    std::uint8_t invalid_phase = 1U;
-    if (!expect(use_first_aid_item(invalid_item, invalid_phase, user,
+    if (!expect(use_first_aid_item(FirstAidItemEffect::none, 1U, user,
                                    no_mental_need, {})
                         .result == FirstAidItemResult::invalid_item)) {
         return 13;
     }
 
-    std::uint8_t automatic_use_item = 0x13U;
-    std::uint8_t automatic_use_phase = 1U;
-    if (!expect(use_first_aid_item(automatic_use_item, automatic_use_phase,
-                                   user, no_mental_need, {})
-                        .result == FirstAidItemResult::invalid_item &&
-                automatic_use_item == 0x13U && automatic_use_phase == 1U)) {
+    if (!expect(use_first_aid_item(FirstAidItemEffect::none, 1U, user,
+                                   no_mental_need, {})
+                        .result == FirstAidItemResult::invalid_item)) {
         return 14;
     }
     return 0;

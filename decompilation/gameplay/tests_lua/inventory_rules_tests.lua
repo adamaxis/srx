@@ -186,6 +186,18 @@ check(Inventory.has_flag(first_aid_item, "tradeable") and
       not Inventory.remove_item({ equipment = { protected_item } },
           protected_item, true, true),
       "action and removal rules read profiles and flags")
+local first_aid_effects = {
+    medkit = 1, stim_patch = 2, trauma_patch = 3,
+}
+for _, definition in ipairs(ItemCatalog.catalog) do
+    if definition.use_profile == "first_aid" then
+        local inspected = SourceInventory.inspect_source_item(
+            definition.source_inventory_code, 1)
+        check(inspected[1] == 1 and
+              inspected[4] == first_aid_effects[definition.use_effect_profile],
+              "first-aid effect comes from the item use profile")
+    end
+end
 local sale_item = item("fixture", 0, 0, {
     flags = { tradeable = true, discardable = false },
     use_profile = "equip",

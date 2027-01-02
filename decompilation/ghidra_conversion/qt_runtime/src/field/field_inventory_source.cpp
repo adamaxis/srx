@@ -123,11 +123,15 @@ std::optional<bool> transfer_inventory_source_item(
 
 std::optional<SelectedItemBranch> classify_inventory_source_item(
     scripting::GameScriptRuntime& scripts, const std::uint8_t item_code,
-    const bool pending_medical) {
+    const bool pending_medical, FirstAidItemEffect* effect) {
     const auto result = scripts.call_integers(
         "menu.rules.inventory_source", "inspect_source_item",
         {item_code, pending_medical ? 1 : 0});
-    if (!result.has_value() || result->size() != 3U) return std::nullopt;
+    if (!result.has_value() || result->size() != 4U ||
+        result->at(3U) < 0 || result->at(3U) > 3) return std::nullopt;
+    if (effect != nullptr) {
+        *effect = static_cast<FirstAidItemEffect>(result->at(3U));
+    }
     switch (result->at(0U)) {
     case 1: return SelectedItemBranch::first_aid;
     case 2: return SelectedItemBranch::automatic_use;
@@ -143,7 +147,7 @@ std::optional<bool> can_trade_inventory_source_item(
     const auto result = scripts.call_integers(
         "menu.rules.inventory_source", "inspect_source_item", {item_code, 0});
     const auto index = selling ? 2U : 1U;
-    if (!result.has_value() || result->size() != 3U ||
+    if (!result.has_value() || result->size() != 4U ||
         result->at(index) < 0 || result->at(index) > 1) {
         return std::nullopt;
     }
