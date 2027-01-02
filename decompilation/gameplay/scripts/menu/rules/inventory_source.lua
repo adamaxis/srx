@@ -57,17 +57,16 @@ end
 
 function M.first_empty_slot(items, dimensions)
     if type(items) ~= "table" then return nil end
-    for slot = 1, (dimensions or Layout).rows * (dimensions or Layout).columns do
+    local layout = dimensions or Layout
+    for slot = 1, layout.rows * layout.columns do
         if items[slot] == 0 then return slot end
     end
 end
 
 function M.add_item(items, phases, item_code, phase, dimensions)
-    if type(phases) ~= "table" then return false end
     local slot = M.first_empty_slot(items, dimensions)
-    if slot == nil then return false end
-    items[slot] = item_code
-    phases[slot] = phase
+    if slot == nil or type(phases) ~= "table" then return false end
+    items[slot], phases[slot] = item_code, phase
     return true
 end
 
@@ -89,10 +88,11 @@ function M.consume_source_item(item_code, selected_slot, ...)
         return { 0, 0, 0 }
     end
     selected.uses_remaining = values[selected_slot + 9]
-    local items = { selected }
-    if inventory_rules().consume_uses(items, selected.id, 1, selected) ~=
+    if inventory_rules().consume_uses(
+        { selected }, selected.id, 1, selected) ~=
        "consumed" then return { 0, 0, 0 } end
-    return { selected_slot + 1, #items > 0 and item_code or 0,
+    return { selected_slot + 1,
+             selected.uses_remaining > 0 and item_code or 0,
              selected.uses_remaining }
 end
 
@@ -101,7 +101,7 @@ function M.purchase_item(item_code, phase, funds, price, funds_available, ...)
     if #values ~= 24 then return { 0 } end
     local definition, selected = source_item(item_code, phase, 0, 0)
     local inventory = inventory_rules()
-    local slot = inventory.first_empty_slot(values, Layout)
+    local slot = M.first_empty_slot(values, Layout)
     if slot == nil then return { 3 } end
     local runner = { dimensions = Layout, equipment = {} }
     local stock = inventory.offer_container({ selected })
@@ -163,12 +163,15 @@ function M.transfer_source_item(selected_slot, selected_code, destination_slot,
     return equipment_result(1, source, received, phase, true)
 end
 
-function M.inspect_source_item(item_code, pending_medical)
+function M.inspect_source_item(item_code, pending_medical, field_profile, phase)
     local item = Items[item_code]
     if not item then return { 0, 0 } end
     local rules = inventory_rules()
-    local profile = ({ medkit = 1, stim_patch = 2, trauma_patch = 3 })[
-        item.use_effect_profile] or item.weapon and 4 or
+    local profile = field_profile ~= nil and
+        (item.use_effect_profile == field_profile and
+            (item.value_property == "rating" and (phase or 0) or 1) or -1) or
+        ({ medkit = 1, stim_patch = 2, trauma_patch = 3 })[
+            item.use_effect_profile] or item.weapon and 4 or
         item.throwable_action and 5 or 0
     return { rules.classify({ id = item.id }, pending_medical) or 0,
         rules.has_flag({ id = item.id }, "tradeable") and 1 or 0,

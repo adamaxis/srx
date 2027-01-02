@@ -110,6 +110,11 @@ enum class InventorySourcePurchaseResult : std::uint8_t {
     inventory_full,
 };
 
+struct InventorySourceFieldProfile {
+    std::uint8_t value;
+    std::int8_t selected_slot;
+};
+
 enum class InventorySourceOfferStatus : std::uint8_t {
     unavailable,
     offered,
@@ -206,6 +211,22 @@ std::optional<bool> consume_inventory_source_item(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
     std::uint8_t item_code,
     std::optional<std::size_t> selected_slot = std::nullopt);
+
+std::optional<InventorySourceFieldProfile> inspect_inventory_source_profile(
+    scripting::GameScriptRuntime& scripts, const RunnerRecordFields& runner,
+    std::string_view profile);
+
+inline std::optional<bool> consume_inventory_source_profile(
+    scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
+    const std::string_view profile) {
+    const auto selected = inspect_inventory_source_profile(
+        scripts, runner, profile);
+    if (!selected.has_value()) return std::nullopt;
+    if (selected->selected_slot < 0) return false;
+    const auto slot = static_cast<std::size_t>(selected->selected_slot);
+    return consume_inventory_source_item(
+        scripts, runner, runner.inventory_item_codes[slot], slot);
+}
 
 std::optional<bool> remove_inventory_source_item(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,

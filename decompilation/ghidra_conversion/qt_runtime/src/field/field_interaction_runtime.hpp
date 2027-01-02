@@ -99,9 +99,6 @@ private:
     std::uint8_t best_electronics_skill(
         const std::array<RunnerRecordFields, 3>& party,
         const std::array<bool, 3>& active_slots) const noexcept;
-    bool party_has_item(const std::array<RunnerRecordFields, 3>& party,
-                        const std::array<bool, 3>& active_slots,
-                        std::uint8_t item_code) const noexcept;
     void begin_security_alert();
     void finish_security_alert(bool disable_alarm = false);
     std::string_view resolve_text(std::uint32_t key) const;

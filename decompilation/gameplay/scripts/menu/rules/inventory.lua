@@ -5,7 +5,6 @@ local ItemCatalog = require("items")
 local Items = ItemCatalog.by_id
 local Accessories = require("data.accessories")
 local Data = require("data.inventory")
-local Source = require("menu.rules.inventory_source")
 local B = E.ItemBranch
 local PLAYER = Data.layouts.player
 local SHOP_OFFERS = Data.layouts.shop_offers
@@ -125,9 +124,6 @@ function M.free_cell(runner)
         if M.at_cell(runner, cell) == nil then return cell end
     end
 end
-M.first_empty_slot = Source.first_empty_slot
-M.add_source_item = Source.add_item
-
 function M.move_cursor(container, position, direction)
     local move = Data.directions[direction]
     if not move then return position end

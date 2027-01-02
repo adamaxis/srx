@@ -21,9 +21,6 @@ constexpr std::uint32_t kUseElectronicsCommand = 0x11U;
 constexpr std::uint32_t kUseFragGrenadeCommand = 0x12U;
 constexpr std::uint32_t kUseSecurityTerminalCommand = 0xCAU;
 constexpr std::uint32_t kTerminalCommand = 0xFAU;
-constexpr std::uint8_t kMaglockPasskeyItem = 0x14U;
-constexpr std::uint8_t kElectronicsKitItem = 0x15U;
-constexpr std::uint8_t kFragGrenadeItem = 0x0DU;
 constexpr std::array<std::string_view, 22U> kFieldInteractionTextKeyIds{{
     "door_title",
     "no_passkey",
@@ -48,6 +45,25 @@ constexpr std::array<std::string_view, 22U> kFieldInteractionTextKeyIds{{
     "security_floor_fifth",
     "security_floor_sixth",
 }};
+
+std::optional<InventorySourceFieldProfile> best_party_inventory_profile(
+    scripting::GameScriptRuntime* scripts,
+    const std::array<RunnerRecordFields, 3>& party,
+    const std::array<bool, 3>& active_slots, const std::string_view profile) {
+    if (scripts == nullptr) return std::nullopt;
+    InventorySourceFieldProfile best{0U, -1};
+    for (std::size_t slot = 0U; slot < party.size(); ++slot) {
+        if (!active_slots[slot] || (party[slot].flags & 0x0100U) == 0U) continue;
+        const auto item = inspect_inventory_source_profile(
+            *scripts, party[slot], profile);
+        if (!item.has_value()) return std::nullopt;
+        if (item->selected_slot >= 0) {
+            best.value = std::max(best.value, item->value);
+            best.selected_slot = static_cast<std::int8_t>(slot);
+        }
+    }
+    return best;
+}
 } // namespace
 
 enum class FieldInteractionRuntime::TextKey : std::uint32_t {
@@ -531,23 +547,6 @@ std::uint8_t FieldInteractionRuntime::best_electronics_skill(
     return best;
 }
 
-bool FieldInteractionRuntime::party_has_item(
-    const std::array<RunnerRecordFields, 3>& party,
-    const std::array<bool, 3>& active_slots,
-    const std::uint8_t item_code) const noexcept {
-    for (std::size_t slot = 0U; slot < party.size(); ++slot) {
-        if (!active_slots[slot] || (party[slot].flags & 0x0100U) == 0U) {
-            continue;
-        }
-        if (std::find(party[slot].inventory_item_codes.begin(),
-                      party[slot].inventory_item_codes.end(), item_code) !=
-            party[slot].inventory_item_codes.end()) {
-            return true;
-        }
-    }
-    return false;
-}
-
 void FieldInteractionRuntime::begin_security_alert() {
     if (security_alarm_raise_callback_) {
         security_alarm_raise_callback_();
@@ -600,32 +599,28 @@ void FieldInteractionRuntime::dispatch_command(
     std::array<RunnerRecordFields, 3>& party,
     const std::array<bool, 3>& active_slots,
     std::uint8_t& interaction_selection) {
+    const auto report_inventory_failure = [this] {
+        failure_ = script_runtime_ == nullptr
+            ? "Lua inventory is unavailable for field item use"
+            : script_runtime_->failure();
+    };
     if (command == 0x10U) {
-        bool found_passkey = false;
-        for (std::size_t runner = 0U; runner < party.size(); ++runner) {
-            if (!active_slots[runner] ||
-                (party[runner].flags & 0x0100U) == 0U) {
-                continue;
-            }
-            for (std::size_t slot = 0U;
-                 slot < party[runner].inventory_item_codes.size(); ++slot) {
-                if (party[runner].inventory_item_codes[slot] !=
-                    kMaglockPasskeyItem) {
-                    continue;
-                }
-                found_passkey = true;
-                if (interaction_selection <=
-                    party[runner].inventory_phase_bytes[slot]) {
-                    interaction_selection = 0xFFU;
-                    if (source_audio_event_callback_) {
-                        source_audio_event_callback_(static_cast<std::uint16_t>(srx::SoundId::RELOAD_OR_EMPTY));
-                    }
-                    build_result_prompt(TextKey::passkey_result);
-                    return;
-                }
-            }
+        const auto passkey = best_party_inventory_profile(
+            script_runtime_, party, active_slots, "maglock_passkey");
+        if (!passkey.has_value()) {
+            report_inventory_failure();
+            return;
         }
-        build_door_choice_prompt(found_passkey);
+        if (passkey->selected_slot >= 0 &&
+            interaction_selection <= passkey->value) {
+            interaction_selection = 0xFFU;
+            if (source_audio_event_callback_) {
+                source_audio_event_callback_(static_cast<std::uint16_t>(srx::SoundId::RELOAD_OR_EMPTY));
+            }
+            build_result_prompt(TextKey::passkey_result);
+            return;
+        }
+        build_door_choice_prompt(passkey->selected_slot >= 0);
         return;
     }
 
@@ -635,8 +630,13 @@ void FieldInteractionRuntime::dispatch_command(
             build_result_prompt(TextKey::electronics_no_skill);
             return;
         }
-        const auto has_kit = party_has_item(
-            party, active_slots, kElectronicsKitItem);
+        const auto kit = best_party_inventory_profile(
+            script_runtime_, party, active_slots, "electronics_kit");
+        if (!kit.has_value()) {
+            report_inventory_failure();
+            return;
+        }
+        const auto has_kit = kit->selected_slot >= 0;
         const auto trial_count = static_cast<std::uint16_t>(
             static_cast<std::uint8_t>(skill + (has_kit ? 2U : 0U)));
         const auto threshold = static_cast<std::int16_t>(has_kit ? 3 : 5);
@@ -675,12 +675,10 @@ void FieldInteractionRuntime::dispatch_command(
             }
             const auto consumption = script_runtime_ == nullptr
                 ? std::nullopt
-                : consume_inventory_source_item(*script_runtime_,
-                      party[runner], kFragGrenadeItem);
+                : consume_inventory_source_profile(
+                      *script_runtime_, party[runner], "field_grenade");
             if (!consumption.has_value()) {
-                failure_ = script_runtime_ == nullptr ?
-                    "Lua inventory is unavailable for field item use" :
-                    script_runtime_->failure();
+                report_inventory_failure();
                 return;
             }
             if (!*consumption) continue;

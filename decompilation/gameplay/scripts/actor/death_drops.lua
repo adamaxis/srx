@@ -2,7 +2,7 @@
 -- The host supplies named facts and the source RNG; this module owns the
 -- creature rules, gates, tables and weighted result; 0x133A6 collects.
 local DeathDrops = {}
-local Inventory = require("menu.rules.inventory")
+local InventorySource = require("menu.rules.inventory_source")
 local PlayerLayout = require("data.inventory").layouts.player
 
 local MODE_RESOURCE_SCENE = "resource_scene"
@@ -201,7 +201,7 @@ function DeathDrops.needs_pickup_phase_roll(pickup, inventory_item_codes)
        type(pickup.item_id) ~= "string" then return false end
     local definition = Items.by_id[pickup.item_id]
     return definition ~= nil and definition.pickup_phase ~= nil and
-           Inventory.first_empty_slot(inventory_item_codes, PlayerLayout) ~= nil
+           InventorySource.first_empty_slot(inventory_item_codes, PlayerLayout) ~= nil
 end
 
 function DeathDrops.collect_pickup(pickup, runner, phase_roll)
@@ -214,7 +214,7 @@ function DeathDrops.collect_pickup(pickup, runner, phase_roll)
         local definition = Items.by_id[pickup.item_id]
         local item_code = source_code(pickup.item_id)
         if item_code == nil or definition == nil then return nil end
-        if Inventory.first_empty_slot(runner.inventory_item_codes,
+        if InventorySource.first_empty_slot(runner.inventory_item_codes,
                                       PlayerLayout) == nil then
             return { collected = false, kind = "item" }
         end
@@ -228,7 +228,7 @@ function DeathDrops.collect_pickup(pickup, runner, phase_roll)
             end
             phase = phase_roll + profile.minimum
         end
-        if not Inventory.add_source_item(runner.inventory_item_codes,
+        if not InventorySource.add_item(runner.inventory_item_codes,
             phase_bytes, item_code, phase, PlayerLayout) then
             return { collected = false, kind = "item" }
         end

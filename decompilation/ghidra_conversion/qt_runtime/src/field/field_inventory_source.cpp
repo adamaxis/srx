@@ -2,6 +2,8 @@
 #include "field_scene_runtime_internal.hpp"
 #include "field_inventory_source.hpp"
 
+#include <algorithm>
+#include <variant>
 #include <vector>
 
 namespace shadowrun::ghidra_conversion::qt_runtime {
@@ -36,6 +38,43 @@ std::optional<bool> consume_inventory_source_item(
         runner.equipped_item_code = 0U;
     }
     return true;
+}
+
+std::optional<InventorySourceFieldProfile> inspect_inventory_source_profile(
+    scripting::GameScriptRuntime& scripts, const RunnerRecordFields& runner,
+    const std::string_view profile) {
+    InventorySourceFieldProfile best{0U, -1};
+    const scripting::ScriptPersistentValue name{std::string(profile)};
+    const scripting::ScriptPersistentValue pending{false};
+    for (std::size_t index = runner.inventory_item_codes.size(); index > 0U;
+         --index) {
+        const auto slot = index - 1U;
+        const auto code = runner.inventory_item_codes[slot];
+        if (code == 0U) continue;
+        const scripting::ScriptPersistentValue item_code{
+            static_cast<std::int64_t>(code)};
+        const scripting::ScriptPersistentValue phase{
+            static_cast<std::int64_t>(runner.inventory_phase_bytes[slot])};
+        const auto result = scripts.call_value(
+            "menu.rules.inventory_source", "inspect_source_item",
+            {item_code, pending, name, phase});
+        const auto* values = result.has_value()
+            ? std::get_if<scripting::ScriptPersistentValue::Array>(
+                  &result->value)
+            : nullptr;
+        if (values == nullptr || values->size() != 4U) return std::nullopt;
+        const auto* value = std::get_if<std::int64_t>(&values->at(3U).value);
+        if (value == nullptr || *value < -1 || *value > 0xFF) {
+            return std::nullopt;
+        }
+        if (*value >= 0) {
+            best.value = std::max(best.value, static_cast<std::uint8_t>(*value));
+            if (best.selected_slot < 0) {
+                best.selected_slot = static_cast<std::int8_t>(slot);
+            }
+        }
+    }
+    return best;
 }
 
 std::optional<bool> remove_inventory_source_item(
