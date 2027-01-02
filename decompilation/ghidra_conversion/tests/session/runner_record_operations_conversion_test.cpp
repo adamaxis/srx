@@ -49,19 +49,26 @@ int main() {
         return 3;
     }
 
-    const auto& item_catalog = us_item_catalog();
+    const WeaponMagazineCapacityLookup weapon_capacity =
+        [](const std::uint8_t item_code) -> std::optional<std::uint8_t> {
+        if (item_code == 4U) return 25U;
+        if (item_code == 3U) return 11U;
+        return std::nullopt;
+    };
     record.equipped_item_code = 4U;
     record.ammo_rounds = 1U;
-    if (!expect(advance_entity_asset_meter(record, 50, item_catalog) ==
+    if (!expect(advance_entity_asset_meter(record, 50, weapon_capacity) ==
                     RunnerAssetOperationResult::ammo_changed &&
                 record.ammo_rounds == 25U)) {
         return 10;
     }
 
-    auto mismatched_catalog = item_catalog;
-    mismatched_catalog[3].item_code = 0U;
+    const WeaponMagazineCapacityLookup missing_capacity =
+        [](std::uint8_t) -> std::optional<std::uint8_t> {
+        return std::nullopt;
+    };
     record.ammo_rounds = 7U;
-    if (!expect(advance_entity_asset_meter(record, 1, mismatched_catalog) ==
+    if (!expect(advance_entity_asset_meter(record, 1, missing_capacity) ==
                     RunnerAssetOperationResult::missing_source_data &&
                 record.ammo_rounds == 7U)) {
         return 11;
@@ -70,7 +77,7 @@ int main() {
     record.record_type = 0U;
     record.equipped_item_code = 3U;
     record.ammo_rounds = 2U;
-    if (!expect(service_entity_ammo(record, 10, item_catalog) ==
+    if (!expect(service_entity_ammo(record, 10, weapon_capacity) ==
                     RunnerAssetOperationResult::ammo_changed &&
                 record.ammo_rounds == 11U)) {
         return 12;
@@ -78,24 +85,24 @@ int main() {
 
     record.record_type = 3U;
     record.ammo_rounds = 2U;
-    if (!expect(service_entity_ammo(record, 10, mismatched_catalog) ==
+    if (!expect(service_entity_ammo(record, 10, weapon_capacity) ==
                     RunnerAssetOperationResult::ammo_changed &&
                 record.ammo_rounds == 1U)) {
         return 13;
     }
 
-    // The source effect-record action reaches 0x36FC rather than the weapon
-    // ammo service; it may spend the equipped slot phase but leaves rounds
-    // untouched.
+    record.record_type = 0U;
+    record.equipped_inventory_slot = 2;
     record.equipped_item_code = 13U;
     record.inventory_item_codes[2] = 13U;
     record.inventory_phase_bytes[2] = 1U;
     record.ammo_rounds = 17U;
     if (!expect(advance_entity_asset_meter(record, -1, 0U) ==
-                    RunnerAssetOperationResult::equipment_cleared &&
-                record.inventory_item_codes[2] == 0U &&
-                record.equipped_item_code == 0U &&
-                record.equipped_inventory_slot == 0x7F &&
+                    RunnerAssetOperationResult::no_change &&
+                record.inventory_item_codes[2] == 13U &&
+                record.inventory_phase_bytes[2] == 1U &&
+                record.equipped_item_code == 13U &&
+                record.equipped_inventory_slot == 2 &&
                 record.ammo_rounds == 17U)) {
         return 4;
     }

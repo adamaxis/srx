@@ -1,6 +1,5 @@
 #pragma once
 
-#include "shadowrun_ghidra/core/item_catalog_conversion.hpp"
 #include "shadowrun_ghidra/session/runner_record_access_conversion.hpp"
 
 #include <array>
@@ -13,8 +12,6 @@ namespace shadowrun::ghidra_conversion {
 enum class RunnerAssetOperationResult {
     no_change,
     ammo_changed,
-    inventory_phase_changed,
-    equipment_cleared,
     invalid_equipped_slot,
     missing_source_data,
 };
@@ -54,15 +51,6 @@ RunnerAssetOperationResult advance_entity_asset_meter(
     RunnerRecordFields& record, std::int8_t delta,
     std::uint8_t ammo_limit);
 
-// Source-data-bound 0x036FC path. Weapon action codes 1..12 select the
-// corresponding D4540 row's +0x24 ammunition ceiling. The scalar overload
-// above remains an audit adapter for callers that already own a traced limit;
-// this overload refuses to substitute a guessed ceiling for missing or
-// identity-mismatched source data.
-RunnerAssetOperationResult advance_entity_asset_meter(
-    RunnerRecordFields& record, std::int8_t delta,
-    const UsItemCatalog& item_catalog);
-
 RunnerAssetOperationResult advance_entity_asset_meter(
     RunnerRecordFields& record, std::int8_t delta,
     const WeaponMagazineCapacityLookup& magazine_capacity);
@@ -72,13 +60,6 @@ RunnerAssetOperationResult advance_entity_asset_meter(
 RunnerAssetOperationResult service_entity_ammo(
     RunnerRecordFields& record, std::int8_t meter_delta,
     std::uint8_t ammo_limit);
-
-// Source-data-bound 0x038AC path. The type-three-and-later clip branch does
-// not read D4540, while the low record-type weapon branch resolves its limit
-// through the typed item catalog before delegating to 0x036FC.
-RunnerAssetOperationResult service_entity_ammo(
-    RunnerRecordFields& record, std::int8_t meter_delta,
-    const UsItemCatalog& item_catalog);
 
 RunnerAssetOperationResult service_entity_ammo(
     RunnerRecordFields& record, std::int8_t meter_delta,

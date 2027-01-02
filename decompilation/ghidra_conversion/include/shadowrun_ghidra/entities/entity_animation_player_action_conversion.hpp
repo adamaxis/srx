@@ -1,6 +1,5 @@
 #pragma once
 
-#include "shadowrun_ghidra/core/item_catalog_conversion.hpp"
 #include "shadowrun_ghidra/session/runner_record_access_conversion.hpp"
 #include "shadowrun_ghidra/session/runner_record_operations_conversion.hpp"
 
@@ -46,11 +45,6 @@ struct PlayerActionDispatchCallbacks {
 // When 0xAAD2 is called from 0xACAE, that parent then dispatches 0x4B and a
 // normal delay update again; this function preserves that complete caller
 // order while mutating only the typed player record. [C]
-PlayerActionDispatchResult dispatch_player_action_if_ready(
-    RunnerRecordFields& record, const UsItemCatalog& item_catalog,
-    const PlayerActionDelayLookup& delay_lookup,
-    const PlayerActionDispatchCallbacks& callbacks = {});
-
 PlayerActionDispatchResult dispatch_player_action_if_ready(
     RunnerRecordFields& record,
     const WeaponMagazineCapacityLookup& magazine_capacity,

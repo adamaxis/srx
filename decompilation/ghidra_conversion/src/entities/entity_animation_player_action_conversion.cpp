@@ -65,19 +65,6 @@ PlayerActionDispatchResult dispatch_player_action(
 } // namespace
 
 PlayerActionDispatchResult dispatch_player_action_if_ready(
-    RunnerRecordFields& record, const UsItemCatalog& item_catalog,
-    const PlayerActionDelayLookup& delay_lookup,
-    const PlayerActionDispatchCallbacks& callbacks) {
-    return dispatch_player_action(
-        record,
-        [&item_catalog](RunnerRecordFields& current) {
-            return advance_entity_asset_meter(
-                current, static_cast<std::int8_t>(0x26), item_catalog);
-        },
-        delay_lookup, callbacks);
-}
-
-PlayerActionDispatchResult dispatch_player_action_if_ready(
     RunnerRecordFields& record,
     const WeaponMagazineCapacityLookup& magazine_capacity,
     const PlayerActionDelayLookup& delay_lookup,

@@ -17,6 +17,10 @@ int main() {
             -> std::optional<std::int16_t> {
         return stage == PlayerActionDelayStage::weapon_action ? 53 : 106;
     };
+    const WeaponMagazineCapacityLookup magazine_capacity =
+        [](const std::uint8_t item_code) -> std::optional<std::uint8_t> {
+        return item_code == 1U ? std::optional<std::uint8_t>{6U} : std::nullopt;
+    };
 
     RunnerRecordFields record{};
     record.flags = 0x0100U;
@@ -25,7 +29,7 @@ int main() {
     record.ammo_rounds = 2U;
     record.ammo_clips = 3U;
     record.animation_action_gate = -1;
-    if (!expect(dispatch_player_action_if_ready(record, us_item_catalog(),
+    if (!expect(dispatch_player_action_if_ready(record, magazine_capacity,
                                                 delay_lookup)
                         .status ==
                     PlayerActionDispatchStatus::waiting_for_loaded_rounds &&
@@ -35,7 +39,7 @@ int main() {
 
     record.ammo_rounds = 0U;
     record.ammo_clips = 0U;
-    if (!expect(dispatch_player_action_if_ready(record, us_item_catalog(),
+    if (!expect(dispatch_player_action_if_ready(record, magazine_capacity,
                                                 delay_lookup)
                         .status ==
                     PlayerActionDispatchStatus::waiting_for_clip_reserve &&
@@ -45,7 +49,7 @@ int main() {
 
     record.ammo_clips = 3U;
     record.animation_action_gate = 0;
-    if (!expect(dispatch_player_action_if_ready(record, us_item_catalog(),
+    if (!expect(dispatch_player_action_if_ready(record, magazine_capacity,
                                                 delay_lookup)
                         .status ==
                     PlayerActionDispatchStatus::waiting_for_animation_gate &&
@@ -61,7 +65,7 @@ int main() {
     std::vector<std::uint8_t> clips_at_audio;
     std::vector<std::uint8_t> rounds_at_audio;
     const auto reload = dispatch_player_action_if_ready(
-        record, us_item_catalog(), delay_lookup,
+        record, magazine_capacity, delay_lookup,
         {[&](const std::uint16_t event) {
             events.push_back(event);
             clips_at_audio.push_back(record.ammo_clips);
@@ -86,14 +90,14 @@ int main() {
     source_flag.ammo_rounds = 0U;
     if (!expect(advance_entity_asset_meter(
                     source_flag, static_cast<std::int8_t>(0x26),
-                    us_item_catalog()) == RunnerAssetOperationResult::no_change &&
+                    magazine_capacity) == RunnerAssetOperationResult::no_change &&
                 source_flag.ammo_rounds == 0U)) {
         return 7;
     }
     source_flag.flags = 0x0100U;
     if (!expect(advance_entity_asset_meter(
                     source_flag, static_cast<std::int8_t>(0x26),
-                    us_item_catalog()) == RunnerAssetOperationResult::ammo_changed &&
+                    magazine_capacity) == RunnerAssetOperationResult::ammo_changed &&
                 source_flag.ammo_rounds == 6U)) {
         return 8;
     }
