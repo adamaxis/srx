@@ -211,4 +211,33 @@ for _, program in ipairs({ P.ANALYZE, P.DECEPTION }) do
            "failed " .. program .. " plays active alert sound")
     Session.finish(st)
 end
+-- Matrix M3: MISS_TRACK_FIRST fires from the right hand across A/B/C modes
+-- starting at PROJECTILE_START_FRAME (17), so the persona must show the
+-- right-arm firing pose (SLOW_STEP_3, x=129) while MISS_TRACK_SECOND and hits
+-- keep the left-arm firing pose (ATTACK_STEP_3, x=129 -> asset 2).
+for _, mode_case in ipairs({
+    { pad = E.Pad.A, name = "A" },
+    { pad = E.Pad.B, name = "B" },
+    { pad = E.Pad.C, name = "C" },
+}) do
+    for _, variant_case in ipairs({
+        { variant = E.MatrixProgramAnimation.MISS_TRACK_FIRST, fire_asset = A.SLOW_STEP_3, label = "right-hand miss" },
+        { variant = E.MatrixProgramAnimation.MISS_TRACK_SECOND, fire_asset = A.ATTACK_STEP_3, label = "left-hand miss" },
+    }) do
+        local s, st, c = fixture(P.ATTACK, Rules.ACTIVE, { 2, 2 }, variant_case.variant)
+        press(s, c, mode_case.pad)
+        for frame = 1, 20 do
+            press(s, c)
+            if frame >= E.MatrixProgramAnimation.PROJECTILE_START_FRAME then
+                local v = s.matrix_traversal_view
+                assert(st.program_animation.miss_variant == variant_case.variant,
+                       mode_case.name .. " " .. variant_case.label .. " selects expected miss variant")
+                assert(v.persona_asset_frame == variant_case.fire_asset and v.persona_x == 129,
+                       mode_case.name .. " " .. variant_case.label .. " frame " .. frame ..
+                       " uses matching hand (got asset=" .. tostring(v.persona_asset_frame) .. ", expected=" .. tostring(variant_case.fire_asset) .. ")")
+            end
+        end
+        Session.finish(st)
+    end
+end
 print("matrix_program_animation_tests: animation timelines and IC dodge pass")

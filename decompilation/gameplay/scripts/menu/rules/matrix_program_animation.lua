@@ -17,7 +17,7 @@ function M.view(state, base_pose, entry_frame, dive_frame)
     local view = { frame = frame, pose = base_pose, asset = asset, beam = -1, effect = -1 }
     if mode_effect then view.effect, view.effect_x, view.effect_y = mode_effect.asset, mode_effect.x, mode_effect.y end
     if profile and frame >= 0 and frame < profile.end_frame then
-    for _, pose in ipairs(profile.poses) do if frame >= pose.frame then view.asset = pose.asset; view.pose = pose.pose or view.pose end end
+    for _, pose in ipairs(miss and profile.miss_poses and profile.miss_poses[animation.miss_variant] or profile.poses) do if frame >= pose.frame then view.asset = pose.asset; view.pose = pose.pose or view.pose end end
     if profile.samples and frame >= profile.sample_first and profile.samples[frame - profile.sample_first + 1] then view.asset, view.pose = profile.samples[frame - profile.sample_first + 1], profile.sample_pose or view.pose end
     if not mode_track and profile.beam_first and frame >= profile.beam_first and frame <= profile.beam_last then
         view.beam = profile.beam_frames[((frame - profile.beam_first + 1) // profile.beam_ticks) % #profile.beam_frames + 1]
