@@ -34,4 +34,45 @@ checks = checks + 1
 local discarded = Source.consume_source_item(frag, 0, table.unpack(thrown))
 assert(discarded[1] == 1 and discarded[2] == frag and discarded[3] == 2)
 checks = checks + 1
+-- ROM 0x2177E..0x21796: without a selection, consume the last matching slot.
+local stacks = { frag, 0, frag, 0, frag, 0, 0, 0,
+    3, 0, 2, 0, 1, 0, 0, 0 }
+assert(table.concat(Source.consume_source_item(frag, -1,
+    table.unpack(stacks)), ",") == "5,0,0")
+stacks[5], stacks[13] = 0, 0
+assert(table.concat(Source.consume_source_item(frag, -1,
+    table.unpack(stacks)), ",") == "3," .. frag .. ",1")
+assert(table.concat(Source.consume_source_item(frag, 0,
+    table.unpack(stacks)), ",") == "1," .. frag .. ",2")
+local empty_stacks = {}
+for i = 1, 16 do empty_stacks[i] = 0 end
+assert(table.concat(Source.consume_source_item(frag, -1,
+    table.unpack(empty_stacks)), ",") == "0,0,0")
+checks = checks + 4
+
+local transferable
+for _, definition in ipairs(Items.catalog) do
+    if definition.flags.tradeable and definition.weapon then
+        transferable = definition.source_inventory_code
+        break
+    end
+end
+assert(transferable)
+local function try_transfer(source_code, destination_code, requested)
+    local view = {}
+    for i = 1, 48 do view[i] = 0 end
+    view[2] = source_code
+    view[27] = destination_code
+    return Source.transfer_source_item(1, requested, 2, 1, source_code,
+        4, 0, 0, 0, table.unpack(view))
+end
+local moved = try_transfer(transferable, 0, transferable)
+assert(moved[1] == 1 and moved[4] == 4 and moved[6] == transferable)
+local occupant = code ~= transferable and code or frag
+assert(occupant ~= transferable)
+assert(try_transfer(transferable, occupant, transferable)[1] == 0)
+assert(try_transfer(occupant, 0, transferable)[1] == 0)
+assert(try_transfer(0, 0, transferable)[1] == 0)
+checks = checks + 4
+
 print("inventory source tests: " .. checks .. "/" .. checks .. " passed")
