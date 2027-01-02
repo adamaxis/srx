@@ -18887,7 +18887,7 @@ int run_field_scene26_event1_physical_entry_qa(
         const auto field_counter_before_exit =
             field_scene.field_world_frame_counter_for_dump();
         tap_qa_controller_button(field_scene, 0x80U); // Start: ROM exit.
-        advance_qa_frames<std::uint8_t>(field_scene, 40U);
+        advance_qa_frames<std::uint8_t>(field_scene, 140U); // 130-frame 0x131C/0x2BD2 shop return
         if (field_scene.shop_menu_open() ||
             field_scene.command_overview_open() ||
             field_scene.dialogue_open() ||

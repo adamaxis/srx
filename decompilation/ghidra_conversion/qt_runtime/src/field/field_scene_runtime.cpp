@@ -10182,8 +10182,12 @@ void FieldSceneRuntime::configure_runtime_coordinator_callbacks() {
     };
     field_runtime_callbacks_.advance_field_scene_transition = [this] {
         if (command_overview_.open() || field_interaction_.open() ||
-            field_dialogue_.open() || field_elevator_selector_.is_open()) {
-            if (field_dialogue_.open()) {
+            field_dialogue_.open() || field_elevator_selector_.is_open() ||
+            field_shop_menu_.is_open() || field_shop_notice_active_ ||
+            hotel_menu_.open() || hotel_karma_skills_.is_open()) {
+            if (field_dialogue_.open() || field_shop_menu_.is_open() ||
+                field_shop_notice_active_ || hotel_menu_.open() ||
+                hotel_karma_skills_.is_open()) {
                 field_scene_transition_after_modal_pending_ = true;
             }
             // The source routine returns from the blocking command loop before
@@ -15266,7 +15270,9 @@ void FieldSceneRuntime::advance_frame() {
     }
     const bool field_modal_owns_transition =
         command_overview_.open() || field_interaction_.open() ||
-        field_dialogue_.open() || field_elevator_selector_.is_open();
+        field_dialogue_.open() || field_elevator_selector_.is_open() ||
+        field_shop_menu_.is_open() || field_shop_notice_active_ ||
+        hotel_menu_.open() || hotel_karma_skills_.is_open();
     if (field_scene_transition_after_modal_pending_ &&
         !field_modal_owns_transition) {
         // The source coordinator can enter 0x2BD2 while the non-blocking
@@ -15934,6 +15940,7 @@ void FieldSceneRuntime::advance_frame() {
                     FieldLocationMusicReturnPolicy::resume_scene_profile) {
                 scene_music_latch_ = true;
             }
+            if (field_scene_transition_after_modal_pending_) { field_scene_transition_after_modal_pending_ = false; source_boundary("field.shop.return_consumed_deferred_reentry"); }
             begin_field_modal_return_transition(130U);
             shop_boundary("returned_to_field");
         };
