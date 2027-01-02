@@ -16395,7 +16395,6 @@ void FieldSceneRuntime::advance_frame() {
                     shop_boundary("shared_inventory_sale_failed");
                     return;
                 }
-                runner.equipped_armor_index = sale_state.action_suffix_marker;
                 field_funds_ = sale_state.funds;
                 refresh_field_hud_runner_slot();
                 shop_boundary("sale_applied");
@@ -20902,13 +20901,15 @@ void FieldSceneRuntime::paint_command_overview(QPainter& painter) const {
                 command_overview_defense_bars_[
                     command_overview_combat_bars_.defense_bar]);
         }
+        const auto inventory_view = published_inventory_view(
+            active_runner_record());
         const auto equipped_armor_id =
             menu_route_equipment_status_view_.has_value() &&
                     menu_route_equipment_status_view_->present
                 ? std::string_view{
                       menu_route_equipment_status_view_->armor_item_id}
                 : scripting::script_armor_item_id_from_source_index(
-                      active_runner_record().equipped_armor_index)
+                      inventory_view.armor_index)
                       .value_or(std::string_view{});
         const auto no_armor_label =
             menu_route_equipment_status_view_.has_value() &&
@@ -20994,18 +20995,23 @@ void FieldSceneRuntime::paint_command_overview(QPainter& painter) const {
             112 + static_cast<int>((slot / 2U) * 24U),
             command_overview_selected_cells_[overlay]);
     };
-    if (active_runner_record().equipped_inventory_slot >= 0) {
+    const auto inventory_view = published_inventory_view(
+        active_runner_record());
+    if (inventory_view.equipped_slot >= 0) {
         draw_equipment_border(static_cast<std::size_t>(
-            active_runner_record().equipped_inventory_slot));
+            inventory_view.equipped_slot));
     }
-    if (active_runner_record().equipped_armor_index != 0U) {
-        const auto armor_code = static_cast<std::uint8_t>(
-            0x2BU + active_runner_record().equipped_armor_index);
-        for (std::size_t slot = 0;
-             slot < active_runner_record().inventory_item_codes.size();
+    if (inventory_view.armor_index != 0U) {
+        for (std::size_t slot = 0; slot < inventory_view.item_codes.size();
              ++slot) {
-            if (active_runner_record().inventory_item_codes[slot] ==
-                armor_code) {
+            const auto code = inventory_view.item_codes[slot];
+            if (code == 0U || code > field_menu_text_.items.size()) {
+                continue;
+            }
+            const auto& armor = field_menu_text_.items[code - 1U]
+                                   .definition.armor;
+            if (armor.has_value() &&
+                armor->equipment_index == inventory_view.armor_index) {
                 draw_equipment_border(slot);
                 break;
             }

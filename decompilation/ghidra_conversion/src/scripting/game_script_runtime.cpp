@@ -12929,17 +12929,23 @@ std::optional<ScriptItemCatalog> GameScriptRuntime::item_catalog() {
                 return fail("item armor template must be a record");
             }
             const auto armor_index = lua_absindex(state, -1);
+            std::uint32_t equipment_index = 0U;
             std::uint32_t primary_modifier = 0U;
             std::uint32_t secondary_modifier = 0U;
             ScriptArmorTemplate armor;
             armor.item_id = item.id;
             armor.item_code = item.code;
-            if (!read_field_integer(state, armor_index, "primary_modifier",
+            if (!read_field_integer(state, armor_index, "equipment_index",
+                                    255U, equipment_index) ||
+                equipment_index == 0U ||
+                !read_field_integer(state, armor_index, "primary_modifier",
                                     255U, primary_modifier) ||
                 !read_field_integer(state, armor_index, "secondary_modifier",
                                     255U, secondary_modifier)) {
                 return fail("item armor template is incomplete");
             }
+            armor.equipment_index =
+                static_cast<std::uint8_t>(equipment_index);
             armor.primary_modifier =
                 static_cast<std::uint8_t>(primary_modifier);
             armor.secondary_modifier =

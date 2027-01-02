@@ -13823,6 +13823,7 @@ int main() {
                     armor != nullptr &&
                     item.armor->item_id == item.id &&
                     item.armor->item_code == item.code &&
+                    item.armor->equipment_index == index - 42U &&
                     item.armor->primary_modifier == armor->primary_modifier &&
                     item.armor->secondary_modifier ==
                         armor->secondary_modifier &&

@@ -1353,6 +1353,7 @@ struct ScriptWeaponTemplate {
 struct ScriptArmorTemplate {
     std::string item_id;
     std::uint8_t item_code = 0;
+    std::uint8_t equipment_index = 0;
     std::uint8_t primary_modifier = 0;
     std::uint8_t secondary_modifier = 0;
 };

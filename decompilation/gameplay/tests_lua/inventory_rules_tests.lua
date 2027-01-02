@@ -129,17 +129,20 @@ check(Inventory.percent(15, 30) == 50 and
       Inventory.scale(100, 64) == 64 and Inventory.percent(12, 0) == 0 and
       Inventory.percent(1, 7) == 15 and Inventory.scale(15, 50) == 8,
       "ammo ratios keep their exact integer results")
-check(table.concat(Inventory.consume_source_item(
-          13, -1, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0), ",") ==
-          "3,13,1" and
-      table.concat(Inventory.consume_source_item(
-          13, -1, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0), ",") ==
-          "3,0,0",
-      "source charge consumption keeps exact slot and remaining quantity")
-check(table.concat(Inventory.consume_source_item(
-          13, 0, 13, 13, 0, 0, 0, 0, 0, 0, 2, 3, 0, 0, 0, 0, 0, 0), ",") ==
-          "1,13,1",
-      "source charge consumption honors the selected duplicate slot")
+local source_use = item("fixture", 0, 0)
+local source_use_other = item("fixture", 1, 0)
+source_use.uses_remaining = 2
+source_use_other.uses_remaining = 3
+local source_use_items = { source_use, source_use_other }
+check(Inventory.consume_uses(source_use_items, source_use.id, 1,
+          source_use) == "consumed" and source_use.uses_remaining == 1 and
+      source_use_other.uses_remaining == 3,
+      "shared use rule consumes only the selected duplicate")
+check(Inventory.consume_uses(source_use_items, source_use.id, 1,
+          source_use) == "consumed" and source_use.uses_remaining == 0 and
+      #source_use_items == 1 and
+      source_use_items[1] == source_use_other,
+      "shared use rule removes the selected item when its charges reach zero")
 
 local fixed_definition = {
     flags = {
@@ -293,6 +296,24 @@ check(Inventory.toggle_equipment(armor_runner, armor_one, 0, 0) ==
       Inventory.toggle_equipment(armor_runner, armor_two, 0, 0) ==
           "armor_equipped" and armor_runner.equipped_armor_id == armor_two.id,
       "armor replacement clears then equips the selected cell")
+
+for _, definition in ipairs(ItemCatalog.catalog) do
+    if definition.armor ~= nil then
+        local slot = definition.armor.equipment_index - 1
+        local equipped = SourceInventory.toggle_source_equipment(
+            slot, definition.source_inventory_code, -1, 0, 0, 0, 0, 0)
+        check(equipped[1] == 3 and
+              equipped[5] == definition.armor.equipment_index and
+              equipped[6] == definition.armor.equipment_index,
+              "armor equipment publishes the item's declared index")
+        local removed = SourceInventory.toggle_source_equipment(
+            slot, definition.source_inventory_code, -1, 0, 0,
+            definition.armor.equipment_index,
+            definition.armor.equipment_index, 0)
+        check(removed[1] == 4 and removed[5] == 0 and removed[6] == 0,
+              "armor removal clears the selected item's published marker")
+    end
+end
 
 local FirstAid = require("menu.rules.first_aid")
 local function duplicate_aid_use(id, expected)

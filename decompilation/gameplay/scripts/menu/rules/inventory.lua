@@ -127,7 +127,6 @@ function M.free_cell(runner)
 end
 M.first_empty_slot = Source.first_empty_slot
 M.add_source_item = Source.add_item
-M.consume_source_item = Source.consume
 
 function M.move_cursor(container, position, direction)
     local move = Data.directions[direction]

@@ -84,7 +84,8 @@ function M.transfer_source_item(selected_slot, selected_code, destination_slot,
     local equipped_definition = source_equipped_slot >= 0 and
         values[source_equipped_slot + 1] == source_equipped_code and
         Items[source_equipped_code] or nil
-    local armor_definition = source_armor > 0 and Items[0x2B + source_armor]
+    local armor_definition = source_armor > 0 and
+        ItemCatalog.by_armor_equipment_index[source_armor] or nil
     local source = {
         dimensions = Layout,
         stock = "depletes",
@@ -93,7 +94,7 @@ function M.transfer_source_item(selected_slot, selected_code, destination_slot,
         equipped_weapon_id = equipped_definition and equipped_definition.id,
         equipped_weapon_cell = source_equipped_slot >= 0 and
             cell(source_equipped_slot) or nil,
-        equipped_armor_id = armor_definition and armor_definition.id,
+        equipped_armor_id = armor_definition and armor_definition.id or nil,
     }
     local destination = { dimensions = Layout, stock = "depletes", items = {} }
     local Inventory = inventory_rules()
@@ -124,7 +125,8 @@ function M.transfer_source_item(selected_slot, selected_code, destination_slot,
                 source.equipped_weapon_cell.column or -1,
         source_weapon and source_weapon.source_inventory_code or 0,
         source.rounds,
-        source_armor and source_armor.source_inventory_code - 0x2B or 0,
+        source_armor and source_armor.armor and
+            source_armor.armor.equipment_index or 0,
         received and received.source_inventory_code or 0,
         received and received_item.use_profile == "armor" and 0 or
             received and received.source_phase or 0,
@@ -152,6 +154,8 @@ function M.toggle_source_equipment(selected_slot, item_code, equipped_slot,
     selected.armor_marker_id = item.use_profile == "armor" and
         phase ~= 0 and item.id or nil
     local old_item = Items[equipped_code]
+    local equipped_armor = armor > 0 and
+        ItemCatalog.by_armor_equipment_index[armor] or nil
     local runner = {
         dimensions = Layout,
         items = { selected },
@@ -159,7 +163,7 @@ function M.toggle_source_equipment(selected_slot, item_code, equipped_slot,
         equipped_weapon_id = old_item and old_item.weapon and old_item.id,
         equipped_weapon_cell = equipped_slot >= 0 and
             cell(equipped_slot) or nil,
-        equipped_armor_id = armor > 0 and Items[0x2B + armor].id or nil,
+        equipped_armor_id = equipped_armor and equipped_armor.id or nil,
     }
     local old_capacity = old_item and old_item.weapon and
         old_item.weapon.magazine_capacity or 0
@@ -168,11 +172,13 @@ function M.toggle_source_equipment(selected_slot, item_code, equipped_slot,
         runner, selected, old_capacity, new_capacity)
     local code = runner.equipped_weapon_id and
         ItemCatalog.by_id[runner.equipped_weapon_id].source_inventory_code or 0
-    local source_armor = runner.equipped_armor_id and
-        ItemCatalog.by_id[runner.equipped_armor_id].source_inventory_code - 0x2B or 0
+    local armor_item = runner.equipped_armor_id and
+        ItemCatalog.by_id[runner.equipped_armor_id]
+    local source_armor = armor_item and armor_item.armor and
+        armor_item.armor.equipment_index or 0
     if item.use_profile == "armor" then
         selected.source_phase = selected.armor_marker_id and
-            item_code - 0x2B or 0
+            item.armor.equipment_index or 0
     end
     return {
         ({ invalid = 6, rejected = 5, armor_unequipped = 4,
@@ -186,22 +192,6 @@ function M.toggle_source_equipment(selected_slot, item_code, equipped_slot,
         selected.source_phase,
         selected.newly_purchased_firearm and 1 or 0,
     }
-end
-
-function M.consume(item_code, selected_slot, ...)
-    local values = { ... }
-    if #values ~= 16 or selected_slot < -1 or selected_slot >= 8 then return {} end
-    for index = 8, 1, -1 do
-        if values[index] == item_code and (selected_slot < 0 or index == selected_slot + 1) then
-            local definition = Items[item_code]
-            if definition == nil then return { 0, 0, 0 } end
-            local equipment = { { id = definition.id, uses_remaining = values[index + 8] } }
-            inventory_rules().consume_uses(equipment, definition.id, 1, equipment[1])
-            return { index, #equipment > 0 and item_code or 0,
-                #equipment > 0 and equipment[1].uses_remaining or 0 }
-        end
-    end
-    return { 0, 0, 0 }
 end
 
 return M

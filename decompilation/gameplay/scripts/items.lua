@@ -130,10 +130,14 @@ end
 
 Items.catalog = {}
 Items.by_id = {}
+Items.by_armor_equipment_index = {}
 for asset_index, id in ipairs(ItemDefinitions.catalog_order) do
     local item = define_item(id, asset_index)
     Items.catalog[asset_index] = item
     Items.by_id[item.id] = item
+    if item.armor ~= nil then
+        Items.by_armor_equipment_index[item.armor.equipment_index] = item
+    end
 end
 assert(#Items.catalog == 50, "the item catalog must contain 50 entries")
 

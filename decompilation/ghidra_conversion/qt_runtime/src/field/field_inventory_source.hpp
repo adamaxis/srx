@@ -31,6 +31,19 @@ enum class SelectedItemBranch : std::uint8_t {
     armor,
 };
 
+struct PublishedInventoryView {
+    const std::array<std::uint8_t, 8>& item_codes;
+    const std::array<std::uint8_t, 8>& item_phases;
+    std::int8_t equipped_slot;
+    std::uint8_t armor_index;
+};
+
+inline PublishedInventoryView published_inventory_view(
+    const RunnerRecordFields& runner) {
+    return {runner.inventory_item_codes, runner.inventory_phase_bytes,
+            runner.equipped_inventory_slot, runner.equipped_armor_index};
+}
+
 inline void append_inventory_view(std::vector<std::int64_t>& arguments,
                                   const RunnerRecordFields& runner) {
     arguments.insert(arguments.end(), runner.inventory_item_codes.begin(),
