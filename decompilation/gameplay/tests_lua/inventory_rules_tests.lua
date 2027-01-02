@@ -22,8 +22,6 @@ for column = 0, 5 do
     offers[#offers + 1] = item("offer", column, 0)
 end
 local stock = Inventory.offer_container(offers)
-local personal = Inventory.indexed_container(
-    Layouts.player, 0, member.equipment, "depletes")
 for row = 0, Layouts.player.rows - 1 do
     for column = 0, Layouts.player.columns - 1 do
         local position = cell(column, row)
@@ -34,8 +32,8 @@ for row = 0, Layouts.player.rows - 1 do
               "player item remains in its visual cell")
     end
 end
-check(Inventory.capacity(personal) == 8 and
-      personal.options.empty_selectable and
+check(Inventory.capacity(Inventory.container(member)) == 8 and
+      Inventory.container(member).options.empty_selectable and
       Inventory.capacity(stock) == 8 and stock.stock == "unlimited" and
       not stock.options.empty_selectable,
       "player and offer containers retain their declared layout rules")

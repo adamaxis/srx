@@ -29,16 +29,20 @@ local function source_item(code, phase, purchased, slot)
     }
 end
 
-function M.add_item(items, phases, item_code, phase, dimensions)
+function M.first_empty_slot(items, dimensions)
     if type(items) ~= "table" then return nil end
     for slot = 1, dimensions.rows * dimensions.columns do
-        if items[slot] == 0 then
-            if phases == nil then return slot end
-            items[slot], phases[slot] = item_code, phase
-            return true
-        end
+        if items[slot] == 0 then return slot end
     end
-    return false
+end
+
+function M.add_item(items, phases, item_code, phase, dimensions)
+    if type(phases) ~= "table" then return false end
+    local slot = M.first_empty_slot(items, dimensions)
+    if slot == nil then return false end
+    items[slot] = item_code
+    phases[slot] = phase
+    return true
 end
 
 function M.purchase_item(item_code, phase, funds, price, funds_available, ...)
@@ -46,8 +50,8 @@ function M.purchase_item(item_code, phase, funds, price, funds_available, ...)
     if #values ~= 24 then return { 0 } end
     local definition, selected = source_item(item_code, phase, 0, 0)
     local inventory = inventory_rules()
-    local slot = inventory.add_source_item(values, nil, nil, nil, Layout)
-    if not slot then return { 3 } end
+    local slot = inventory.first_empty_slot(values, Layout)
+    if slot == nil then return { 3 } end
     local runner = { dimensions = Layout, equipment = {} }
     local stock = inventory.offer_container({ selected })
     local purchase = inventory.purchase_item(
@@ -141,8 +145,7 @@ function M.inspect_source_item(item_code, pending_medical)
 end
 
 function M.toggle_source_equipment(selected_slot, item_code, equipped_slot,
-                                   equipped_code, rounds, armor, phase, purchase,
-                                   meter_delta)
+                                   equipped_code, rounds, armor, phase, purchase)
     if selected_slot < 0 or selected_slot >= 8 then
         return { 0 }
     end
@@ -157,7 +160,7 @@ function M.toggle_source_equipment(selected_slot, item_code, equipped_slot,
         dimensions = Layout,
         items = { selected },
         rounds = rounds,
-        equipped_weapon_id = old_item and old_item.id,
+        equipped_weapon_id = old_item and old_item.weapon and old_item.id,
         equipped_weapon_cell = equipped_slot >= 0 and
             cell(equipped_slot) or nil,
         equipped_armor_id = equipped_armor and equipped_armor.id or nil,
@@ -165,28 +168,8 @@ function M.toggle_source_equipment(selected_slot, item_code, equipped_slot,
     local old_capacity = old_item and old_item.weapon and
         old_item.weapon.magazine_capacity or 0
     local new_capacity = item.weapon and item.weapon.magazine_capacity or 0
-    local Inventory = inventory_rules()
-    local status
-    if meter_delta == nil then
-        status = Inventory.toggle_equipment(
-            runner, selected, old_capacity, new_capacity)
-    elseif item.weapon ~= nil then
-        local rounds = math.max(0, math.min(item.weapon.magazine_capacity,
-            runner.rounds + meter_delta))
-        status = rounds == runner.rounds and "no_change" or "equipped"
-        runner.rounds = rounds
-    elseif item.use_profile == "equip" and
-           item.throwable_animation_resource ~= nil then
-        selected.source_phase = math.max(0, math.min(255,
-            selected.source_phase + meter_delta))
-        status = selected.source_phase == phase and "no_change" or
-            selected.source_phase == 0 and "unequipped" or "equipped"
-        if status == "unequipped" then
-            Inventory.remove_item(runner, selected, false, false, true)
-        end
-    else
-        status = "no_change"
-    end
+    local status = inventory_rules().toggle_equipment(
+        runner, selected, old_capacity, new_capacity)
     local code = runner.equipped_weapon_id and
         ItemCatalog.by_id[runner.equipped_weapon_id].source_inventory_code or 0
     local armor_item = runner.equipped_armor_id and

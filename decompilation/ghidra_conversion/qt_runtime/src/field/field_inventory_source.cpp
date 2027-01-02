@@ -150,8 +150,7 @@ std::optional<bool> can_trade_inventory_source_item(
 
 std::optional<EquipmentMutation> toggle_inventory_source_equipment(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
-    const std::size_t selected_slot, const std::uint8_t item_code,
-    const std::optional<std::int8_t> meter_delta) {
+    const std::size_t selected_slot, const std::uint8_t item_code) {
     if (selected_slot >= runner.inventory_item_codes.size()) return std::nullopt;
     std::vector<std::int64_t> arguments{
         static_cast<std::int64_t>(selected_slot), item_code,
@@ -159,12 +158,10 @@ std::optional<EquipmentMutation> toggle_inventory_source_equipment(
         runner.ammo_rounds, runner.equipped_armor_index,
         runner.inventory_phase_bytes[selected_slot],
         runner.inventory_newly_purchased_firearms[selected_slot]};
-    if (meter_delta.has_value()) arguments.push_back(*meter_delta);
     const auto result = scripts.call_integers(
         "menu.rules.inventory_source", "toggle_source_equipment", arguments);
     if (!result.has_value() || result->size() != 7U ||
-        result->at(0U) < (meter_delta.has_value() ? 0 : 1) ||
-        result->at(0U) > 6 ||
+        result->at(0U) < 1 || result->at(0U) > 6 ||
         result->at(1U) < -1 || result->at(1U) > 7 ||
         result->at(2U) < 0 || result->at(2U) > 0xFF ||
         result->at(3U) < 0 || result->at(3U) > 0xFF ||

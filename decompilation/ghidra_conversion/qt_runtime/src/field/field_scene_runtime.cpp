@@ -13884,11 +13884,10 @@ void FieldSceneRuntime::service_player_throwable_action(
     // 0x15646 consumes one item before trying to allocate its child/effect
     // records. Capture identity first because the final item clears the live
     // equipped code as part of the same typed inventory operation.
-    const auto inventory_result = toggle_inventory_source_equipment(
-        game_scripts_, runner, static_cast<std::size_t>(inventory_slot),
-        item_code, -1);
-    if (inventory_result != EquipmentMutation::equipped &&
-        inventory_result != EquipmentMutation::unequipped) {
+    const auto inventory_result = advance_entity_asset_meter(
+        runner, -1, us_item_catalog());
+    if (inventory_result != RunnerAssetOperationResult::inventory_phase_changed &&
+        inventory_result != RunnerAssetOperationResult::equipment_cleared) {
         source_boundary("field.combat.throwable_inventory_consume_failed");
         return;
     }
@@ -14162,7 +14161,7 @@ void FieldSceneRuntime::service_player_weapon_action(
         [this](const std::uint16_t) {
             source_boundary("field.combat.mode_effect_transition_pending");
         },
-        [this, &runner](EntityEquipmentState& equipment,
+        [this, &runner, &weapon_capacity_lookup](EntityEquipmentState& equipment,
                         const std::uint8_t source_action_code) {
             const EntityWeaponRoundsPerActionLookup rounds_per_action =
                 [this](const std::uint8_t item_code)
@@ -14174,19 +14173,15 @@ void FieldSceneRuntime::service_player_weapon_action(
                                : std::optional<std::uint8_t>{
                                      weapon->rounds_per_action};
                 };
-            EquipmentMutation weapon_operation = EquipmentMutation::no_change;
+            RunnerAssetOperationResult weapon_operation =
+                RunnerAssetOperationResult::no_change;
             const auto ammo_action = service_entity_ammo(
                 equipment, source_action_code, rounds_per_action,
                 [this, &runner, &equipment,
-                 &weapon_operation](const std::int8_t meter_delta) {
-                    const auto inventory_update =
-                        toggle_inventory_source_equipment(
-                            game_scripts_, runner,
-                            static_cast<std::size_t>(
-                                runner.equipped_inventory_slot),
-                            runner.equipped_item_code, meter_delta);
-                    weapon_operation = inventory_update.value_or(
-                        EquipmentMutation::invalid_selection);
+                 &weapon_operation,
+                 &weapon_capacity_lookup](const std::int8_t meter_delta) {
+                    weapon_operation = service_entity_ammo(
+                        runner, meter_delta, weapon_capacity_lookup);
                     equipment.current_ammo = runner.ammo_rounds;
                 });
 
@@ -14194,10 +14189,14 @@ void FieldSceneRuntime::service_player_weapon_action(
                 runner.ammo_rounds = equipment.current_ammo;
                 return ammo_action;
             }
-            if (weapon_operation == EquipmentMutation::equipped) {
+            if (weapon_operation ==
+                RunnerAssetOperationResult::ammo_changed) {
                 return ammo_action;
             }
-            if (weapon_operation == EquipmentMutation::invalid_selection) {
+            if (weapon_operation ==
+                    RunnerAssetOperationResult::missing_source_data ||
+                weapon_operation ==
+                    RunnerAssetOperationResult::invalid_equipped_slot) {
                 return EntityAmmoServiceAction::weapon_service_unresolved;
             }
             return EntityAmmoServiceAction::no_action;

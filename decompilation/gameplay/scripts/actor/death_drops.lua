@@ -201,8 +201,7 @@ function DeathDrops.needs_pickup_phase_roll(pickup, inventory_item_codes)
        type(pickup.item_id) ~= "string" then return false end
     local definition = Items.by_id[pickup.item_id]
     return definition ~= nil and definition.pickup_phase ~= nil and
-           Inventory.add_source_item(inventory_item_codes, nil, nil, nil,
-                                     PlayerLayout)
+           Inventory.first_empty_slot(inventory_item_codes, PlayerLayout) ~= nil
 end
 
 function DeathDrops.collect_pickup(pickup, runner, phase_roll)
@@ -215,8 +214,8 @@ function DeathDrops.collect_pickup(pickup, runner, phase_roll)
         local definition = Items.by_id[pickup.item_id]
         local item_code = source_code(pickup.item_id)
         if item_code == nil or definition == nil then return nil end
-        if not Inventory.add_source_item(runner.inventory_item_codes,
-            nil, nil, nil, PlayerLayout) then
+        if Inventory.first_empty_slot(runner.inventory_item_codes,
+                                      PlayerLayout) == nil then
             return { collected = false, kind = "item" }
         end
         local phase = 0
