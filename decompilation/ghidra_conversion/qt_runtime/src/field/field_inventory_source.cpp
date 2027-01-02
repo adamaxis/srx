@@ -185,14 +185,6 @@ std::optional<InventorySourceItemProfile> inspect_inventory_source_item(
         result->at(1U) != 0, result->at(2U) != 0};
 }
 
-std::optional<bool> can_trade_inventory_source_item(
-    scripting::GameScriptRuntime& scripts, const std::uint8_t item_code,
-    const bool selling) {
-    const auto item = inspect_inventory_source_item(scripts, item_code, false);
-    if (!item.has_value()) return std::nullopt;
-    return selling ? item->sellable : item->tradeable;
-}
-
 std::optional<EquipmentMutation> toggle_inventory_source_equipment(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
     const std::size_t selected_slot, const std::uint8_t item_code) {
@@ -328,15 +320,15 @@ void FieldSceneRuntime::dispatch_command_overview_inventory_action(
     }
 
     if (choice_id == "trade") {
-        const auto tradeable = can_trade_inventory_source_item(
-            game_scripts_, result.item->item_code);
-        if (!tradeable.has_value()) {
+        const auto item = inspect_inventory_source_item(
+            game_scripts_, result.item->item_code, false);
+        if (!item.has_value()) {
             failure_ = game_scripts_.failure();
             command_overview_inventory_action_active_ = false;
             command_overview_selected_inventory_item_.reset();
             return;
         }
-        if (!*tradeable) {
+        if (!item->tradeable) {
             command_overview_action_message_ =
                 CommandOverviewActionMessage::cannot_trade;
             command_overview_inventory_action_active_ = false;

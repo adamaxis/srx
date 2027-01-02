@@ -241,10 +241,6 @@ std::optional<InventorySourceItemProfile> inspect_inventory_source_item(
     scripting::GameScriptRuntime& scripts, std::uint8_t item_code,
     bool pending_medical);
 
-std::optional<bool> can_trade_inventory_source_item(
-    scripting::GameScriptRuntime& scripts, std::uint8_t item_code,
-    bool selling = false);
-
 std::optional<EquipmentMutation> toggle_inventory_source_equipment(
     scripting::GameScriptRuntime& scripts, RunnerRecordFields& runner,
     std::size_t selected_slot, std::uint8_t item_code);

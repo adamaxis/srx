@@ -1046,10 +1046,9 @@ std::optional<bool> set_sale_item_profile(
     if (state.runner_slot >= state.runner.action_codes.size()) return true;
     const auto item_code = state.runner.action_codes[state.runner_slot];
     if (item_code == 0U) return true;
-    const auto sellable = can_trade_inventory_source_item(
-        scripts, item_code, true);
-    if (!sellable.has_value()) return std::nullopt;
-    state.selected_item_tradeable = *sellable;
+    const auto item = inspect_inventory_source_item(scripts, item_code, false);
+    if (!item.has_value()) return std::nullopt;
+    state.selected_item_tradeable = item->sellable;
     return true;
 }
 
