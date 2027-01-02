@@ -15,14 +15,14 @@ namespace shadowrun::ghidra_conversion {
 struct FieldActionRunnerInventory {
     std::array<std::uint8_t, 8> action_codes{};
     std::array<std::uint8_t, 8> companion_values{};
-    std::uint8_t special_action_count = 0; // source active record +0x4F
+    std::uint8_t special_action_count = 0;
 };
 
 struct FieldActionPurchaseState {
-    FieldActionRunnerInventory runner{};
+    std::optional<std::uint8_t> destination_slot;
+    std::uint8_t special_action_count = 0;
     std::uint32_t funds = 0; // source FFFBFE
     std::int8_t service_result = 0; // source FFF112
-    std::uint8_t purchased_slot = 0xFFU;
 };
 
 enum class FieldActionApplicationResult {

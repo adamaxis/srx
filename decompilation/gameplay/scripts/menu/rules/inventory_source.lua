@@ -57,7 +57,7 @@ end
 
 function M.first_empty_slot(items, dimensions)
     if type(items) ~= "table" then return nil end
-    for slot = 1, dimensions.rows * dimensions.columns do
+    for slot = 1, (dimensions or Layout).rows * (dimensions or Layout).columns do
         if items[slot] == 0 then return slot end
     end
 end

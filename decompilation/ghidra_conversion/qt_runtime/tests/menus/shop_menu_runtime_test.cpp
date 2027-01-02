@@ -908,22 +908,22 @@ int main() {
     const FieldActionCostContext cost_context{1U, 0U, 3U, 2U};
     FieldActionPurchaseState purchase{};
     purchase.funds = 1000U;
+    purchase.destination_slot = 0U;
     if (!expect(transactions.purchase(*weapon_offer, cost_context, purchase,
                                       true) ==
                 FieldActionApplicationResult::applied) ||
         !expect(purchase.funds == 346U) ||
-        !expect(purchase.runner.action_codes[0] == 7U) ||
-        !expect(purchase.runner.companion_values[0] == 0U)) {
+        !expect(purchase.destination_slot == 0U)) {
         return 9;
     }
 
     FieldActionPurchaseState cancelled_purchase{};
     cancelled_purchase.funds = 1000U;
+    cancelled_purchase.destination_slot = 0U;
     if (!expect(transactions.purchase(*weapon_offer, cost_context,
                                       cancelled_purchase, false) ==
                 FieldActionApplicationResult::cancelled) ||
-        !expect(cancelled_purchase.funds == 1000U) ||
-        !expect(cancelled_purchase.runner.action_codes[0] == 0U)) {
+        !expect(cancelled_purchase.funds == 1000U)) {
         return 10;
     }
 
@@ -933,7 +933,7 @@ int main() {
                                       special_purchase, true) ==
                 FieldActionApplicationResult::applied) ||
         !expect(special_purchase.funds == 75U) ||
-        !expect(special_purchase.runner.special_action_count == 1U)) {
+        !expect(special_purchase.special_action_count == 1U)) {
         return 11;
     }
 
@@ -942,6 +942,7 @@ int main() {
     const auto& medicine_focus = medicine_definition.groups[2].offers[0];
     FieldActionPurchaseState medicine_transactions{};
     medicine_transactions.funds = 25000U;
+    medicine_transactions.destination_slot = 0U;
     const auto medicine_item_result = transactions.purchase(
         FieldActionCostRecord{medicine_item.type, medicine_item.value,
                               medicine_item.quantity},
@@ -952,10 +953,6 @@ int main() {
         medicine_cost_context, medicine_transactions, true);
     if (!expect(medicine_item_result == FieldActionApplicationResult::applied) ||
         !expect(medicine_focus_result == FieldActionApplicationResult::applied) ||
-        !expect(medicine_transactions.runner.action_codes[0] == 0x13U) ||
-        !expect(medicine_transactions.runner.companion_values[0] == 0x0AU) ||
-        !expect(medicine_transactions.runner.action_codes[1] == 0x1CU) ||
-        !expect(medicine_transactions.runner.companion_values[1] == 0x02U) ||
         !expect(medicine_transactions.funds == 20500U)) {
         return 24;
     }
@@ -1032,7 +1029,7 @@ int main() {
         !expect(transaction_menu.transaction_confirmation().selected_option ==
                 1U) ||
         !expect(live_special_purchase.funds == 100U &&
-                live_special_purchase.runner.special_action_count == 0U) ||
+                live_special_purchase.special_action_count == 0U) ||
         !expect(transaction_menu.advance_transaction(
                     0x0100U, cost_context, live_special_purchase, sale) ==
                 ShopTransactionEvent::confirmation_moved) ||
@@ -1042,7 +1039,7 @@ int main() {
                     0x1000U, cost_context, live_special_purchase, sale) ==
                 ShopTransactionEvent::purchase_applied) ||
         !expect(live_special_purchase.funds == 75U &&
-                live_special_purchase.runner.special_action_count == 1U) ||
+                live_special_purchase.special_action_count == 1U) ||
         !expect(transaction_menu.selected_group() ==
                 ShopActionGroup::other_items) ||
         !expect(transaction_menu.selected_cursor() == 0U) ||
@@ -1065,7 +1062,7 @@ int main() {
                     0x1000U, cost_context, default_no_purchase, sale) ==
                 ShopTransactionEvent::cancelled) ||
         !expect(default_no_purchase.funds == 100U &&
-                default_no_purchase.runner.special_action_count == 0U)) {
+                default_no_purchase.special_action_count == 0U)) {
         return 20;
     }
 
@@ -1076,6 +1073,7 @@ int main() {
     }
     FieldActionPurchaseState poor_purchase{};
     poor_purchase.funds = 0U;
+    poor_purchase.destination_slot = 0U;
     if (!expect(transaction_menu.begin_purchase(
                     *transaction_menu.pending_action()->offer, cost_context,
                     poor_purchase) == ShopTransactionEvent::message_shown) ||

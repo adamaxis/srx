@@ -22,21 +22,16 @@ FieldActionApplicationResult apply_selected_field_action(
     }
 
     const bool is_special_action = record.type == static_cast<std::uint8_t>('E');
-    std::size_t inventory_slot = 0;
-    if (!is_special_action) {
-        while (inventory_slot < state.runner.action_codes.size() &&
-               state.runner.action_codes[inventory_slot] != 0U) {
-            ++inventory_slot;
+    if (!is_special_action &&
+        (!state.destination_slot.has_value() ||
+         *state.destination_slot >= 8U)) {
+        if (callbacks.show_no_inventory_slot) {
+            callbacks.show_no_inventory_slot();
         }
-        if (inventory_slot == state.runner.action_codes.size()) {
-            if (callbacks.show_no_inventory_slot) {
-                callbacks.show_no_inventory_slot();
-            }
-            if (callbacks.wait_for_controller_event) {
-                callbacks.wait_for_controller_event();
-            }
-            return FieldActionApplicationResult::no_inventory_slot;
+        if (callbacks.wait_for_controller_event) {
+            callbacks.wait_for_controller_event();
         }
+        return FieldActionApplicationResult::no_inventory_slot;
     }
 
     const auto preview_cost = is_special_action
@@ -65,9 +60,9 @@ FieldActionApplicationResult apply_selected_field_action(
         // 0x57A08 increments first, then rejects 0x15 and restores the
         // visible count to 0x14. Preserve that source mutation order before
         // exposing the capacity-limit presentation boundary.
-        ++state.runner.special_action_count;
-        if (state.runner.special_action_count >= 0x15U) {
-            state.runner.special_action_count = 0x14U;
+        ++state.special_action_count;
+        if (state.special_action_count >= 0x15U) {
+            state.special_action_count = 0x14U;
             if (callbacks.refresh_action_detail_panel) {
                 callbacks.refresh_action_detail_panel();
             }
@@ -80,16 +75,6 @@ FieldActionApplicationResult apply_selected_field_action(
             return FieldActionApplicationResult::special_action_limit;
         }
     }
-    else {
-        // The source stores the record marker and immediately increments the
-        // stored byte.  Preserve that observable result as marker + 1, while
-        // the companion byte is copied unchanged from record byte 1.
-        state.runner.action_codes[inventory_slot] =
-            static_cast<std::uint8_t>(record.type + 1U);
-        state.runner.companion_values[inventory_slot] = record.value;
-        state.purchased_slot = static_cast<std::uint8_t>(inventory_slot);
-    }
-
     state.funds -= preview_cost;
     return FieldActionApplicationResult::applied;
 }

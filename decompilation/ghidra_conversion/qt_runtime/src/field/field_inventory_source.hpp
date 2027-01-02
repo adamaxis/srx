@@ -65,6 +65,28 @@ inline void append_inventory_view(std::vector<std::int64_t>& arguments,
         runner.inventory_newly_purchased_firearms.end());
 }
 
+inline std::optional<std::int8_t> inventory_source_first_empty_slot(
+    scripting::GameScriptRuntime& scripts, const RunnerRecordFields& runner) {
+    scripting::ScriptPersistentValue items;
+    scripting::ScriptPersistentValue::Array values;
+    for (const auto code : runner.inventory_item_codes) {
+        scripting::ScriptPersistentValue value;
+        value.value = static_cast<std::int64_t>(code);
+        values.push_back(value);
+    }
+    items.value = values;
+    const auto result = scripts.call_value(
+        "menu.rules.inventory_source", "first_empty_slot", {items});
+    if (!result.has_value()) return std::nullopt;
+    if (std::holds_alternative<std::monostate>(result->value)) return -1;
+    const auto* slot = std::get_if<std::int64_t>(&result->value);
+    if (slot == nullptr || *slot < 1 ||
+        static_cast<std::size_t>(*slot) > values.size()) {
+        return std::nullopt;
+    }
+    return static_cast<std::int8_t>(*slot - 1);
+}
+
 inline void apply_inventory_source_view(
     RunnerRecordFields& runner,
     const std::array<std::uint8_t, 8>& item_codes,
