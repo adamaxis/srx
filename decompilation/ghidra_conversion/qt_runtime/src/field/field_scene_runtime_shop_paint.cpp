@@ -72,11 +72,12 @@ std::optional<std::uint8_t> FieldSceneRuntime::selected_shop_item_code() const {
     std::uint8_t item_code = 0U;
     if (field_shop_menu_.selected_group() == ShopActionGroup::sell) {
         const auto cursor = field_shop_menu_.selected_cursor();
-        const auto& item_codes = active_runner_record().inventory_item_codes;
-        if (cursor >= item_codes.size()) {
+        const auto inventory_view =
+            published_inventory_view(active_runner_record());
+        if (cursor >= inventory_view.item_codes.size()) {
             return std::nullopt;
         }
-        item_code = item_codes[cursor];
+        item_code = inventory_view.item_codes[cursor];
     } else {
         const auto offer = field_shop_menu_.offer(
             field_shop_menu_.selected_group(),
@@ -98,6 +99,8 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
         !field_shop_active_definition_.has_value()) {
         return;
     }
+    const auto inventory_view =
+        published_inventory_view(active_runner_record());
     painter.drawImage(0, 0, field_service_background_);
 
     // The Lua service definition chooses the ROM title and category labels;
@@ -176,9 +179,9 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                 : std::optional<scripting::ScriptShopProgressionOffer>{};
             std::uint8_t selected_item_code = 0U;
             if (sell_group) {
-                if (cursor < active_runner_record().inventory_item_codes.size()) {
+                if (cursor < inventory_view.item_codes.size()) {
                     selected_item_code =
-                        active_runner_record().inventory_item_codes[cursor];
+                        inventory_view.item_codes[cursor];
                 }
             } else if (selected_offer.has_value() &&
                        selected_offer->type !=
@@ -737,8 +740,7 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                         (rated || (sell_group && uses))) {
                         label_index = rated ? 2U : 1U;
                         if (sell_group) {
-                            count = active_runner_record()
-                                        .inventory_phase_bytes[cursor];
+                            count = inventory_view.item_phases[cursor];
                         } else if (selected_offer.has_value()) {
                             count = selected_offer->value;
                         }
@@ -853,9 +855,9 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
                     ? field_shop_menu_.cyberdeck_rating_upgrade_offer_count(
                           stock_group)
               : stock_is_sell
-              ? active_runner_record().inventory_item_codes.size()
+              ? inventory_view.item_codes.size()
               : stock_is_ares_firearm_selector
-                    ? active_runner_record().inventory_item_codes.size()
+                    ? inventory_view.item_codes.size()
               : stock_is_progression
                     ? field_shop_menu_.progression_offer_count(stock_group)
                     : field_shop_menu_.offer_count(stock_group);
@@ -937,14 +939,12 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
             continue;
         }
         if (stock_is_sell) {
-            const auto item_code =
-                active_runner_record().inventory_item_codes[index];
+            const auto item_code = inventory_view.item_codes[index];
             draw_item_icon(item_code, index);
             continue;
         }
         if (stock_is_ares_firearm_selector) {
-            const auto item_code =
-                active_runner_record().inventory_item_codes[index];
+            const auto item_code = inventory_view.item_codes[index];
             if (is_firearm(item_code)) {
                 draw_item_icon(item_code, index);
             }
@@ -988,12 +988,11 @@ void FieldSceneRuntime::paint_field_shop(QPainter& painter) const {
             stock_is_cyberdeck_model || stock_is_cyberdeck_stat_upgrade ||
             stock_is_cyberdeck_rating_upgrade ||
             (stock_is_ares_firearm_selector &&
-             cursor < active_runner_record().inventory_item_codes.size() &&
-             is_firearm(
-                 active_runner_record().inventory_item_codes[cursor])) ||
+             cursor < inventory_view.item_codes.size() &&
+             is_firearm(inventory_view.item_codes[cursor])) ||
             !sell_group ||
-            (cursor < active_runner_record().inventory_item_codes.size() &&
-             active_runner_record().inventory_item_codes[cursor] != 0U);
+            (cursor < inventory_view.item_codes.size() &&
+             inventory_view.item_codes[cursor] != 0U);
         if (selectable && cursor < count && cursor < 8U) {
             constexpr int kIconWidth = 24;
             constexpr int kIconHeight = 16;
@@ -1384,6 +1383,7 @@ void FieldSceneRuntime::refresh_command_overview_combat_bars() {
 
 EquipmentCombatInput FieldSceneRuntime::command_overview_combat_input() const {
     const auto& record = active_runner_record();
+    const auto inventory_view = published_inventory_view(record);
     EquipmentCombatInput input{};
     input.attributes = record.attributes;
     // The source combat adapter names the sparse +0x81..+0x8C window. The
@@ -1393,8 +1393,8 @@ EquipmentCombatInput FieldSceneRuntime::command_overview_combat_input() const {
                     record.skills[4],  record.skills[5], record.auxiliary[1],
                     record.skills[6],  record.skills[7], record.skills[8],
                     record.skills[9],  record.skills[10], record.skills[11]};
-    input.inventory_item_codes = record.inventory_item_codes;
-    input.inventory_phase_bytes = record.inventory_phase_bytes;
+    input.inventory_item_codes = inventory_view.item_codes;
+    input.inventory_phase_bytes = inventory_view.item_phases;
     input.display_state = record.equipped_inventory_slot;
     input.active_item_code = record.equipped_item_code;
     input.posture = record.posture;
@@ -1402,7 +1402,7 @@ EquipmentCombatInput FieldSceneRuntime::command_overview_combat_input() const {
     // grid. This keeps the normal higher-mode defense branch from treating a
     // highlighted possession cell as an action lookup.
     input.selected_inventory_slot =
-        static_cast<std::uint8_t>(record.inventory_item_codes.size());
+        static_cast<std::uint8_t>(inventory_view.item_codes.size());
     input.cyberware_flags = record.cyberware_flags;
     input.action_flags = static_cast<std::uint8_t>(record.flags & 0xFFU);
     // ROM 0x12CEE's ordinary command-overview caller is in the higher-mode
@@ -1439,21 +1439,21 @@ void FieldSceneRuntime::refresh_command_overview_item_detail() {
     const auto slot =
         command_overview_.view().source_state.secondary_page * 2U +
         command_overview_.view().source_state.primary_page;
-    if (slot >= active_runner_record().inventory_item_codes.size()) {
+    const auto inventory_view =
+        published_inventory_view(active_runner_record());
+    if (slot >= inventory_view.item_codes.size()) {
         return;
     }
     ItemActionDetailInput input{};
-    input.item_code = active_runner_record().inventory_item_codes[slot];
-    for (std::size_t index = 0;
-         index < active_runner_record().inventory_phase_bytes.size();
+    input.item_code = inventory_view.item_codes[slot];
+    for (std::size_t index = 0; index < inventory_view.item_phases.size();
          ++index) {
-        input.phase_bytes[index] =
-            active_runner_record().inventory_phase_bytes[index];
+        input.phase_bytes[index] = inventory_view.item_phases[index];
     }
     // The ninth byte in the source phase span is active record +0x76, the
     // one-based armor ordinal. Preserve it as typed data for 0x12A8C's
     // item-detail value selection.
-    input.phase_bytes[8] = active_runner_record().equipped_armor_index;
+    input.phase_bytes[8] = inventory_view.armor_index;
     input.phase_slot = 8U;
     command_overview_item_detail_ = render_item_action_details(
         input, us_item_catalog(), command_overview_resource_variant_);
